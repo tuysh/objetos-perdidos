@@ -13,7 +13,7 @@ local NAMES = {
 	"AddMarker", -- C->S: (x, z)
 	"RemoveMarker", -- C->S: (index)
 	"Markers", -- S->C: (markers: {{x, z}})
-	"Glimmer", -- S->C: (angle: number en radianes, desde el centro del refugio, atan2(z, x))
+	"Beacon", -- S->C: (position: Vector3) faro de luz cerca de un objeto perdido, dura hasta el amanecer
 	"Notify", -- S->C: (text)
 	"Victory", -- S->C: (bonus)
 }

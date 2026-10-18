@@ -1,4 +1,4 @@
--- Tablero de mapa: marcadores, posición propia y brillos nocturnos.
+-- Tablero de mapa: marcadores y posición propia.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,7 +12,6 @@ local MapUi = {}
 local SIZE = Config.MAP_SIZE
 local panel, map, layer, selfDot
 local markers = {}
-local glimmers = {} -- ángulos recibidos en esta sesión
 
 local function toMap(x: number, z: number): UDim2
 	return UDim2.fromScale(x / SIZE + 0.5, z / SIZE + 0.5)
@@ -20,19 +19,6 @@ end
 
 local function redraw()
 	layer:ClearAllChildren()
-	for i, angle in glimmers do
-		-- Líneas desde el centro; las más viejas se desvanecen
-		local length = 0.5
-		Ui.new("Frame", {
-			Size = UDim2.new(length, 0, 0, 3),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5 + math.cos(angle) * length / 2, 0.5 + math.sin(angle) * length / 2),
-			Rotation = math.deg(angle),
-			BackgroundColor3 = Color3.fromRGB(255, 230, 120),
-			BackgroundTransparency = math.min(0.75, (#glimmers - i) * 0.12),
-			BorderSizePixel = 0,
-		}, layer)
-	end
 	for i, marker in markers do
 		local dot = Ui.label({
 			Text = tostring(i),
@@ -108,12 +94,6 @@ function MapUi.start()
 			end
 		end
 		redraw()
-	end)
-	Remotes.Glimmer.OnClientEvent:Connect(function(angle)
-		if typeof(angle) == "number" and angle == angle then
-			table.insert(glimmers, angle)
-			redraw()
-		end
 	end)
 	RunService.RenderStepped:Connect(function()
 		local root = panel.Visible and player.Character and player.Character:FindFirstChild("HumanoidRootPart")

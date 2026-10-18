@@ -20,6 +20,8 @@ Config.DIG_HITS = 3
 Config.DIG_COOLDOWN = 0.8 -- se divide por (1 + 0.3 * nivel de pala)
 Config.EMPTY_CHANCE = 0.35 -- probabilidad de que un spot común no tenga nada
 Config.GLINT_CHANCE = 0.9 -- fracción de spots comunes que brillan en el suelo (siempre tienen objeto)
+Config.LOOSE_ITEMS_PER_DAY = 12 -- objetos tirados en la superficie, se recogen sin excavar
+Config.LOOSE_MAX_VALUE = 30 -- los objetos tirados solo son de poco valor
 
 -- Criatura
 Config.CREATURE_SPEED = 15 -- el jugador base corre a 16
@@ -27,8 +29,9 @@ Config.CREATURE_HIT_COOLDOWN = 1.5
 Config.BASE_DAMAGE_FRACTION = 0.25 -- fracción de vida máxima por golpe
 Config.DAMAGE_REDUCTION_PER_LEVEL = 0.05 -- por nivel de mejora de Vida (mín. 0.10)
 
--- Noche: brillos en el mapa
-Config.GLIMMER_INTERVAL = 25
+-- Noche: faros de luz sobre los objetos perdidos
+Config.BEACON_INTERVAL = 25
+Config.BEACON_NOISE = 3 -- el faro no cae exactamente sobre el objeto
 
 -- Jugador
 Config.BASE_WALKSPEED = 16

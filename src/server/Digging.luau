@@ -82,19 +82,36 @@ local function nearestSpot(profile, pos: Vector3, within: number?)
 	return best, bestDist
 end
 
-local function pickCommon()
+local function pickCommon(maxValue: number?)
 	local total = 0
 	for _, item in Config.COMMON_ITEMS do
-		total += item.weight
+		if not maxValue or item.value <= maxValue then
+			total += item.weight
+		end
 	end
 	local roll = math.random() * total
 	for _, item in Config.COMMON_ITEMS do
-		roll -= item.weight
-		if roll <= 0 then
-			return item
+		if not maxValue or item.value <= maxValue then
+			roll -= item.weight
+			if roll <= 0 then
+				return item
+			end
 		end
 	end
 	return Config.COMMON_ITEMS[1]
+end
+
+-- Mete un objeto común en la bolsa; false si está llena.
+local function addToBag(player: Player, profile, item): boolean
+	local cap = Config.BASE_BAG + Config.BAG_PER_LEVEL * profile.Upgrades.Bag
+	if #profile.Bag >= cap then
+		Remotes.DigResult:FireClient(player, "bagfull")
+		return false
+	end
+	table.insert(profile.Bag, { id = item.id, name = item.name, value = item.value })
+	PlayerData.sync(player)
+	Remotes.DigResult:FireClient(player, "common", { id = item.id, name = item.name, value = item.value })
+	return true
 end
 
 -- Abre un poco más el hoyo en el terreno y suelta un terrón de tierra.
@@ -147,10 +164,8 @@ local function resolve(player: Player, profile, spot)
 		Remotes.DigResult:FireClient(player, "empty")
 		return
 	end
-	local cap = Config.BASE_BAG + Config.BAG_PER_LEVEL * profile.Upgrades.Bag
-	if #profile.Bag >= cap then
+	if not addToBag(player, profile, pickCommon()) then
 		digState[player].hits = Config.DIG_HITS - 1 -- el spot sigue ahí: un golpe más al vaciar la bolsa
-		Remotes.DigResult:FireClient(player, "bagfull")
 		return
 	end
 	spot.consumed = true
@@ -158,10 +173,6 @@ local function resolve(player: Player, profile, spot)
 		spot.glint:Destroy()
 		spot.glint = nil
 	end
-	local item = pickCommon()
-	table.insert(profile.Bag, { id = item.id, name = item.name, value = item.value })
-	PlayerData.sync(player)
-	Remotes.DigResult:FireClient(player, "common", { id = item.id, name = item.name, value = item.value })
 end
 
 local function onDig(player: Player)
@@ -252,22 +263,53 @@ local function makeGlint(pos: Vector3): Part
 	glint.CanQuery = false
 	glint.Transparency = 1
 	glint.Size = Vector3.new(2, 0.2, 2)
-	glint.Position = Vector3.new(pos.X, TerrainGen.heightAt(pos.X, pos.Z) + 0.3, pos.Z)
+	glint.Position = Vector3.new(pos.X, TerrainGen.groundAt(pos.X, pos.Z) + 0.5, pos.Z)
 	local sparkle = Instance.new("ParticleEmitter")
 	sparkle.Color = ColorSequence.new(Color3.fromRGB(255, 240, 160))
 	sparkle.LightEmission = 1
-	sparkle.Size = NumberSequence.new(0.25, 0)
-	sparkle.Lifetime = NumberRange.new(0.6, 1.2)
-	sparkle.Rate = 3
-	sparkle.Speed = NumberRange.new(0.5, 1.5)
-	sparkle.SpreadAngle = Vector2.new(30, 30)
+	sparkle.Size = NumberSequence.new(0.6, 0)
+	sparkle.Lifetime = NumberRange.new(0.8, 1.4)
+	sparkle.Rate = 8
+	sparkle.Speed = NumberRange.new(1, 3)
+	sparkle.SpreadAngle = Vector2.new(25, 25)
 	sparkle.Parent = glint
 	glint.Parent = glintFolder
 	return glint
 end
 
+-- Objeto tirado en la superficie: cubo con nombre, se recoge con un ProximityPrompt.
+local function makeLoose()
+	local pos = randomPos()
+	local item = pickCommon(Config.LOOSE_MAX_VALUE)
+	local cube = Instance.new("Part")
+	cube.Name = "Loose"
+	cube.Anchored = true
+	cube.CanCollide = false
+	cube.Size = Vector3.new(1, 1, 1)
+	cube.Color = Color3.fromRGB(200, 170, 90)
+	cube.Material = Enum.Material.Metal
+	cube.Position = Vector3.new(pos.X, TerrainGen.groundAt(pos.X, pos.Z) + 0.5, pos.Z)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Recoger"
+	prompt.ObjectText = item.name
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = cube
+	prompt.Triggered:Connect(function(player)
+		local profile = PlayerData.get(player)
+		if profile and cube.Parent and addToBag(player, profile, item) then
+			cube:Destroy()
+		end
+	end)
+	cube.Parent = glintFolder
+end
+
 local function regenerateCommon()
 	glintFolder:ClearAllChildren()
+	for _ = 1, Config.LOOSE_ITEMS_PER_DAY do
+		makeLoose()
+	end
 	table.clear(commonSpots)
 	for _ = 1, Config.COMMON_SPOTS_PER_DAY do
 		local pos = randomPos()
@@ -294,11 +336,11 @@ local function detectorTick()
 	end
 end
 
-local function glimmerTick()
+-- De noche, cada jugador ve a lo lejos un faro cerca de un objeto perdido que le falta.
+local function beaconTick()
 	for _, player in Players:GetPlayers() do
 		local profile = PlayerData.get(player)
-		local root = getRoot(player)
-		if profile and root and Config.isInRefuge(root.Position) then
+		if profile then
 			local options = {}
 			for _, spot in lostSpots do
 				if not profile.Found[spot.lostId] then
@@ -307,10 +349,11 @@ local function glimmerTick()
 			end
 			if #options > 0 then
 				local spot = options[math.random(#options)]
-				local delta = spot.pos - Config.REFUGE_CENTER
-				local angle = math.atan2(delta.Z, delta.X) + (math.random() * 0.3 - 0.15)
-				Remotes.Glimmer:FireClient(player, angle)
-				Remotes.Notify:FireClient(player, "Un brillo apareció en el mapa...")
+				local n = Config.BEACON_NOISE
+				local x = spot.pos.X + (math.random() * 2 - 1) * n
+				local z = spot.pos.Z + (math.random() * 2 - 1) * n
+				Remotes.Beacon:FireClient(player, Vector3.new(x, TerrainGen.groundAt(x, z), z))
+				Remotes.Notify:FireClient(player, "Una luz se encendió a lo lejos...")
 			end
 		end
 	end
@@ -343,12 +386,10 @@ function Digging.start()
 			detectorTick()
 		end
 	end)
-	task.spawn(function()
-		while true do
-			task.wait(Config.GLIMMER_INTERVAL)
-			if DayNight.getPhase() == "Night" then
-				glimmerTick()
-			end
+	DayNight.NightStarted.Event:Connect(function()
+		while DayNight.getPhase() == "Night" do
+			beaconTick()
+			task.wait(Config.BEACON_INTERVAL)
 		end
 	end)
 end

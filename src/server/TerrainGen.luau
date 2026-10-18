@@ -21,6 +21,15 @@ function TerrainGen.heightAt(x: number, z: number): number
 	return math.max(h, 0) * t
 end
 
+-- Altura real de la superficie (el terreno en voxels no coincide exacto con heightAt).
+function TerrainGen.groundAt(x: number, z: number): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.Terrain }
+	local hit = workspace:Raycast(Vector3.new(x, 100, z), Vector3.new(0, -200, 0), params)
+	return if hit then hit.Position.Y else TerrainGen.heightAt(x, z)
+end
+
 function TerrainGen.start()
 	seed = math.random(1, 10000) + 0.5 -- math.noise devuelve 0 en enteros
 	local terrain = workspace.Terrain
