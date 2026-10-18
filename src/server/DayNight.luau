@@ -9,6 +9,7 @@ DayNight.DayStarted = Instance.new("BindableEvent")
 DayNight.NightStarted = Instance.new("BindableEvent")
 
 local phase = "Day"
+local day = 0
 
 local LOOKS = {
 	Day = { Brightness = 2, Ambient = Color3.fromRGB(110, 110, 110), OutdoorAmbient = Color3.fromRGB(128, 128, 128) },
@@ -24,8 +25,17 @@ function DayNight.getPhase()
 	return phase
 end
 
+-- Número de día (1 = primer día). También en el atributo workspace "DayNumber".
+function DayNight.getDay()
+	return day
+end
+
 local function runPhase(name, length)
 	phase = name
+	if name == "Day" then
+		day += 1
+		workspace:SetAttribute("DayNumber", day)
+	end
 	local ends = workspace:GetServerTimeNow() + length
 	workspace:SetAttribute("Phase", name)
 	workspace:SetAttribute("PhaseEnds", ends)

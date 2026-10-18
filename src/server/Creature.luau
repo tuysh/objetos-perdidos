@@ -1,11 +1,13 @@
 -- Criatura nocturna y penalización por muerte.
 local Players = game:GetService("Players")
+local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
+local World = require(script.Parent.World)
 
 local Creature = {}
 
@@ -15,6 +17,18 @@ local HIP_HEIGHT = 2
 
 local model: Model? = nil
 local lastHit = {} -- [Player] = os.clock()
+local breaching = false -- durante una irrupción la criatura puede entrar al refugio
+local night = 0 -- contador de noches, para cancelar irrupciones de noches pasadas
+
+-- Grupos de colisión (World puede haberlos registrado ya).
+local function setupGroups()
+	for _, name in { "Refuge", "Creature" } do
+		if not PhysicsService:IsCollisionGroupRegistered(name) then
+			PhysicsService:RegisterCollisionGroup(name)
+		end
+	end
+	PhysicsService:CollisionGroupSetCollidable("Refuge", "Creature", false)
+end
 
 local function build(position: Vector3): Model
 	local m = Instance.new("Model")
@@ -69,6 +83,8 @@ local function build(position: Vector3): Model
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	humanoid.Parent = m
 
+	root.CollisionGroup = "Creature"
+	body.CollisionGroup = "Creature"
 	m.PrimaryPart = root
 	m.Parent = workspace
 	root:SetNetworkOwner(nil)
@@ -99,7 +115,7 @@ local function findTarget(from: Vector3)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if humanoid and root and humanoid.Health > 0 and not Config.isInRefuge(root.Position) then
+		if humanoid and root and humanoid.Health > 0 and (breaching or not Config.isInRefuge(root.Position)) then
 			local d = (flat(root.Position) - flat(from)).Magnitude
 			if d < bestDist then
 				best, bestDist = { player = player, humanoid = humanoid, root = root }, d
@@ -111,6 +127,9 @@ end
 
 -- Devuelve un objetivo de movimiento que nunca entra en el refugio.
 local function safeGoal(from: Vector3, goal: Vector3): Vector3
+	if breaching then
+		return goal
+	end
 	local center = flat(Config.REFUGE_CENTER)
 	local toGoal = flat(goal) - flat(from)
 	if toGoal.Magnitude < 0.1 then
@@ -156,7 +175,7 @@ local function spawnCreature()
 		while model == m and m.Parent do
 			-- Seguro: si de algún modo entró al refugio, sacarla al borde.
 			local fromC = flat(root.Position) - flat(Config.REFUGE_CENTER)
-			if fromC.Magnitude < EDGE - 1 then
+			if not breaching and fromC.Magnitude < EDGE - 1 then
 				local out = fromC.Magnitude > 0.1 and fromC.Unit or Vector3.new(1, 0, 0)
 				m:PivotTo(CFrame.new(flat(Config.REFUGE_CENTER) + out * EDGE + Vector3.new(0, HIP_HEIGHT + 1, 0)))
 			end
@@ -171,11 +190,61 @@ local function spawnCreature()
 					target.humanoid:TakeDamage(target.humanoid.MaxHealth * damageFraction(player))
 				end
 			else
-				humanoid:MoveTo(root.Position) -- quieta
+				-- Nadie afuera: espera junto a la cerca (así una irrupción la encuentra cerca).
+				local out = flat(root.Position) - flat(Config.REFUGE_CENTER)
+				local post = if out.Magnitude > 0.1 then flat(Config.REFUGE_CENTER) + out.Unit * (EDGE + 2) else root.Position
+				humanoid:MoveTo(safeGoal(root.Position, post))
 			end
 			task.wait(0.25)
 		end
 	end)
+end
+
+local function isNight(id: number): boolean
+	return night == id and DayNight.getPhase() == "Night"
+end
+
+-- Irrupción: con suerte (según el nivel del refugio) la criatura entra al refugio un rato.
+local function rollBreach()
+	night += 1
+	local id = night
+	breaching = false
+	local chance = Config.BREACH_CHANCE[World.getRefugeLevel() + 1] or 0
+	if math.random() >= chance then
+		return
+	end
+	local latest = math.max(20, Config.NIGHT_LENGTH - Config.BREACH_DURATION - Config.BREACH_WARNING - 10)
+	task.delay(math.random(10, latest - 10), function() -- la alarma llega 10 s después
+		if not isNight(id) then
+			return
+		end
+		Remotes.Notify:FireAllClients("Algo rasca la cerca...")
+		task.wait(10)
+		if not isNight(id) then
+			return
+		end
+		Remotes.Alarm:FireAllClients("¡La criatura está entrando al refugio! ¡CORRE!")
+		task.wait(Config.BREACH_WARNING)
+		if not isNight(id) then
+			return
+		end
+		breaching = true
+		task.wait(Config.BREACH_DURATION)
+		if night == id and breaching then
+			breaching = false
+			Remotes.Notify:FireAllClients("La criatura se fue... por ahora.")
+		end
+	end)
+end
+
+local function onNight()
+	spawnCreature()
+	rollBreach()
+end
+
+local function onDay()
+	breaching = false
+	despawn()
 end
 
 -- Muerte: pierdes la bolsa y una mejora u objeto perdido al azar.
@@ -235,10 +304,11 @@ local function hookPlayer(player: Player)
 end
 
 function Creature.start()
-	DayNight.NightStarted.Event:Connect(spawnCreature)
-	DayNight.DayStarted.Event:Connect(despawn)
+	setupGroups()
+	DayNight.NightStarted.Event:Connect(onNight)
+	DayNight.DayStarted.Event:Connect(onDay)
 	if DayNight.getPhase() == "Night" then
-		task.defer(spawnCreature)
+		task.defer(onNight)
 	end
 
 	Players.PlayerAdded:Connect(hookPlayer)

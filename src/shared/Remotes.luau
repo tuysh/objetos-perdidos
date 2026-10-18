@@ -13,7 +13,9 @@ local NAMES = {
 	"AddMarker", -- C->S: (x, z)
 	"RemoveMarker", -- C->S: (index)
 	"Markers", -- S->C: (markers: {{x, z}})
-	"Beacon", -- S->C: (position: Vector3) faro de luz cerca de un objeto perdido, dura hasta el amanecer
+	"Beacon", -- S->C: (position: Vector3) destello breve cerca de un objeto perdido
+	"OpenNote", -- S->C: abrir la nota de Sol
+	"Alarm", -- S->C: (text) aviso urgente: la criatura entra al refugio
 	"Notify", -- S->C: (text)
 	"Victory", -- S->C: (bonus)
 }

@@ -364,6 +364,18 @@ function Digging.forget(player: Player, _lostId: string)
 	digState[player] = nil
 end
 
+-- Posición del spot común sin excavar más cercano dentro de `range` (para el olfato del acompañante).
+function Digging.nearestCommon(pos: Vector3, range: number): Vector3?
+	local best, bestDist = nil, range
+	for _, spot in commonSpots do
+		local d = flatDist(spot.pos, pos)
+		if not spot.consumed and d <= bestDist then
+			best, bestDist = spot.pos, d
+		end
+	end
+	return best
+end
+
 function Digging.start()
 	for _, item in Config.LOST_ITEMS do
 		table.insert(lostSpots, { pos = randomPos(), lostId = item.id })
