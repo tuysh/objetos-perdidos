@@ -37,6 +37,17 @@ function TerrainGen.start()
 			)
 		end
 	end
+
+	-- Muros invisibles en el borde para no caerse del mapa
+	for _, side in { Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) } do
+		local wall = Instance.new("Part")
+		wall.Name = "MapBorder"
+		wall.Anchored = true
+		wall.Transparency = 1
+		wall.Size = if side.X ~= 0 then Vector3.new(2, 200, Config.MAP_SIZE + 4) else Vector3.new(Config.MAP_SIZE + 4, 200, 2)
+		wall.Position = side * (half + 1) + Vector3.new(0, 90, 0)
+		wall.Parent = workspace
+	end
 end
 
 return TerrainGen

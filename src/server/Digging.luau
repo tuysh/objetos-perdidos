@@ -7,18 +7,22 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
+local TerrainGen = require(script.Parent.TerrainGen)
 
 local Digging = {}
 
 local SHOVEL_NAME = "Pala"
 
--- spot = { pos = Vector3, lostId = string?, consumed = bool }
+-- spot = { pos = Vector3, lostId = string?, consumed = bool, glint = Part? }
 -- Las posiciones nunca se replican al cliente.
 local lostSpots = {}
 local commonSpots = {}
 local digState = {} -- [Player] = { pos = Vector3, hits = number }: hoyo que está cavando
 local lastDig = {} -- [Player] = os.clock()
 local lastIntensity = {} -- [Player] = number
+local glintFolder = Instance.new("Folder")
+glintFolder.Name = "Glints"
+glintFolder.Parent = workspace
 
 local function randomPos(): Vector3
 	local half = Config.MAP_SIZE / 2 - Config.MAP_MARGIN
@@ -138,7 +142,7 @@ local function resolve(player: Player, profile, spot)
 		end
 		return
 	end
-	if math.random() < Config.EMPTY_CHANCE then
+	if not spot.glint and math.random() < Config.EMPTY_CHANCE then
 		spot.consumed = true
 		Remotes.DigResult:FireClient(player, "empty")
 		return
@@ -150,6 +154,10 @@ local function resolve(player: Player, profile, spot)
 		return
 	end
 	spot.consumed = true
+	if spot.glint then
+		spot.glint:Destroy()
+		spot.glint = nil
+	end
 	local item = pickCommon()
 	table.insert(profile.Bag, { id = item.id, name = item.name, value = item.value })
 	PlayerData.sync(player)
@@ -235,10 +243,36 @@ local function makeShovel()
 	end
 end
 
+-- Brillo tenue en el suelo: delata un spot común (los perdidos nunca brillan).
+local function makeGlint(pos: Vector3): Part
+	local glint = Instance.new("Part")
+	glint.Name = "Glint"
+	glint.Anchored = true
+	glint.CanCollide = false
+	glint.CanQuery = false
+	glint.Transparency = 1
+	glint.Size = Vector3.new(2, 0.2, 2)
+	glint.Position = Vector3.new(pos.X, TerrainGen.heightAt(pos.X, pos.Z) + 0.3, pos.Z)
+	local sparkle = Instance.new("ParticleEmitter")
+	sparkle.Color = ColorSequence.new(Color3.fromRGB(255, 240, 160))
+	sparkle.LightEmission = 1
+	sparkle.Size = NumberSequence.new(0.25, 0)
+	sparkle.Lifetime = NumberRange.new(0.6, 1.2)
+	sparkle.Rate = 3
+	sparkle.Speed = NumberRange.new(0.5, 1.5)
+	sparkle.SpreadAngle = Vector2.new(30, 30)
+	sparkle.Parent = glint
+	glint.Parent = glintFolder
+	return glint
+end
+
 local function regenerateCommon()
+	glintFolder:ClearAllChildren()
 	table.clear(commonSpots)
 	for _ = 1, Config.COMMON_SPOTS_PER_DAY do
-		table.insert(commonSpots, { pos = randomPos(), consumed = false })
+		local pos = randomPos()
+		local glint = if math.random() < Config.GLINT_CHANCE then makeGlint(pos) else nil
+		table.insert(commonSpots, { pos = pos, consumed = false, glint = glint })
 	end
 end
 

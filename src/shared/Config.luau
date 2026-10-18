@@ -19,6 +19,7 @@ Config.DIG_RADIUS = 6 -- distancia máxima jugador-spot para excavar
 Config.DIG_HITS = 3
 Config.DIG_COOLDOWN = 0.8 -- se divide por (1 + 0.3 * nivel de pala)
 Config.EMPTY_CHANCE = 0.35 -- probabilidad de que un spot común no tenga nada
+Config.GLINT_CHANCE = 0.9 -- fracción de spots comunes que brillan en el suelo (siempre tienen objeto)
 
 -- Criatura
 Config.CREATURE_SPEED = 15 -- el jugador base corre a 16
