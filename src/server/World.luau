@@ -62,7 +62,7 @@ function World.start()
 	local c = Config.REFUGE_CENTER
 	local r = Config.REFUGE_RADIUS
 
-	-- Suelo: cilindro plano apenas sobre el baseplate
+	-- Suelo: cilindro plano apenas sobre el terreno (Y = 0)
 	part({
 		Name = "Floor",
 		Shape = Enum.PartType.Cylinder,

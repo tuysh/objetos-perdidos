@@ -7,7 +7,7 @@ Config.DATASTORE_NAME = "ObjetosPerdidos_v1"
 Config.DAY_LENGTH = 360
 Config.NIGHT_LENGTH = 150
 
--- Mapa: Baseplate de 512x512 centrado en el origen, superficie en Y = 0
+-- Mapa: terreno de 512x512 centrado en el origen (TerrainGen), refugio plano en Y = 0
 Config.MAP_SIZE = 512
 Config.MAP_MARGIN = 20 -- distancia mínima de los spots al borde
 Config.REFUGE_CENTER = Vector3.new(0, 0, 0)

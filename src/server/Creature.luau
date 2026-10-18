@@ -147,7 +147,8 @@ end
 
 local function spawnCreature()
 	despawn()
-	local m = build(edgePosition())
+	local pos = edgePosition()
+	local m = build(pos + Vector3.new(0, require(script.Parent.TerrainGen).heightAt(pos.X, pos.Z), 0))
 	model = m
 	local humanoid = m:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = m.PrimaryPart :: BasePart

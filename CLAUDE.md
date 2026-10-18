@@ -33,6 +33,6 @@ Convenciones de Rojo para nombres de archivo (Luau):
 - `init.server.luau` / `init.client.luau` convierten la carpeta en un Script/LocalScript; los demás `.luau` de esa carpeta son ModuleScripts hijos.
 - `*.server.luau` → Script, `*.client.luau` → LocalScript, `*.luau` → ModuleScript.
 
-El Workspace solo define un `Baseplate` (512×512) y Lighting básico; cualquier geometría adicional (refugio, tablero, spots) debe crearse desde código del servidor o declararse en `default.project.json`, porque el place se reconstruye desde el repo.
+El Workspace no define geometría: el terreno de pasto (512×512, colinas aleatorias, plano en el refugio) lo genera `src/server/TerrainGen.luau` al arrancar. Cualquier geometría adicional debe crearse desde código del servidor o declararse en `default.project.json`, porque el place se reconstruye desde el repo.
 
 El servidor es autoritativo (dinero, inventario, excavación, daño); el cliente solo envía intenciones vía RemoteEvents/RemoteFunctions. Datos persistentes según la sección 9 del diseño: dinero, mejoras, marcadores del mapa y contador de objetos (0/8).

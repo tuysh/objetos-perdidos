@@ -10,10 +10,13 @@ local DayNight = require(script.Parent.DayNight)
 
 local Digging = {}
 
--- spot = { pos = Vector3, lostId = string?, consumed = bool, progress = {[Player] = hits} }
+local SHOVEL_NAME = "Pala"
+
+-- spot = { pos = Vector3, lostId = string?, consumed = bool }
 -- Las posiciones nunca se replican al cliente.
 local lostSpots = {}
 local commonSpots = {}
+local digState = {} -- [Player] = { pos = Vector3, hits = number }: hoyo que está cavando
 local lastDig = {} -- [Player] = os.clock()
 local lastIntensity = {} -- [Player] = number
 
@@ -90,7 +93,9 @@ local function pickCommon()
 	return Config.COMMON_ITEMS[1]
 end
 
-local function dirtEffect(pos: Vector3)
+-- Abre un poco más el hoyo en el terreno y suelta un terrón de tierra.
+local function dirtEffect(pos: Vector3, hits: number)
+	workspace.Terrain:FillBall(pos - Vector3.new(0, hits * 0.6, 0), 2.5, Enum.Material.Air) -- voxel de 4: radio < 2 casi no se nota
 	local dirt = Instance.new("Part")
 	dirt.Name = "Dirt"
 	dirt.Anchored = true
@@ -98,9 +103,19 @@ local function dirtEffect(pos: Vector3)
 	dirt.CanQuery = false
 	dirt.Size = Vector3.new(1.5, 0.6, 1.5)
 	dirt.Color = Color3.fromRGB(110, 75, 40)
-	dirt.Position = Vector3.new(pos.X, 0.3, pos.Z)
+	dirt.Position = pos + Vector3.new(0, 0.5, 0)
 	dirt.Parent = workspace
 	Debris:AddItem(dirt, 1)
+end
+
+-- Punto del suelo justo frente al jugador (raycast hacia el terreno).
+local function groundInFront(root: BasePart): Vector3?
+	local origin = root.Position + root.CFrame.LookVector * 3
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.Terrain }
+	local hit = workspace:Raycast(origin, Vector3.new(0, -12, 0), params)
+	return hit and hit.Position
 end
 
 local function victory(player: Player, profile)
@@ -114,7 +129,6 @@ end
 local function resolve(player: Player, profile, spot)
 	if spot.lostId then
 		profile.Found[spot.lostId] = true
-		spot.progress[player] = nil
 		local item = Config.getLostItem(spot.lostId)
 		local count = countFound(profile)
 		PlayerData.sync(player)
@@ -131,7 +145,7 @@ local function resolve(player: Player, profile, spot)
 	end
 	local cap = Config.BASE_BAG + Config.BAG_PER_LEVEL * profile.Upgrades.Bag
 	if #profile.Bag >= cap then
-		spot.progress[player] = Config.DIG_HITS - 1 -- el spot sigue ahí para volver luego
+		digState[player].hits = Config.DIG_HITS - 1 -- el spot sigue ahí: un golpe más al vaciar la bolsa
 		Remotes.DigResult:FireClient(player, "bagfull")
 		return
 	end
@@ -148,32 +162,83 @@ local function onDig(player: Player)
 	if not profile or not root or Config.isInRefuge(root.Position) then
 		return
 	end
+	if not player.Character:FindFirstChild(SHOVEL_NAME) then
+		Remotes.Notify:FireClient(player, "Equipa tu pala para excavar.")
+		return
+	end
 	local now = os.clock()
 	local cooldown = Config.DIG_COOLDOWN / (1 + 0.3 * profile.Upgrades.Shovel)
 	if lastDig[player] and now - lastDig[player] < cooldown then
 		return
 	end
 	lastDig[player] = now
-	dirtEffect(root.Position)
-
-	local spot, dist = nearestSpot(profile, root.Position, Config.DIG_RADIUS)
-	if not spot or dist > Config.DIG_RADIUS then
-		Remotes.DigResult:FireClient(player, "none")
+	local pos = groundInFront(root)
+	if not pos or Config.isInRefuge(pos) then
 		return
 	end
-	local hits = (spot.progress[player] or 0) + 1
-	spot.progress[player] = hits
-	if hits < Config.DIG_HITS then
-		Remotes.DigResult:FireClient(player, "progress", { hits = hits, need = Config.DIG_HITS })
-	else
+
+	-- Se cava donde estás: moverse a otro sitio empieza un hoyo nuevo.
+	local state = digState[player]
+	if not state or flatDist(state.pos, pos) > 3 then
+		state = { pos = pos, hits = 0 }
+		digState[player] = state
+	end
+	state.hits += 1
+	dirtEffect(state.pos, state.hits)
+	if state.hits < Config.DIG_HITS then
+		Remotes.DigResult:FireClient(player, "progress", { hits = state.hits, need = Config.DIG_HITS })
+		return
+	end
+
+	local spot, dist = nearestSpot(profile, state.pos, Config.DIG_RADIUS)
+	if spot and dist <= Config.DIG_RADIUS then
 		resolve(player, profile, spot)
+	else
+		Remotes.DigResult:FireClient(player, "empty")
+	end
+	if state.hits >= Config.DIG_HITS then
+		digState[player] = nil -- hoyo terminado
+	end
+end
+
+-- Pala inicial: Tool simple en StarterPack (se copia a la mochila en cada aparición).
+local function makeShovel()
+	local tool = Instance.new("Tool")
+	tool.Name = SHOVEL_NAME
+	tool.CanBeDropped = false
+	tool.GripPos = Vector3.new(0, 1.5, 0) -- se sujeta por arriba: la hoja queda abajo
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.3, 4, 0.3)
+	handle.Color = Color3.fromRGB(120, 80, 40)
+	handle.CanCollide = false
+	handle.Parent = tool
+	local blade = Instance.new("Part")
+	blade.Name = "Blade"
+	blade.Size = Vector3.new(1, 1.2, 0.15)
+	blade.Color = Color3.fromRGB(160, 160, 165)
+	blade.Material = Enum.Material.Metal
+	blade.CanCollide = false
+	blade.Massless = true
+	blade.CFrame = handle.CFrame * CFrame.new(0, -2.4, 0)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = handle
+	weld.Part1 = blade
+	weld.Parent = blade
+	blade.Parent = tool
+	tool.Parent = game:GetService("StarterPack")
+	for _, player in Players:GetPlayers() do
+		local backpack = player:FindFirstChildOfClass("Backpack")
+		if backpack and not backpack:FindFirstChild(SHOVEL_NAME) then
+			tool:Clone().Parent = backpack
+		end
 	end
 end
 
 local function regenerateCommon()
 	table.clear(commonSpots)
 	for _ = 1, Config.COMMON_SPOTS_PER_DAY do
-		table.insert(commonSpots, { pos = randomPos(), consumed = false, progress = {} })
+		table.insert(commonSpots, { pos = randomPos(), consumed = false })
 	end
 end
 
@@ -218,18 +283,15 @@ local function glimmerTick()
 end
 
 -- Llamado al morir y perder un objeto: el jugador debe volver a excavarlo desde cero.
-function Digging.forget(player: Player, lostId: string)
-	for _, spot in lostSpots do
-		if spot.lostId == lostId then
-			spot.progress[player] = nil
-		end
-	end
+function Digging.forget(player: Player, _lostId: string)
+	digState[player] = nil
 end
 
 function Digging.start()
 	for _, item in Config.LOST_ITEMS do
-		table.insert(lostSpots, { pos = randomPos(), lostId = item.id, progress = {} })
+		table.insert(lostSpots, { pos = randomPos(), lostId = item.id })
 	end
+	makeShovel()
 	regenerateCommon()
 	DayNight.DayStarted.Event:Connect(regenerateCommon)
 
@@ -238,11 +300,7 @@ function Digging.start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastDig[player] = nil
 		lastIntensity[player] = nil
-		for _, list in { lostSpots, commonSpots } do
-			for _, spot in list do
-				spot.progress[player] = nil
-			end
-		end
+		digState[player] = nil
 	end)
 
 	task.spawn(function()
