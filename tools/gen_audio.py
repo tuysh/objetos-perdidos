@@ -44,6 +44,7 @@ def write_wav(name, buf):
 
 
 def hum():
+    random.seed(101)
     # 6 s * 120 Hz = 720 ciclos enteros -> loop sin costuras
     amps = [1.0, 0.5, 0.3, 0.2, 0.1]
     buf = []
@@ -55,6 +56,7 @@ def hum():
 
 
 def drone():
+    random.seed(102)
     buf = []
     lp = 0.0
     for i in range(12 * SR):
@@ -71,6 +73,7 @@ def drone():
 
 
 def alarm():
+    random.seed(103)
     seg_len = SR // 4  # 0.25 s por tono
     fade = int(0.02 * SR)  # 20 ms en cada borde de segmento
     buf = []
@@ -92,6 +95,7 @@ MELODY = [76, 74, 72, 74, 76, 76, 76, 0, 74, 74, 74, 0, 76, 79, 79, 0]
 
 
 def lullaby():
+    random.seed(104)
     # 32 slots de 0.5 s = 16 s: melodia, luego repetida -0.4 semitonos
     total = 16 * SR
     buf = [0.0] * total
@@ -133,6 +137,7 @@ def whisper():
 
 
 def wind():
+    random.seed(105)
     # g(t) en [0, 1]: rafagas lentas que mueven alpha, amplitud y silbido
     n = 15 * SR
     buf = []
@@ -217,6 +222,7 @@ def voices():
 
 
 def growl():
+    random.seed(106)
     n = 4 * SR
     buf = []
     rw = ph1 = ph2 = lp = 0.0
@@ -232,6 +238,110 @@ def growl():
     return fade_edges(buf, int(0.2 * SR))  # fade 0.2 s entrada y salida
 
 
+def cry():
+    # sollozos: voz de formantes (diente de sierra + RBJ Q 5), 7 frases con glide 1.0x -> 0.75x
+    random.seed(201)
+    total = 10 * SR
+    f0 = random.uniform(300, 420)  # tono base de la voz
+    while True:  # 7 sollozos y 6 inhalaciones; se re-sortea si no caben en 9.6 s
+        durs = [random.uniform(0.6, 1.2) for _ in range(7)]
+        inh = [random.uniform(0.15, 0.25) for _ in range(6)]
+        if 0.2 + sum(durs) + sum(inh) <= 9.6:
+            break
+    segs = []  # (tipo, inicio, duracion) en segundos
+    t = 0.2
+    for k in range(7):
+        segs.append(("sob", t, durs[k]))
+        t += durs[k]
+        if k < 6:
+            segs.append(("inh", t, inh[k]))
+            t += inh[k]
+    cA = [bp_coef(f, 5.0) for f in VOWELS["a"]]
+    cU = [bp_coef(f, 5.0) for f in VOWELS["u"]]
+    sA = [[0.0] * 4, [0.0] * 4]
+    sU = [[0.0] * 4, [0.0] * 4]
+    buf = [0.0] * total
+    lp = ph = 0.0
+    k = 0
+    for i in range(total):
+        t = i / SR
+        while k < len(segs) and t >= segs[k][1] + segs[k][2]:
+            k += 1
+        kind, s0, d = segs[k] if k < len(segs) else ("none", 0.0, 1.0)
+        active = kind != "none" and t >= s0
+        u = min(1.0, max(0.0, (t - s0) / d)) if active else 0.0
+        x = random.uniform(-1, 1)
+        lp += 0.05 * (x - lp)  # one-pole lowpass alpha 0.05
+        src = 0.0
+        if active and kind == "sob":
+            env = math.sin(math.pi * u) ** 0.8  # swell: sube y baja en cada sollozo
+            f = f0 * (1 - 0.25 * u) * (1 + 0.03 * math.sin(TAU * 6 * t))  # glide + temblor 6 Hz, 3%
+            ph = (ph + f / SR) % 1.0
+            src = env * (2 * ph - 1)  # tren de pulsos glotales
+        fa = bp_step(src, cA[0], sA[0]) + bp_step(src, cA[1], sA[1])  # vocal "a" (800, 1200)
+        fu = bp_step(src, cU[0], sU[0]) + bp_step(src, cU[1], sU[1])  # vocal "u" (350, 800)
+        y = (1 - u) * fa + u * fu  # cada sollozo pasa de "a" a "u"
+        if active and kind == "inh":
+            env = min(1.0, (t - s0) / 0.01) * (1 - u) ** 2  # inhalacion corta y seca
+            y += 0.4 * env * (x - lp)  # ruido pasa-altos
+        buf[i] = y
+    d1, d2 = int(0.043 * SR), int(0.097 * SR)
+    for n in range(total):  # reverb ligero: y[n] += 0.35*y[n-d1] + 0.2*y[n-d2]
+        if n >= d1:
+            buf[n] += 0.35 * buf[n - d1]
+        if n >= d2:
+            buf[n] += 0.2 * buf[n - d2]
+    return fade_edges(buf, SR // 100)
+
+
+def scream():
+    # grito: sierra 520 -> 780 Hz, vibrato +-8% a 9 Hz, formantes Q 4 que deslizan, ruido 0.3, tanh(5x)
+    random.seed(202)
+    total = 3 * SR
+    buf = [0.0] * total
+    ph = 0.0
+    st1, st2 = [0.0] * 4, [0.0] * 4
+    for i in range(total):
+        t = i / SR
+        if t < 0.4:
+            f = 520 + 260 * (t / 0.4)  # sube de 520 a 780 Hz
+        else:
+            f = 780 * (1 + 0.08 * math.sin(TAU * 9 * (t - 0.4)))  # wobble +-8% a 9 Hz
+        ph = (ph + f / SR) % 1.0
+        src = 2 * ph - 1
+        g = min(1.0, max(0.0, (t - 0.4) / 2.6))  # (900,1400) -> (700,1100)
+        c1 = bp_coef(900 - 200 * g, 4.0)
+        c2 = bp_coef(1400 - 300 * g, 4.0)
+        y = bp_step(src, c1, st1) + bp_step(src, c2, st2)
+        y += 0.3 * random.uniform(-1, 1)  # ruido 0.3
+        buf[i] = math.tanh(5 * y)  # saturacion fuerte
+    fo = int(0.8 * SR)
+    for i in range(total - fo, total):  # fade out de los ultimos 0.8 s
+        buf[i] *= (total - i) / fo
+    return fade_edges(buf, SR // 200)
+
+
+def heartbeat():
+    # 2 s, 2 latidos (60 BPM): lub en 0 y 1.0 s, dub 0.18 s despues; cada sonido con un thump de ruido
+    random.seed(203)
+    total = 2 * SR
+    buf = [0.0] * total
+    eventos = []  # (inicio, frecuencia, duracion, tau, amplitud)
+    for b in (0.0, 1.0):
+        eventos.append((b, 55.0, 0.09, 0.05, 1.0))  # lub
+        eventos.append((b + 0.18, 70.0, 0.07, 0.04, 0.7))  # dub
+    for t0, f, dur, tau, amp in eventos:
+        s0 = int(round(t0 * SR))
+        lp = 0.0
+        for j in range(int(dur * SR)):
+            t = j / SR
+            env = math.exp(-t / tau) * min(1.0, (dur - t) / 0.01)  # release 10 ms, sin clic
+            lp += 0.1 * (random.uniform(-1, 1) - lp)  # thump: ruido lowpass alpha 0.1
+            thump = 0.08 * math.exp(-t / 0.015) * lp
+            buf[s0 + j] += amp * env * math.sin(TAU * f * t) + thump
+    return buf
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     jobs = [
@@ -243,6 +353,9 @@ def main():
         ("wind", wind),
         ("voices", voices),
         ("growl", growl),
+        ("cry", cry),
+        ("scream", scream),
+        ("heartbeat", heartbeat),
     ]
     wavs = []
     for name, fn in jobs:

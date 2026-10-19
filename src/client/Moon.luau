@@ -42,6 +42,7 @@ function Moon.start()
 		BackgroundColor3 = Color3.fromRGB(248, 244, 214),
 	}, bb)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, disc)
+	local blotches = {}
 	local function blotch(x: number, y: number, w: number, h: number, a: number)
 		local f = Ui.new("Frame", {
 			Position = UDim2.fromScale(x, y),
@@ -50,12 +51,27 @@ function Moon.start()
 			BackgroundTransparency = a,
 		}, disc)
 		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, f)
+		table.insert(blotches, f)
 	end
 	blotch(0.27, 0.32, 0.14, 0.2, 0.35) -- ojos
 	blotch(0.58, 0.3, 0.12, 0.24, 0.35)
 	blotch(0.4, 0.65, 0.22, 0.09, 0.5) -- boca
 	blotch(0.15, 0.6, 0.12, 0.12, 0.75)
 	blotch(0.7, 0.62, 0.1, 0.1, 0.75)
+
+	-- Luna roja: más grande, color sangre y gotea.
+	local drips = {}
+	for i = 1, 5 do
+		local d = Ui.new("Frame", {
+			Size = UDim2.fromScale(0.025, 0.07),
+			BackgroundColor3 = Color3.fromRGB(120, 0, 0),
+			BorderSizePixel = 0,
+			Visible = false,
+		}, bb)
+		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, d)
+		table.insert(drips, { frame = d, x = 0.3 + 0.1 * i + (math.random() - 0.5) * 0.05, t = math.random(), speed = 0.15 + math.random() * 0.15 })
+	end
+	local wasRed = nil
 
 	local gui = Ui.screen("MoonFx", true)
 	gui.DisplayOrder = 45
@@ -103,6 +119,25 @@ function Moon.start()
 			and (workspace:GetAttribute("DayNumber") or 0) >= Config.MOON_FROM_DAY
 			and math.max(math.abs(cp.X), math.abs(cp.Z)) <= Config.MAP_SIZE / 2 + 50
 		bb.Enabled = active
+		local red = workspace:GetAttribute("RedMoon") == true
+		if red ~= wasRed then
+			wasRed = red
+			bb.Size = UDim2.fromOffset(if red then 620 else 420, if red then 620 else 420)
+			disc.BackgroundColor3 = if red then Color3.fromRGB(165, 12, 10) else Color3.fromRGB(248, 244, 214)
+			for _, f in blotches do
+				f.BackgroundColor3 = if red then Color3.fromRGB(70, 0, 0) else Color3.fromRGB(150, 146, 120)
+			end
+		end
+		for _, d in drips do
+			d.frame.Visible = red and active
+			if red and active then
+				d.t = (d.t + dt * d.speed) % 1
+				-- nace en el borde inferior del disco y cae hasta desaparecer
+				local edge = 0.5 + math.sqrt(math.max(0, 0.25 - (d.x - 0.5) ^ 2))
+				d.frame.Position = UDim2.fromScale(d.x, edge - 0.04 + d.t * 0.35)
+				d.frame.BackgroundTransparency = d.t
+			end
+		end
 		if not active then
 			stare = 0
 		else

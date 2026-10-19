@@ -137,6 +137,28 @@ function Ambience.start()
 		end
 	end)
 
+	-- Llanto lejano de noche (la Luna llora por su hijo): más seguido y más cerca con la Luna roja.
+	task.spawn(function()
+		while true do
+			local red = workspace:GetAttribute("RedMoon") == true
+			task.wait(if red then math.random(15, 35) else math.random(40, 90))
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			red = workspace:GetAttribute("RedMoon") == true
+			if root and isNight() and math.max(math.abs(root.Position.X), math.abs(root.Position.Z)) <= Config.MAP_SIZE / 2 + 50 then
+				local a, r = math.random() * math.pi * 2, if red then math.random(25, 60) else math.random(50, 120)
+				local part = effect("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one, Position = root.Position + Vector3.new(math.cos(a) * r, 2, math.sin(a) * r) }, workspace)
+				local cry = sound("Cry", { RollOffMinDistance = 20, RollOffMaxDistance = 220 }, { speed = 0.7, pitch = 1.4, echo = 0.4 })
+				cry.Parent = part
+				for i = 1, 100 do -- sube, se sostiene y se apaga
+					local k = i / 100
+					cry.Volume = (if red then 1 else 0.7) * math.min(1, k * 4, (1 - k) * 2.5)
+					task.wait(0.1)
+				end
+				part:Destroy()
+			end
+		end
+	end)
+
 	local still, stepsDone, t = 0, false, 0
 	RunService.Heartbeat:Connect(function(dt)
 		t += dt

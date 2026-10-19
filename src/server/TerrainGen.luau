@@ -13,22 +13,43 @@ local BOTTOM = -10
 local FLAT_RADIUS = Config.REFUGE_RADIUS + 6 -- zona plana del refugio
 local BLEND = 30 -- distancia en la que el terreno sube desde el refugio
 
-local OUTER_CELL = 16 -- celdas gruesas para el anillo decorativo (rápido de generar)
+local OUTER_CELL = 24 -- celdas gruesas para el anillo decorativo (rápido de generar); MAP_SIZE/2 debe ser múltiplo
 local RIM_HEIGHT = 150 -- altura de las colinas del horizonte en WORLD_RADIUS
-local HOUSE_XZ = Vector2.new(40, -620) -- colina de la casa
+local HOUSE_XZ = Vector2.new(40, -(Config.MAP_SIZE / 2 + 380)) -- colina de la casa, muy fuera del borde jugable
 local HOUSE_RADIUS = 120
 local HOUSE_LIFT = 85
-local PILLARS = { Vector2.new(520, 300), Vector2.new(-610, 180), Vector2.new(-380, -520), Vector2.new(300, 640), Vector2.new(700, -250) }
+-- fracciones de WORLD_RADIUS
+local PILLARS = { Vector2.new(0.62, 0.36), Vector2.new(-0.72, 0.2), Vector2.new(-0.45, -0.62), Vector2.new(0.36, 0.76), Vector2.new(0.8, -0.3) }
+local PAD_RADIUS = 15 -- plataformas planas para las cabinas de los NPC
+local BOWL_RADIUS = 20 -- cráter del nido
+local BOWL_DEPTH = 4
 
 local seed = 0
 TerrainGen.HOUSE_HILL = Vector3.zero -- cima de la colina de la casa (también atributo workspace "HouseHill")
 
-function TerrainGen.heightAt(x: number, z: number): number
+local function baseAt(x: number, z: number): number
 	local n = math.noise(x / SCALE, z / SCALE, seed) * 0.7 + math.noise(x / (SCALE / 3), z / (SCALE / 3), seed + 10) * 0.3
 	local h = (n + 0.5) * MAX_HEIGHT
 	local d = Vector2.new(x - Config.REFUGE_CENTER.X, z - Config.REFUGE_CENTER.Z).Magnitude
 	local t = math.clamp((d - FLAT_RADIUS) / BLEND, 0, 1)
 	return math.max(h, 0) * t
+end
+
+function TerrainGen.heightAt(x: number, z: number): number
+	local h = baseAt(x, z)
+	for _, c in { Config.NPC_CARTERO_POS, Config.NPC_OCULISTA_POS } do
+		local d = math.sqrt((x - c.X) ^ 2 + (z - c.Z) ^ 2)
+		if d < PAD_RADIUS * 2 then
+			h = baseAt(c.X, c.Z) + (h - baseAt(c.X, c.Z)) * math.clamp((d - PAD_RADIUS) / PAD_RADIUS, 0, 1)
+		end
+	end
+	local n = Config.NEST_POS
+	local d = math.sqrt((x - n.X) ^ 2 + (z - n.Z) ^ 2)
+	if d < BOWL_RADIUS then
+		local t = d / BOWL_RADIUS
+		h = math.max(h - BOWL_DEPTH * (1 - t * t), 0.5)
+	end
+	return h
 end
 
 -- Altura del anillo exterior; en el borde jugable coincide con heightAt.
@@ -72,8 +93,9 @@ function TerrainGen.start()
 
 	-- Anillo decorativo: celdas gruesas desde el borde jugable hasta WORLD_RADIUS
 	local R = Config.WORLD_RADIUS
-	for x = -R, R - OUTER_CELL, OUTER_CELL do
-		for z = -R, R - OUTER_CELL, OUTER_CELL do
+	local RA = math.ceil(R / OUTER_CELL) * OUTER_CELL
+	for x = -RA, RA - OUTER_CELL, OUTER_CELL do
+		for z = -RA, RA - OUTER_CELL, OUTER_CELL do
 			local cx, cz = x + OUTER_CELL / 2, z + OUTER_CELL / 2
 			local inside = math.abs(cx) < half and math.abs(cz) < half -- half es múltiplo de OUTER_CELL
 			if not inside and cx * cx + cz * cz <= R * R then
@@ -89,9 +111,10 @@ function TerrainGen.start()
 	end
 	-- Pilares de pasto altos y planos, solos a lo lejos
 	for i, p in PILLARS do
-		local base = TerrainGen.outerHeightAt(p.X, p.Y)
+		local px, pz = p.X * R, p.Y * R
+		local base = TerrainGen.outerHeightAt(px, pz)
 		local h = base + 50 + i * 12
-		terrain:FillCylinder(CFrame.new(p.X, (h + BOTTOM) / 2, p.Y), h - BOTTOM, 10 + i % 3 * 4, Enum.Material.Grass)
+		terrain:FillCylinder(CFrame.new(px, (h + BOTTOM) / 2, pz), h - BOTTOM, 10 + i % 3 * 4, Enum.Material.Grass)
 	end
 	local hilltop = Vector3.new(HOUSE_XZ.X, TerrainGen.outerHeightAt(HOUSE_XZ.X, HOUSE_XZ.Y), HOUSE_XZ.Y)
 	TerrainGen.HOUSE_HILL = hilltop

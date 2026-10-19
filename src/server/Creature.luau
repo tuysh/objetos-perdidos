@@ -1,4 +1,4 @@
--- Criatura nocturna y penalización por muerte.
+-- Criatura nocturna (el hijo de Sol y la Luna) y penalización por muerte.
 local Players = game:GetService("Players")
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,7 +34,12 @@ local function Nights()
 	return require(script.Parent.Nights)
 end
 
-local function build(position: Vector3, silent: boolean): Model
+-- El hijo de Sol y la Luna: demasiado alto, flaco, encorvado, con la carita de bebé que Sol le dio
+-- (demasiado chica para la cabeza) y la mandíbula colgando. Las soldaduras "Twitch" las anima CreatureFx.
+local SKIN = Color3.fromRGB(14, 12, 14)
+local MASK = Color3.fromRGB(236, 226, 212)
+
+local function shape(position: Vector3, silent: boolean): Model
 	local m = Instance.new("Model")
 	m.Name = "Criatura"
 
@@ -43,49 +48,132 @@ local function build(position: Vector3, silent: boolean): Model
 	root.Size = Vector3.new(2, 2, 1)
 	root.Transparency = 1
 	root.CanCollide = true
-	root.Position = position + Vector3.new(0, HIP_HEIGHT + 1, 0)
+	root.CFrame = CFrame.new(position + Vector3.new(0, HIP_HEIGHT + 1, 0))
 	root.Parent = m
 
-	local body = Instance.new("Part")
-	body.Name = "Body"
-	body.Size = Vector3.new(4, 6, 2)
-	body.Color = Color3.fromRGB(10, 10, 12)
-	body.Material = Enum.Material.SmoothPlastic
-	body.CanCollide = false
-	body.Massless = true
-	body.CFrame = root.CFrame
-	body.Parent = m
-
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = root
-	weld.Part1 = body
-	weld.Parent = root
-
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Color = ColorSequence.new(Color3.fromRGB(0, 0, 0))
-	smoke.LightEmission = 0
-	smoke.Size = NumberSequence.new(2, 4)
-	smoke.Transparency = NumberSequence.new(0.3, 1)
-	smoke.Lifetime = NumberRange.new(1, 2)
-	smoke.Rate = 20
-	smoke.Speed = NumberRange.new(1, 3)
-	smoke.SpreadAngle = Vector2.new(180, 180)
-	smoke.Parent = body
-
-	local eyes = Instance.new("PointLight")
-	eyes.Color = Color3.fromRGB(255, 0, 0)
-	eyes.Range = 8
-	eyes.Brightness = 1
-	eyes.Parent = body
-	if silent then -- Noche silenciosa: negro absoluto, sin humo ni ojos
-		smoke:Destroy()
-		eyes:Destroy()
-		body.Color = Color3.new(0, 0, 0)
-		body.Reflectance = 0
+	-- offset relativo al root (Y = 0 está 3 studs sobre el suelo; -Z es el frente)
+	local function piece(name: string, size: Vector3, offset: CFrame, color: Color3, twitch: boolean, ball: boolean?): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+		if ball then
+			p.Shape = Enum.PartType.Ball
+		end
+		p.CFrame = root.CFrame * offset
+		local weld = Instance.new("Weld")
+		weld.Name = if twitch then "Twitch" else "Weld"
+		weld.Part0, weld.Part1, weld.C0 = root, p, offset
+		weld.Parent = p
+		p.Parent = m
+		return p
+	end
+	local rad = math.rad
+	local function at(x, y, z, rx, rz)
+		return CFrame.new(x, y, z) * CFrame.Angles(rad(rx or 0), 0, rad(rz or 0))
 	end
 
+	piece("Pelvis", Vector3.new(1.3, 0.8, 0.8), at(0, 0.4, 0.2), SKIN, false)
+	local spine = piece("Spine", Vector3.new(1, 2.6, 0.7), at(0, 1.9, 0, -20), SKIN, false)
+	piece("Back", Vector3.new(1.4, 2.4, 0.9), at(0, 3.8, -0.9, -45), SKIN, true)
+	piece("Shoulders", Vector3.new(2.8, 0.55, 0.7), at(0, 4.7, -1.7, -10), SKIN, false)
+	for i = 1, 4 do -- costillas que se marcan
+		piece("Rib", Vector3.new(1.6, 0.12, 0.8), at(0, 2.4 + i * 0.5, -0.4 - i * 0.3, -30), Color3.fromRGB(32, 26, 28), false)
+	end
+	piece("Neck", Vector3.new(0.35, 1.3, 0.35), at(0, 5.3, -2.3, -55), SKIN, true)
+	local head = piece("Head", Vector3.new(1.9, 1.9, 1.9), at(0, 5.9, -3, 0, 8), SKIN, false, true)
+	local mask = piece("Face", Vector3.new(0.75, 0.85, 0.1), at(0, 6.05, -3.93, 0, 8), if silent then Color3.fromRGB(20, 20, 20) else MASK, true)
+	mask.Transparency = 1 -- solo se ve la carita redonda de la SurfaceGui
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.LightInfluence = 0.3
+	gui.CanvasSize = Vector2.new(80, 90)
+	gui.Parent = mask
+	local function dot(x, y, w, h, color: Color3)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position, f.Size = UDim2.fromScale(x, y), UDim2.fromScale(w, h)
+		f.BackgroundColor3, f.BorderSizePixel = color, 0
+		Instance.new("UICorner", f).CornerRadius = UDim.new(0.5, 0)
+		f.Parent = gui
+	end
+	dot(0.5, 0.5, 1, 1, if silent then Color3.fromRGB(20, 20, 20) else MASK) -- carita redonda
+	dot(0.32, 0.4, 0.18, 0.2, Color3.new(0, 0, 0)) -- ojos: dos huecos
+	dot(0.68, 0.42, 0.16, 0.18, Color3.new(0, 0, 0))
+	dot(0.5, 0.72, 0.12, 0.08, Color3.fromRGB(60, 10, 10)) -- boquita
+	piece("Jaw", Vector3.new(0.8, 1.1, 0.35), at(0, 4.9, -3.4, 25), SKIN, true)
+	piece("Mouth", Vector3.new(0.6, 0.8, 0.2), at(0, 5.1, -3.65, 20), Color3.fromRGB(70, 0, 0), false)
+
+	for _, sx in { -1, 1 } do
+		piece("UpperArm", Vector3.new(0.3, 3.2, 0.3), at(sx * 1.5, 3.2, -1.9, 10, sx * 8), SKIN, true)
+		piece("Forearm", Vector3.new(0.25, 3.2, 0.25), at(sx * 1.85, 0.1, -2.3, -15, sx * 4), SKIN, true)
+		for f = -1, 1 do -- dedos larguísimos
+			piece("Finger", Vector3.new(0.08, 1.3, 0.08), at(sx * 1.95 + f * 0.12, -2, -2.1 + f * 0.1, -10), SKIN, true)
+		end
+		piece("Thigh", Vector3.new(0.35, 2, 0.35), at(sx * 0.5, -0.5, 0.1, -25), SKIN, true)
+		piece("Shin", Vector3.new(0.3, 2, 0.3), at(sx * 0.55, -2.1, 0.1, 25), SKIN, true)
+	end
+
+	if not silent then -- Noche silenciosa: negro absoluto, sin humo ni luz
+		local smoke = Instance.new("ParticleEmitter")
+		smoke.Color = ColorSequence.new(Color3.new(0, 0, 0))
+		smoke.LightEmission = 0
+		smoke.Size = NumberSequence.new(1.5, 4)
+		smoke.Transparency = NumberSequence.new(0.4, 1)
+		smoke.Lifetime = NumberRange.new(1, 2.5)
+		smoke.Rate = 25
+		smoke.Speed = NumberRange.new(0.5, 2)
+		smoke.SpreadAngle = Vector2.new(180, 180)
+		smoke.Parent = spine
+		local rim = Instance.new("PointLight")
+		rim.Color, rim.Range, rim.Brightness = Color3.fromRGB(140, 0, 0), 10, 2
+		rim.Parent = head
+		local hl = Instance.new("Highlight")
+		hl.FillTransparency = 1
+		hl.OutlineColor = Color3.fromRGB(90, 0, 0)
+		hl.OutlineTransparency = 0.5
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Parent = m
+	end
+	m.PrimaryPart = root
+	return m
+end
+
+-- Para otros módulos: el mismo aspecto, sin IA, sin padre (se puede anclar y animar).
+function Creature.buildModel(position: Vector3): Model
+	local m = shape(position, false)
+	m.Name = "HijoDeSolYLuna"
+	m.PrimaryPart.Anchored = true
+	return m
+end
+
+local function distorted(name: string, parent: Instance, looped: boolean, volume: number): Sound
+	local id, custom = Config.sound(name)
+	local s = Instance.new("Sound")
+	s.SoundId, s.Looped, s.Volume = id, looped, volume
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance, s.RollOffMaxDistance = 8, 120
+	if not custom then
+		s.PlaybackSpeed = if name == "Scream" then 0.7 else 0.35
+		Instance.new("PitchShiftSoundEffect", s).Octave = 0.6
+	end
+	Instance.new("DistortionSoundEffect", s).Level = 0.85
+	local eq = Instance.new("EqualizerSoundEffect")
+	eq.LowGain, eq.MidGain, eq.HighGain = 10, 5, -4
+	eq.Parent = s
+	s.Parent = parent
+	return s
+end
+
+local function build(position: Vector3, silent: boolean): Model
+	local m = shape(position, silent)
+	local root = m.PrimaryPart :: BasePart
+	distorted("Growl", root, true, 1):Play()
+
 	local humanoid = Instance.new("Humanoid")
-	humanoid.RigType = Enum.HumanoidRigType.R15 -- sin piernas: R15 usa HipHeight para flotar
+	humanoid.RigType = Enum.HumanoidRigType.R15 -- sin piernas reales: R15 usa HipHeight para flotar
 	humanoid.HipHeight = HIP_HEIGHT
 	humanoid.RequiresNeck = false
 	humanoid.WalkSpeed = Nights().creatureSpeed()
@@ -93,9 +181,11 @@ local function build(position: Vector3, silent: boolean): Model
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	humanoid.Parent = m
 
-	root.CollisionGroup = "Creature"
-	body.CollisionGroup = "Creature"
-	m.PrimaryPart = root
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = "Creature"
+		end
+	end
 	m.Parent = workspace
 	root:SetNetworkOwner(nil)
 	return m
@@ -125,7 +215,7 @@ local function findTarget(from: Vector3)
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local away = math.max(math.abs(root and root.Position.X or 0), math.abs(root and root.Position.Z or 0)) > Config.MAP_SIZE / 2 + 50
-		if humanoid and root and not away and humanoid.Health > 0 and (breaching or not Config.isInRefuge(root.Position)) then
+		if humanoid and root and not away and not player:GetAttribute("InVision") and humanoid.Health > 0 and (breaching or not Config.isInRefuge(root.Position)) then
 			local d = (flat(root.Position) - flat(from)).Magnitude
 			if d < bestDist then
 				best, bestDist = { player = player, humanoid = humanoid, root = root }, d
@@ -180,8 +270,12 @@ local function spawnCreature(side: number)
 	models[m] = true
 	local humanoid = m:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = m.PrimaryPart :: BasePart
+	local base = humanoid.WalkSpeed
+	local seen = {} -- [Player] = true: ya gritó al verlo
+	local nextSprint, burstUntil, burstMult, stareUntil, nextStare = os.clock() + 6, 0, 1, 0, os.clock() + 10
 	task.spawn(function()
 		while models[m] and m.Parent do
+			local now = os.clock()
 			-- Seguro: si de algún modo entró al refugio, sacarla al borde.
 			local fromC = flat(root.Position) - flat(Config.REFUGE_CENTER)
 			if not breaching and fromC.Magnitude < EDGE - 1 then
@@ -191,15 +285,39 @@ local function spawnCreature(side: number)
 
 			local target, dist = findTarget(root.Position)
 			if target then
-				humanoid:MoveTo(safeGoal(root.Position, target.root.Position))
-				local now = os.clock()
 				local player = target.player
+				if not seen[player] and dist < 60 then
+					seen[player] = true
+					local scream = distorted("Scream", root, false, 2)
+					scream:Play()
+					game:GetService("Debris"):AddItem(scream, 6)
+				end
+				-- Ritmo del pánico: ráfagas de carrera, y a veces se detiene a mirarte y se lanza.
+				if now >= stareUntil and now >= nextStare and dist > 14 and dist < 40 and math.random() < 0.15 then
+					stareUntil, nextStare = now + 1 + math.random() * 0.6, now + 12 + math.random() * 8
+				end
+				if now < stareUntil then
+					humanoid.WalkSpeed = 0
+					local look = flat(target.root.Position) - flat(root.Position)
+					if look.Magnitude > 0.1 then
+						root.CFrame = CFrame.lookAt(root.Position, root.Position + look)
+					end
+					burstUntil, burstMult = stareUntil + 0.9, 1.8 -- al terminar de mirar: embestida
+				else
+					if now >= nextSprint then
+						nextSprint, burstUntil, burstMult = now + 5 + math.random() * 2, now + 1.5, 1.3
+					end
+					humanoid.WalkSpeed = base * (if now < burstUntil then burstMult else 1)
+					humanoid:MoveTo(safeGoal(root.Position, target.root.Position))
+				end
 				if dist <= HIT_DISTANCE and (not lastHit[player] or now - lastHit[player] >= Config.CREATURE_HIT_COOLDOWN) then
 					lastHit[player] = now
 					target.player.Character:SetAttribute("LastHit", "Criatura")
 					target.humanoid:TakeDamage(target.humanoid.MaxHealth * damageFraction(player))
 				end
 			else
+				humanoid.WalkSpeed = base
+				table.clear(seen)
 				-- Nadie afuera: espera junto a la cerca (así una irrupción la encuentra cerca).
 				local out = flat(root.Position) - flat(Config.REFUGE_CENTER)
 				local post = if out.Magnitude > 0.1 then flat(Config.REFUGE_CENTER) + out.Unit * (EDGE + 2) else root.Position

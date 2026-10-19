@@ -339,25 +339,33 @@ local function detectorTick()
 	end
 end
 
+-- Punto (con ruido) cerca de un objeto perdido que al perfil le falta; nil si ya tiene todos.
+function Digging.randomMissingSpot(profile): Vector3?
+	local options = {}
+	for _, spot in lostSpots do
+		if not profile.Found[spot.lostId] then
+			table.insert(options, spot)
+		end
+	end
+	if #options == 0 then
+		return nil
+	end
+	local spot = options[math.random(#options)]
+	local n = Config.BEACON_NOISE
+	local x = spot.pos.X + (math.random() * 2 - 1) * n
+	local z = spot.pos.Z + (math.random() * 2 - 1) * n
+	return Vector3.new(x, TerrainGen.groundAt(x, z), z)
+end
+
 -- De noche, cada jugador ve a lo lejos un faro cerca de un objeto perdido que le falta.
-local function beaconTick()
+-- `half`: segundo tick del intervalo, solo para quien tiene el Ojo de la Luna (doble de faros).
+local function beaconTick(half: boolean?)
 	for _, player in Players:GetPlayers() do
 		local profile = PlayerData.get(player)
-		if profile then
-			local options = {}
-			for _, spot in lostSpots do
-				if not profile.Found[spot.lostId] then
-					table.insert(options, spot)
-				end
-			end
-			if #options > 0 then
-				local spot = options[math.random(#options)]
-				local n = Config.BEACON_NOISE
-				local x = spot.pos.X + (math.random() * 2 - 1) * n
-				local z = spot.pos.Z + (math.random() * 2 - 1) * n
-				Remotes.Beacon:FireClient(player, Vector3.new(x, TerrainGen.groundAt(x, z), z))
-				Remotes.Notify:FireClient(player, "Una luz se encendió a lo lejos...")
-			end
+		local pos = profile and (not half or player:GetAttribute("OjoLuna") == true) and Digging.randomMissingSpot(profile)
+		if pos then
+			Remotes.Beacon:FireClient(player, pos)
+			Remotes.Notify:FireClient(player, "Una luz se encendió a lo lejos...")
 		end
 	end
 end
@@ -404,7 +412,12 @@ function Digging.start()
 	DayNight.NightStarted.Event:Connect(function()
 		while DayNight.getPhase() == "Night" do
 			beaconTick()
-			task.wait(Config.BEACON_INTERVAL)
+			task.wait(Config.BEACON_INTERVAL / 2)
+			if DayNight.getPhase() ~= "Night" then
+				break
+			end
+			beaconTick(true)
+			task.wait(Config.BEACON_INTERVAL / 2)
 		end
 	end)
 end

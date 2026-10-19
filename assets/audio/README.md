@@ -16,6 +16,9 @@ Para regenerarlos: `python3 tools/gen_audio.py` (los `.ogg` requieren ffmpeg).
 | `wind.wav` / `wind.ogg` | 15 s, en loop | `Wind` |
 | `voices.wav` / `voices.ogg` | 12 s | `Voices` |
 | `growl.wav` / `growl.ogg` | 4 s, en loop | `Growl` |
+| `cry.wav` / `cry.ogg` | 10 s | `Cry` |
+| `scream.wav` / `scream.ogg` | 3 s | `Scream` |
+| `heartbeat.wav` / `heartbeat.ogg` | 2 s, en loop | `Heartbeat` |
 
 ## Cómo subirlos a Roblox
 

@@ -128,6 +128,22 @@ function Collection.rollCollectible(player: Player, chance: number)
 	end
 end
 
+-- Da un coleccionable concreto (recompensas de NPCs). Si aún no cargó, queda pendiente.
+function Collection.give(player: Player, id: string)
+	local st = states[player]
+	if not st or not colById[id] or st.col[id] then
+		return
+	end
+	if not st.loaded then
+		table.insert(st.pending, { "coleccionable", id })
+		return
+	end
+	grant(player, st, "coleccionable", id)
+	if count(st.col) >= 5 then
+		grant(player, st, "logro", "coleccionista")
+	end
+end
+
 local function load(player: Player)
 	local st = {
 		ach = {},

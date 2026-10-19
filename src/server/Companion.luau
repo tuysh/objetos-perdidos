@@ -55,6 +55,16 @@ local LINES = {
 	"Tengo tu voz guardada. Por si acaso.",
 	"Si te quedas quieto, el lugar te encuentra.",
 	"No es el viento.",
+	"Sol me salvó. Por eso estoy aquí. Por eso tú estás aquí.",
+	"Antes no tenía forma. Sol me prestó esta.",
+	"Le debo todo a Sol. Tú también, pero aún no lo sabes.",
+	"Sol me sacó del agua roja. No le digas que te lo conté.",
+	"Cuando Sol me salvó, dejó de salvar a otro.",
+	"Sol me salvó y yo no pedí que lo hiciera.",
+	"Estaba debajo de todo. Sol metió la mano y me sacó. Estaba tibia.",
+	"Por Sol camino. Por Sol hablo. Por Sol te sigo.",
+	"Sol salvó a uno. Los demás seguimos esperando.",
+	"Si Sol llora, es porque me salvó a mí y no al otro.",
 }
 local MOON_LINES = {
 	"No mires la Luna. Yo no quiero irme.",
@@ -64,10 +74,10 @@ local MOON_LINES = {
 }
 -- Frases que se desbloquean con cada nivel de deformidad (Companion.deform, al salir de la alcantarilla)
 local DEFORM_LINES = {
-	{ "Me siento más cerca de ti.", "Me estiré para verte mejor, %n." },
-	{ "¿Por qué me miras así? Así me hiciste.", "Tengo más brazos. No sé de quién son." },
-	{ "La otra cabeza no habla. Escucha.", "Bajaste y yo cambié. ¿Te parece justo, %n?" },
-	{ "Ya casi me parezco a lo de abajo.", "No me arregles. Me gusta doler así.", "Cada vez que subes, yo bajo un poco." },
+	{ "Me siento más cerca de ti.", "Me estiré para verte mejor, %n.", "Sol me salvó así. Con el cuello largo." },
+	{ "¿Por qué me miras así? Así me hiciste.", "Tengo más brazos. No sé de quién son.", "Sol me dio la forma. Yo le puse los brazos." },
+	{ "La otra cabeza no habla. Escucha.", "Bajaste y yo cambié. ¿Te parece justo, %n?", "Sol me sacó del agua roja y volví distinto." },
+	{ "Ya casi me parezco a lo de abajo.", "No me arregles. Me gusta doler así.", "Cada vez que subes, yo bajo un poco.", "Sol me salvó. Esto es lo que quedó de salvarme." },
 }
 local MAX_DEFORM = #DEFORM_LINES
 local STARE_LINES = { "¿Por qué te detuviste?", "...", "%n.", "Sigo aquí.", "Te estoy viendo pensar." }
@@ -119,20 +129,29 @@ local function format(player: Player, text: string): string
 	end))
 end
 
-function Companion.say(st, text: string)
-	if not st.speech then
+-- Único dueño del globo: cada say reemplaza el texto y invalida timers anteriores (token).
+-- Marca a Eco "ocupado" mientras dura el globo (más si hay segunda parte): no hay charla aleatoria encima.
+function Companion.say(st, text: string, busyFor: number?)
+	local gui = st.speech
+	if not gui then
 		return
 	end
-	local gui = st.speech
+	st.token = (st.token or 0) + 1
+	local token = st.token
+	st.busyUntil = os.clock() + (busyFor or 5.5)
 	gui.Text.Text = text
 	gui.Enabled = true
 	task.delay(5, function()
-		if gui.Text.Text == text then
+		if st.token == token then
 			gui.Enabled = false
 		end
 	end)
 end
 local say = Companion.say
+
+local function busy(st, now: number): boolean
+	return now < (st.busyUntil or 0)
+end
 
 local function talk(player: Player, st)
 	local r, text = math.random(), nil
@@ -154,10 +173,10 @@ local function talk(player: Player, st)
 		say(st, text)
 		return
 	end
-	say(st, first)
-	local model = st.model
+	say(st, first, 9)
+	local model, token = st.model, st.token
 	task.delay(3, function()
-		if st.model == model then
+		if st.model == model and st.token == token then
 			say(st, second)
 		end
 	end)
@@ -212,7 +231,7 @@ local function sendAway(player: Player, st)
 	end
 	st.away = true
 	st.mode = "leaving"
-	say(st, SEND_LINES[math.random(#SEND_LINES)])
+	say(st, SEND_LINES[math.random(#SEND_LINES)], 8)
 	local dir = st.root.Position - root.Position
 	dir = Vector3.new(dir.X, 0, dir.Z)
 	dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.new(1, 0, 0)
@@ -252,6 +271,8 @@ local function addPrompt(parent, player, st, action, key, fn)
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
+	-- dos prompts en la misma parte se dibujan uno encima del otro: apilarlos
+	prompt.UIOffset = Vector2.new(0, if parent:FindFirstChildOfClass("ProximityPrompt") then 80 else 0)
 	prompt.Parent = parent
 	prompt.Triggered:Connect(function(who)
 		if who == player then
@@ -457,7 +478,7 @@ local function updateHollow(player: Player, st, root: BasePart, now: number)
 	else
 		st.model:PivotTo(faceCF(pos, root.Position))
 	end
-	if now > st.nextTalk then
+	if now > st.nextTalk and not busy(st, now) then
 		st.nextTalk = now + math.random(15, 30)
 		say(st, math.random() < 0.5 and "..." or player.DisplayName)
 	end
@@ -528,7 +549,7 @@ local function update(player: Player, st)
 		st.root.CFrame = faceCF(pos, opos)
 		if not st.staring then
 			st.staring = true
-			if math.random() < 0.35 then
+			if math.random() < 0.35 and not busy(st, now) then
 				say(st, format(player, STARE_LINES[math.random(#STARE_LINES)]))
 			end
 		end
@@ -536,10 +557,10 @@ local function update(player: Player, st)
 		st.staring = false
 		st.humanoid:MoveTo((root.CFrame * CFrame.new(0, 0, 4)).Position)
 	end
-	if now > st.nextOdd then
+	if now > st.nextOdd and not busy(st, now) then
 		oddEvent(st, root, now)
 	end
-	if now > st.nextTalk then
+	if now > st.nextTalk and not busy(st, now) then
 		st.nextTalk = now + math.random(18, 35)
 		talk(player, st)
 	end
@@ -596,7 +617,7 @@ function Companion.deform(player: Player)
 		st.model = nil
 		model:Destroy()
 		build(player, st, cf)
-		say(st, format(player, DEFORM_LINES[st.deform][1]))
+		say(st, format(player, DEFORM_LINES[st.deform][1]), 8)
 	end
 end
 

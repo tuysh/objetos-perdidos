@@ -18,6 +18,10 @@ local NAMES = {
 	"MoonStare", -- C->S: el jugador miró la Luna fijamente (acaba con su Eco)
 	"Alarm", -- S->C: (text) aviso urgente: la criatura entra al refugio
 	"DeathScreen", -- S->C: (cause: "Criatura"|"Mina"|"Otro", lines: {string}) pantalla al morir
+	"Dialogue", -- S->C: (data: { npc = id, speaker = string, lines = {string}, options = {{ id, label }} }) o (nil) para cerrar
+	"DialogueChoice", -- C->S: (npc: string, option: string)
+	"Vision", -- S->C: visión de la Luna roja (ojos, el bebé, Sol)
+	"Letter", -- S->C: mostrar la carta de amor a Sol
 	"Award", -- S->C: (kind: "logro"|"coleccionable", id: string) recién conseguido
 	"Collection", -- S->C: (data: { achievements = {[id]=true}, collectibles = {[id]=true} })
 	"ClientEvent", -- C->S: (id: string) logro que solo ve el cliente; servidor valida con Config.CLIENT_ACHIEVEMENTS

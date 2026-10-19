@@ -10,19 +10,19 @@ Config.DAY_LENGTH = 360
 Config.NIGHT_LENGTH = 150
 
 -- Mapa: terreno de 512x512 centrado en el origen (TerrainGen), refugio plano en Y = 0
-Config.MAP_SIZE = 512
+Config.MAP_SIZE = 768
 Config.MAP_MARGIN = 20 -- distancia mínima de los spots al borde
 Config.REFUGE_CENTER = Vector3.new(0, 0, 0)
 Config.REFUGE_RADIUS = 30
 
 -- Excavación
-Config.COMMON_SPOTS_PER_DAY = 40
+Config.COMMON_SPOTS_PER_DAY = 60
 Config.DIG_RADIUS = 6 -- distancia máxima jugador-spot para excavar
 Config.DIG_HITS = 3
 Config.DIG_COOLDOWN = 0.8 -- se divide por (1 + 0.3 * nivel de pala)
 Config.EMPTY_CHANCE = 0.35 -- probabilidad de que un spot común no tenga nada
 Config.GLINT_CHANCE = 0.9 -- fracción de spots comunes que brillan en el suelo (siempre tienen objeto)
-Config.LOOSE_ITEMS_PER_DAY = 12 -- objetos tirados en la superficie, se recogen sin excavar
+Config.LOOSE_ITEMS_PER_DAY = 18 -- objetos tirados en la superficie, se recogen sin excavar
 Config.LOOSE_MAX_VALUE = 30 -- los objetos tirados solo son de poco valor
 
 -- Criatura
@@ -45,7 +45,7 @@ Config.BREACH_DURATION = 25 -- segundos que la criatura caza dentro del refugio
 Config.MINES_FROM_DAY = 2
 Config.MINES_BASE = 6
 Config.MINES_PER_DAY = 2 -- extra por cada día después del 2
-Config.MINES_MAX = 20
+Config.MINES_MAX = 28
 Config.MINE_RADIUS = 3 -- distancia de activación
 Config.MINE_DAMAGE_FRACTION = 0.3
 
@@ -55,7 +55,7 @@ Config.COMPANION_SNIFF_COOLDOWN = 30
 Config.COMPANION_SNIFF_RANGE = 80
 
 -- Mundo: zona jugable MAP_SIZE (muros invisibles), el paisaje sigue hasta WORLD_RADIUS (inalcanzable)
-Config.WORLD_RADIUS = 900
+Config.WORLD_RADIUS = 1250
 Config.BORDER_WARN_DISTANCE = 14 -- a esta distancia del borde, aviso de que primero hay que encontrar lo de Sol
 
 -- Luna: desde la noche del día 2, mirarla fijamente acaba con Eco
@@ -80,6 +80,22 @@ Config.BREACH_BONUS_PER_NIGHT = 0.05 -- se suma a BREACH_CHANCE (excepto con ref
 Config.SURVIVAL_BONUS_PER_NIGHT = 25 -- dinero al amanecer por cada noche sobrevivida sin morir: 25 * noche
 Config.NIGHT_MODS_FROM_NIGHT = 2 -- desde esta noche cada noche tiene una "condición" aleatoria
 Config.DAWN_EYE_CHANCE = 0.35 -- al amanecer, pantalla negra con un ojo que te mira
+
+-- Luna Roja: una noche especial (desde RED_MOON_FROM_NIGHT, una vez por sesión). Una luz aparece
+-- dentro del mapa en dirección a la casa lejana; entrar en ella muestra la visión (Remotes.Vision).
+Config.RED_MOON_FROM_NIGHT = 3
+Config.RED_MOON_CHANCE = 0.35
+
+-- NPCs: dos con misión en lugares FIJOS + "los otros" que deambulan + visitante nocturno del refugio
+Config.NPC_CARTERO_POS = Vector3.new(-300, 0, 150) -- Y se recalcula con groundAt
+Config.NPC_OCULISTA_POS = Vector3.new(270, 0, -230)
+Config.NEST_POS = Vector3.new(320, 0, 310) -- nido del hijo: ahí cayó el ojo que busca la Oculista
+Config.OTHERS_COUNT = 3 -- bots que deambulan de día y se puede hablar con ellos
+Config.VISITOR_CHANCE = 0.3 -- probabilidad por noche de que aparezca alguien en el refugio a hablar de la Luna
+Config.QUEST_ITEMS = {
+	Cartero = { item = "Estampilla", name = "La estampilla que falta", reward = "carta_amor" }, -- en el Pasillo (dimensión de las puertas)
+	Oculista = { item = "OjoCaido", name = "El ojo que se cayó", reward = "ojo_luna" }, -- en el nido
+}
 
 -- Alcantarilla: laberinto oscuro con agua roja; aparece algunos días. Premio: una mejora gratis. Luego escapas.
 Config.SEWER_FROM_DAY = 2
@@ -144,6 +160,9 @@ Config.SOUNDS = {
 	Wind = "", -- viento (loop)
 	Voices = "", -- murmullo de voces lejanas (loop, de noche y en la alcantarilla)
 	Growl = "", -- gruñido/rugido saturado del perseguidor
+	Cry = "", -- llanto / sollozos (de noche, la Luna, el visitante)
+	Scream = "", -- grito (cuando el hijo se lleva a alguien)
+	Heartbeat = "", -- latido (criatura cerca)
 }
 local SOUND_FALLBACK = {
 	Hum = "rbxasset://sounds/electronicpingshort.wav",
@@ -154,6 +173,9 @@ local SOUND_FALLBACK = {
 	Wind = "rbxasset://sounds/swoosh.wav",
 	Voices = "rbxasset://sounds/uuhhh.mp3",
 	Growl = "rbxasset://sounds/uuhhh.mp3",
+	Cry = "rbxasset://sounds/uuhhh.mp3",
+	Scream = "rbxasset://sounds/uuhhh.mp3",
+	Heartbeat = "rbxasset://sounds/action_footsteps_plastic.mp3",
 }
 
 -- Logros (se guardan). Los marcados en CLIENT_ACHIEVEMENTS los reporta el cliente (Remotes.ClientEvent).
@@ -171,6 +193,10 @@ Config.ACHIEVEMENTS = {
 	{ id = "corredor", name = "No se detuvo", desc = "Algo pasó corriendo a tu lado." },
 	{ id = "casa", name = "Casi llegas", desc = "Caminaste hacia la casa. Seguía lejos." },
 	{ id = "coleccionista", name = "Cosas de nadie", desc = "Reuniste 5 coleccionables." },
+	{ id = "cartero", name = "Correo devuelto", desc = "Le llevaste al Cartero lo que buscaba." },
+	{ id = "oculista", name = "Graduación", desc = "Le llevaste a la Oculista lo que buscaba." },
+	{ id = "testigo", name = "Testigo", desc = "Viste cómo se los llevaba." },
+	{ id = "vision", name = "El hijo", desc = "Entraste a la luz bajo la Luna roja." },
 }
 Config.CLIENT_ACHIEVEMENTS = { ojo = true, corredor = true, casa = true }
 
@@ -186,6 +212,8 @@ Config.COLLECTIBLES = {
 	{ id = "moneda_sin_cara", name = "Moneda sin cara", desc = "Ambos lados son el mismo lado." },
 	{ id = "muneca", name = "Muñeca sin boca", desc = "Igual la escuchas." },
 	{ id = "carta", name = "Carta sin remitente", desc = "Dice tu nombre. Solo eso, muchas veces." },
+	{ id = "carta_amor", name = "Carta de amor a Sol", desc = "Nunca se entregó. El sobre late." },
+	{ id = "ojo_luna", name = "Ojo de la Luna", desc = "Llora cuando lo miras de noche." },
 }
 
 function Config.sound(name: string): (string, boolean)

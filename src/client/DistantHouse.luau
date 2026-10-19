@@ -6,7 +6,7 @@ local player = Players.LocalPlayer
 
 local DistantHouse = {}
 
-local KEEP = 520
+local KEEP = Config.MAP_SIZE / 2 + 150 + 120 -- siempre > borde + 150 desde cualquier punto alcanzable
 local S = 3 -- escala de la casa
 
 function DistantHouse.start()
@@ -18,7 +18,7 @@ function DistantHouse.start()
 			hill = workspace:GetAttribute("HouseHill")
 		end
 		if typeof(hill) ~= "Vector3" then
-			hill = Vector3.new(0, 40, -620)
+			hill = Vector3.new(40, 40, -(Config.MAP_SIZE / 2 + 380))
 		end
 
 		local model = Instance.new("Model")

@@ -14,7 +14,7 @@ local function half()
 	return Config.MAP_SIZE / 2 - Config.MAP_MARGIN
 end
 
-local PROP_COUNT = 30
+local PROP_COUNT = math.round(30 * 2.2) -- mapa más grande
 local WALL = Color3.fromRGB(226, 214, 140)
 local BASE = Color3.fromRGB(120, 105, 60)
 local DOOR = Color3.fromRGB(150, 120, 80)
@@ -26,6 +26,11 @@ local lamps = {} -- { light = SurfaceLight, panel = Part }
 local tvs = {} -- Frames de estática
 local doors = {} -- { cf = CFrame } puertas del mapa
 local POCKET = CFrame.new(3000, -200, 3000)
+-- El Pasillo: dimensión de las puertas (misión del Cartero). Constantes disponibles antes de start().
+local HALL = CFrame.new(-3000, -200, 3000) * CFrame.Angles(-0.02, 0, 0) -- el suelo baja suave
+local HALL_LEN = 300
+Liminal.HALLWAY_SPAWN = (HALL * CFrame.new(0, 3, -6)).Position
+Liminal.HALLWAY_ITEM_POS = (HALL * CFrame.new(0, 1.35, -HALL_LEN - 7)).Position -- sobre el pedestal (tope en 1.2)
 local pickups = {}
 local pocketDoorUsed = {} -- debounce por jugador
 local SIGNS = { "NO ESTÁS PERDIDO", "VUELVE ANTES DE QUE VUELVA", "ESTO YA PASÓ", "SOL TE ESPERA", "NO HAY NADA DETRÁS DE TI", "¿RECUERDAS ESTE LUGAR?", "SALIDA →", "CERRADO DESDE 1996", "SONRÍE", "NO MIRES ARRIBA", "YA ESTUVISTE AQUÍ", "LA PISCINA SIGUE LLENA", "PROHIBIDO RECORDAR", "TU ECO TAMBIÉN LO VIO", "3:17" }
@@ -245,6 +250,10 @@ local function door(m: Model, cf: CFrame)
 		task.delay(1.5, function()
 			pocketDoorUsed[player] = nil
 		end)
+		if DayNight.getPhase() == "Day" and player:GetAttribute("QuestCartero") == "active" and math.random(3) == 1 then
+			Liminal.enterHallway(player)
+			return
+		end
 		if DayNight.getPhase() == "Day" and math.random(6) == 1 then
 			Liminal.enterPocket(player)
 			return
@@ -304,6 +313,86 @@ function Liminal.enterPocket(player: Player)
 	end
 	teleport(player, POCKET * CFrame.new(0, 3, 14))
 	Remotes.Notify:FireClient(player, "Esto no estaba en el mapa.")
+end
+
+function Liminal.enterHallway(player: Player)
+	teleport(player, CFrame.new(Liminal.HALLWAY_SPAWN))
+	Remotes.Notify:FireClient(player, "El pasillo no termina. O sí.")
+end
+
+local HALL_FAKE = { "Cerrada.", "Está cerrada. Siempre estuvo cerrada.", "Detrás hay otro pasillo igual.", "204. Otra vez.", "Nadie contesta. Alguien respira." }
+
+local function buildHallway()
+	local m = Instance.new("Model")
+	m.Name = "Hallway"
+	local beige, ceil, rug = Color3.fromRGB(222, 205, 160), Color3.fromRGB(232, 226, 200), Color3.fromRGB(150, 132, 96)
+	local zMin, zMax = -HALL_LEN - 14, 4
+	local len, mid = zMax - zMin, (zMax + zMin) / 2
+	part(m, HALL, Vector3.new(0, -0.5, mid), Vector3.new(10, 1, len), rug, true, Enum.Material.Fabric)
+	part(m, HALL, Vector3.new(0, 8.5, mid), Vector3.new(10, 1, len), ceil)
+	for _, s in { -1, 1 } do
+		part(m, HALL, Vector3.new(s * 4.5, 4, mid), Vector3.new(1, 8, len), beige)
+		part(m, HALL, Vector3.new(s * 3, 4, -HALL_LEN - 7), Vector3.new(2, 8, 14), beige) -- nicho
+	end
+	part(m, HALL, Vector3.new(0, 4, zMax + 0.5), Vector3.new(10, 8, 1), beige)
+	part(m, HALL, Vector3.new(0, 4, zMin - 0.5), Vector3.new(10, 8, 1), beige)
+	local msg = part(m, HALL, Vector3.new(0, 5.5, zMin + 0.1), Vector3.new(6, 1.2, 0.1), Color3.fromRGB(240, 235, 200), false)
+	label(msg, Enum.NormalId.Back, "ALGUIEN DEJÓ ESTO PARA TI", Color3.fromRGB(110, 20, 20))
+	part(m, HALL, Vector3.new(0, 0.6, -HALL_LEN - 7), Vector3.new(1.6, 1.2, 1.6), Color3.fromRGB(245, 245, 240))
+	local glow = part(m, HALL, Vector3.new(0, 7.8, -HALL_LEN - 7), Vector3.new(2, 0.2, 2), Color3.fromRGB(255, 190, 110), false, Enum.Material.Neon)
+	local warm = Instance.new("PointLight")
+	warm.Range, warm.Brightness, warm.Color = 16, 2, Color3.fromRGB(255, 190, 110)
+	warm.Parent = glow
+	-- paneles fluorescentes que parpadean
+	for k = 1, 15 do
+		local panel = part(m, HALL, Vector3.new(0, 7.85, -16 - 20 * (k - 1)), Vector3.new(3, 0.2, 6), Color3.fromRGB(255, 252, 225), false, Enum.Material.Neon)
+		local light = Instance.new("SurfaceLight")
+		light.Face, light.Range, light.Brightness = Enum.NormalId.Bottom, 18, 1.6
+		light.Color = Color3.fromRGB(255, 245, 190)
+		light.Parent = panel
+		table.insert(lamps, { light = light, panel = panel })
+	end
+	-- puertas idénticas a ambos lados: todas falsas menos la última
+	local dark = Color3.fromRGB(120, 95, 65)
+	for _, s in { -1, 1 } do
+		local face = if s < 0 then Enum.NormalId.Right else Enum.NormalId.Left
+		for i = 1, 24 do
+			local z = -10 - 12 * (i - 1)
+			part(m, HALL, Vector3.new(s * 3.9, 3.5, z), Vector3.new(0.2, 7, 3.8), dark)
+			local d = part(m, HALL, Vector3.new(s * 3.75, 3.2, z), Vector3.new(0.3, 6.4, 3), Color3.fromRGB(176, 140, 96))
+			part(m, HALL, Vector3.new(s * 3.55, 3.2, z + 1.1), Vector3.new(0.3, 0.3, 0.3), Color3.fromRGB(230, 200, 90), false, Enum.Material.Metal)
+			local plate = part(m, HALL, Vector3.new(s * 3.6, 5.8, z), Vector3.new(0.1, 0.7, 1.4), Color3.fromRGB(235, 230, 210), false)
+			label(plate, face, "204", Color3.fromRGB(40, 30, 20))
+			if i == 24 and s == 1 then
+				prompt(d, "Abrir", 0.4, function(p)
+					teleport(p, CFrame.new(0, 3, 8))
+					Remotes.Notify:FireClient(p, "La última puerta daba al refugio. Siempre dio al refugio.")
+				end)
+			else
+				prompt(d, "Abrir", 0.3, function(p)
+					Remotes.Notify:FireClient(p, HALL_FAKE[math.random(#HALL_FAKE)])
+				end)
+			end
+		end
+	end
+	-- el mismo cuadro, vacío, una y otra vez
+	for k = 1, 8 do
+		local s = if k % 2 == 0 then -1 else 1
+		local z = -30 - 36 * (k - 1)
+		part(m, HALL, Vector3.new(s * 3.9, 4.6, z), Vector3.new(0.15, 4.2, 3.4), Color3.fromRGB(90, 60, 40), false)
+		local pic = part(m, HALL, Vector3.new(s * 3.8, 4.6, z), Vector3.new(0.2, 3.6, 2.8), Color3.fromRGB(30, 30, 30), false)
+		label(pic, if s < 0 then Enum.NormalId.Right else Enum.NormalId.Left, "¿ERES TÚ?", Color3.fromRGB(210, 200, 170))
+	end
+	-- salida al inicio
+	local ex = HALL * CFrame.new(0, 0, zMax - 0.1)
+	frame(m, ex, 4, 7)
+	local ed = part(m, ex, Vector3.new(0, 3.5, 0), Vector3.new(4, 7, 0.3), DOOR)
+	local es = part(m, ex, Vector3.new(0, 7.9, -0.2), Vector3.new(1.6, 0.6, 0.2), Color3.fromRGB(10, 40, 10))
+	label(es, Enum.NormalId.Front, "EXIT", Color3.fromRGB(60, 255, 90))
+	prompt(ed, "Salir", 0.4, function(p)
+		teleport(p, CFrame.new(0, 3, 8))
+	end)
+	m.Parent = folder
 end
 
 local function buildPocket()
@@ -417,14 +506,15 @@ function Liminal.start()
 			m.Parent = folder
 		end
 	end
-	place(door, 6)
-	place(stairs, 2)
-	place(pool, 1)
-	place(tv, 2)
-	place(swing, 1)
-	place(bed, 1)
-	place(sign, 4)
+	place(door, 13)
+	place(stairs, 4)
+	place(pool, 2)
+	place(tv, 4)
+	place(swing, 2)
+	place(bed, 2)
+	place(sign, 9)
 	buildPocket()
+	buildHallway()
 	Players.PlayerRemoving:Connect(function(p)
 		pocketDoorUsed[p] = nil
 	end)
@@ -432,7 +522,7 @@ function Liminal.start()
 	DayNight.NightStarted.Event:Connect(function()
 		for _, p in Players:GetPlayers() do
 			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-			if root and (root.Position - POCKET.Position).Magnitude < 60 then
+			if root and ((root.Position - POCKET.Position).Magnitude < 60 or (root.Position - HALL.Position).Magnitude < 400) then
 				teleport(p, CFrame.new(0, 3, 8))
 				Remotes.Notify:FireClient(p, "Las luces de la habitación se apagaron. Ya no estabas ahí.")
 			end

@@ -1,12 +1,15 @@
 -- Fondo de noche inquietante (solo cliente): vigilantes en las colinas lejanas, brillo rojo en el horizonte y un ojo en las estrellas.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Ui = require(script.Parent.Ui)
 
 local NightSky = {}
 
 local WATCHERS = { 6, 10 }
-local R_MIN, R_MAX = 700, 850
+local R_MIN = Config.MAP_SIZE / 2 * 1.42 + 330 -- lejos incluso desde la esquina del mapa
+local R_MAX = math.min(R_MIN + 150, Config.WORLD_RADIUS - 60)
+local BAND_R = Config.WORLD_RADIUS + 40 -- brillo rojo detrás de las colinas del horizonte
 local STARE_DOT, STARE_TIME = 0.985, 1
 
 local function part(size: Vector3, cf: CFrame, color: Color3, parent: Instance, neon: boolean?): Part
@@ -96,7 +99,7 @@ function NightSky.start()
 		bandParts = {}
 		for i = 1, segs do
 			local a = (i - 0.5) / segs * math.pi * 2
-			local p = part(Vector3.new(2 * math.pi * 880 / segs + 6, 70, 4), CFrame.lookAt(Vector3.new(math.cos(a) * 880, 20, math.sin(a) * 880), Vector3.new(0, 20, 0)), Color3.fromRGB(150, 10, 10), folder, true)
+			local p = part(Vector3.new(2 * math.pi * BAND_R / segs + 6, 120, 4), CFrame.lookAt(Vector3.new(math.cos(a) * BAND_R, 170, math.sin(a) * BAND_R), Vector3.new(0, 170, 0)), Color3.fromRGB(150, 10, 10), folder, true)
 			p.Transparency = 1
 			TweenService:Create(p, TweenInfo.new(6), { Transparency = 0.88 }):Play()
 			table.insert(bandParts, p)
