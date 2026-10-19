@@ -5,19 +5,13 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local WorldCopy = require(ReplicatedStorage.Shared.Story.WorldCopy)
 local Ui = require(script.Parent.Ui)
 
 local player = Players.LocalPlayer
 local Border = {}
 
-local LINES = {
-	"Todavía no. Primero encuentra las cosas de Sol.",
-	"Sol no te deja ir con las manos vacías.",
-	"Más allá no hay nada. Bueno, sí hay. Pero no para ti.",
-	"Lo de Sol sigue perdido. Tú también.",
-	"Sol sabe cuántas te faltan. Sol siempre sabe.",
-	"No hay otro lado. Solo este, otra vez.",
-}
+local LINES = WorldCopy.border
 
 function Border.start()
 	local gui = Ui.screen("Border", true)

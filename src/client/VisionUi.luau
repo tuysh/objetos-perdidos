@@ -1,27 +1,16 @@
 -- Visión de la Luna roja (ojos que miran) y carta de amor a Sol.
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Visions = require(ReplicatedStorage.Shared.Story.Visions)
 local Ui = require(script.Parent.Ui)
 
 local VisionUi = {}
 
-local LINES = {
-	"Sol y la Luna tuvieron un bebé.",
-	"El bebé no tenía cara. Tenía todo lo demás.",
-	"Sol, que tiene muchas, le dio una de las suyas. Sol no la echó de menos. Sol la echa de menos.",
-	"La Luna lloró. Lloró tanto que el bebé aprendió a caminar sobre las lágrimas. Solo de noche.",
-	"Ya no es un bebé. Sigue siendo un bebé.",
-	"Se lleva las cosas. Las cosas de Sol, las de todos. Para que Sol no deje nunca de buscar.",
-	"Sol no deja de buscar. Eso es lo único que Sol sabe hacer bien.",
-	"Nadie ha visto su cara. Todos han visto su cara.",
-	"Ahora también te está buscando a ti.",
-	"¿Lo vas a cuidar?",
-}
+local LINES = Visions.moon
 
 local function sound(parent: Instance, name: string, volume: number, speed: number, looped: boolean)
 	local id, custom = Config.sound(name)
@@ -172,14 +161,7 @@ local function runVision()
 	close.Visible = true
 end
 
-local LETTER = "Mi querido Sol:\n\n"
-	.. "Te escribo porque hoy me atreví a mirarte de frente. <s>Eres demasiado grande.</s> Eres lo más hermoso que he visto.\n\n"
-	.. "Guardaré esto en un sobre, y el sobre en un bolsillo, y el bolsillo en un lugar al que nadie llega. <s>Nunca lo enviaré.</s> Lo enviaré mañana.\n\n"
-	.. "Dicen que la Luna llora por las noches. Yo creo que llora por ti. <s>Yo creo que llora por mí.</s>\n\n"
-	.. "Si algún día tienen un bebé, prométeme que le darán un nombre antes que una cara. <s>Prométeme que sabrás cuál es.</s>\n\n"
-	.. "Te esperaré cuando vuelvas a tener cara. Mientras tanto, <s>no me busques</s> búscame.\n\n"
-	.. "Tuyo, de quien ya no recuerdas.\n\n"
-	.. "P.D.: el bebé está en la puerta. Tiene mi letra."
+local LETTER = Visions.letter
 
 function VisionUi.start()
 	Remotes.Vision.OnClientEvent:Connect(function()
@@ -188,7 +170,7 @@ function VisionUi.start()
 	task.spawn(function()
 		local gui = Ui.screen("LetterUi")
 		gui.DisplayOrder = 70
-		local frame, body = Ui.panel(gui, "Carta de amor a Sol", Vector2.new(480, 420))
+		local frame, body = Ui.panel(gui, Visions.letterTitle, Vector2.new(480, 420))
 		frame.BackgroundColor3 = Color3.fromRGB(226, 212, 180)
 		for _, c in frame:GetChildren() do
 			if c:IsA("TextLabel") then

@@ -4,6 +4,7 @@ local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Ui = require(script.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -91,7 +92,7 @@ local function onVictory(_bonus)
 			task.wait(0.08)
 		end
 		task.wait(1.2)
-		for _, line in { "Gracias.", "Sol tiene todo lo que perdió.", "Ahora falta lo que tú perdiste." } do
+		for _, line in Lines.victory do
 			label.Text = ""
 			for first, last in utf8.graphemes(line) do
 				label.Text ..= line:sub(first, last)

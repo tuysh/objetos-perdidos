@@ -27,7 +27,7 @@ El mapeo de carpetas a servicios de Roblox está en `default.project.json`:
 | --- | --- | --- |
 | `src/server` | `ServerScriptService.Server` | Lógica autoritativa: ciclo día/noche, spots de excavación, criatura, tienda, acompañante, escenario liminal |
 | `src/client` | `StarterPlayer.StarterPlayerScripts.Client` | Input, UI (mapa, tienda, HUD), detector, efectos locales |
-| `src/shared` | `ReplicatedStorage.Shared` | ModuleScripts compartidos (configuración, definiciones de objetos/mejoras) |
+| `src/shared` | `ReplicatedStorage.Shared` | `Config`, `Remotes`, `Story/` (copy jugable) y `Appearances/` (siluetas) |
 
 Convenciones de Rojo para nombres de archivo (Luau):
 - `init.server.luau` / `init.client.luau` convierten la carpeta en un Script/LocalScript; los demás `.luau` de esa carpeta son ModuleScripts hijos.

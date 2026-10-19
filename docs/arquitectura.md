@@ -1,4 +1,17 @@
-# Propuesta de arquitectura (mantenible por humanos)
+# Arquitectura (mantenible por humanos)
+
+## Estado
+
+Hecho en el código (el juego se comporta igual; cambió dónde vive cada cosa):
+
+- **Textos** en `src/shared/Story/`. Empieza por `init.luau`: ahí está el índice de qué archivo editar.
+- **Siluetas** en `src/shared/Appearances/`. Criatura, Eco, maniquí de NPC y Ahogado. La IA sigue en `server/`.
+
+Pendiente (ver el plan más abajo): partir `Npcs.luau` en un archivo por personaje, y carpetas `ui/` / `fx/` en el cliente. Los puestos del Cartero y la Oculista (buzón, tabla, gorra) siguen junto a la misión, a propósito.
+
+---
+
+# Propuesta original
 
 Este documento revisa la estructura actual del MVP y propone cómo reorganizarla **antes** de cambiar historia/diálogos y modelos de personajes. El objetivo no es “más abstracción”, sino que una persona pueda encontrar, editar y revisar cambios sin leer mil líneas de lógica mezclada.
 
@@ -142,10 +155,15 @@ Mismo patrón que audio: ID vacío → builder procedural actual; ID lleno → c
 
 ## Plan de migración (fases)
 
-### Fase 0 — Documentar (este PR)
+### Fase 0 — Documentar
 
-- Este documento + actualización breve de `README` / `CLAUDE.md`.
-- Sin cambios de runtime.
+- Este documento + actualización breve de `README` / `CLAUDE.md`. Hecho.
+
+### Fase 1 y 2 — hechas en lo esencial
+
+- `src/shared/Story/` ya alimenta notas, diálogos, Eco, visiones, letreros y avisos de sistema.
+- `src/shared/Appearances/` ya construye criatura, Eco, maniquí de NPC y Ahogado.
+- Los puestos (buzón, tabla optométrica) y la manta del visitante siguen en `server/Npcs.luau`, junto a la misión.
 
 ### Fase 1 — Extraer Story (prioridad alta)
 

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
+local SolAmbient = require(ReplicatedStorage.Shared.Story.SolAmbient)
 local Ui = require(script.Parent.Ui)
 
 local SolMessages = {}
@@ -28,25 +29,9 @@ local function missing(): { string }
 	return out
 end
 
-local EARLY = {
-	"Sol te mira trabajar.",
-	"Sol está contando. Sol cuenta mal.",
-	"Sol guarda sitio para sus cosas.",
-}
-local MID = {
-	"Sol está llorando sin sus cosas.",
-	"¿Por qué tardas? Sol ya no tiene dónde guardar las lágrimas.",
-	"Sol no puede dormir. Sol no sabe dormir. Sol lo intenta.",
-	"Sol te vio pasar por donde estaba %s. Sol lo recuerda.",
-}
-local LATE = {
-	"SOL NO PUEDE DORMIR SIN %s",
-	"DEVUÉLVELO DEVUÉLVELO DEVUÉLVELO",
-	"SOL SOL SOL SOL NO PARES",
-	"%s. %s. %s. TE LO PIDE SOL.",
-	"LA LUNA LLORA Y SOL NO TIENE %s",
-	"SOL YA NO RECUERDA SU CARA. AYÚDALE",
-}
+local EARLY = SolAmbient.early
+local MID = SolAmbient.mid
+local LATE = SolAmbient.late
 
 local function pick(t)
 	return t[rng:NextInteger(1, #t)]
@@ -57,10 +42,10 @@ local function compose(): string
 	local day = workspace:GetAttribute("DayNumber") or 1
 	local found = player:GetAttribute("Found") or 0
 	local desperation = (day - 1) * 0.25 + (#miss / 8) * 0.4
-	local item = if #miss > 0 then pick(miss) else "SUS COSAS"
+	local item = if #miss > 0 then pick(miss) else SolAmbient.fallbackItem
 	local tier = if desperation > 1.1 then LATE elseif desperation > 0.5 or found > 0 then MID else EARLY
 	if #miss == 0 then
-		return "Sol dejó de llorar. Sol guarda silencio. <i>Sol no te perdona que tardaras.</i>"
+		return SolAmbient.silence
 	end
 	local line = pick(tier)
 	if tier == LATE then
@@ -126,7 +111,7 @@ function SolMessages.start()
 			local f = player:GetAttribute("Found") or 0
 			if f > lastFound then
 				task.delay(2, function()
-					chat.Text = '<font color="#ffd24a">[Sol]:</font> ' .. pick({ "Sol dejó de llorar un momento.", "Sol lo sintió volver. Sol quiere más.", "Gracias. <i>Faltan.</i>" })
+					chat.Text = '<font color="#ffd24a">[Sol]:</font> ' .. pick(SolAmbient.onFound)
 					chat.TextTransparency = 0
 					chat.TextStrokeTransparency = 0.5
 					task.delay(6, function()
