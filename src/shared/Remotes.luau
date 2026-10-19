@@ -14,8 +14,14 @@ local NAMES = {
 	"RemoveMarker", -- C->S: (index)
 	"Markers", -- S->C: (markers: {{x, z}})
 	"Beacon", -- S->C: (position: Vector3) destello breve cerca de un objeto perdido
-	"OpenNote", -- S->C: abrir la nota de Sol
+	"OpenNote", -- S->C: (day: number) abrir la nota de Sol de ese día (el cliente usa min(day, #notas))
+	"MoonStare", -- C->S: el jugador miró la Luna fijamente (acaba con su Eco)
 	"Alarm", -- S->C: (text) aviso urgente: la criatura entra al refugio
+	"DeathScreen", -- S->C: (cause: "Criatura"|"Mina"|"Otro", lines: {string}) pantalla al morir
+	"Award", -- S->C: (kind: "logro"|"coleccionable", id: string) recién conseguido
+	"Collection", -- S->C: (data: { achievements = {[id]=true}, collectibles = {[id]=true} })
+	"ClientEvent", -- C->S: (id: string) logro que solo ve el cliente; servidor valida con Config.CLIENT_ACHIEVEMENTS
+	"SewerState", -- S->C: (state: "enter"|"reward"|"chase"|"escaped"|"caught"|"exit", data: table?)
 	"Notify", -- S->C: (text)
 	"Victory", -- S->C: (bonus)
 }

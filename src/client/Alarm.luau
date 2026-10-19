@@ -8,8 +8,7 @@ local Ui = require(script.Parent.Ui)
 local Alarm = {}
 
 function Alarm.start()
-	local gui = Ui.screen("Alarm")
-	gui.IgnoreGuiInset = true
+	local gui = Ui.screen("Alarm", true)
 	gui.DisplayOrder = 50
 	local overlay = Ui.new("Frame", {
 		Size = UDim2.fromScale(1, 1),

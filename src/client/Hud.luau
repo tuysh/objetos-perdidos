@@ -68,21 +68,43 @@ local function onDigResult(kind, data)
 	end
 end
 
-local function onVictory(bonus)
+local function onVictory(_bonus)
+	-- Pantalla blanca, texto a máquina y vuelta al juego (el servidor ya reinició el progreso).
 	local frame = Ui.new("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(10, 10, 20),
-		BackgroundTransparency = 0.2,
-		ZIndex = 10,
+		Size = UDim2.new(1, 0, 1, 80),
+		Position = UDim2.fromOffset(0, -80),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 20,
 	}, gui)
-	Ui.label({
-		Text = "¡VICTORIA!\nEncontraste los 8 objetos perdidos.\nBono: " .. Ui.money(tonumber(bonus) or 0),
-		Size = UDim2.fromScale(0.8, 0.4),
-		Position = UDim2.fromScale(0.1, 0.3),
-		TextColor3 = Color3.fromRGB(255, 220, 120),
-		ZIndex = 11,
+	local label = Ui.label({
+		Text = "",
+		Size = UDim2.fromScale(0.7, 0.12),
+		Position = UDim2.fromScale(0.15, 0.44),
+		TextColor3 = Color3.fromRGB(60, 60, 60),
+		Font = Enum.Font.Antique,
+		ZIndex = 21,
 	}, frame)
-	task.delay(6, function()
+	task.spawn(function()
+		for i = 1, 10 do
+			frame.BackgroundTransparency = 1 - i / 10
+			task.wait(0.08)
+		end
+		task.wait(1.2)
+		for _, line in { "Gracias.", "Sol tiene todo lo que perdió.", "Ahora falta lo que tú perdiste." } do
+			label.Text = ""
+			for first, last in utf8.graphemes(line) do
+				label.Text ..= line:sub(first, last)
+				task.wait(0.07)
+			end
+			task.wait(2.2)
+		end
+		label.Text = ""
+		task.wait(1.5)
+		for i = 1, 20 do
+			frame.BackgroundTransparency = i / 20
+			task.wait(0.08)
+		end
 		frame:Destroy()
 	end)
 end

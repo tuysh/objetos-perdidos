@@ -62,6 +62,10 @@ local function explode(mine, player: Player, humanoid: Humanoid)
 	explosion.DestroyJointRadiusPercent = 0
 	explosion.BlastRadius = 6
 	explosion.Parent = workspace
+	if player.Character then
+		player.Character:SetAttribute("LastHit", "Mina")
+	end
+	require(script.Parent.Collection).award(player, "mina")
 	humanoid:TakeDamage(humanoid.MaxHealth * Config.MINE_DAMAGE_FRACTION)
 	workspace.Terrain:FillBall(mine.pos, 3, Enum.Material.Air)
 	Remotes.Notify:FireClient(player, "¡Pisaste una mina!")

@@ -144,7 +144,8 @@ local function victory(player: Player, profile)
 	profile.Found = {}
 	PlayerData.sync(player)
 	Remotes.Victory:FireClient(player, Config.VICTORY_BONUS)
-	Remotes.Notify:FireAllClients(player.DisplayName .. " encontró los 8 objetos perdidos!")
+	Remotes.Notify:FireAllClients("¡" .. player.DisplayName .. " devolvió las 8 cosas de Sol!")
+	require(script.Parent.Collection).award(player, "ocho")
 end
 
 local function resolve(player: Player, profile, spot)
@@ -173,6 +174,7 @@ local function resolve(player: Player, profile, spot)
 		spot.glint:Destroy()
 		spot.glint = nil
 	end
+	require(script.Parent.Collection).rollCollectible(player, 0.03)
 end
 
 local function onDig(player: Player)
@@ -300,6 +302,7 @@ local function makeLoose()
 		local profile = PlayerData.get(player)
 		if profile and cube.Parent and addToBag(player, profile, item) then
 			cube:Destroy()
+			require(script.Parent.Collection).rollCollectible(player, 0.05)
 		end
 	end)
 	cube.Parent = glintFolder

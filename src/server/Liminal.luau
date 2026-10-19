@@ -1,11 +1,18 @@
 -- Ambiente liminal: atmósfera, tinte y props vacíos y raros esparcidos por el mapa.
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TerrainGen = require(script.Parent.TerrainGen)
+local PlayerData = require(script.Parent.PlayerData)
+local DayNight = require(script.Parent.DayNight)
 
 local Liminal = {}
+local function half()
+	return Config.MAP_SIZE / 2 - Config.MAP_MARGIN
+end
 
 local PROP_COUNT = 30
 local WALL = Color3.fromRGB(226, 214, 140)
@@ -16,6 +23,13 @@ local folder = Instance.new("Folder")
 folder.Name = "Liminal"
 folder.Parent = workspace
 local lamps = {} -- { light = SurfaceLight, panel = Part }
+local tvs = {} -- Frames de estática
+local doors = {} -- { cf = CFrame } puertas del mapa
+local POCKET = CFrame.new(3000, -200, 3000)
+local pickups = {}
+local pocketDoorUsed = {} -- debounce por jugador
+local SIGNS = { "NO ESTÁS PERDIDO", "VUELVE ANTES DE QUE VUELVA", "ESTO YA PASÓ", "SOL TE ESPERA", "NO HAY NADA DETRÁS DE TI", "¿RECUERDAS ESTE LUGAR?", "SALIDA →", "CERRADO DESDE 1996", "SONRÍE", "NO MIRES ARRIBA", "YA ESTUVISTE AQUÍ", "LA PISCINA SIGUE LLENA", "PROHIBIDO RECORDAR", "TU ECO TAMBIÉN LO VIO", "3:17" }
+local LINES = { "Este no es el mismo lugar.", "Ya habías estado aquí.", "Esta puerta estaba cerrada hace un momento.", "Alguien dejó la luz encendida.", "Huele a verano de hace años.", "Eco no quiere entrar." }
 
 -- Crea una parte anclada relativa a `cf` (offset local).
 local function part(parent: Instance, cf: CFrame, off: Vector3, size: Vector3, color: Color3, collide: boolean?, material: Enum.Material?): Part
@@ -92,37 +106,289 @@ local function exitDoor(m: Model, cf: CFrame)
 	label.Parent = gui
 end
 
-local PROPS = { emptyDoor, wallFragment, carpet, lamp, chair, exitDoor }
+local function label(parent: Instance, face: Enum.NormalId, text: string, color: Color3, bg: Color3?, ppu: number?)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.PixelsPerStud = ppu or 40
+	gui.Parent = parent
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.fromScale(1, 1)
+	l.BackgroundTransparency = bg and 0 or 1
+	l.BackgroundColor3 = bg or color
+	l.Text = text
+	l.TextColor3 = color
+	l.TextScaled = true
+	l.Font = Enum.Font.GothamBold
+	l.Parent = gui
+	return l
+end
 
-local function flickerLoop()
-	while true do
-		task.wait(math.random(2, 6))
-		local l = #lamps > 0 and lamps[math.random(#lamps)]
-		if l then
-			for _ = 1, math.random(2, 4) do
-				l.light.Enabled = false
-				l.panel.Material = Enum.Material.SmoothPlastic
-				task.wait(0.05 + math.random() * 0.1)
-				l.light.Enabled = true
-				l.panel.Material = Enum.Material.Neon
-				task.wait(0.05 + math.random() * 0.15)
+local function prompt(p: Part, text: string, hold: number, cb: (Player) -> ())
+	local pp = Instance.new("ProximityPrompt")
+	pp.ActionText = text
+	pp.ObjectText = ""
+	pp.KeyboardKeyCode = Enum.KeyCode.E
+	pp.HoldDuration = hold
+	pp.MaxActivationDistance = 8
+	pp.Parent = p
+	pp.Triggered:Connect(cb)
+end
+
+local function teleport(player: Player, cf: CFrame)
+	local char = player.Character
+	if char then
+		char:PivotTo(cf)
+	end
+end
+
+local PASTEL = { Color3.fromRGB(255, 220, 235), Color3.fromRGB(225, 215, 255), Color3.fromRGB(215, 245, 235), Color3.fromRGB(255, 245, 220) }
+
+local function stairs(m: Model, cf: CFrame)
+	local c = PASTEL[math.random(#PASTEL)]
+	for i = 1, math.random(8, 12) do
+		part(m, cf, Vector3.new(0, i * 0.5 - 0.25, -i * 1.2), Vector3.new(5, i * 0.5, 1.2), c)
+	end
+end
+
+local function sign(m: Model, cf: CFrame)
+	part(m, cf, Vector3.new(0, 4, 0), Vector3.new(0.4, 8, 0.4), Color3.fromRGB(150, 150, 150))
+	local board = part(m, cf, Vector3.new(0, 7, 0), Vector3.new(7, 3, 0.3), Color3.fromRGB(245, 245, 235))
+	local t = SIGNS[math.random(#SIGNS)]
+	label(board, Enum.NormalId.Front, t, Color3.fromRGB(20, 20, 20))
+	label(board, Enum.NormalId.Back, t, Color3.fromRGB(20, 20, 20))
+end
+
+local function pool(m: Model, cf: CFrame)
+	local tile = Color3.fromRGB(245, 248, 250)
+	part(m, cf, Vector3.new(0, 0.25, 0), Vector3.new(14, 0.5, 10), tile)
+	for _, s in { { 0, -5.5, 15, 1 }, { 0, 5.5, 15, 1 } } do
+		part(m, cf, Vector3.new(s[1], 0.75, s[2]), Vector3.new(s[3], 1.5, s[4]), tile)
+	end
+	for _, sx in { -7.25, 7.25 } do
+		part(m, cf, Vector3.new(sx, 0.75, 0), Vector3.new(1.5, 1.5, 10), tile)
+	end
+	local w = part(m, cf, Vector3.new(0, 0.55, 0), Vector3.new(13, 0.2, 9), Color3.fromRGB(170, 225, 245), false, Enum.Material.Glass)
+	w.Transparency = 0.5
+	part(m, cf, Vector3.new(0, 0.1, 0), Vector3.new(13, 0.2, 9), Color3.fromRGB(120, 190, 215), false)
+	-- silla de salvavidas
+	local c = Color3.fromRGB(235, 235, 235)
+	local o = Vector3.new(11, 0, 0)
+	part(m, cf, o + Vector3.new(0, 4, 0), Vector3.new(2, 0.3, 2), c)
+	part(m, cf, o + Vector3.new(0, 5.5, 0.9), Vector3.new(2, 2.6, 0.3), Color3.fromRGB(255, 120, 110))
+	for _, sx in { -0.8, 0.8 } do
+		for _, sz in { -0.8, 0.8 } do
+			part(m, cf, o + Vector3.new(sx, 2, sz), Vector3.new(0.2, 4, 0.2), c)
+		end
+	end
+	part(m, cf, o + Vector3.new(0, 1.8, 1.4), Vector3.new(2, 0.2, 0.8), c)
+end
+
+local function tv(m: Model, cf: CFrame)
+	local pink = Color3.fromRGB(255, 185, 210)
+	part(m, cf, Vector3.new(0, 1.5, 0), Vector3.new(2, 3, 2), Color3.fromRGB(255, 225, 235))
+	local body = part(m, cf, Vector3.new(0, 4.1, 0), Vector3.new(3.6, 2.8, 2.6), pink)
+	local scr = part(m, cf, Vector3.new(0, 4.1, -1.31), Vector3.new(3, 2.2, 0.1), Color3.fromRGB(20, 20, 20))
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.Parent = scr
+	local f = Instance.new("Frame")
+	f.Size = UDim2.fromScale(1, 1)
+	f.BorderSizePixel = 0
+	f.Parent = gui
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = ""
+	t.TextScaled = true
+	t.Font = Enum.Font.Code
+	t.TextColor3 = Color3.fromRGB(255, 255, 255)
+	t.Parent = f
+	local l = Instance.new("SurfaceLight")
+	l.Face = Enum.NormalId.Front
+	l.Range = 12
+	l.Brightness = 1
+	l.Parent = scr
+	table.insert(tvs, { frame = f, text = t, light = l, body = body })
+end
+
+local function swing(m: Model, cf: CFrame)
+	local c = Color3.fromRGB(235, 130, 150)
+	for _, sx in { -3.5, 3.5 } do
+		part(m, cf, Vector3.new(sx, 3, 1.5), Vector3.new(0.3, 6.4, 0.3), c).CFrame *= CFrame.Angles(math.rad(15), 0, 0)
+		part(m, cf, Vector3.new(sx, 3, -1.5), Vector3.new(0.3, 6.4, 0.3), c).CFrame *= CFrame.Angles(math.rad(-15), 0, 0)
+	end
+	part(m, cf, Vector3.new(0, 6, 0), Vector3.new(7.6, 0.3, 0.3), c)
+	for _, sx in { -1, 1 } do
+		part(m, cf, Vector3.new(sx, 3.6, 0), Vector3.new(0.1, 5, 0.1), Color3.fromRGB(80, 80, 80), false)
+		part(m, cf, Vector3.new(sx, 1, 0), Vector3.new(1.2, 0.2, 0.8), Color3.fromRGB(250, 235, 150))
+	end
+end
+
+local function bed(m: Model, cf: CFrame)
+	part(m, cf, Vector3.new(0, 1, 0), Vector3.new(4, 1, 7), Color3.fromRGB(235, 225, 210))
+	part(m, cf, Vector3.new(0, 1.7, 0.5), Vector3.new(3.8, 0.5, 5.8), Color3.fromRGB(250, 250, 250), true, Enum.Material.Fabric)
+	part(m, cf, Vector3.new(0, 1.9, -2.5), Vector3.new(3, 0.5, 1.4), Color3.fromRGB(255, 200, 215), true, Enum.Material.Fabric)
+	part(m, cf, Vector3.new(0, 2.2, -3.7), Vector3.new(4, 3, 0.4), Color3.fromRGB(190, 160, 130))
+end
+
+local function door(m: Model, cf: CFrame)
+	frame(m, cf, 4, 7)
+	local d = part(m, cf, Vector3.new(0, 3.5, 0), Vector3.new(4, 7, 0.3), Color3.fromRGB(235, 200, 215))
+	part(m, cf, Vector3.new(1.4, 3.4, -0.25), Vector3.new(0.3, 0.3, 0.3), Color3.fromRGB(230, 200, 90), false, Enum.Material.Metal)
+	table.insert(doors, { cf = cf })
+	local mine = #doors
+	prompt(d, "Abrir", 0.4, function(player)
+		if pocketDoorUsed[player] then
+			return
+		end
+		pocketDoorUsed[player] = true
+		task.delay(1.5, function()
+			pocketDoorUsed[player] = nil
+		end)
+		if DayNight.getPhase() == "Day" and math.random(6) == 1 then
+			Liminal.enterPocket(player)
+			return
+		end
+		local other = mine
+		while #doors > 1 and other == mine do
+			other = math.random(#doors)
+		end
+		teleport(player, doors[other].cf * CFrame.new(0, 3, 5) * CFrame.Angles(0, math.pi, 0))
+		Remotes.Notify:FireClient(player, LINES[math.random(#LINES)])
+	end)
+end
+
+local function pocketItem(player: Player, cube: Part, profile)
+	local cap = Config.BASE_BAG + Config.BAG_PER_LEVEL * profile.Upgrades.Bag
+	if #profile.Bag >= cap then
+		Remotes.Notify:FireClient(player, "La bolsa está llena.")
+		return
+	end
+	local total = 0
+	for _, it in Config.COMMON_ITEMS do
+		total += it.weight
+	end
+	local r = math.random() * total
+	local item = Config.COMMON_ITEMS[1]
+	for _, it in Config.COMMON_ITEMS do
+		r -= it.weight
+		if r <= 0 then
+			item = it
+			break
+		end
+	end
+	table.insert(profile.Bag, { id = item.id, name = item.name, value = item.value })
+	cube:Destroy()
+	PlayerData.sync(player)
+	Remotes.DigResult:FireClient(player, "common", { id = item.id, name = item.name, value = item.value })
+end
+
+function Liminal.enterPocket(player: Player)
+	for i = #pickups, 1, -1 do
+		if not pickups[i].Parent then
+			table.remove(pickups, i)
+		end
+	end
+	while #pickups > 5 do
+		table.remove(pickups, 1):Destroy()
+	end
+	for _ = 1, math.random(1, 2) do
+		local cube = part(folder, POCKET, Vector3.new(math.random(-16, 16), 1.2, math.random(-16, 10)), Vector3.new(1.2, 1.2, 1.2), Color3.fromRGB(255, 240, 150), true, Enum.Material.Neon)
+		prompt(cube, "Recoger", 0.2, function(p)
+			local profile = PlayerData.get(p)
+			if profile and cube.Parent then
+				pocketItem(p, cube, profile)
 			end
+		end)
+		table.insert(pickups, cube)
+	end
+	teleport(player, POCKET * CFrame.new(0, 3, 14))
+	Remotes.Notify:FireClient(player, "Esto no estaba en el mapa.")
+end
+
+local function buildPocket()
+	local m = Instance.new("Model")
+	m.Name = "PocketRoom"
+	local yellow = Color3.fromRGB(214, 196, 98)
+	part(m, POCKET, Vector3.new(0, -0.5, 0), Vector3.new(42, 1, 42), Color3.fromRGB(176, 160, 120), true, Enum.Material.Fabric)
+	part(m, POCKET, Vector3.new(0, 9, 0), Vector3.new(42, 1, 42), Color3.fromRGB(225, 220, 190))
+	for _, w in { { 0, -20.5, 42, 1 }, { 0, 20.5, 42, 1 } } do
+		part(m, POCKET, Vector3.new(w[1], 4.5, w[2]), Vector3.new(w[3], 9, w[4]), yellow, true, Enum.Material.Fabric)
+	end
+	for _, sx in { -20.5, 20.5 } do
+		part(m, POCKET, Vector3.new(sx, 4.5, 0), Vector3.new(1, 9, 42), yellow, true, Enum.Material.Fabric)
+	end
+	for i = 1, 3 do
+		part(m, POCKET, Vector3.new(({ -9, 8, 0 })[i], 4.5, ({ -6, 4, -12 })[i]), Vector3.new(3, 9, 3), yellow, true, Enum.Material.Fabric)
+	end
+	for gx = -1, 1 do
+		for gz = -1, 1 do
+			local panel = part(m, POCKET, Vector3.new(gx * 12, 8.4, gz * 12), Vector3.new(5, 0.3, 2), Color3.fromRGB(255, 252, 225), true, Enum.Material.Neon)
+			local light = Instance.new("SurfaceLight")
+			light.Face = Enum.NormalId.Bottom
+			light.Range = 20
+			light.Brightness = 1.5
+			light.Color = Color3.fromRGB(255, 245, 190)
+			light.Parent = panel
+			table.insert(lamps, { light = light, panel = panel })
+		end
+	end
+	-- nota
+	local note = part(m, POCKET, Vector3.new(0, 5, 19.9), Vector3.new(8, 3, 0.2), Color3.fromRGB(240, 235, 200), false)
+	label(note, Enum.NormalId.Front, "SOL ESTUVO AQUÍ. O ESTARÁ.", Color3.fromRGB(110, 20, 20))
+	-- salida
+	local ex = POCKET * CFrame.new(0, 0, -19.6)
+	frame(m, ex, 4, 7)
+	local d = part(m, ex, Vector3.new(0, 3.5, 0), Vector3.new(4, 7, 0.3), DOOR)
+	local s = part(m, ex, Vector3.new(0, 7.9, 0.2), Vector3.new(1.6, 0.6, 0.2), Color3.fromRGB(10, 40, 10))
+	label(s, Enum.NormalId.Front, "EXIT", Color3.fromRGB(60, 255, 90))
+	prompt(d, "Salir", 0.4, function(p)
+		teleport(p, CFrame.new(0, 3, 8))
+	end)
+	m.Parent = folder
+end
+
+local PROPS = { emptyDoor, wallFragment, carpet, lamp, chair, exitDoor, stairs, sign, sign, pool, tv, swing, bed }
+
+-- Un solo bucle: parpadeo de lámparas + estática de TVs.
+local function flickerLoop()
+	local nextFlick = 0
+	local flickering
+	while true do
+		task.wait(0.08)
+		for _, t in tvs do
+			t.frame.BackgroundColor3 = Color3.fromHSV(math.random(), 0.1, 0.4 + math.random() * 0.6)
+			if t.text.Text ~= "" then
+				t.text.Text = ""
+				t.frame.BackgroundColor3 = Color3.new(0, 0, 0)
+			elseif math.random() < 0.004 then
+				t.text.Text = "¿ME VES?"
+				t.text.TextColor3 = Color3.fromRGB(255, 255, 255)
+				t.frame.BackgroundColor3 = Color3.new(0, 0, 0)
+			end
+			t.light.Color = t.frame.BackgroundColor3
+		end
+		if flickering then
+			local on = math.random() < 0.5
+			flickering.light.Enabled = on
+			flickering.panel.Material = on and Enum.Material.Neon or Enum.Material.SmoothPlastic
+			if math.random() < 0.25 then
+				flickering.light.Enabled = true
+				flickering.panel.Material = Enum.Material.Neon
+				flickering = nil
+			end
+		elseif os.clock() > nextFlick and #lamps > 0 then
+			flickering = lamps[math.random(#lamps)]
+			nextFlick = os.clock() + math.random(2, 6)
 		end
 	end
 end
 
 function Liminal.start()
-	local atmo = Instance.new("Atmosphere")
-	atmo.Density = 0.35
-	atmo.Haze = 2
-	atmo.Color = Color3.fromRGB(235, 225, 170)
-	atmo.Decay = Color3.fromRGB(140, 140, 130)
-	atmo.Parent = Lighting
-
+	-- La Atmosphere la crea y anima DayNight (dos Atmosphere en Lighting se pisan).
 	local tint = Instance.new("ColorCorrectionEffect")
 	tint.Name = "LiminalTint"
 	tint.TintColor = Color3.fromRGB(255, 248, 215)
-	tint.Saturation = -0.15
 	tint.Parent = Lighting
 
 	for i = 1, PROP_COUNT do
@@ -137,6 +403,41 @@ function Liminal.start()
 		PROPS[math.random(#PROPS)](m, cf)
 		m.Parent = folder
 	end
+
+	-- puertas (5-6), tv, piscina etc. garantizados
+	local function place(fn, n)
+		for i = 1, n do
+			local x, z
+			repeat
+				x, z = math.random(-half(), half()), math.random(-half(), half())
+			until (Vector3.new(x, 0, z) - Config.REFUGE_CENTER).Magnitude >= Config.REFUGE_RADIUS + 12
+			local m = Instance.new("Model")
+			m.Name = "Dream"
+			fn(m, CFrame.new(x, TerrainGen.groundAt(x, z), z) * CFrame.Angles(0, math.rad(math.random(0, 359)), 0))
+			m.Parent = folder
+		end
+	end
+	place(door, 6)
+	place(stairs, 2)
+	place(pool, 1)
+	place(tv, 2)
+	place(swing, 1)
+	place(bed, 1)
+	place(sign, 4)
+	buildPocket()
+	Players.PlayerRemoving:Connect(function(p)
+		pocketDoorUsed[p] = nil
+	end)
+	-- La habitación amarilla no es escondite: al anochecer las luces se apagan y te devuelve al refugio
+	DayNight.NightStarted.Event:Connect(function()
+		for _, p in Players:GetPlayers() do
+			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if root and (root.Position - POCKET.Position).Magnitude < 60 then
+				teleport(p, CFrame.new(0, 3, 8))
+				Remotes.Notify:FireClient(p, "Las luces de la habitación se apagaron. Ya no estabas ahí.")
+			end
+		end
+	end)
 
 	task.spawn(flickerLoop)
 end

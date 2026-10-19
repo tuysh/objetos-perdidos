@@ -14,8 +14,14 @@ function Ui.new(className: string, props: { [string]: any }, parent: Instance?)
 	return inst
 end
 
-function Ui.screen(name: string): ScreenGui
-	return Ui.new("ScreenGui", { Name = name, ResetOnSpawn = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
+-- overlay = true: cubre toda la pantalla (también los bordes del móvil) y no captura toques.
+function Ui.screen(name: string, overlay: boolean?): ScreenGui
+	local gui = Ui.new("ScreenGui", { Name = name, ResetOnSpawn = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
+	if overlay then
+		gui.IgnoreGuiInset = true
+		gui.ScreenInsets = Enum.ScreenInsets.None
+	end
+	return gui
 end
 
 function Ui.label(props: { [string]: any }, parent: Instance?)
@@ -38,25 +44,37 @@ function Ui.button(text: string, props: { [string]: any }, parent: Instance?, on
 	return button
 end
 
--- Panel centrado con título y botón de cerrar.
-function Ui.panel(gui: ScreenGui, title: string, size: UDim2)
+-- Panel centrado (90% x 85% de la pantalla, con tope maxSize) con título y botón X dentro de la esquina.
+-- Devuelve (marco, cuerpo): el cuerpo es un ScrollingFrame bajo el título.
+function Ui.panel(gui: ScreenGui, title: string, maxSize: Vector2?)
 	local frame = Ui.new("Frame", {
-		Size = size,
+		Size = UDim2.fromScale(0.9, 0.85),
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundColor3 = Color3.fromRGB(30, 28, 35),
 		Visible = false,
 	}, gui)
+	Ui.new("UISizeConstraint", { MaxSize = maxSize or Vector2.new(460, 440) }, frame)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0, 10) }, frame)
-	Ui.label({ Text = title, Size = UDim2.new(1, -50, 0, 36), Position = UDim2.fromOffset(10, 4) }, frame)
+	Ui.label({ Text = title, Size = UDim2.new(1, -64, 0, 36), Position = UDim2.fromOffset(10, 4) }, frame)
+	local body = Ui.new("ScrollingFrame", {
+		Size = UDim2.new(1, -20, 1, -56),
+		Position = UDim2.fromOffset(10, 48),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 5,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+	}, frame)
 	Ui.button("X", {
-		Size = UDim2.fromOffset(36, 36),
-		Position = UDim2.new(1, -42, 0, 4),
+		Size = UDim2.fromOffset(44, 44),
+		Position = UDim2.new(1, -48, 0, 2),
 		BackgroundColor3 = Color3.fromRGB(150, 50, 50),
+		ZIndex = 10,
 	}, frame, function()
 		frame.Visible = false
 	end)
-	return frame
+	return frame, body
 end
 
 function Ui.money(n: number): string

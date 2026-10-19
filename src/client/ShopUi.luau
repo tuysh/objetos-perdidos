@@ -22,7 +22,7 @@ local function refresh()
 		level = if typeof(level) == "number" then level else 0
 		local cost = upgrade.costs[level + 1]
 		local row = Ui.new("Frame", {
-			Size = UDim2.new(1, 0, 0, 52),
+			Size = UDim2.new(1, -8, 0, 52),
 			BackgroundColor3 = Color3.fromRGB(45, 42, 52),
 			LayoutOrder = order,
 		}, list)
@@ -54,18 +54,13 @@ end
 
 function ShopUi.start()
 	local gui = Ui.screen("ShopUi")
-	panel = Ui.panel(gui, "Tienda", UDim2.fromOffset(460, 440))
-	list = Ui.new("Frame", {
-		Size = UDim2.new(1, -20, 1, -100),
-		Position = UDim2.fromOffset(10, 46),
-		BackgroundTransparency = 1,
-	}, panel)
+	panel, list = Ui.panel(gui, "Tienda")
 	Ui.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	Ui.button("Vender bolsa", {
-		Size = UDim2.new(1, -20, 0, 40),
-		Position = UDim2.new(0, 10, 1, -48),
+		Size = UDim2.new(1, -8, 0, 44),
+		LayoutOrder = 100,
 		BackgroundColor3 = Color3.fromRGB(160, 120, 40),
-	}, panel, function()
+	}, list, function()
 		Remotes.Sell:FireServer()
 	end)
 

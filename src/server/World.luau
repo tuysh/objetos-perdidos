@@ -280,9 +280,28 @@ function World.start()
 		Material = Enum.Material.SmoothPlastic,
 	})
 	prompt(note, "Leer nota", function(player)
-		Remotes.OpenNote:FireClient(player)
+		Remotes.OpenNote:FireClient(player, require(script.Parent.DayNight).getDay())
 	end)
 	note.ProximityPrompt.KeyboardKeyCode = Enum.KeyCode.E
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 240, 200)
+	glow.Range = 6
+	glow.Brightness = 0.6
+	glow.Enabled = false
+	glow.Parent = note
+	-- Nota nueva cada día: brilla mientras dura el día (DayNight se requiere aquí: arranca después)
+	task.defer(function()
+		local DayNight = require(script.Parent.DayNight)
+		DayNight.DayStarted.Event:Connect(function()
+			glow.Enabled = true
+			if DayNight.getDay() >= 2 then
+				Remotes.Notify:FireAllClients("Hay una nota nueva en la mesa.")
+			end
+		end)
+		DayNight.NightStarted.Event:Connect(function()
+			glow.Enabled = false
+		end)
+	end)
 
 	build(0)
 	level = 0

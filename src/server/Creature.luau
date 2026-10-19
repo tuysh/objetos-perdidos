@@ -15,7 +15,7 @@ local HIT_DISTANCE = 4
 local EDGE = Config.REFUGE_RADIUS + 3 -- la criatura nunca pasa de aquí hacia el centro
 local HIP_HEIGHT = 2
 
-local model: Model? = nil
+local models = {} -- [Model] = true (varias criaturas desde ciertas noches)
 local lastHit = {} -- [Player] = os.clock()
 local breaching = false -- durante una irrupción la criatura puede entrar al refugio
 local night = 0 -- contador de noches, para cancelar irrupciones de noches pasadas
@@ -30,7 +30,11 @@ local function setupGroups()
 	PhysicsService:CollisionGroupSetCollidable("Refuge", "Creature", false)
 end
 
-local function build(position: Vector3): Model
+local function Nights()
+	return require(script.Parent.Nights)
+end
+
+local function build(position: Vector3, silent: boolean): Model
 	local m = Instance.new("Model")
 	m.Name = "Criatura"
 
@@ -73,12 +77,18 @@ local function build(position: Vector3): Model
 	eyes.Range = 8
 	eyes.Brightness = 1
 	eyes.Parent = body
+	if silent then -- Noche silenciosa: negro absoluto, sin humo ni ojos
+		smoke:Destroy()
+		eyes:Destroy()
+		body.Color = Color3.new(0, 0, 0)
+		body.Reflectance = 0
+	end
 
 	local humanoid = Instance.new("Humanoid")
 	humanoid.RigType = Enum.HumanoidRigType.R15 -- sin piernas: R15 usa HipHeight para flotar
 	humanoid.HipHeight = HIP_HEIGHT
 	humanoid.RequiresNeck = false
-	humanoid.WalkSpeed = Config.CREATURE_SPEED
+	humanoid.WalkSpeed = Nights().creatureSpeed()
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	humanoid.Parent = m
@@ -91,10 +101,9 @@ local function build(position: Vector3): Model
 	return m
 end
 
-local function edgePosition(): Vector3
+local function edgePosition(side: number): Vector3
 	local half = Config.MAP_SIZE / 2 - 5
 	local t = math.random(-half, half)
-	local side = math.random(4)
 	if side == 1 then
 		return Vector3.new(half, 0, t)
 	elseif side == 2 then
@@ -115,7 +124,8 @@ local function findTarget(from: Vector3)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if humanoid and root and humanoid.Health > 0 and (breaching or not Config.isInRefuge(root.Position)) then
+		local away = math.max(math.abs(root and root.Position.X or 0), math.abs(root and root.Position.Z or 0)) > Config.MAP_SIZE / 2 + 50
+		if humanoid and root and not away and humanoid.Health > 0 and (breaching or not Config.isInRefuge(root.Position)) then
 			local d = (flat(root.Position) - flat(from)).Magnitude
 			if d < bestDist then
 				best, bestDist = { player = player, humanoid = humanoid, root = root }, d
@@ -154,25 +164,24 @@ end
 local function damageFraction(player: Player): number
 	local profile = PlayerData.get(player)
 	local level = profile and profile.Upgrades.Health or 0
-	return math.max(0.10, Config.BASE_DAMAGE_FRACTION - Config.DAMAGE_REDUCTION_PER_LEVEL * level)
+	return math.max(0.10, Config.BASE_DAMAGE_FRACTION - Config.DAMAGE_REDUCTION_PER_LEVEL * level) + Nights().damageBonus()
 end
 
 local function despawn()
-	if model then
-		model:Destroy()
-		model = nil
+	for m in models do
+		m:Destroy()
 	end
+	table.clear(models)
 end
 
-local function spawnCreature()
-	despawn()
-	local pos = edgePosition()
-	local m = build(pos + Vector3.new(0, require(script.Parent.TerrainGen).groundAt(pos.X, pos.Z), 0))
-	model = m
+local function spawnCreature(side: number)
+	local pos = edgePosition(side)
+	local m = build(pos + Vector3.new(0, require(script.Parent.TerrainGen).groundAt(pos.X, pos.Z), 0), Nights().mod() == "Silenciosa")
+	models[m] = true
 	local humanoid = m:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = m.PrimaryPart :: BasePart
 	task.spawn(function()
-		while model == m and m.Parent do
+		while models[m] and m.Parent do
 			-- Seguro: si de algún modo entró al refugio, sacarla al borde.
 			local fromC = flat(root.Position) - flat(Config.REFUGE_CENTER)
 			if not breaching and fromC.Magnitude < EDGE - 1 then
@@ -187,6 +196,7 @@ local function spawnCreature()
 				local player = target.player
 				if dist <= HIT_DISTANCE and (not lastHit[player] or now - lastHit[player] >= Config.CREATURE_HIT_COOLDOWN) then
 					lastHit[player] = now
+					target.player.Character:SetAttribute("LastHit", "Criatura")
 					target.humanoid:TakeDamage(target.humanoid.MaxHealth * damageFraction(player))
 				end
 			else
@@ -209,7 +219,11 @@ local function rollBreach()
 	night += 1
 	local id = night
 	breaching = false
-	local chance = Config.BREACH_CHANCE[World.getRefugeLevel() + 1] or 0
+	local level = World.getRefugeLevel()
+	local chance = math.clamp((Config.BREACH_CHANCE[level + 1] or 0) + (level < 3 and Nights().breachBonus() or 0), 0, 0.95)
+	if Nights().number() <= 1 then
+		chance *= 0.5 -- primera noche: aprender, no morir
+	end
 	if math.random() >= chance then
 		return
 	end
@@ -238,7 +252,11 @@ local function rollBreach()
 end
 
 local function onNight()
-	spawnCreature()
+	despawn()
+	local sides = { 1, 2, 3, 4 }
+	for i = 1, math.min(4, Nights().creatureCount()) do
+		spawnCreature(table.remove(sides, math.random(#sides)))
+	end
 	rollBreach()
 end
 
@@ -248,7 +266,13 @@ local function onDay()
 end
 
 -- Muerte: pierdes la bolsa y una mejora u objeto perdido al azar.
-local function onDied(player: Player)
+local function onDied(player: Player, character: Model)
+	Nights().markDied(player)
+	local hit = character:GetAttribute("LastHit")
+	local cause = if hit == "Criatura" or hit == "Mina" then hit else "Otro"
+	if cause == "Criatura" then
+		require(script.Parent.Collection).award(player, "devorado")
+	end
 	local profile = PlayerData.get(player)
 	if not profile then
 		return
@@ -286,6 +310,7 @@ local function onDied(player: Player)
 	for _, text in messages do
 		Remotes.Notify:FireClient(player, text)
 	end
+	Remotes.DeathScreen:FireClient(player, cause, messages)
 end
 
 local function hookPlayer(player: Player)
@@ -293,7 +318,7 @@ local function hookPlayer(player: Player)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid then
 			(humanoid :: Humanoid).Died:Connect(function()
-				onDied(player)
+				onDied(player, character)
 			end)
 		end
 	end

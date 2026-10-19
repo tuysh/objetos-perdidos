@@ -1,7 +1,9 @@
 -- Constantes y definiciones del juego. Fuente única de números de diseño.
 local Config = {}
 
-Config.DATASTORE_NAME = "ObjetosPerdidos_v1"
+-- Sin guardado de la partida: cada sesión empieza de cero (a propósito).
+-- Lo único que se guarda (DataStore) son los logros y coleccionables (módulo Collection).
+Config.COLLECTION_DATASTORE = "ObjetosPerdidos_Coleccion_v1"
 
 -- Ciclo día/noche (segundos)
 Config.DAY_LENGTH = 360
@@ -52,9 +54,41 @@ Config.COMPANION_FINDS = { 2, 3, 4, 6 } -- índice = nivel de Up_Companion + 1
 Config.COMPANION_SNIFF_COOLDOWN = 30
 Config.COMPANION_SNIFF_RANGE = 80
 
+-- Mundo: zona jugable MAP_SIZE (muros invisibles), el paisaje sigue hasta WORLD_RADIUS (inalcanzable)
+Config.WORLD_RADIUS = 900
+Config.BORDER_WARN_DISTANCE = 14 -- a esta distancia del borde, aviso de que primero hay que encontrar lo de Sol
+
+-- Luna: desde la noche del día 2, mirarla fijamente acaba con Eco
+Config.MOON_FROM_DAY = 2
+Config.MOON_STARE_TIME = 3 -- segundos mirando para que cuente
+Config.MOON_DIRECTION = Vector3.new(0.35, 0.6, -0.72).Unit -- dirección de la luna en el cielo (mundo)
+
+-- Corredor deformado de día (solo cliente)
+Config.RUNNER_INTERVAL = 50
+Config.RUNNER_CHANCE = 0.35
+
 -- Alucinaciones de día (solo cliente)
 Config.HALLUCINATION_CHANCE = 0.25 -- probabilidad cada HALLUCINATION_INTERVAL
 Config.HALLUCINATION_INTERVAL = 40
+
+-- Dificultad creciente: cada noche es peor que la anterior (night = número de noche, 1 = primera)
+Config.CREATURE_SPEED_PER_NIGHT = 0.5 -- se suma a CREATURE_SPEED por cada noche después de la 1
+Config.CREATURE_SPEED_MAX = 19
+Config.DAMAGE_PER_NIGHT = 0.02 -- se suma a la fracción de daño por noche después de la 1
+Config.EXTRA_CREATURE_FROM_NIGHT = 4 -- desde esta noche aparece una segunda criatura
+Config.BREACH_BONUS_PER_NIGHT = 0.05 -- se suma a BREACH_CHANCE (excepto con refugio completo)
+Config.SURVIVAL_BONUS_PER_NIGHT = 25 -- dinero al amanecer por cada noche sobrevivida sin morir: 25 * noche
+Config.NIGHT_MODS_FROM_NIGHT = 2 -- desde esta noche cada noche tiene una "condición" aleatoria
+Config.DAWN_EYE_CHANCE = 0.35 -- al amanecer, pantalla negra con un ojo que te mira
+
+-- Alcantarilla: laberinto oscuro con agua roja; aparece algunos días. Premio: una mejora gratis. Luego escapas.
+Config.SEWER_FROM_DAY = 2
+Config.SEWER_CHANCE = 0.45 -- probabilidad por día de que aparezca la entrada
+Config.SEWER_ORIGIN = Vector3.new(-3000, -300, -3000) -- lejos del mapa (fuera de MAP_SIZE)
+Config.SEWER_CELLS = 9 -- laberinto de SEWER_CELLS x SEWER_CELLS
+Config.SEWER_CELL_SIZE = 14
+Config.SEWER_CHASER_SPEED = 15 -- el jugador base corre a 16
+Config.SEWER_CHASE_DELAY = 3 -- segundos entre tomar el premio y que el perseguidor salga
 
 -- Jugador
 Config.BASE_WALKSPEED = 16
@@ -98,6 +132,69 @@ Config.UPGRADES = {
 }
 Config.UPGRADE_ORDER = { "Shovel", "Lamp", "Detector", "Speed", "Health", "Bag", "Companion", "Refuge" }
 Config.DETECTOR_RANGE = { 40, 60, 80 } -- por nivel
+
+-- Sonidos: sube los archivos de assets/audio a Roblox (Creator Hub) y pega aquí "rbxassetid://<id>".
+-- Vacío = se usa el sonido de Roblox de respaldo.
+Config.SOUNDS = {
+	Hum = "", -- zumbido fluorescente (loop)
+	Drone = "", -- dron grave ambiental (loop)
+	Alarm = "", -- alarma para el corredor deformado / intrusión
+	Lullaby = "", -- caja de música desafinada (loop)
+	Whisper = "", -- susurro / ruido
+	Wind = "", -- viento (loop)
+	Voices = "", -- murmullo de voces lejanas (loop, de noche y en la alcantarilla)
+	Growl = "", -- gruñido/rugido saturado del perseguidor
+}
+local SOUND_FALLBACK = {
+	Hum = "rbxasset://sounds/electronicpingshort.wav",
+	Drone = "rbxasset://sounds/action_footsteps_plastic.mp3",
+	Alarm = "rbxasset://sounds/electronicpingshort.wav",
+	Lullaby = "rbxasset://sounds/electronicpingshort.wav",
+	Whisper = "rbxasset://sounds/swoosh.wav",
+	Wind = "rbxasset://sounds/swoosh.wav",
+	Voices = "rbxasset://sounds/uuhhh.mp3",
+	Growl = "rbxasset://sounds/uuhhh.mp3",
+}
+
+-- Logros (se guardan). Los marcados en CLIENT_ACHIEVEMENTS los reporta el cliente (Remotes.ClientEvent).
+Config.ACHIEVEMENTS = {
+	{ id = "primera_noche", name = "Todavía aquí", desc = "Sobreviviste a tu primera noche." },
+	{ id = "cinco_noches", name = "Costumbre", desc = "Sobreviviste 5 noches en una misma sesión." },
+	{ id = "ocho", name = "Lo de Sol", desc = "Devolviste las 8 cosas de Sol." },
+	{ id = "mina", name = "No era tuyo", desc = "Pisaste una mina." },
+	{ id = "devorado", name = "Te encontró", desc = "La criatura te alcanzó." },
+	{ id = "eco_hueco", name = "Algo se rompió", desc = "Miraste la Luna." },
+	{ id = "alcantarilla", name = "Agua que no es agua", desc = "Saliste vivo de la alcantarilla." },
+	{ id = "ambicion", name = "Ambición", desc = "Lo de abajo te atrapó." },
+	{ id = "habitacion", name = "Nivel 0", desc = "Entraste a la habitación amarilla." },
+	{ id = "ojo", name = "Te vi", desc = "Algo te miró al amanecer." },
+	{ id = "corredor", name = "No se detuvo", desc = "Algo pasó corriendo a tu lado." },
+	{ id = "casa", name = "Casi llegas", desc = "Caminaste hacia la casa. Seguía lejos." },
+	{ id = "coleccionista", name = "Cosas de nadie", desc = "Reuniste 5 coleccionables." },
+}
+Config.CLIENT_ACHIEVEMENTS = { ojo = true, corredor = true, casa = true }
+
+-- Coleccionables raros (se guardan): salen al azar al excavar, recoger, sobrevivir, etc.
+Config.COLLECTIBLES = {
+	{ id = "diente", name = "Diente de leche", desc = "No es tuyo. ¿O sí?" },
+	{ id = "cinta", name = "Cinta VHS sin etiqueta", desc = "Al reproducirla solo se ve este campo." },
+	{ id = "llave_casa", name = "Llave de la casa lejana", desc = "Encaja en una puerta que siempre está lejos." },
+	{ id = "ojo_vidrio", name = "Ojo de vidrio", desc = "Está tibio." },
+	{ id = "boleto", name = "Boleto de 1996", desc = "Válido para un viaje que no termina." },
+	{ id = "foto_dormido", name = "Foto de ti dormido", desc = "Tomada desde dentro de tu cuarto." },
+	{ id = "canica", name = "Canica roja", desc = "Se mueve sola hacia el refugio." },
+	{ id = "moneda_sin_cara", name = "Moneda sin cara", desc = "Ambos lados son el mismo lado." },
+	{ id = "muneca", name = "Muñeca sin boca", desc = "Igual la escuchas." },
+	{ id = "carta", name = "Carta sin remitente", desc = "Dice tu nombre. Solo eso, muchas veces." },
+}
+
+function Config.sound(name: string): (string, boolean)
+	local id = Config.SOUNDS[name]
+	if id and id ~= "" then
+		return id, true
+	end
+	return SOUND_FALLBACK[name], false -- false: respaldo, ajusta PlaybackSpeed/efectos para que suene raro
+end
 
 function Config.isInRefuge(position: Vector3): boolean
 	local flat = Vector3.new(position.X, 0, position.Z) - Config.REFUGE_CENTER

@@ -54,10 +54,10 @@ end
 
 function MapUi.start()
 	local gui = Ui.screen("MapUi")
-	panel = Ui.panel(gui, "Mapa (clic: marcar / clic en marca: borrar)", UDim2.fromScale(0.6, 0.8))
+	panel = Ui.panel(gui, "Mapa (toca: marcar / toca marca: borrar)", Vector2.new(560, 560))
 	map = Ui.new("Frame", {
 		Size = UDim2.new(1, -20, 1, -56),
-		Position = UDim2.new(0.5, 0, 0, 46),
+		Position = UDim2.new(0.5, 0, 0, 48),
 		AnchorPoint = Vector2.new(0.5, 0),
 		BackgroundColor3 = Color3.fromRGB(60, 70, 55),
 		ClipsDescendants = true,

@@ -1,4 +1,6 @@
 -- Terreno aleatorio de pasto: colinas suaves con math.noise, plano alrededor del refugio.
+-- Fuera de la zona jugable sigue un anillo decorativo (inalcanzable) que sube hasta colinas enormes
+-- en el horizonte, con una colina redonda en -Z donde está la casa lejana (la dibuja el cliente).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -11,7 +13,15 @@ local BOTTOM = -10
 local FLAT_RADIUS = Config.REFUGE_RADIUS + 6 -- zona plana del refugio
 local BLEND = 30 -- distancia en la que el terreno sube desde el refugio
 
+local OUTER_CELL = 16 -- celdas gruesas para el anillo decorativo (rápido de generar)
+local RIM_HEIGHT = 150 -- altura de las colinas del horizonte en WORLD_RADIUS
+local HOUSE_XZ = Vector2.new(40, -620) -- colina de la casa
+local HOUSE_RADIUS = 120
+local HOUSE_LIFT = 85
+local PILLARS = { Vector2.new(520, 300), Vector2.new(-610, 180), Vector2.new(-380, -520), Vector2.new(300, 640), Vector2.new(700, -250) }
+
 local seed = 0
+TerrainGen.HOUSE_HILL = Vector3.zero -- cima de la colina de la casa (también atributo workspace "HouseHill")
 
 function TerrainGen.heightAt(x: number, z: number): number
 	local n = math.noise(x / SCALE, z / SCALE, seed) * 0.7 + math.noise(x / (SCALE / 3), z / (SCALE / 3), seed + 10) * 0.3
@@ -19,6 +29,18 @@ function TerrainGen.heightAt(x: number, z: number): number
 	local d = Vector2.new(x - Config.REFUGE_CENTER.X, z - Config.REFUGE_CENTER.Z).Magnitude
 	local t = math.clamp((d - FLAT_RADIUS) / BLEND, 0, 1)
 	return math.max(h, 0) * t
+end
+
+-- Altura del anillo exterior; en el borde jugable coincide con heightAt.
+function TerrainGen.outerHeightAt(x: number, z: number): number
+	local half = Config.MAP_SIZE / 2
+	local d = math.max(math.max(math.abs(x), math.abs(z)) - half, 0)
+	local t = math.clamp(d / (Config.WORLD_RADIUS - half), 0, 1)
+	local rise = t * t * (3 - 2 * t) * RIM_HEIGHT -- smoothstep: casi plano junto al borde, empinado al horizonte
+	local hd = (Vector2.new(x, z) - HOUSE_XZ).Magnitude / HOUSE_RADIUS
+	local bump = math.exp(-hd * hd * 2.5) -- colina redonda y lisa
+	local roll = (math.noise(x / 160, z / 160, seed + 20) + 0.5) * 45 * t * (1 - bump)
+	return TerrainGen.heightAt(x, z) + rise + roll + bump * HOUSE_LIFT
 end
 
 -- Altura real de la superficie (el terreno en voxels no coincide exacto con heightAt).
@@ -32,6 +54,7 @@ end
 
 function TerrainGen.start()
 	seed = math.random(1, 10000) + 0.5 -- math.noise devuelve 0 en enteros
+	local t0 = os.clock()
 	local terrain = workspace.Terrain
 	terrain:Clear()
 	local half = Config.MAP_SIZE / 2
@@ -46,6 +69,34 @@ function TerrainGen.start()
 			)
 		end
 	end
+
+	-- Anillo decorativo: celdas gruesas desde el borde jugable hasta WORLD_RADIUS
+	local R = Config.WORLD_RADIUS
+	for x = -R, R - OUTER_CELL, OUTER_CELL do
+		for z = -R, R - OUTER_CELL, OUTER_CELL do
+			local cx, cz = x + OUTER_CELL / 2, z + OUTER_CELL / 2
+			local inside = math.abs(cx) < half and math.abs(cz) < half -- half es múltiplo de OUTER_CELL
+			if not inside and cx * cx + cz * cz <= R * R then
+				local top = TerrainGen.outerHeightAt(cx, cz)
+				local mat = if math.noise(cx / 70, cz / 70, seed + 30) > 0.25 then Enum.Material.LeafyGrass else Enum.Material.Grass
+				terrain:FillBlock(
+					CFrame.new(cx, (top + BOTTOM) / 2, cz),
+					Vector3.new(OUTER_CELL, top - BOTTOM, OUTER_CELL),
+					mat
+				)
+			end
+		end
+	end
+	-- Pilares de pasto altos y planos, solos a lo lejos
+	for i, p in PILLARS do
+		local base = TerrainGen.outerHeightAt(p.X, p.Y)
+		local h = base + 50 + i * 12
+		terrain:FillCylinder(CFrame.new(p.X, (h + BOTTOM) / 2, p.Y), h - BOTTOM, 10 + i % 3 * 4, Enum.Material.Grass)
+	end
+	local hilltop = Vector3.new(HOUSE_XZ.X, TerrainGen.outerHeightAt(HOUSE_XZ.X, HOUSE_XZ.Y), HOUSE_XZ.Y)
+	TerrainGen.HOUSE_HILL = hilltop
+	workspace:SetAttribute("HouseHill", hilltop)
+	print(string.format("[TerrainGen] terreno generado en %.2fs", os.clock() - t0))
 
 	-- Muros invisibles en el borde para no caerse del mapa
 	for _, side in { Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) } do

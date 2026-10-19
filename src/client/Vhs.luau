@@ -1,11 +1,14 @@
 -- Filtro VHS: color, desenfoque, líneas, viñeta, ruido, banda de tracking y OSD.
+-- Atributo local "Static" (0..1) del jugador: más ruido, bandas, temblor, tinte rojo y cortes.
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Ui = require(script.Parent.Ui)
 
 local Vhs = {}
 
-local SCAN_LINES = 250
+local BASE_TINT = Color3.fromRGB(255, 245, 235)
+local RED_TINT = Color3.fromRGB(255, 165, 155)
 
 -- Todo overlay deja pasar clics
 local function overlay(className: string, props: { [string]: any }, parent: Instance)
@@ -16,27 +19,53 @@ local function overlay(className: string, props: { [string]: any }, parent: Inst
 end
 
 function Vhs.start()
-	Ui.new("ColorCorrectionEffect", {
+	local player = Players.LocalPlayer
+	local color = Ui.new("ColorCorrectionEffect", {
 		Name = "VhsColor",
 		Contrast = 0.1,
-		Saturation = -0.25,
-		TintColor = Color3.fromRGB(255, 245, 235),
+		Saturation = -0.1,
+		TintColor = BASE_TINT,
 	}, Lighting)
 	Ui.new("BlurEffect", { Name = "VhsBlur", Size = 1.5 }, Lighting)
 
 	local gui = Ui.screen("Vhs")
 	gui.DisplayOrder = 100
 	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None
 
+	-- Líneas: una cada ~3 px de alto de pantalla, posición en Scale (sin huecos al cambiar de tamaño)
 	local lines = overlay("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
-	for i = 0, SCAN_LINES - 1 do
-		overlay("Frame", {
-			Size = UDim2.new(1, 0, 0, 1),
-			Position = UDim2.fromScale(0, i / SCAN_LINES),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = 0.85,
-		}, lines)
+	local lineCount = 0
+	local function buildLines()
+		local camera = workspace.CurrentCamera
+		local n = math.clamp(math.floor((camera and camera.ViewportSize.Y or 750) / 3), 60, 400)
+		if n == lineCount then
+			return
+		end
+		lineCount = n
+		lines:ClearAllChildren()
+		for i = 0, n - 1 do
+			overlay("Frame", {
+				Size = UDim2.new(1, 0, 0, 1),
+				Position = UDim2.fromScale(0, i / n),
+				BackgroundColor3 = Color3.new(0, 0, 0),
+				BackgroundTransparency = 0.85,
+			}, lines)
+		end
 	end
+	local viewportConn
+	local function watchCamera()
+		if viewportConn then
+			viewportConn:Disconnect()
+		end
+		local camera = workspace.CurrentCamera
+		if camera then
+			viewportConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(buildLines)
+		end
+		buildLines()
+	end
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	watchCamera()
 
 	-- Viñeta: borde -> centro, opaco -> transparente
 	local edges = {
@@ -63,12 +92,29 @@ function Vhs.start()
 		BackgroundTransparency = 0.96,
 	}, gui)
 	local band = overlay("Frame", {
-		Size = UDim2.new(1, 0, 0, 24),
+		Size = UDim2.fromScale(1, 0.035),
 		Position = UDim2.fromScale(0, -0.1),
 		BackgroundColor3 = Color3.fromRGB(235, 235, 245),
 		BackgroundTransparency = 0.88,
 		Visible = false,
 	}, gui)
+	-- Corte: franja desplazada con rayas, simula una copia de la imagen corrida de lado
+	local tear = overlay("Frame", {
+		Size = UDim2.fromScale(1.2, 0.06),
+		BackgroundColor3 = Color3.fromRGB(200, 190, 190),
+		BackgroundTransparency = 0.6,
+		Visible = false,
+	}, gui)
+	Ui.new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.2),
+			NumberSequenceKeypoint.new(0.3, 0.9),
+			NumberSequenceKeypoint.new(0.31, 0.1),
+			NumberSequenceKeypoint.new(0.7, 0.7),
+			NumberSequenceKeypoint.new(0.71, 0.2),
+			NumberSequenceKeypoint.new(1, 0.8),
+		}),
+	}, tear)
 
 	local function osd(props: { [string]: any })
 		props.BackgroundTransparency = 1
@@ -81,7 +127,7 @@ function Vhs.start()
 		props.Interactable = false
 		return Ui.new("TextLabel", props, gui)
 	end
-	osd({
+	local play = osd({
 		Text = "▶ PLAY",
 		Size = UDim2.fromOffset(160, 30),
 		Position = UDim2.fromOffset(24, 20),
@@ -97,9 +143,43 @@ function Vhs.start()
 	local lastSec = -1
 	local nextBand = start + math.random(8, 20)
 	local bandStart = nil
+	local tearEnds = 0
+	local lastStatic = 0
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
-		noise.BackgroundTransparency = 0.94 + math.random() * 0.04
+		local s = math.clamp(tonumber(player:GetAttribute("Static")) or 0, 0, 1)
+
+		noise.BackgroundTransparency = 0.94 - 0.39 * s + math.random() * (0.04 + 0.2 * s)
+		if s > 0 then
+			local g = math.random() * 0.5 * s
+			noise.BackgroundColor3 = Color3.new(g, g, g)
+		end
+
+		if s ~= lastStatic then
+			lastStatic = s
+			color.TintColor = BASE_TINT:Lerp(RED_TINT, s)
+			if s == 0 then
+				noise.BackgroundColor3 = Color3.new(0.05, 0.05, 0.05)
+				play.Position = UDim2.fromOffset(24, 20)
+				clock.Position = UDim2.new(1, -364, 1, -50)
+			end
+		end
+		if s > 0 and math.random() < s then
+			local j = (math.random() - 0.5) * 24 * s
+			play.Position = UDim2.fromOffset(24 + j, 20)
+			clock.Position = UDim2.new(1, -364 - j, 1, -50)
+		end
+
+		if now < tearEnds then
+			tear.Position = UDim2.new(-0.1, (math.random() - 0.5) * 80 * s, tear.Position.Y.Scale, 0)
+		elseif tear.Visible then
+			tear.Visible = false
+		elseif math.random() < s * 0.03 then
+			tearEnds = now + 0.06 + math.random() * 0.15
+			tear.Size = UDim2.fromScale(1.2, 0.02 + math.random() * 0.1)
+			tear.Position = UDim2.fromScale(-0.1, math.random() * 0.9)
+			tear.Visible = true
+		end
 
 		local sec = math.floor(now - start)
 		if sec ~= lastSec then
@@ -109,7 +189,7 @@ function Vhs.start()
 		end
 
 		if bandStart then
-			local alpha = (now - bandStart) / 1.2
+			local alpha = (now - bandStart) / (1.2 / (1 + 2 * s))
 			if alpha >= 1 then
 				bandStart = nil
 				band.Visible = false
@@ -117,7 +197,7 @@ function Vhs.start()
 			else
 				band.Position = UDim2.fromScale(0, -0.05 + alpha * 1.1)
 			end
-		elseif now >= nextBand then
+		elseif now >= nextBand or s > 0.3 then
 			bandStart = now
 			band.Visible = true
 		end
