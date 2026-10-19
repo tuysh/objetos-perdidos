@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Ui = require(script.Parent.Ui)
 
 local SewerFx = {}
@@ -75,7 +76,7 @@ function SewerFx.start()
 		TextColor3 = Color3.fromRGB(220, 200, 200),
 	})
 	local run = text({
-		Text = "¡CORRE!",
+		Text = Lines.sewer.run,
 		Size = UDim2.fromScale(0.7, 0.3),
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -252,16 +253,16 @@ function SewerFx.start()
 				enterFx()
 			end
 			flash(black, 0, 2)
-			show(msg, "No deberías estar aquí.", 3)
+			show(msg, Lines.sewer.enter, 3)
 		elseif state == "reward" then
 			local name = if typeof(data.name) == "string" then data.name:sub(1, 60) else "algo"
-			show(msg, "Algo cambió en ti: " .. name, 4)
+			show(msg, Lines.sewer.rewardPrefix .. name, 4)
 		elseif state == "chase" then
 			startChase()
 		elseif state == "escaped" then
 			stopChase()
 			flash(white, 0, 1.5)
-			show(msg, "Saliste.", 3)
+			show(msg, Lines.sewer.escaped, 3)
 		elseif state == "caught" then
 			stopChase()
 			token += 1

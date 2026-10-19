@@ -60,7 +60,7 @@ Abre `objetos-perdidos.rbxlx` en Roblox Studio, conecta el plugin de Rojo y puls
 | --- | --- | --- |
 | `src/server` | `ServerScriptService` | Lógica autoritativa: terreno, ciclo día/noche, excavación, criatura, NPCs, alcantarilla, colección |
 | `src/client` | `StarterPlayerScripts` | UI, efectos visuales y de audio, filtro VHS, alucinaciones |
-| `src/shared` | `ReplicatedStorage` | `Config.luau` (todos los números del diseño) y `Remotes.luau` |
+| `src/shared` | `ReplicatedStorage` | `Config.luau` (números), `Remotes.luau`, `Story/` (textos) y `Appearances/` (siluetas) |
 | `tools/` | — | `gen_audio.py`: genera los sonidos del juego |
 | `assets/audio/` | — | Sonidos generados (`.ogg`) listos para subir a Roblox |
 | `docs/` | — | Lore (`lore.md`) y propuesta de arquitectura (`arquitectura.md`) |

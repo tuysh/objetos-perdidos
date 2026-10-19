@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Ui = require(script.Parent.Ui)
 
 local Moon = {}
@@ -94,7 +95,7 @@ function Moon.start()
 		Active = false,
 	}, gui)
 	local text = Ui.label({
-		Text = "No debiste.",
+		Text = Lines.moonStare,
 		Size = UDim2.fromScale(0.6, 0.15),
 		Position = UDim2.fromScale(0.5, 0.45),
 		AnchorPoint = Vector2.new(0.5, 0.5),

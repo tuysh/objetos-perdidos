@@ -5,6 +5,7 @@ local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local PlayerData = require(script.Parent.PlayerData)
 local Shop = require(script.Parent.Shop)
 
@@ -295,7 +296,7 @@ function World.start()
 		DayNight.DayStarted.Event:Connect(function()
 			glow.Enabled = true
 			if DayNight.getDay() >= 2 then
-				Remotes.Notify:FireAllClients("Hay una nota nueva en la mesa.")
+				Remotes.Notify:FireAllClients(Lines.newNote)
 			end
 		end)
 		DayNight.NightStarted.Event:Connect(function()

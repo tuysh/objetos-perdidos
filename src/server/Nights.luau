@@ -6,19 +6,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local DayNight = require(script.Parent.DayNight)
 local PlayerData = require(script.Parent.PlayerData)
 
 local Nights = {}
 
 local MODS = { "Roja", "Ciega", "Muchos", "Silenciosa", "Ecos" }
-local TEXT = {
-	Roja = "NOCHE ROJA — no te detengas",
-	Ciega = "NOCHE CIEGA — la luz es tuya",
-	Muchos = "NOCHE DE MUCHOS — no estás solo",
-	Silenciosa = "NOCHE SILENCIOSA — escucha",
-	Ecos = "NOCHE DE ECOS — no todo brillo es verdad",
-}
+local TEXT = Lines.nightMods
 local LOOK = {
 	Roja = { TintColor = Color3.fromRGB(255, 120, 110), Brightness = -0.05, Contrast = 0.15, Saturation = 0.2 },
 	Ciega = { TintColor = Color3.fromRGB(200, 200, 215), Brightness = -0.2, Contrast = 0.2, Saturation = -0.3 },
@@ -160,7 +155,7 @@ local function onNight()
 	local red = Nights.isRedMoon()
 	workspace:SetAttribute("RedMoon", red)
 	if red and not pillar then
-		Remotes.Notify:FireAllClients("La Luna está roja. Algo encendió una luz en la casa.")
+		Remotes.Notify:FireAllClients(Lines.redMoon)
 		buildPillar(n)
 	end
 	workspace:SetAttribute("NightMod", mod or "")
@@ -194,7 +189,7 @@ local function onDay()
 			local bonus = Config.SURVIVAL_BONUS_PER_NIGHT * prev
 			profile.Money += bonus
 			PlayerData.sync(player)
-			Remotes.Notify:FireClient(player, "Sobreviviste la noche " .. prev .. " (+$" .. bonus .. ")")
+			Remotes.Notify:FireClient(player, string.format(Lines.survivedNight, prev, bonus))
 			survived[player] = (survived[player] or 0) + 1
 			Collection.award(player, "primera_noche")
 			if survived[player] >= 5 then

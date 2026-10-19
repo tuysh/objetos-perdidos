@@ -5,15 +5,12 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Ui = require(script.Parent.Ui)
 
 local DeathScreen = {}
 
-local TITLES = {
-	Criatura = { "TE ENCONTRÓ.", "Lo que camina de noche ya conoce tu cara." },
-	Mina = { "NO ERA TUYO.", "" },
-	Otro = { "TE FUISTE.", "" },
-}
+local TITLES = Lines.deathTitles
 
 function DeathScreen.start()
 	local gui = Ui.screen("DeathScreen", true)

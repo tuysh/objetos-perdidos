@@ -1,6 +1,8 @@
 -- Fallos sin sentido de la interfaz, raros (uno cada 60-120 s). Nunca bloquean la entrada.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local WorldCopy = require(ReplicatedStorage.Shared.Story.WorldCopy)
 local Ui = require(script.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -25,7 +27,7 @@ local GLITCHES = {
 	-- (a) Alguien entró, sin nombre.
 	function()
 		local toast = Ui.label(passive({
-			Text = "Alguien entró al servidor:  ",
+			Text = WorldCopy.glitchJoin,
 			Size = UDim2.fromOffset(300, 32),
 			Position = UDim2.new(1, -312, 0, 12),
 			BackgroundTransparency = 0.35,
@@ -45,7 +47,7 @@ local GLITCHES = {
 			BorderSizePixel = 0,
 		}), gui)
 		Ui.label(passive({
-			Text = "SEÑAL PERDIDA",
+			Text = WorldCopy.glitchSignal,
 			Size = UDim2.fromScale(0.5, 0.08),
 			Position = UDim2.fromScale(0.25, 0.46),
 			Font = Enum.Font.Code,
@@ -56,7 +58,7 @@ local GLITCHES = {
 	-- (c) Un mensaje de chat que no es de nadie.
 	function()
 		local line = Ui.label(passive({
-			Text = "[Sol]: ya casi",
+			Text = WorldCopy.glitchChat,
 			Size = UDim2.fromOffset(260, 24),
 			Position = UDim2.new(0, 16, 1, -140),
 			Font = Enum.Font.SourceSansBold,
@@ -68,7 +70,7 @@ local GLITCHES = {
 	end,
 	-- (d) Un destello de texto en el centro.
 	function()
-		local words = { "DETRÁS", "NO ES ECO", "3:17" }
+		local words = WorldCopy.glitchFlashes
 		local flash = Ui.label(passive({
 			Text = words[math.random(#words)],
 			Size = UDim2.fromScale(0.6, 0.15),

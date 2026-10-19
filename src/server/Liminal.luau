@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local WorldCopy = require(ReplicatedStorage.Shared.Story.WorldCopy)
 local TerrainGen = require(script.Parent.TerrainGen)
 local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
@@ -33,8 +34,8 @@ Liminal.HALLWAY_SPAWN = (HALL * CFrame.new(0, 3, -6)).Position
 Liminal.HALLWAY_ITEM_POS = (HALL * CFrame.new(0, 1.35, -HALL_LEN - 7)).Position -- sobre el pedestal (tope en 1.2)
 local pickups = {}
 local pocketDoorUsed = {} -- debounce por jugador
-local SIGNS = { "NO ESTÁS PERDIDO", "VUELVE ANTES DE QUE VUELVA", "ESTO YA PASÓ", "SOL TE ESPERA", "NO HAY NADA DETRÁS DE TI", "¿RECUERDAS ESTE LUGAR?", "SALIDA →", "CERRADO DESDE 1996", "SONRÍE", "NO MIRES ARRIBA", "YA ESTUVISTE AQUÍ", "LA PISCINA SIGUE LLENA", "PROHIBIDO RECORDAR", "TU ECO TAMBIÉN LO VIO", "3:17" }
-local LINES = { "Este no es el mismo lugar.", "Ya habías estado aquí.", "Esta puerta estaba cerrada hace un momento.", "Alguien dejó la luz encendida.", "Huele a verano de hace años.", "Eco no quiere entrar." }
+local SIGNS = WorldCopy.signs
+local LINES = WorldCopy.doorEntry
 
 -- Crea una parte anclada relativa a `cf` (offset local).
 local function part(parent: Instance, cf: CFrame, off: Vector3, size: Vector3, color: Color3, collide: boolean?, material: Enum.Material?): Part
@@ -104,7 +105,7 @@ local function exitDoor(m: Model, cf: CFrame)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Text = "EXIT"
+	label.Text = WorldCopy.exitSign
 	label.TextColor3 = Color3.fromRGB(60, 255, 90)
 	label.TextScaled = true
 	label.Font = Enum.Font.GothamBold
@@ -270,7 +271,7 @@ end
 local function pocketItem(player: Player, cube: Part, profile)
 	local cap = Config.BASE_BAG + Config.BAG_PER_LEVEL * profile.Upgrades.Bag
 	if #profile.Bag >= cap then
-		Remotes.Notify:FireClient(player, "La bolsa está llena.")
+		Remotes.Notify:FireClient(player, WorldCopy.bagFull)
 		return
 	end
 	local total = 0
@@ -312,15 +313,15 @@ function Liminal.enterPocket(player: Player)
 		table.insert(pickups, cube)
 	end
 	teleport(player, POCKET * CFrame.new(0, 3, 14))
-	Remotes.Notify:FireClient(player, "Esto no estaba en el mapa.")
+	Remotes.Notify:FireClient(player, WorldCopy.pocketEnter)
 end
 
 function Liminal.enterHallway(player: Player)
 	teleport(player, CFrame.new(Liminal.HALLWAY_SPAWN))
-	Remotes.Notify:FireClient(player, "El pasillo no termina. O sí.")
+	Remotes.Notify:FireClient(player, WorldCopy.hallEnter)
 end
 
-local HALL_FAKE = { "Cerrada.", "Está cerrada. Siempre estuvo cerrada.", "Detrás hay otro pasillo igual.", "204. Otra vez.", "Nadie contesta. Alguien respira." }
+local HALL_FAKE = WorldCopy.hallFakeDoors
 
 local function buildHallway()
 	local m = Instance.new("Model")
@@ -337,7 +338,7 @@ local function buildHallway()
 	part(m, HALL, Vector3.new(0, 4, zMax + 0.5), Vector3.new(10, 8, 1), beige)
 	part(m, HALL, Vector3.new(0, 4, zMin - 0.5), Vector3.new(10, 8, 1), beige)
 	local msg = part(m, HALL, Vector3.new(0, 5.5, zMin + 0.1), Vector3.new(6, 1.2, 0.1), Color3.fromRGB(240, 235, 200), false)
-	label(msg, Enum.NormalId.Back, "ALGUIEN DEJÓ ESTO PARA TI", Color3.fromRGB(110, 20, 20))
+	label(msg, Enum.NormalId.Back, WorldCopy.hallGift, Color3.fromRGB(110, 20, 20))
 	part(m, HALL, Vector3.new(0, 0.6, -HALL_LEN - 7), Vector3.new(1.6, 1.2, 1.6), Color3.fromRGB(245, 245, 240))
 	local glow = part(m, HALL, Vector3.new(0, 7.8, -HALL_LEN - 7), Vector3.new(2, 0.2, 2), Color3.fromRGB(255, 190, 110), false, Enum.Material.Neon)
 	local warm = Instance.new("PointLight")
@@ -362,11 +363,11 @@ local function buildHallway()
 			local d = part(m, HALL, Vector3.new(s * 3.75, 3.2, z), Vector3.new(0.3, 6.4, 3), Color3.fromRGB(176, 140, 96))
 			part(m, HALL, Vector3.new(s * 3.55, 3.2, z + 1.1), Vector3.new(0.3, 0.3, 0.3), Color3.fromRGB(230, 200, 90), false, Enum.Material.Metal)
 			local plate = part(m, HALL, Vector3.new(s * 3.6, 5.8, z), Vector3.new(0.1, 0.7, 1.4), Color3.fromRGB(235, 230, 210), false)
-			label(plate, face, "204", Color3.fromRGB(40, 30, 20))
+			label(plate, face, WorldCopy.hallDoorNumber, Color3.fromRGB(40, 30, 20))
 			if i == 24 and s == 1 then
 				prompt(d, "Abrir", 0.4, function(p)
 					teleport(p, CFrame.new(0, 3, 8))
-					Remotes.Notify:FireClient(p, "La última puerta daba al refugio. Siempre dio al refugio.")
+					Remotes.Notify:FireClient(p, WorldCopy.hallLastDoor)
 				end)
 			else
 				prompt(d, "Abrir", 0.3, function(p)
@@ -381,14 +382,14 @@ local function buildHallway()
 		local z = -30 - 36 * (k - 1)
 		part(m, HALL, Vector3.new(s * 3.9, 4.6, z), Vector3.new(0.15, 4.2, 3.4), Color3.fromRGB(90, 60, 40), false)
 		local pic = part(m, HALL, Vector3.new(s * 3.8, 4.6, z), Vector3.new(0.2, 3.6, 2.8), Color3.fromRGB(30, 30, 30), false)
-		label(pic, if s < 0 then Enum.NormalId.Right else Enum.NormalId.Left, "¿ERES TÚ?", Color3.fromRGB(210, 200, 170))
+		label(pic, if s < 0 then Enum.NormalId.Right else Enum.NormalId.Left, WorldCopy.hallAreYou, Color3.fromRGB(210, 200, 170))
 	end
 	-- salida al inicio
 	local ex = HALL * CFrame.new(0, 0, zMax - 0.1)
 	frame(m, ex, 4, 7)
 	local ed = part(m, ex, Vector3.new(0, 3.5, 0), Vector3.new(4, 7, 0.3), DOOR)
 	local es = part(m, ex, Vector3.new(0, 7.9, -0.2), Vector3.new(1.6, 0.6, 0.2), Color3.fromRGB(10, 40, 10))
-	label(es, Enum.NormalId.Front, "EXIT", Color3.fromRGB(60, 255, 90))
+	label(es, Enum.NormalId.Front, WorldCopy.exitSign, Color3.fromRGB(60, 255, 90))
 	prompt(ed, "Salir", 0.4, function(p)
 		teleport(p, CFrame.new(0, 3, 8))
 	end)
@@ -424,13 +425,13 @@ local function buildPocket()
 	end
 	-- nota
 	local note = part(m, POCKET, Vector3.new(0, 5, 19.9), Vector3.new(8, 3, 0.2), Color3.fromRGB(240, 235, 200), false)
-	label(note, Enum.NormalId.Front, "SOL ESTUVO AQUÍ. O ESTARÁ.", Color3.fromRGB(110, 20, 20))
+	label(note, Enum.NormalId.Front, WorldCopy.pocketNote, Color3.fromRGB(110, 20, 20))
 	-- salida
 	local ex = POCKET * CFrame.new(0, 0, -19.6)
 	frame(m, ex, 4, 7)
 	local d = part(m, ex, Vector3.new(0, 3.5, 0), Vector3.new(4, 7, 0.3), DOOR)
 	local s = part(m, ex, Vector3.new(0, 7.9, 0.2), Vector3.new(1.6, 0.6, 0.2), Color3.fromRGB(10, 40, 10))
-	label(s, Enum.NormalId.Front, "EXIT", Color3.fromRGB(60, 255, 90))
+	label(s, Enum.NormalId.Front, WorldCopy.exitSign, Color3.fromRGB(60, 255, 90))
 	prompt(d, "Salir", 0.4, function(p)
 		teleport(p, CFrame.new(0, 3, 8))
 	end)
@@ -451,7 +452,7 @@ local function flickerLoop()
 				t.text.Text = ""
 				t.frame.BackgroundColor3 = Color3.new(0, 0, 0)
 			elseif math.random() < 0.004 then
-				t.text.Text = "¿ME VES?"
+				t.text.Text = WorldCopy.tvFlash
 				t.text.TextColor3 = Color3.fromRGB(255, 255, 255)
 				t.frame.BackgroundColor3 = Color3.new(0, 0, 0)
 			end
@@ -524,7 +525,7 @@ function Liminal.start()
 			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 			if root and ((root.Position - POCKET.Position).Magnitude < 60 or (root.Position - HALL.Position).Magnitude < 400) then
 				teleport(p, CFrame.new(0, 3, 8))
-				Remotes.Notify:FireClient(p, "Las luces de la habitación se apagaron. Ya no estabas ahí.")
+				Remotes.Notify:FireClient(p, WorldCopy.pocketLightsOut)
 			end
 		end
 	end)

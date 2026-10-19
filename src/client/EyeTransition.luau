@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Ui = require(script.Parent.Ui)
 
 local EyeTransition = {}
@@ -57,7 +58,7 @@ local function show()
 	for i = 1, 2 do -- párpados (negros como el fondo)
 		lids[i] = Ui.new("Frame", { Size = UDim2.fromScale(1, 0.52), Position = UDim2.fromScale(0, i == 1 and -0.52 or 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 5 }, eye)
 	end
-	local text = Ui.label({ Size = UDim2.fromOffset(200, 22), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Text = "te vi", TextTransparency = 1, TextColor3 = Color3.fromRGB(190, 190, 190) }, bg)
+	local text = Ui.label({ Size = UDim2.fromOffset(200, 22), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Text = Lines.dawnEye, TextTransparency = 1, TextColor3 = Color3.fromRGB(190, 190, 190) }, bg)
 
 	local id, custom = Config.sound("Whisper")
 	local snd = Ui.new("Sound", { SoundId = id, Volume = 0.8 }, gui)

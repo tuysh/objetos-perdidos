@@ -1,0 +1,71 @@
+-- Textos del lugar: letreros, pasillo, habitación amarilla, borde del mapa, fallos de interfaz.
+-- Quién los usa: server/Liminal.luau, client/Border.luau, client/Glitches.luau.
+
+local WorldCopy = {}
+
+-- Letreros del campo. server/Liminal.luau elige uno al azar al colocar un poste.
+WorldCopy.signs = {
+	"NO ESTÁS PERDIDO",
+	"VUELVE ANTES DE QUE VUELVA",
+	"ESTO YA PASÓ",
+	"SOL TE ESPERA",
+	"NO HAY NADA DETRÁS DE TI",
+	"¿RECUERDAS ESTE LUGAR?",
+	"SALIDA →",
+	"CERRADO DESDE 1996",
+	"SONRÍE",
+	"NO MIRES ARRIBA",
+	"YA ESTUVISTE AQUÍ",
+	"LA PISCINA SIGUE LLENA",
+	"PROHIBIDO RECORDAR",
+	"TU ECO TAMBIÉN LO VIO",
+	"3:17",
+}
+
+-- Al cruzar una puerta del campo hacia la habitación (una frase al azar).
+WorldCopy.doorEntry = {
+	"Este no es el mismo lugar.",
+	"Ya habías estado aquí.",
+	"Esta puerta estaba cerrada hace un momento.",
+	"Alguien dejó la luz encendida.",
+	"Huele a verano de hace años.",
+	"Eco no quiere entrar.",
+}
+
+WorldCopy.pocketEnter = "Esto no estaba en el mapa."
+WorldCopy.pocketNote = "SOL ESTUVO AQUÍ. O ESTARÁ."
+WorldCopy.pocketLightsOut = "Las luces de la habitación se apagaron. Ya no estabas ahí."
+WorldCopy.bagFull = "La bolsa está llena."
+
+WorldCopy.hallEnter = "El pasillo no termina. O sí."
+WorldCopy.hallGift = "ALGUIEN DEJÓ ESTO PARA TI"
+WorldCopy.hallDoorNumber = "204"
+WorldCopy.hallAreYou = "¿ERES TÚ?"
+WorldCopy.hallLastDoor = "La última puerta daba al refugio. Siempre dio al refugio."
+WorldCopy.hallFakeDoors = {
+	"Cerrada.",
+	"Está cerrada. Siempre estuvo cerrada.",
+	"Detrás hay otro pasillo igual.",
+	"204. Otra vez.",
+	"Nadie contesta. Alguien respira.",
+}
+WorldCopy.exitSign = "EXIT"
+WorldCopy.tvFlash = "¿ME VES?"
+
+-- client/Border.luau, al acercarse al borde del mapa jugable.
+WorldCopy.border = {
+	"Todavía no. Primero encuentra las cosas de Sol.",
+	"Sol no te deja ir con las manos vacías.",
+	"Más allá no hay nada. Bueno, sí hay. Pero no para ti.",
+	"Lo de Sol sigue perdido. Tú también.",
+	"Sol sabe cuántas te faltan. Sol siempre sabe.",
+	"No hay otro lado. Solo este, otra vez.",
+}
+
+-- client/Glitches.luau. Fallos raros de interfaz; no bloquean el juego.
+WorldCopy.glitchJoin = "Alguien entró al servidor:  "
+WorldCopy.glitchSignal = "SEÑAL PERDIDA"
+WorldCopy.glitchChat = "[Sol]: ya casi"
+WorldCopy.glitchFlashes = { "DETRÁS", "NO ES ECO", "3:17" }
+
+return WorldCopy
