@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Juego de Roblox "Cazadores de Objetos Perdidos" (MVP). El documento de diseño completo está en `Objeto Perdido.md`: es la fuente de verdad para mecánicas, números (duración día/noche, mejoras, condiciones de victoria) y datos a persistir. Léelo antes de implementar cualquier sistema.
 
-**Restricción MVP: ~90% código, lo mínimo visual.** Nada de modelos, assets ni trabajo en Studio. Todo (geometría, UI, efectos) se crea con `Instance.new` desde scripts: Parts de colores sólidos, `BillboardGui` para nombres, UI con Frames/TextLabels básicos. La criatura es una Part oscura con partículas básicas. Prioriza mecánicas sobre apariencia.
+**Restricción MVP: ~90% código, lo mínimo visual.** Nada de modelos, assets ni trabajo en Studio. Todo (geometría, UI, efectos) se crea con `Instance.new` desde scripts: Parts de colores sólidos, `BillboardGui` para nombres, UI con Frames/TextLabels básicos. Prioriza mecánicas sobre apariencia.
 
 ## Comandos
 
@@ -33,8 +33,8 @@ Convenciones de Rojo para nombres de archivo (Luau):
 - `init.server.luau` / `init.client.luau` convierten la carpeta en un Script/LocalScript; los demás `.luau` de esa carpeta son ModuleScripts hijos.
 - `*.server.luau` → Script, `*.client.luau` → LocalScript, `*.luau` → ModuleScript.
 
-El Workspace no define geometría: el terreno (zona jugable de 512×512 con muros invisibles + anillo decorativo inalcanzable hasta `Config.WORLD_RADIUS`, plano en el refugio) lo genera `src/server/TerrainGen.luau` al arrancar. Cualquier geometría adicional debe crearse desde código del servidor o declararse en `default.project.json`, porque el place se reconstruye desde el repo.
+El Workspace no define geometría: el terreno (zona jugable de `Config.MAP_SIZE` (768) con muros invisibles + anillo decorativo inalcanzable hasta `Config.WORLD_RADIUS`, plano en el refugio) lo genera `src/server/TerrainGen.luau` al arrancar. Cualquier geometría adicional debe crearse desde código del servidor o declararse en `default.project.json`, porque el place se reconstruye desde el repo.
 
 El servidor es autoritativo (dinero, inventario, excavación, daño); el cliente solo envía intenciones vía RemoteEvents/RemoteFunctions. **No se guarda progreso** (decisión de diseño, se aparta de la sección 9 del documento): cada sesión empieza de cero. Lo único persistente son logros y coleccionables (`src/server/Collection.luau`, DataStore `Config.COLLECTION_DATASTORE`); otros módulos los otorgan con `Collection.award` / `Collection.rollCollectible` (require diferido).
 
-Dirección creativa: espacio liminal / dreamcore, incómodo y sin sentido pero jugable. A Sol siempre se le trata como una cosa (nunca él/ella). Audio: `tools/gen_audio.py` genera `assets/audio/*.ogg`; hay que subirlos a Roblox y pegar los IDs en `Config.SOUNDS` (vacío = sonido de respaldo).
+Dirección creativa: espacio liminal / dreamcore, incómodo y sin sentido pero jugable. A Sol siempre se le trata como una cosa (nunca él/ella). La historia de referencia está en `docs/lore.md`: mantén los textos nuevos coherentes con ella. Audio: `tools/gen_audio.py` genera `assets/audio/*.ogg`; hay que subirlos a Roblox y pegar los IDs en `Config.SOUNDS` (vacío = sonido de respaldo).
