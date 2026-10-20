@@ -2,10 +2,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Boot = require(ReplicatedStorage.Common.Boot)
+
 require(ReplicatedStorage.Shared.Remotes)
 
 -- Sistemas comunes a ambos places (src/common/server)
-require(ServerScriptService.Common.Collection).start()
+Boot.inOrder(ServerScriptService.Common, { "TemplateCleanup", "Collection" })
 
 -- Sistemas del juego. El orden importa: cada uno puede usar a los anteriores en su start().
 local ORDER = {
@@ -24,6 +26,4 @@ local ORDER = {
 	"Sewer",
 	"Npcs",
 }
-for _, name in ORDER do
-	require(script[name]).start()
-end
+Boot.inOrder(script, ORDER)

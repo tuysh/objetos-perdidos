@@ -158,9 +158,15 @@ local function stairs(m: Model, cf: CFrame)
 	end
 end
 
+-- Cartel con texto por las dos caras, sujeto por dos postes a los lados
+-- (un poste central lo atravesaría y taparía el texto).
 local function sign(m: Model, cf: CFrame)
-	part(m, cf, Vector3.new(0, 4, 0), Vector3.new(0.4, 8, 0.4), Color3.fromRGB(150, 150, 150))
-	local board = part(m, cf, Vector3.new(0, 7, 0), Vector3.new(7, 3, 0.3), Color3.fromRGB(245, 245, 235))
+	local boardSize = Vector3.new(7, 3, 0.3)
+	local postX = boardSize.X / 2 + 0.2
+	for _, side in { -1, 1 } do
+		part(m, cf, Vector3.new(side * postX, 4.25, 0), Vector3.new(0.4, 8.5, 0.4), Color3.fromRGB(150, 150, 150))
+	end
+	local board = part(m, cf, Vector3.new(0, 7, 0), boardSize, Color3.fromRGB(245, 245, 235))
 	local t = SIGNS[math.random(#SIGNS)]
 	label(board, Enum.NormalId.Front, t, Color3.fromRGB(20, 20, 20))
 	label(board, Enum.NormalId.Back, t, Color3.fromRGB(20, 20, 20))

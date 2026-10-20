@@ -1,12 +1,14 @@
 -- Punto de entrada del cliente del LOBBY.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Common = ReplicatedStorage:WaitForChild("Common")
+local Boot = require(Common:WaitForChild("Boot"))
+
 -- Módulos comunes a ambos places (src/common/shared)
-require(ReplicatedStorage:WaitForChild("Common"):WaitForChild("CollectionUi")).start()
+Boot.independent(Common, { "CollectionUi" })
 
 local MODULES = {
 	"QueueUi",
 }
-for _, name in MODULES do
-	require(script:WaitForChild(name)).start()
-end
+-- Cada módulo arranca por su cuenta: uno lento o roto no bloquea a los demás.
+Boot.independent(script, MODULES)

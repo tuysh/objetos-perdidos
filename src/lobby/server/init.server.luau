@@ -2,16 +2,16 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Boot = require(ReplicatedStorage.Common.Boot)
+
 require(ReplicatedStorage.Shared.Remotes)
 
 -- Sistemas comunes a ambos places (src/common/server)
-require(ServerScriptService.Common.Collection).start()
+Boot.inOrder(ServerScriptService.Common, { "TemplateCleanup", "Collection" })
 
 -- Sistemas del lobby. El orden importa: la cola usa la sala.
 local ORDER = {
 	"Room",
 	"Queue",
 }
-for _, name in ORDER do
-	require(script[name]).start()
-end
+Boot.inOrder(script, ORDER)

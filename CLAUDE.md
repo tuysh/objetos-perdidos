@@ -24,8 +24,8 @@ Para probar: abrir el `.rbxlx` en Studio, conectar el plugin de Rojo y usar Play
 ## Arquitectura
 
 ```
-src/common/shared → ReplicatedStorage.Common     (ambos places) Catalog, Places, Net, CollectionRemotes, Ui, CollectionUi
-src/common/server → ServerScriptService.Common   (ambos places) Collection
+src/common/shared → ReplicatedStorage.Common     (ambos places) Boot, Catalog, Places, Net, CollectionRemotes, Ui, CollectionUi
+src/common/server → ServerScriptService.Common   (ambos places) Collection, TemplateCleanup
 src/game/{shared,server,client}  → ReplicatedStorage.Shared / ServerScriptService.Server / StarterPlayerScripts.Client
 src/lobby/{shared,server,client} → mismos destinos, pero en el place del lobby
 ```
@@ -35,7 +35,8 @@ Reglas de la separación:
 - `src/common` no puede depender de `Shared` (no sabe en qué place está). Por eso `Collection` usa `Common.Catalog` y `Common.CollectionRemotes`, no `Config` ni `Remotes`.
 - Remotes: cada place define su carpeta con `Common.Net.define(nombre, {...})`. Los de la colección (`Award`, `Collection`, `ClientEvent`) están en `Common.CollectionRemotes`.
 - Viaje lobby → juego: `src/lobby/server/Queue.luau` teletransporta el grupo con `TeleportService:TeleportAsync` a un servidor reservado. Requiere los IDs en `Common.Places` y no funciona en Studio.
-- Cada `init.server.luau`/`init.client.luau` arranca primero los módulos comunes y después los del place, en el orden de su lista (`ORDER`/`MODULES`).
+- Cada `init.server.luau`/`init.client.luau` arranca primero los módulos comunes y después los del place con `Common.Boot`: en el servidor `Boot.inOrder` (secuencial, el orden de `ORDER` importa); en el cliente `Boot.independent` (cada módulo en su hilo, para que uno lento o roto, p. ej. las mallas de `NubeConOjos`, no bloquee a `DialogueUi` y al resto). Un módulo que falla deja un `[Boot] ... falló al arrancar` en Output y los demás siguen.
+- `Common.TemplateCleanup` borra el `Baseplate` y el `SpawnLocation` de la plantilla de Studio (Rojo no los quita): los spawns propios van dentro de carpetas y se llaman `Spawn`.
 
 Convenciones de Rojo para nombres de archivo (Luau):
 - `init.server.luau` / `init.client.luau` convierten la carpeta en un Script/LocalScript; los demás `.luau` de esa carpeta son ModuleScripts hijos.

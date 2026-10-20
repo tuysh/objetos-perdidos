@@ -3,6 +3,6 @@
 -- Rellénalos después de publicar cada place (Creator Hub → tu experiencia → Places).
 -- 0 = sin configurar: el lobby avisa en vez de teletransportar.
 return {
-	LOBBY = 0,
-	GAME = 0,
+	LOBBY = 114158131589615,
+	GAME = 114368802530815,
 }
