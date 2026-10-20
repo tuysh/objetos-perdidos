@@ -7,11 +7,12 @@ local Boot = require(ReplicatedStorage.Common.Boot)
 require(ReplicatedStorage.Shared.Remotes)
 
 -- Sistemas comunes a ambos places (src/common/server)
-Boot.inOrder(ServerScriptService.Common, { "TemplateCleanup", "Collection" })
+Boot.inOrder(ServerScriptService.Common, { "TemplateCleanup", "Collection", "Records" })
 
 -- Sistemas del lobby. El orden importa: la cola usa la sala.
 local ORDER = {
 	"Room",
+	"Boards",
 	"Queue",
 }
 Boot.inOrder(script, ORDER)

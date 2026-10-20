@@ -1,4 +1,11 @@
--- Excavación: spots perdidos (persistentes), comunes (por día), detector y brillos nocturnos.
+-- Excavación, objetos y piedad (docs/diseno-loop.md, secciones 7 y 8).
+--   · Cualquier hoyo (3 golpes) tira la tabla: nada / común / poco común / raro. Un mismo sitio
+--     no se cava dos veces en el día. Los primeros FIRST_HOLES_SAFE hoyos de la partida dan algo.
+--   · Spots ocultos del día (detector, olfato de Eco): nunca salen vacíos.
+--   · Puntos brillantes: se ven; siempre dan algo y tiran la piedad "de brillo".
+--   · El lugar del destello: la noche señala con destellos dónde hay un objeto perdido. Cavar ahí
+--     lo da seguro. Además cada hoyo tira la piedad (Run.pityHole) y puede sacar uno en cualquier lado.
+--   · Un objeto perdido encontrado se CARGA (PlayerData.carry) y se entrega a Sol en la mesa.
 -- Cómo se ven la pala, el hoyo y los objetos: shared/Appearances/Dig.luau e Items.luau.
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
@@ -7,25 +14,34 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Collection = require(ServerScriptService.Common.Collection)
 local DigLook = require(ReplicatedStorage.Shared.Appearances.Dig)
 local ItemsLook = require(ReplicatedStorage.Shared.Appearances.Items)
+local Run = require(script.Parent.Run)
 local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
 local TerrainGen = require(script.Parent.TerrainGen)
 
 local Digging = {}
+-- (player, lostId, source) se encontró un objeto perdido nuevo ("hoyo"|"brillo"|"destello"|evento)
+Digging.LostFound = Instance.new("BindableEvent")
+-- (player, pos, hits) un golpe de pala (La pala del cobertizo, Los Otros miran)
+Digging.Dug = Instance.new("BindableEvent")
 
 local SHOVEL_NAME = "Pala"
 local HOLE_LIFETIME = 45 -- segundos que queda un hoyo terminado o abandonado
+local DUG_RADIUS = 4 -- no se cava dos veces en el mismo sitio el mismo día
 
--- spot = { pos = Vector3, lostId = string?, consumed = bool, glint = Part? }
--- Las posiciones nunca se replican al cliente.
-local lostSpots = {}
+-- spot común = { pos, tier, consumed }; brillo = { pos, glint: Part, consumed }
 local commonSpots = {}
-local digState = {} -- [Player] = { pos, normal, hits, seed, hole: Model? }: hoyo que está cavando
+local glints = {}
+local dugToday = {} -- { Vector3 } hoyos terminados hoy
+local lostSpot: Vector3? = nil -- lo que señalan los destellos
+local special = {} -- [key] = { pos, hits, radius, onDug(player, at) } (Lugar verde)
+local digState = {} -- [Player] = { pos, normal, hits, seed, hole: Model? }
 local lastDig = {} -- [Player] = os.clock()
-local lastIntensity = {} -- [Player] = number
+local lastIntensity = {} -- [Player] = número
 local glintFolder = Instance.new("Folder")
 glintFolder.Name = "Glints"
 glintFolder.Parent = workspace
@@ -33,33 +49,26 @@ local holeFolder = Instance.new("Folder")
 holeFolder.Name = "Holes"
 holeFolder.Parent = workspace
 
-local function randomPos(): Vector3
-	local half = Config.MAP_SIZE / 2 - Config.MAP_MARGIN
-	while true do
-		local pos = Vector3.new(math.random(-half, half), 0, math.random(-half, half))
-		if not Config.isInRefuge(pos) and (pos - Config.REFUGE_CENTER).Magnitude > Config.REFUGE_RADIUS + 5 then
-			return pos
-		end
-	end
-end
-
 local function flatDist(a: Vector3, b: Vector3): number
 	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
 end
 
-local function countFound(profile): number
-	local n = 0
-	for _ in profile.Found do
-		n += 1
-	end
-	return n
+local function ground(x: number, z: number): Vector3
+	return Vector3.new(x, TerrainGen.groundAt(x, z), z)
 end
 
-local function isDiggable(spot, profile): boolean
-	if spot.lostId then
-		return not profile.Found[spot.lostId]
+-- Punto al azar del campo, lejos del refugio. `rng` decide (semilla del día) o math.random.
+local function randomPos(rng: Random?): Vector3
+	local half = Config.MAP_SIZE / 2 - Config.MAP_MARGIN
+	for _ = 1, 50 do
+		local x = if rng then rng:NextInteger(-half, half) else math.random(-half, half)
+		local z = if rng then rng:NextInteger(-half, half) else math.random(-half, half)
+		local pos = Vector3.new(x, 0, z)
+		if (pos - Config.REFUGE_CENTER).Magnitude > Config.REFUGE_RADIUS + 10 then
+			return pos
+		end
 	end
-	return not spot.consumed
+	return Vector3.new(half, 0, half)
 end
 
 local function getRoot(player: Player): BasePart?
@@ -72,63 +81,105 @@ local function getRoot(player: Player): BasePart?
 	return nil
 end
 
--- Busca el spot excavable más cercano; si `within` se da, prioriza perdidos dentro de ese radio.
-local function nearestSpot(profile, pos: Vector3, within: number?)
-	local best, bestDist = nil, math.huge
-	for _, list in { lostSpots, commonSpots } do
-		for _, spot in list do
-			if isDiggable(spot, profile) then
-				local d = flatDist(spot.pos, pos)
-				if d < bestDist and (not within or d <= within) then
-					best, bestDist = spot, d
-				end
-			end
-		end
-		if within and best then
-			return best, bestDist -- hay un perdido cerca: se prefiere
-		end
-	end
-	return best, bestDist
+local function isNight(): boolean
+	return DayNight.getPhase() == "Night"
 end
 
-local function pickCommon(maxValue: number?)
-	local total = 0
-	for _, item in Config.COMMON_ITEMS do
-		if not maxValue or item.value <= maxValue then
-			total += item.weight
-		end
+---------------------------------------------------------------------------------------------
+-- Objetos perdidos
+---------------------------------------------------------------------------------------------
+
+local spotsMade = 0 -- cada lugar nuevo sale de su propia semilla (nunca repite el anterior)
+local function newLostSpot()
+	if #Run.freeLost() == 0 then
+		lostSpot = nil
+		return
 	end
-	local roll = math.random() * total
-	for _, item in Config.COMMON_ITEMS do
-		if not maxValue or item.value <= maxValue then
-			roll -= item.weight
-			if roll <= 0 then
-				return item
-			end
-		end
-	end
-	return Config.COMMON_ITEMS[1]
+	spotsMade += 1
+	lostSpot = randomPos(Run.rng("lostSpot", spotsMade))
 end
 
--- Mete un objeto común en la bolsa; false si está llena.
-local function addToBag(player: Player, profile, item): boolean
-	local cap = Config.BASE_BAG + Config.BAG_PER_LEVEL * profile.Upgrades.Bag
-	if #profile.Bag >= cap then
+-- Lugar que señalan los destellos (nil si no queda nada por encontrar).
+function Digging.lostSpot(): Vector3?
+	if lostSpot then
+		return ground(lostSpot.X, lostSpot.Z)
+	end
+	return nil
+end
+
+-- Da al jugador un objeto perdido nuevo (de los libres). Devuelve su id o nil si no queda.
+function Digging.grantLost(player: Player, at: Vector3, source: string): string?
+	local free = Run.freeLost()
+	if #free == 0 then
+		return nil
+	end
+	local id = free[math.random(#free)]
+	Run.setLost(id, "carried")
+	Run.onLostFound()
+	PlayerData.carry(player, id)
+	local item = Config.getLostItem(id)
+	DigLook.reveal(ItemsLook.build(id, CFrame.new(at), 1.6, nil), at, holeFolder)
+	Remotes.DigResult:FireClient(player, "lost", { id = id, name = item.name, desc = item.desc })
+	Remotes.Notify:FireAllClients(string.format(Lines.lostFound, player.DisplayName, item.name))
+	newLostSpot()
+	Digging.LostFound:Fire(player, id, source)
+	return id
+end
+
+---------------------------------------------------------------------------------------------
+-- Objetos comunes
+---------------------------------------------------------------------------------------------
+
+local function nightValue(item)
+	if isNight() then
+		item.value = math.floor(item.value * Config.NIGHT_LOOT_MULT + 0.5)
+	end
+	return item
+end
+
+-- Tira la tabla del tercer golpe. `noNothing` = spots y brillos (nunca vacíos).
+local function rollTier(player: Player, noNothing: boolean?): string?
+	local t = Config.DIG_TABLE
+	local rareBonus = if PlayerData.level(player, "Shovel") >= 4 then Config.SHOVEL_RARE_BONUS else 0
+	local nothing = if noNothing then 0 else t.nothing - rareBonus
+	local common, uncommon, rare = t.common, t.uncommon, t.rare + rareBonus
+	local r = math.random() * (nothing + common + uncommon + rare)
+	if r < nothing then
+		return nil
+	end
+	r -= nothing
+	if r < common then
+		return "common"
+	end
+	r -= common
+	return if r < uncommon then "uncommon" else "rare"
+end
+
+-- Mete un objeto en la bolsa y lo muestra saliendo del hoyo. false si la bolsa está llena.
+local function giveItem(player: Player, tier: string, at: Vector3?): boolean
+	local item = nightValue(Config.rollItem(tier))
+	if not PlayerData.addToBag(player, item) then
 		Remotes.DigResult:FireClient(player, "bagfull")
 		return false
 	end
-	table.insert(profile.Bag, { id = item.id, name = item.name, value = item.value })
-	PlayerData.sync(player)
-	Remotes.DigResult:FireClient(player, "common", { id = item.id, name = item.name, value = item.value })
+	if at then
+		DigLook.reveal(ItemsLook.build(item.id, CFrame.new(at), 1.6, nil), at, holeFolder)
+	end
+	Remotes.DigResult:FireClient(player, "common", { id = item.id, name = item.name, value = item.value, tier = tier })
 	return true
 end
+Digging.giveItem = giveItem
+
+---------------------------------------------------------------------------------------------
+-- Cavar
+---------------------------------------------------------------------------------------------
 
 -- Agranda el hoyo de este golpe y hace saltar unos terrones.
-local function dirtEffect(state)
+local function dirtEffect(state, need: number)
 	if state.hole then
 		state.hole:Destroy()
 	end
-	state.hole = DigLook.hole(state.pos, state.normal, math.min(state.hits / Config.DIG_HITS, 1), state.seed, holeFolder)
+	state.hole = DigLook.hole(state.pos, state.normal, math.min(state.hits / need, 1), state.seed, holeFolder)
 	DigLook.burst(state.pos, holeFolder)
 end
 
@@ -138,11 +189,6 @@ local function leaveHole(state)
 		Debris:AddItem(state.hole, HOLE_LIFETIME)
 		state.hole = nil
 	end
-end
-
--- Lo que encontraste sale del hoyo.
-local function reveal(id: string, pos: Vector3)
-	DigLook.reveal(ItemsLook.build(id, CFrame.new(pos), 1.6, nil), pos, holeFolder)
 end
 
 -- Punto del suelo justo frente al jugador (raycast hacia el terreno) y su normal.
@@ -158,45 +204,97 @@ local function groundInFront(root: BasePart): (Vector3?, Vector3?)
 	return hit.Position, hit.Normal
 end
 
-local function victory(player: Player, profile)
-	profile.Money += Config.VICTORY_BONUS
-	profile.Found = {}
-	PlayerData.sync(player)
-	Remotes.Victory:FireClient(player, Config.VICTORY_BONUS)
-	Remotes.Notify:FireAllClients("¡" .. player.DisplayName .. " devolvió las 8 cosas de Sol!")
-	Collection.award(player, "ocho")
+local function alreadyDug(pos: Vector3): boolean
+	for _, p in dugToday do
+		if flatDist(p, pos) < DUG_RADIUS then
+			return true
+		end
+	end
+	return false
 end
 
-local function resolve(player: Player, profile, spot, at: Vector3)
-	if spot.lostId then
-		profile.Found[spot.lostId] = true
-		local item = Config.getLostItem(spot.lostId)
-		reveal(item.id, at)
-		local count = countFound(profile)
-		PlayerData.sync(player)
-		Remotes.DigResult:FireClient(player, "lost", { id = item.id, name = item.name, desc = item.desc, found = count })
-		if count >= #Config.LOST_ITEMS then
-			victory(player, profile)
+local function nearestOf(list, pos: Vector3, within: number)
+	local best, bestDist = nil, within
+	for _, spot in list do
+		if not spot.consumed then
+			local d = flatDist(spot.pos, pos)
+			if d <= bestDist then
+				best, bestDist = spot, d
+			end
+		end
+	end
+	return best
+end
+
+local function specialAt(pos: Vector3)
+	for _, s in special do
+		if flatDist(s.pos, pos) <= s.radius then
+			return s
+		end
+	end
+	return nil
+end
+
+-- Golpes que hacen falta aquí (la pala del cobertizo cava en 1; el Lugar verde pide 6).
+local function hitsNeeded(pos: Vector3): number
+	local s = specialAt(pos)
+	if s then
+		return s.hits
+	end
+	return if Run.dayFlag("shedShovel") then 1 else Config.DIG_HITS
+end
+
+-- Tercer golpe: qué sale del hoyo.
+local function resolve(player: Player, at: Vector3)
+	local detMult = Config.DETECTOR_MULT[PlayerData.level(player, "Detector") + 1] or 1
+	local s = specialAt(at)
+	if s then
+		s.onDug(player, at)
+		return
+	end
+	-- El lugar que señalan los destellos
+	if lostSpot and flatDist(lostSpot, at) <= Config.DIG_RADIUS then
+		Digging.grantLost(player, at, "destello")
+		return
+	end
+	local glint = nearestOf(glints, at, Config.DIG_RADIUS)
+	if glint then
+		if math.random() < Run.pityFlash(detMult) and Digging.grantLost(player, at, "brillo") then
+			glint.consumed = true
+			glint.part:Destroy()
+			return
+		end
+		if giveItem(player, rollTier(player, true) :: string, at) then
+			glint.consumed = true
+			glint.part:Destroy()
+			Collection.rollCollectible(player, 0.03)
 		end
 		return
 	end
-	if not spot.glint and math.random() < Config.EMPTY_CHANCE then
+	-- La piedad va antes y reemplaza el resultado
+	if math.random() < Run.pityHole(detMult) and Digging.grantLost(player, at, "hoyo") then
+		return
+	end
+	local spot = nearestOf(commonSpots, at, Config.DIG_RADIUS)
+	local tier
+	if spot then
 		spot.consumed = true
+		tier = spot.tier
+	else
+		tier = rollTier(player)
+		if not tier and Run.holeDug() <= Config.FIRST_HOLES_SAFE then
+			tier = "common" -- aprender "tres golpes = algo" sin leer nada
+		end
+	end
+	if not tier then
 		Remotes.DigResult:FireClient(player, "empty")
 		return
 	end
-	local item = pickCommon()
-	if not addToBag(player, profile, item) then
-		digState[player].hits = Config.DIG_HITS - 1 -- el spot sigue ahí: un golpe más al vaciar la bolsa
-		return
+	if giveItem(player, tier, at) then
+		Collection.rollCollectible(player, 0.03)
+	elseif spot then
+		spot.consumed = false -- sigue ahí para cuando vacíes la bolsa
 	end
-	reveal(item.id, at)
-	spot.consumed = true
-	if spot.glint then
-		spot.glint:Destroy()
-		spot.glint = nil
-	end
-	Collection.rollCollectible(player, 0.03)
 end
 
 local function onDig(player: Player)
@@ -206,17 +304,21 @@ local function onDig(player: Player)
 		return
 	end
 	if not player.Character:FindFirstChild(SHOVEL_NAME) then
-		Remotes.Notify:FireClient(player, "Equipa tu pala para excavar.")
+		Remotes.Notify:FireClient(player, Lines.dig.equip)
 		return
 	end
 	local now = os.clock()
-	local cooldown = Config.DIG_COOLDOWN / (1 + 0.3 * profile.Upgrades.Shovel)
+	local cooldown = Config.DIG_COOLDOWN * (1 - Config.SHOVEL_SPEEDUP) ^ PlayerData.level(player, "Shovel")
 	if lastDig[player] and now - lastDig[player] < cooldown then
 		return
 	end
 	lastDig[player] = now
 	local pos, normal = groundInFront(root)
 	if not pos or Config.isInRefuge(pos) then
+		return
+	end
+	if alreadyDug(pos) and not specialAt(pos) then
+		Remotes.DigResult:FireClient(player, "dug")
 		return
 	end
 
@@ -227,24 +329,23 @@ local function onDig(player: Player)
 		state = { pos = pos, normal = normal, hits = 0, seed = math.random(1, 1e6) }
 		digState[player] = state
 	end
+	local need = hitsNeeded(state.pos)
 	state.hits += 1
-	dirtEffect(state)
-	if state.hits < Config.DIG_HITS then
-		Remotes.DigResult:FireClient(player, "progress", { hits = state.hits, need = Config.DIG_HITS })
+	dirtEffect(state, need)
+	Digging.Dug:Fire(player, state.pos, state.hits)
+	if state.hits < need then
+		Remotes.DigResult:FireClient(player, "progress", { hits = state.hits, need = need })
 		return
 	end
-
-	local spot, dist = nearestSpot(profile, state.pos, Config.DIG_RADIUS)
-	if spot and dist <= Config.DIG_RADIUS then
-		resolve(player, profile, spot, state.pos)
-	else
-		Remotes.DigResult:FireClient(player, "empty")
-	end
-	if state.hits >= Config.DIG_HITS then
-		leaveHole(state)
-		digState[player] = nil -- hoyo terminado
-	end
+	table.insert(dugToday, state.pos)
+	resolve(player, state.pos)
+	leaveHole(state)
+	digState[player] = nil -- hoyo terminado
 end
+
+---------------------------------------------------------------------------------------------
+-- Pala, brillos y objetos sueltos
+---------------------------------------------------------------------------------------------
 
 -- Pala inicial en StarterPack (se copia a la mochila en cada aparición).
 local function makeShovel()
@@ -258,8 +359,8 @@ local function makeShovel()
 	end
 end
 
--- Brillo tenue en el suelo: delata un spot común (los perdidos nunca brillan).
-local function makeGlint(pos: Vector3): Part
+-- Punto brillante: siempre tiene algo. Se ve de lejos con su destello de partículas.
+local function makeGlint(pos: Vector3)
 	local glint = Instance.new("Part")
 	glint.Name = "Glint"
 	glint.Anchored = true
@@ -267,35 +368,42 @@ local function makeGlint(pos: Vector3): Part
 	glint.CanQuery = false
 	glint.Transparency = 1
 	glint.Size = Vector3.new(2, 0.2, 2)
-	glint.Position = Vector3.new(pos.X, TerrainGen.groundAt(pos.X, pos.Z) + 0.5, pos.Z)
+	glint.Position = ground(pos.X, pos.Z) + Vector3.new(0, 0.5, 0)
 	local sparkle = Instance.new("ParticleEmitter")
-	sparkle.Color = ColorSequence.new(Color3.fromRGB(255, 240, 160))
+	sparkle.Color = ColorSequence.new(Color3.fromRGB(255, 240, 160), Color3.fromRGB(255, 180, 220))
 	sparkle.LightEmission = 1
-	sparkle.Size = NumberSequence.new(0.6, 0)
+	sparkle.Size = NumberSequence.new(0.7, 0)
 	sparkle.Lifetime = NumberRange.new(0.8, 1.4)
-	sparkle.Rate = 8
+	sparkle.Rate = 10
 	sparkle.Speed = NumberRange.new(1, 3)
 	sparkle.SpreadAngle = Vector2.new(25, 25)
 	sparkle.Parent = glint
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = Color3.fromRGB(255, 230, 170), 8, 1
+	light.Parent = glint
 	glint.Parent = glintFolder
-	return glint
+	table.insert(glints, { pos = pos, part = glint, consumed = false })
 end
 
 -- Objeto tirado en la superficie: su modelo low-poly y una caja invisible con el prompt.
-local function makeLoose()
-	local pos = randomPos()
-	local item = pickCommon(Config.LOOSE_MAX_VALUE)
-	local ground = Vector3.new(pos.X, TerrainGen.groundAt(pos.X, pos.Z), pos.Z)
-	local model = ItemsLook.build(item.id, CFrame.new(ground) * CFrame.Angles(0, math.random() * 6, 0), 1.6, nil)
+function Digging.makeLoose(pos: Vector3, tier: string?, itemId: string?)
+	local item = Config.rollItem(tier or "loose")
+	if itemId and Config.ITEMS[itemId] then
+		item.id, item.name = itemId, Config.ITEMS[itemId].name -- objeto fijo con el precio de su rareza
+	end
+	local at = ground(pos.X, pos.Z)
+	local model = ItemsLook.build(item.id, CFrame.new(at) * CFrame.Angles(0, math.random() * 6, 0), 1.6, nil)
 	model.Name = "Loose"
+	model:SetAttribute("Loose", true)
 	local hitbox = Instance.new("Part")
 	hitbox.Name = "Hitbox"
 	hitbox.Anchored = true
 	hitbox.CanCollide = false
 	hitbox.Transparency = 1
 	hitbox.Size = Vector3.new(2, 2, 2)
-	hitbox.Position = ground + Vector3.new(0, 1, 0)
+	hitbox.Position = at + Vector3.new(0, 1, 0)
 	hitbox.Parent = model
+	model.PrimaryPart = hitbox
 	local sparkle = Instance.new("ParticleEmitter") -- un brillito para encontrarlo entre el pasto
 	sparkle.Color = ColorSequence.new(Color3.fromRGB(255, 236, 246))
 	sparkle.LightEmission = 1
@@ -305,109 +413,276 @@ local function makeLoose()
 	sparkle.Speed = NumberRange.new(0.5, 1)
 	sparkle.Parent = hitbox
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Recoger"
+	prompt.ActionText = Lines.dig.pick
 	prompt.ObjectText = item.name
 	prompt.HoldDuration = 0.3
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = hitbox
 	prompt.Triggered:Connect(function(player)
-		local profile = PlayerData.get(player)
-		if profile and model.Parent and addToBag(player, profile, item) then
-			model:Destroy()
-			Collection.rollCollectible(player, 0.05)
-		end
+		Digging.pickLoose(player, model)
 	end)
+	model:SetAttribute("ItemId", item.id)
+	model:SetAttribute("ItemValue", item.value)
+	model:SetAttribute("ItemTier", item.tier)
 	model.Parent = glintFolder
+	return model
 end
 
-local function regenerateCommon()
-	glintFolder:ClearAllChildren()
-	for _ = 1, Config.LOOSE_ITEMS_PER_DAY do
-		makeLoose()
+-- Recoger un objeto suelto (el jugador o Eco por él). true si entró en la bolsa.
+function Digging.pickLoose(player: Player, model: Model): boolean
+	if not model.Parent then
+		return false
 	end
-	table.clear(commonSpots)
-	for _ = 1, Config.COMMON_SPOTS_PER_DAY do
-		local pos = randomPos()
-		local glint = if math.random() < Config.GLINT_CHANCE then makeGlint(pos) else nil
-		table.insert(commonSpots, { pos = pos, consumed = false, glint = glint })
+	local id = model:GetAttribute("ItemId")
+	local item = id and Config.getItem(id)
+	if not item then
+		return false
 	end
+	item.value = model:GetAttribute("ItemValue") or 5
+	item.tier = model:GetAttribute("ItemTier") or "loose"
+	nightValue(item)
+	if not PlayerData.addToBag(player, item) then
+		Remotes.DigResult:FireClient(player, "bagfull")
+		return false
+	end
+	model:Destroy()
+	Remotes.DigResult:FireClient(player, "common", { id = item.id, name = item.name, value = item.value, tier = item.tier })
+	Collection.rollCollectible(player, 0.05)
+	return true
 end
 
-local function detectorTick()
-	for _, player in Players:GetPlayers() do
-		local profile = PlayerData.get(player)
-		local root = getRoot(player)
-		local level = profile and profile.Upgrades.Detector or 0
-		local intensity = 0
-		if level >= 1 and root and not Config.isInRefuge(root.Position) then
-			local range = Config.DETECTOR_RANGE[math.min(level, #Config.DETECTOR_RANGE)]
-			local _, d = nearestSpot(profile, root.Position)
-			intensity = math.clamp(1 - d / range, 0, 1)
-		end
-		if intensity > 0 or (lastIntensity[player] or 0) > 0 then
-			Remotes.Detector:FireClient(player, intensity)
-		end
-		lastIntensity[player] = intensity
-	end
-end
-
--- Punto (con ruido) cerca de un objeto perdido que al perfil le falta; nil si ya tiene todos.
-function Digging.randomMissingSpot(profile): Vector3?
-	local options = {}
-	for _, spot in lostSpots do
-		if not profile.Found[spot.lostId] then
-			table.insert(options, spot)
-		end
-	end
-	if #options == 0 then
-		return nil
-	end
-	local spot = options[math.random(#options)]
-	local n = Config.BEACON_NOISE
-	local x = spot.pos.X + (math.random() * 2 - 1) * n
-	local z = spot.pos.Z + (math.random() * 2 - 1) * n
-	return Vector3.new(x, TerrainGen.groundAt(x, z), z)
-end
-
--- De noche, cada jugador ve a lo lejos un faro cerca de un objeto perdido que le falta.
--- `half`: segundo tick del intervalo, solo para quien tiene el Ojo de la Luna (doble de faros).
-local function beaconTick(half: boolean?)
-	for _, player in Players:GetPlayers() do
-		local profile = PlayerData.get(player)
-		local pos = profile and (not half or player:GetAttribute("OjoLuna") == true) and Digging.randomMissingSpot(profile)
-		if pos then
-			Remotes.Beacon:FireClient(player, pos)
-			Remotes.Notify:FireClient(player, "Una luz se encendió a lo lejos...")
-		end
-	end
-end
-
--- Llamado al morir y perder un objeto: el jugador debe volver a excavarlo desde cero.
-function Digging.forget(player: Player, _lostId: string)
-	leaveHole(digState[player])
-	digState[player] = nil
-end
-
--- Posición del spot común sin excavar más cercano dentro de `range` (para el olfato del acompañante).
-function Digging.nearestCommon(pos: Vector3, range: number): Vector3?
+-- Objeto suelto más cercano a `pos` dentro de `range` (para que Eco lo traiga).
+function Digging.nearestLoose(pos: Vector3, range: number): Model?
 	local best, bestDist = nil, range
-	for _, spot in commonSpots do
-		local d = flatDist(spot.pos, pos)
-		if not spot.consumed and d <= bestDist then
-			best, bestDist = spot.pos, d
+	for _, m in glintFolder:GetChildren() do
+		if m:GetAttribute("Loose") and m:IsA("Model") and m.PrimaryPart then
+			local d = flatDist(m.PrimaryPart.Position, pos)
+			if d < bestDist then
+				best, bestDist = m, d
+			end
 		end
 	end
 	return best
 end
 
-function Digging.start()
-	for _, item in Config.LOST_ITEMS do
-		table.insert(lostSpots, { pos = randomPos(), lostId = item.id })
+-- Spot oculto del día: su rareza ya está decidida (el detector de nivel 2 la distingue).
+local function spotTier(rng: Random): string
+	local t = Config.DIG_TABLE
+	local r = rng:NextNumber() * (t.common + t.uncommon + t.rare)
+	return if r < t.common then "common" elseif r < t.common + t.uncommon then "uncommon" else "rare"
+end
+
+local function regenerateDay()
+	local day = DayNight.getDay()
+	glintFolder:ClearAllChildren()
+	table.clear(glints)
+	table.clear(commonSpots)
+	table.clear(dugToday)
+	local rng = Run.rng("spots", day) -- semilla del día: el mismo mapa de hoyos en todos los servidores
+	for _ = 1, Config.COMMON_SPOTS_PER_DAY do
+		table.insert(commonSpots, { pos = randomPos(rng), tier = spotTier(rng), consumed = false })
 	end
+	for _ = 1, Config.GLINTS_PER_DAY do
+		makeGlint(randomPos(rng))
+	end
+	for _ = 1, Config.LOOSE_ITEMS_PER_DAY do
+		Digging.makeLoose(randomPos(rng))
+	end
+	if day == 1 then
+		-- El gancho: un punto brillante que se ve desde el refugio y un objeto suelto cerca para
+		-- que Eco lo traiga con R la primera vez.
+		local c = Config.REFUGE_CENTER
+		makeGlint(c + Vector3.new(14, 0, 62))
+		Digging.makeLoose(c + Vector3.new(-30, 0, 46), "common")
+	end
+	if not lostSpot then
+		newLostSpot()
+	end
+end
+
+-- Los eventos agregan cosas al día ya generado (Estática: +3 brillos; Lluvia: el doble de sueltos).
+function Digging.addGlints(n: number)
+	for _ = 1, n do
+		makeGlint(randomPos())
+	end
+end
+
+function Digging.addLoose(n: number)
+	for _ = 1, n do
+		Digging.makeLoose(randomPos())
+	end
+end
+
+-- Lugar especial que se cava distinto (Lugar verde). onDug(player, at) decide qué sale.
+function Digging.addSpecial(key: string, pos: Vector3, radius: number, hits: number, onDug: (Player, Vector3) -> ())
+	special[key] = { pos = pos, radius = radius, hits = hits, onDug = onDug }
+end
+
+function Digging.removeSpecial(key: string)
+	special[key] = nil
+end
+
+---------------------------------------------------------------------------------------------
+-- Detector
+---------------------------------------------------------------------------------------------
+
+local TIER_RANK = { common = 1, uncommon = 2, rare = 3, lost = 4 }
+
+local function detectorTick()
+	for _, player in Players:GetPlayers() do
+		local root = getRoot(player)
+		local level = PlayerData.level(player, "Detector")
+		local intensity, tier = 0, nil
+		if level >= 1 and root and not Config.isInRefuge(root.Position) and not Run.dayFlag("static") then
+			local range = Config.DETECTOR_RANGE[level + 1]
+			local best = range
+			local function consider(pos: Vector3, t: string)
+				local d = flatDist(pos, root.Position)
+				if d < best or (d < range and tier and TIER_RANK[t] > TIER_RANK[tier] and d < best + 6) then
+					best, tier = math.min(best, d), t
+				end
+			end
+			for _, spot in commonSpots do
+				if not spot.consumed then
+					consider(spot.pos, spot.tier)
+				end
+			end
+			for _, g in glints do
+				if not g.consumed then
+					consider(g.pos, "common")
+				end
+			end
+			if lostSpot then
+				consider(lostSpot, "lost")
+			end
+			intensity = math.clamp(1 - best / range, 0, 1)
+			if level < 2 then
+				tier = nil -- desde el nivel 2 distingue rareza
+			end
+		end
+		if intensity > 0 or (lastIntensity[player] or 0) > 0 then
+			Remotes.Detector:FireClient(player, intensity, tier)
+		end
+		lastIntensity[player] = intensity
+	end
+end
+
+---------------------------------------------------------------------------------------------
+-- Destellos (de noche, hacia el lugar del objeto perdido)
+---------------------------------------------------------------------------------------------
+
+-- Error (grados) de los destellos de este jugador ahora.
+function Digging.beaconError(player: Player): number
+	local n = DayNight.getDay()
+	local Nights = require(script.Parent.Nights)
+	local err = Config.beaconStats(n).err
+	err -= Config.CONDITION_ERR_REDUCTION * #Nights.conditions()
+	err -= Config.PITY_FLASH_ERR_PER_DAY * Run.pityDays()
+	err -= Run.nightFlag("beaconErr_" .. player.UserId) or 0 -- Alcantarilla, Oculista
+	if Run.isTruth() then
+		err *= Config.TRUTH_BEACON_ERR_MULT
+	end
+	return math.max(0, err)
+end
+
+-- Posición del destello: el lugar real girado `err` grados alrededor del jugador.
+local function aimed(from: Vector3, target: Vector3, errDeg: number): Vector3
+	local offset = Vector3.new(target.X - from.X, 0, target.Z - from.Z)
+	local a = math.rad((math.random() * 2 - 1) * errDeg)
+	local rot = CFrame.Angles(0, a, 0):VectorToWorldSpace(offset)
+	local p = Vector3.new(from.X + rot.X, 0, from.Z + rot.Z)
+	local half = Config.MAP_SIZE / 2 - 5
+	p = Vector3.new(math.clamp(p.X, -half, half), 0, math.clamp(p.Z, -half, half))
+	return ground(p.X, p.Z)
+end
+
+-- Un destello para un jugador. perfect = 0° de error (la Llamada). fake = de la Noche de Ecos.
+function Digging.flash(player: Player, opts: { perfect: boolean?, fake: boolean? }?)
+	local o = opts or {}
+	local root = getRoot(player)
+	local spot = Digging.lostSpot()
+	if not root or (not spot and not o.fake) then
+		return
+	end
+	local Nights = require(script.Parent.Nights)
+	local pos
+	if o.fake then
+		local p = randomPos()
+		pos = ground(p.X, p.Z)
+	else
+		pos = aimed(root.Position, spot :: Vector3, if o.perfect then 0 else Digging.beaconError(player))
+	end
+	Remotes.Beacon:FireClient(player, pos, {
+		bright = not o.fake,
+		long = Nights.has("Ciega"),
+		sound = Nights.has("Silenciosa"),
+	})
+end
+
+local function beaconLoop()
+	local n = DayNight.getDay()
+	local Nights = require(script.Parent.Nights)
+	local real = 0
+	task.wait(4)
+	while isNight() and DayNight.getDay() == n do
+		local stats = Config.beaconStats(n)
+		for _, player in Players:GetPlayers() do
+			Digging.flash(player)
+			if player:GetAttribute("OjoLuna") then -- el Ojo de la Luna: destellos ×2
+				task.delay(stats.interval / 2, function()
+					if isNight() and DayNight.getDay() == n then
+						Digging.flash(player)
+					end
+				end)
+			end
+		end
+		real += 1
+		if Nights.has("Ecos") and real % 2 == 0 then
+			task.delay(stats.interval / 3, function()
+				for _, player in Players:GetPlayers() do
+					Digging.flash(player, { fake = true })
+				end
+			end)
+		end
+		Remotes.Notify:FireAllClients(Lines.beacon)
+		task.wait(stats.interval)
+	end
+end
+
+---------------------------------------------------------------------------------------------
+-- API para los demás sistemas
+---------------------------------------------------------------------------------------------
+
+-- Llamado al morir: el hoyo a medias queda en el suelo.
+function Digging.forget(player: Player)
+	leaveHole(digState[player])
+	digState[player] = nil
+end
+
+-- Posición del spot común sin cavar más cercano dentro de `range` (olfato de Eco).
+function Digging.nearestCommon(pos: Vector3, range: number): Vector3?
+	local spot = nearestOf(commonSpots, pos, range)
+	return spot and spot.pos or nil
+end
+
+function Digging.start()
 	makeShovel()
-	regenerateCommon()
-	DayNight.DayStarted.Event:Connect(regenerateCommon)
+	DayNight.DayStarted.Event:Connect(regenerateDay)
+	DayNight.NightStarted.Event:Connect(function()
+		task.spawn(beaconLoop)
+		Digging.addLoose(Config.NIGHT_LOOSE_ITEMS) -- de noche lo suelto vale ×1.5: salir paga
+	end)
+	Run.Looped.Event:Connect(newLostSpot)
+	Run.Restarted.Event:Connect(function()
+		lostSpot, spotsMade = nil, 0
+	end)
+	-- Un objeto volvió a esconderse (bulto perdido) y no había lugar marcado: marcar uno
+	Run.Changed.Event:Connect(function(key: string)
+		if key == "lost" and not lostSpot and #Run.freeLost() > 0 then
+			newLostSpot()
+		end
+	end)
 
 	Remotes.Dig.OnServerEvent:Connect(onDig) -- sin argumentos: se ignoran los extras
 
@@ -422,17 +697,6 @@ function Digging.start()
 		while true do
 			task.wait(0.5)
 			detectorTick()
-		end
-	end)
-	DayNight.NightStarted.Event:Connect(function()
-		while DayNight.getPhase() == "Night" do
-			beaconTick()
-			task.wait(Config.BEACON_INTERVAL / 2)
-			if DayNight.getPhase() ~= "Night" then
-				break
-			end
-			beaconTick(true)
-			task.wait(Config.BEACON_INTERVAL / 2)
 		end
 	end)
 end

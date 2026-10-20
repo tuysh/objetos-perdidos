@@ -7,23 +7,30 @@ local Boot = require(ReplicatedStorage.Common.Boot)
 require(ReplicatedStorage.Shared.Remotes)
 
 -- Sistemas comunes a ambos places (src/common/server)
-Boot.inOrder(ServerScriptService.Common, { "TemplateCleanup", "Collection" })
+Boot.inOrder(ServerScriptService.Common, { "TemplateCleanup", "Collection", "Records" })
 
 -- Sistemas del juego. El orden importa: cada uno puede usar a los anteriores en su start().
 local ORDER = {
 	"TerrainGen",
+	"Run", -- la partida compartida: objetos entregados, piedad, medidor, modificadores
 	"PlayerData",
-	"World",
+	"World", -- el refugio y sus partes
 	"DayNight",
 	"Shop",
+	"Consumables",
 	"Markers",
 	"Digging",
 	"Creature",
+	"Death",
 	"Mines",
 	"Liminal",
 	"Companion",
 	"Nights",
 	"Sewer",
 	"Npcs",
+	"Vote",
+	"Endings",
+	"Deck", -- al final: las cartas usan todos los sistemas de arriba
+	"Metrics",
 }
 Boot.inOrder(script, ORDER)

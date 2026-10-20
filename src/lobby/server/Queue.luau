@@ -11,6 +11,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Story = require(ReplicatedStorage.Shared.Story)
 local Places = require(ReplicatedStorage.Common.Places)
 local Room = require(script.Parent.Room)
+local Boards = require(script.Parent.Boards)
 
 local Queue = {}
 
@@ -86,6 +87,8 @@ local function launch(group: { Player })
 
 	local options = Instance.new("TeleportOptions")
 	options.ShouldReserveServer = true
+	-- La partida lleva los modificadores del primero que entró al cuarto (Run.readMods)
+	options:SetTeleportData({ mods = Boards.mods(group[1]) })
 	local ok, err = pcall(function()
 		TeleportService:TeleportAsync(Places.GAME, group, options)
 	end)

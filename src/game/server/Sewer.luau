@@ -1,6 +1,9 @@
--- Alcantarilla: algunos días aparece una tapa oxidada en el campo. Abajo hay un laberinto húmedo con agua roja.
--- Al fondo late algo (una mejora gratis). Al tomarlo, "el Ahogado" sale del fondo y sigue tus pasos exactos.
--- Si te alcanza te quita lo que ambicionaste; si subes por la escalera, saliste... pero algo de ti se queda abajo.
+-- Alcantarilla (evento del mazo "Alcantarilla", docs/diseno-loop.md 6.1): aparece una tapa oxidada
+-- en el campo. Abajo hay un laberinto húmedo con agua roja. Al fondo late algo: una mejora gratis
+-- (+1 nivel, eliges entre 2). Al tomarla, "el Ahogado" sale del fondo y sigue tus pasos exactos.
+--   · Te alcanza: no mata; te quita lo que ganaste abajo y te escupe en el campo ("la culpa cobra").
+--   · Escapas: fragmento "lo_que_late", Verdad +5, Eco se deforma una etapa y esa noche tus
+--     destellos tienen EVENT.Alcantarilla.beaconErr grados menos de error.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -12,6 +15,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Collection = require(ServerScriptService.Common.Collection)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local SewerChaser = require(ReplicatedStorage.Shared.Appearances.SewerChaser)
+local Run = require(script.Parent.Run)
 local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
 local TerrainGen = require(script.Parent.TerrainGen)
@@ -256,14 +260,15 @@ end
 
 ---------------------------------------------------------------- entrada
 
-local function removeEntrance()
+function Sewer.removeEntrance()
 	if entrance then
 		entrance.model:Destroy()
 		entrance = nil
 	end
 end
+local removeEntrance = Sewer.removeEntrance
 
-local function placeEntrance()
+function Sewer.placeEntrance()
 	removeEntrance()
 	local half = Config.MAP_SIZE / 2 - Config.MAP_MARGIN
 	local x, z
@@ -347,25 +352,10 @@ local function caught(player: Player, s)
 	s.state = "caught"
 	destroyChaser(s)
 	local profile = PlayerData.get(player)
-	local lost = "No tenías nada. Se llevó tu nombre un rato."
-	if profile then
-		if profile.Money > 0 then
-			lost = "Perdiste todo tu dinero ($" .. profile.Money .. ")" .. (#profile.Bag > 0 and " y lo que cargabas." or ".")
-			profile.Money = 0
-			table.clear(profile.Bag)
-		else
-			local owned = {}
-			for id, level in profile.Upgrades do
-				if level > 0 then
-					table.insert(owned, id)
-				end
-			end
-			if #owned > 0 then
-				local id = owned[math.random(#owned)]
-				profile.Upgrades[id] -= 1
-				lost = "Perdiste un nivel de " .. Config.UPGRADES[id].name .. "."
-			end
-		end
+	local lost = Lines.sewer.caughtNothing
+	if profile and s.gained and (profile.Upgrades[s.gained] or 0) > 0 then
+		profile.Upgrades[s.gained] -= 1 -- lo que ganaste abajo se queda abajo
+		lost = string.format(Lines.sewer.caughtLost, Config.UPGRADES[s.gained].name)
 		PlayerData.sync(player)
 	end
 	Remotes.SewerState:FireClient(player, "caught", { lines = { Lines.sewer.caught, lost } })
@@ -373,7 +363,8 @@ local function caught(player: Player, s)
 	task.delay(3.5, function()
 		if sess[player] == s then
 			sess[player] = nil
-			teleport(player, REFUGE_CF)
+			teleport(player, surfaceCF(s)) -- te escupe en el campo, junto a la tapa
+			Remotes.Notify:FireClient(player, Lines.sewer.spitOut)
 		end
 	end)
 end
@@ -413,9 +404,40 @@ function Sewer.enter(player: Player, id: number)
 		return
 	end
 	used[player] = id
-	sess[player] = { state = "in", entranceId = id }
+	sess[player] = { state = "in" :: string, entranceId = id }
 	teleport(player, startCF)
 	Remotes.SewerState:FireClient(player, "enter")
+	Collection.addCounter(player, "sewerVisits", 1)
+	if Collection.counter(player, "sewerVisits") + 1 >= 10 then
+		Collection.award(player, "alcantarilla_10")
+		Collection.skin(player, "lampara_verde")
+	end
+end
+
+-- Al fondo: elegir una de dos mejoras (+1 nivel). Después sale el Ahogado.
+local function startChase(player: Player, s)
+	s.state = "taken"
+	s.crumbs, s.nextCrumb = {}, 0
+	s.spawnAt = os.clock() + Config.SEWER_CHASE_DELAY
+end
+
+local function giveReward(player: Player, s, id: string?)
+	local profile = PlayerData.get(player)
+	if not profile or s.state ~= "choosing" then
+		return
+	end
+	local name
+	if id and Config.UPGRADES[id] and (profile.Upgrades[id] or 0) < #Config.UPGRADES[id].costs then
+		profile.Upgrades[id] += 1
+		s.gained = id
+		name = Config.UPGRADES[id].name
+	else
+		profile.Money += 300
+		name = "$300"
+	end
+	PlayerData.sync(player)
+	startChase(player, s)
+	Remotes.SewerState:FireClient(player, "reward", { name = name })
 end
 
 function Sewer.take(player: Player)
@@ -430,24 +452,30 @@ function Sewer.take(player: Player)
 	local options = {}
 	for _, id in Config.UPGRADE_ORDER do
 		local def = Config.UPGRADES[id]
-		if id ~= "Refuge" and def and (profile.Upgrades[id] or 0) < #def.costs then
+		if def and (profile.Upgrades[id] or 0) < #def.costs then
 			table.insert(options, id)
 		end
 	end
-	local name
-	if #options > 0 then
-		local id = options[math.random(#options)]
-		profile.Upgrades[id] = (profile.Upgrades[id] or 0) + 1
-		name = Config.UPGRADES[id].name
-	else
-		profile.Money += 300
-		name = "$300"
+	s.state = "choosing"
+	if #options == 0 then
+		giveReward(player, s, nil)
+		return
 	end
-	PlayerData.sync(player)
-	s.state = "taken"
-	s.crumbs, s.nextCrumb = {}, 0
-	s.spawnAt = os.clock() + Config.SEWER_CHASE_DELAY
-	Remotes.SewerState:FireClient(player, "reward", { name = name })
+	-- Dos al azar, a elegir en la caja de diálogo
+	local picks = {}
+	while #picks < math.min(2, #options) do
+		local id = table.remove(options, math.random(#options))
+		table.insert(picks, { id = id, label = Config.UPGRADES[id].name })
+	end
+	s.offer = picks
+	require(script.Parent.Npcs).send(player, "Late", { Lines.sewer.choose }, picks)
+	-- Si no elige en 15 s, se lleva la primera
+	task.delay(15, function()
+		if sess[player] == s and (s.state :: string) == "choosing" then
+			require(script.Parent.Npcs).close(player)
+			giveReward(player, s, picks[1].id)
+		end
+	end)
 end
 
 function Sewer.climb(player: Player)
@@ -456,7 +484,7 @@ function Sewer.climb(player: Player)
 		return
 	end
 	local cf = surfaceCF(s)
-	if s.state == "in" then
+	if s.state == "in" or s.state == "choosing" then
 		endSession(player, "exit")
 		teleport(player, cf)
 		return
@@ -467,16 +495,30 @@ function Sewer.climb(player: Player)
 	Collection.rollCollectible(player, 0.5)
 	require(script.Parent.Companion).deform(player)
 	Remotes.Notify:FireClient(player, Lines.sewer.leftBehind)
+	-- Escapaste con lo que late
+	Run.fragment("lo_que_late")
+	Run.addMeter(5)
+	local key = "beaconErr_" .. player.UserId
+	Run.nightFlag(key, (Run.nightFlag(key) or 0) + Config.EVENT.Alcantarilla.beaconErr)
 end
 
 function Sewer.start()
 	buildMaze()
-	DayNight.DayStarted.Event:Connect(function()
-		removeEntrance()
-		if DayNight.getDay() >= Config.SEWER_FROM_DAY and math.random() < Config.SEWER_CHANCE then
-			placeEntrance()
-		end
-	end)
+	-- La elección del premio usa la caja de diálogo (sin modelo: no hay límite de distancia)
+	require(script.Parent.Npcs).define("Late", {
+		speaker = Lines.sewer.heartSpeaker,
+		choose = function(player: Player, option: string)
+			local s = sess[player]
+			if s and s.offer then
+				for _, o in s.offer do
+					if o.id == option then
+						giveReward(player, s, option)
+						return
+					end
+				end
+			end
+		end,
+	})
 	DayNight.NightStarted.Event:Connect(function()
 		removeEntrance()
 		-- La alcantarilla no es escondite: quien no tomó el premio sale escupido al anochecer

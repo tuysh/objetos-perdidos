@@ -9,6 +9,7 @@ Boot.independent(Common, { "CollectionUi" })
 
 local MODULES = {
 	"QueueUi",
+	"ModsUi",
 }
 -- Cada módulo arranca por su cuenta: uno lento o roto no bloquea a los demás.
 Boot.independent(script, MODULES)

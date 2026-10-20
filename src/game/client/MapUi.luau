@@ -1,4 +1,4 @@
--- Tablero de mapa: marcadores y posición propia.
+-- Tablero de mapa: marcadores, posición propia y la zona borrosa del noticiero (Televisores).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,7 +10,8 @@ local player = Players.LocalPlayer
 local MapUi = {}
 
 local SIZE = Config.MAP_SIZE
-local panel, map, layer, selfDot
+local panel, map, layer, selfDot, zone
+local zoneUntil = 0
 local markers = {}
 
 local function toMap(x: number, z: number): UDim2
@@ -95,6 +96,27 @@ function MapUi.start()
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, selfDot)
 	Ui.new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2 }, selfDot)
 	map.InputBegan:Connect(onClick)
+	-- Zona que marcó el noticiero: un círculo borroso que se apaga en `seconds`
+	zone = Ui.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = Color3.fromRGB(255, 214, 90),
+		BackgroundTransparency = 0.55,
+		Visible = false,
+		ZIndex = 2,
+	}, map)
+	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, zone)
+	Ui.new("UIStroke", { Color = Color3.fromRGB(255, 240, 200), Thickness = 2, Transparency = 0.3 }, zone)
+	Remotes.MapZone.OnClientEvent:Connect(function(pos, radius, seconds)
+		if typeof(pos) ~= "Vector3" or type(radius) ~= "number" or type(seconds) ~= "number" then
+			return
+		end
+		zone.Position = toMap(pos.X, pos.Z)
+		zone.Size = UDim2.fromScale(radius * 2 / SIZE, radius * 2 / SIZE)
+		zone.Visible = true
+		zoneUntil = os.clock() + seconds
+		redraw()
+		panel.Visible = true
+	end)
 
 	Remotes.OpenMap.OnClientEvent:Connect(function()
 		redraw()
@@ -112,6 +134,9 @@ function MapUi.start()
 		redraw()
 	end)
 	RunService.RenderStepped:Connect(function()
+		if zone.Visible and os.clock() > zoneUntil then
+			zone.Visible = false
+		end
 		local root = panel.Visible and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		selfDot.Visible = root ~= nil
 		if root then

@@ -12,7 +12,7 @@ export type Parts = {
 	model: Model, -- contiene todo
 	torso: Model,
 	head: Model,
-	eyes: { BasePart },
+	eyes: { Part },
 	limbs: { Model }, -- uno por longitud pedida, centrado (mide `length` en Y)
 	sound: BasePart, -- donde poner el sonido
 }

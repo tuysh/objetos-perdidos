@@ -32,6 +32,12 @@ local MODULES = {
 	"VisionUi",
 	"SolMessages",
 	"CreatureFx",
+	"DawnUi",
+	"EventCardUi",
+	"VoteUi",
+	"FinalUi",
+	"SpectateUi",
+	"Album",
 }
 -- Cada módulo arranca por su cuenta: uno lento o roto no bloquea a los demás.
 Boot.independent(script, MODULES)

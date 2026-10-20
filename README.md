@@ -2,36 +2,29 @@
 
 Juego de Roblox de exploración y supervivencia ambientado en un **espacio liminal / dreamcore**: un campo de pasto demasiado verde, una casa que siempre está lejos y algo que camina de noche.
 
-Sol (una cosa, nunca "él" ni "ella") perdió 8 objetos y te deja notas pidiéndote que los encuentres. De día excavas, recoges y comercias. De noche te refugias y buscas destellos en el horizonte que señalan dónde están las cosas de Sol. Cada noche es peor que la anterior.
+Sol (una cosa, nunca "él" ni "ella") perdió 8 objetos y te deja notas pidiéndote que los encuentres. La meta es **sobrevivir noches**: cada una es peor que la anterior, y el récord se guarda. Los 8 objetos son el gran premio, no la única forma de ganar.
 
-La historia completa está en [`docs/lore.md`](docs/lore.md).
+El diseño completo (loop, eventos, dificultad y finales) está en [`docs/diseno-loop.md`](docs/diseno-loop.md). La historia, en [`docs/lore.md`](docs/lore.md).
 
 ## Cómo se juega
 
-**Ciclo:**
-- **Día:** excava, recoge objetos tirados, vende y compra mejoras.
-- **Noche:** refúgiate, observa los destellos y sobrevive. Al amanecer, repite.
+**El ciclo** (~9.5 min): día de 6 min (el primero de 8), 45 s de atardecer, noche de 2 a 4 min y un resumen al amanecer.
+- **Día:** cava (tres golpes = algo), recoge, vende en la caja amarilla, compra mejoras y partes del refugio, resuelve el evento del día.
+- **Atardecer:** se anuncian las condiciones de la noche. Eco te jala hacia el refugio.
+- **Noche:** quédate en el refugio (seguro si está completo) o sal a seguir los destellos (afuera todo paga más).
+- **Amanecer:** «NOCHE N», bono por sobrevivir, racha, objetos de Sol y tu récord.
 
-**Objetivo:** devolver los 8 objetos perdidos de Sol. Al conseguirlo, la partida se reinicia.
+**Lo que no se repite:** cada día sale una carta de un **mazo de 25 eventos** (Día de pago, la Alcantarilla, el Cartero, el Nido, la Llamada de las 3:17, El día que no termina…), con pesos que cambian por noche y sin repetirse hasta que salgan todos. Las condiciones de noche (Roja, Ciega, De Muchos, Silenciosa, De Ecos) se apilan desde la Noche 8 y cada una paga más.
 
-**De día:**
-- Excava con la pala. Al tercer golpe sale lo que hubiera enterrado ahí: un objeto común, uno de los 8 perdidos o nada.
-- Los puntos que brillan en el suelo siempre tienen algo. También hay objetos tirados que se recogen sin cavar.
-- Vende en el refugio y mejora pala, lámpara, detector, velocidad, vida, bolsa, el olfato de Eco y el propio refugio.
-- Eco, tu acompañante, te sigue. Puedes enviarlo a buscar o pedirle que olfatee, aunque tenerlo cerca no es cómodo.
-- Puedes hablar con el Cartero, la Oculista y Los Otros. Las puertas en medio del campo llevan a otros lugares.
-- Algunos días aparece la entrada a la alcantarilla. Al fondo del laberinto hay una mejora gratis, pero después algo te persigue.
+**Los objetos de Sol:** salen de los hoyos y de los puntos brillantes por una **piedad** que nunca se ve (cada día seco hace más probable el siguiente), del lugar que señalan los destellos y de algunos eventos. Se cargan y se **entregan a Sol en la mesa** del refugio: cada entrega paga y deja una nota.
 
-**De noche:**
-- El hijo de Sol y la Luna caza a quien esté fuera del refugio.
-- Si el refugio no está completo, puede entrar. Suena una alarma y hay que correr.
-- Destellos breves, como estrellas, señalan la dirección de los objetos perdidos.
-- Desde la noche 2 cada noche tiene una condición al azar: Roja, Ciega, De Muchos, Silenciosa o De Ecos.
-- Sobrevivir sin morir da un bono de dinero al amanecer.
+**El refugio** se compra por partes, para todos: Puerta, Cerca, Luces, Paredes, Alarma y Refuerzo. Desde la Noche 3 el hijo puede entrar si faltan partes; desde la 10 intenta romper una.
 
-**Morir** te cuesta lo que llevas en la bolsa y una mejora o uno de los objetos perdidos.
+**Morir duele pero no hunde:** lo que cargabas cae en un **bulto** que puedes recuperar (o rescatar el de otro), una mejora queda **agrietada** y se abre una **grieta**. Con 3 grietas, el hijo te lleva y la partida termina para ti. Lo ya entregado a Sol nunca se pierde.
 
-**Progreso:** no se guarda; cada sesión empieza de cero. Lo único que persiste son los **logros** y **coleccionables**.
+**Entre partidas se guarda:** récords (mejor, semanal y con modificadores), una tabla diaria (todos juegan el mismo campo ese día), logros, coleccionables, cosméticos y los **27 fragmentos de historia**, que abren los tres finales en cualquier orden. Los modificadores (Una grieta, Siempre Roja, Sin Eco, Noches largas, Sin piedad) se eligen en el lobby y multiplican el récord.
+
+**Coop de 1 a 6:** una partida por servidor, refugio y objetos compartidos, bote en la mesa para pagar partes entre todos, más hijos con más jugadores y votos para las decisiones de historia.
 
 ### Controles
 
@@ -40,7 +33,7 @@ La historia completa está en [`docs/lore.md`](docs/lore.md).
 | Equipar la pala | `1` | Toca la herramienta |
 | Excavar | Clic con la pala o `E` | Botón "Cavar" |
 | Hablar, abrir, recoger, comprar | `E` (cuando aparece el aviso) | Toca el aviso |
-| Enviar a Eco a buscar | `R` | Toca el aviso |
+| Que Eco traiga un objeto suelto | `R` | Toca el aviso |
 | Pedir a Eco que olfatee | `F` | Toca el aviso |
 
 ## Desarrollo
@@ -73,19 +66,24 @@ La Luna y las nubes usan **EditableMesh / EditableImage**. En la experiencia pub
 ```
 src/
   common/        código que usan los dos places
-    shared/      → ReplicatedStorage.Common      Catalog, Places, Net, CollectionRemotes, Ui, CollectionUi
-    server/      → ServerScriptService.Common    Collection (logros y coleccionables, DataStore)
+    shared/      → ReplicatedStorage.Common      Catalog, Fragments (los 27), Daily (semilla del día), Places, Net,
+                                                 CollectionRemotes, Ui, CollectionUi (álbum y colección), LowPoly, Boot
+    server/      → ServerScriptService.Common    Collection (lo que se guarda), Records (tabla diaria), TemplateCleanup
   game/          el juego
     shared/      → ReplicatedStorage.Shared      Config, Remotes, Story/ (textos), Appearances/ (modelos low-poly: criaturas, Eco, NPCs, campamento, objetos, pala)
-    server/      → ServerScriptService.Server    terreno, día/noche, excavación, criatura, NPCs, alcantarilla…
-    client/      → StarterPlayerScripts.Client   UI, efectos, VHS; LunaConOjos / NubeConOjos (meshes) + Moon / Clouds
+    server/      → ServerScriptService.Server    Run (la partida), DayNight, Deck + Events/ (el mazo), Nights (condiciones
+                                                 y amanecer), Digging (piedad), World (refugio por partes), Shop, Death,
+                                                 Creature (el hijo), Npcs/, Sewer, Liminal, Endings, Vote, Metrics…
+    client/      → StarterPlayerScripts.Client   Hud, DawnUi, EventCardUi, ShopUi, VoteUi, FinalUi, SpectateUi, efectos,
+                                                 VHS; LunaConOjos / NubeConOjos (meshes) + Moon / Clouds
   lobby/         la casa de los cuartos
     shared/      → ReplicatedStorage.Shared      Config, Remotes, Story, Appearances/ (muebles y temas low-poly)
-    server/      → ServerScriptService.Server    Room (la casa), Queue (una cola por cuarto y viaje al juego)
-    client/      → StarterPlayerScripts.Client   QueueUi
+    server/      → ServerScriptService.Server    Room (la casa), Boards (récords de hoy y modificadores), Queue (una cola
+                                                 por cuarto y viaje al juego)
+    client/      → StarterPlayerScripts.Client   QueueUi, ModsUi
 tools/           gen_audio.py: genera los sonidos del juego
 assets/audio/    sonidos generados (.ogg) listos para subir a Roblox
-docs/            lore (lore.md) y arquitectura (arquitectura.md)
+docs/            diseño de juego (diseno-loop.md), lore (lore.md) y arquitectura (arquitectura.md)
 ```
 
 Cada place mapea su propia carpeta a `ReplicatedStorage.Shared` y `ServerScriptService.Server`, así que el código de un place nunca ve el del otro. Lo compartido vive solo en `Common`.
@@ -101,4 +99,8 @@ Mientras un ID esté vacío, el juego usa un sonido de respaldo de Roblox distor
 
 ### Guardado
 
-Solo se guardan los logros y coleccionables, en el DataStore `Catalog.COLLECTION_DATASTORE` (`src/common/shared/Catalog.luau`). Los dos places lo comparten porque están en la misma experiencia. Para probarlo en Studio activa *Game Settings → Security → Enable Studio Access to API Services*.
+La partida no se guarda. Entre partidas se guardan récords, logros, coleccionables, fragmentos, cosméticos, las peticiones del visitante y algunos contadores, en el DataStore `Catalog.COLLECTION_DATASTORE` (`src/common/server/Collection.luau`; al guardar se une con lo que había, nunca se pierde nada). La tabla diaria usa un OrderedDataStore por fecha (`src/common/server/Records.luau`). Los dos places lo comparten porque están en la misma experiencia. Para probarlo en Studio activa *Game Settings → Security → Enable Studio Access to API Services*.
+
+### Probar eventos en Studio
+
+En la consola del servidor (Studio → *View → Command Bar*, modo servidor): `_G.forceEvent("Nido")` fuerza una carta del mazo ahora mismo (cualquier id de `Config.CARDS`).

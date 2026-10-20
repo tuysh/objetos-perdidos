@@ -5,7 +5,7 @@
 --   a|b    Eco dice "a" y, unos segundos después, "b" (suele contradecirse).
 --          La barra es parte del formato: no la uses dentro de una frase normal.
 --
--- deform[nivel] son frases extra tras salir de la alcantarilla.
+-- deform[nivel] son frases tras salir de la alcantarilla (5 etapas, docs/diseno-loop.md 16.3).
 -- El nivel 1 es deform[1]. Companion.deform dice siempre la primera frase del nivel nuevo.
 
 local EcoLines = {}
@@ -66,16 +66,26 @@ EcoLines.moon = {
 	"La Luna no es la Luna. Es un ojo de lado.",
 }
 
--- Índice = nivel de deformidad (1 a 4). Añadir una fila sube el máximo.
+-- Índice = etapa de deformidad (1 a 5). La primera frase de cada fila es la de Paco.
 EcoLines.deform = {
-	{ "Me siento más cerca de ti.", "Me estiré para verte mejor, %n.", "Sol me salvó así. Con el cuello largo." },
-	{ "¿Por qué me miras así? Así me hiciste.", "Tengo más brazos. No sé de quién son.", "Sol me dio la forma. Yo le puse los brazos." },
-	{ "La otra cabeza no habla. Escucha.", "Bajaste y yo cambié. ¿Te parece justo, %n?", "Sol me sacó del agua roja y volví distinto." },
-	{ "Ya casi me parezco a lo de abajo.", "No me arregles. Me gusta doler así.", "Cada vez que subes, yo bajo un poco.", "Sol me salvó. Esto es lo que quedó de salvarme." },
+	{ "Volviste.", "Me estiré para verte mejor, %n.", "Sol me salvó así. Con el cuello largo." },
+	{ "¿Así se ve mejor?", "Ladeado se ve más el cielo.", "No me enderezes, %n." },
+	{ "Huelo a piscina.", "Estoy mojado por dentro.", "El agua quieta me conoce." },
+	{ "Para cargar más cosas.", "Tengo más brazos. No sé de quién son.", "Sol me dio la forma. Yo le puse los brazos." },
+	{ "¿Por qué me miras así? Así me hiciste.", "La otra cabeza no habla. Escucha.", "Cada vez que subes, yo bajo un poco." },
 }
 
 EcoLines.stare = { "¿Por qué te detuviste?", "...", "%n.", "Sigo aquí.", "Te estoy viendo pensar." }
-EcoLines.send = { "Vuelvo antes de que oscurezca. Creo.", "Voy. No me sigas.", "Hay algo detrás de la pared. Lo traigo." }
+EcoLines.send = { "Voy. No me sigas.", "Hay algo tirado allá. Lo traigo.", "Eso es tuyo. Ahora es tuyo." }
+EcoLines.fetchNone = "No hay nada que traer. Nada tirado. Nada."
+EcoLines.fetchBack = "Te traje esto. Estaba tibio."
+EcoLines.fetchRest = "Eco está cansado de cargar (%ds)" -- %d = segundos que faltan
+EcoLines.bring = "Te traje algo. No preguntes de dónde."
+EcoLines.sniffLost = "Aquí. Esto huele a Sol."
+EcoLines.dusk = { "Ya va a oscurecer. Vamos al refugio, %n.", "Las luces. Las luces, %n.", "No quiero estar afuera cuando llegue." }
+EcoLines.lost = { "Cavaste. Cavaste. Cavaste.", "Vendiste. Vendiste.", "%n. %n. ¿Dónde estás, %n?", "Aquí. Estoy aquí. No, aquí." }
+EcoLines.found = "Me encontraste. Yo no estaba perdido."
+EcoLines.truthStare = "Te estoy viendo pensar en la verdad."
 
 EcoLines.sniffEmpty = "No huele a nada. Nada huele a nada."
 EcoLines.sniffStart = "*olfatea* ...por aquí."
@@ -91,7 +101,7 @@ EcoLines.nameTag = "Eco"
 EcoLines.actions = { Dig = "Cavaste", Sell = "Vendiste", Buy = "Compraste", AddMarker = "Marcaste" }
 EcoLines.jumped = "Saltaste"
 
-EcoLines.promptSend = "Enviar a buscar"
+EcoLines.promptSend = "Traer"
 EcoLines.promptSniff = "Olfatear"
 
 function EcoLines.maxDeform(): number

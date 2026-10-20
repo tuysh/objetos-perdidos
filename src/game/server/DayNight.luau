@@ -1,22 +1,46 @@
--- Ciclo día/noche: anima Lighting y publica la fase en atributos de workspace.
+-- Ciclo día/noche (docs/diseno-loop.md, sección 4): anima Lighting y publica la fase.
+--   Día 1 de DAY1_LENGTH, los demás de DAY_LENGTH; los últimos DUSK_WARNING s son el atardecer.
+--   Noche N de Config.nightLength(N) (× 1.5 con el modificador Noches largas).
+--   Reloj: el día va de 7:00 a 21:00 y la noche de 21:00 a 6:00. CallTime se dispara a las 3:17.
+-- Los eventos pueden: acelerar el tiempo (setTimeScale), adelantar la noche (shortenDay) o
+-- quitarla (endlessDay: el día dura el doble y cuenta como noche sobrevivida).
+--
+-- Atributos de workspace: Phase ("Day"|"Night") · DayNumber · PhaseEnds (tiempo del servidor) ·
+-- Dusk (bool) · EndlessDay (bool). El reloj se lee de Lighting.ClockTime.
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
+local Run = require(script.Parent.Run)
 
 local DayNight = {}
 DayNight.DayStarted = Instance.new("BindableEvent")
 DayNight.NightStarted = Instance.new("BindableEvent")
+DayNight.DuskStarted = Instance.new("BindableEvent") -- aviso de atardecer (las condiciones se anuncian aquí)
+DayNight.CallTime = Instance.new("BindableEvent") -- las 3:17 de la noche
+-- El día que no termina acabó: cuenta como noche sobrevivida (Nights da el bono del amanecer).
+DayNight.EndlessDayEnded = Instance.new("BindableEvent")
 
 local phase = "Day"
 local day = 0
+local scales = {} -- [clave] = multiplicador del tiempo (Habitación amarilla)
+local length, elapsed = 0, 0
+local duskAt = math.huge
+local dusk = false
+local endless = false -- el día de hoy no tiene noche
+local restartRequested = false
 
--- Día dreamcore: pastel, sobresaturado, demasiado brillante. Noche: azul casi negro.
+-- Día dreamcore: pastel, sobresaturado, demasiado brillante. Atardecer: rosa y naranja. Noche: azul casi negro.
 local LOOKS = {
 	Day = {
 		Brightness = 2.5, Ambient = Color3.fromRGB(150, 135, 150), OutdoorAmbient = Color3.fromRGB(200, 185, 205),
 		ColorShift_Top = Color3.fromRGB(255, 225, 235), EnvironmentDiffuseScale = 0.6, EnvironmentSpecularScale = 0.4,
+	},
+	Dusk = {
+		Brightness = 1.4, Ambient = Color3.fromRGB(120, 90, 110), OutdoorAmbient = Color3.fromRGB(190, 130, 150),
+		ColorShift_Top = Color3.fromRGB(255, 160, 140), EnvironmentDiffuseScale = 0.4, EnvironmentSpecularScale = 0.3,
 	},
 	Night = {
 		Brightness = 0, Ambient = Color3.fromRGB(4, 6, 18), OutdoorAmbient = Color3.fromRGB(8, 12, 34),
@@ -25,61 +49,157 @@ local LOOKS = {
 }
 local ATMOS = {
 	Day = { Density = 0.32, Haze = 1.6, Glare = 0.4, Color = Color3.fromRGB(255, 220, 235), Decay = Color3.fromRGB(190, 220, 255) },
+	Dusk = { Density = 0.38, Haze = 2.4, Glare = 0.8, Color = Color3.fromRGB(255, 170, 160), Decay = Color3.fromRGB(150, 110, 170) },
 	Night = { Density = 0.42, Haze = 2.2, Glare = 0, Color = Color3.fromRGB(14, 20, 48), Decay = Color3.fromRGB(4, 6, 20) },
 }
 local GRADE = {
 	Day = { Saturation = 0.3, Contrast = 0.05, Brightness = 0.03, TintColor = Color3.fromRGB(255, 245, 250) },
+	Dusk = { Saturation = 0.15, Contrast = 0.1, Brightness = 0, TintColor = Color3.fromRGB(255, 215, 205) },
 	Night = { Saturation = -0.35, Contrast = 0.12, Brightness = -0.02, TintColor = Color3.fromRGB(190, 205, 255) },
 }
 
 local atmosphere, grade
--- ClockTime: día 8 -> 17, noche 20 -> 28 (= 4, se envuelve)
-local CLOCK = {
-	Day = { 8, 17 },
-	Night = { 20, 28 },
-}
 
 function DayNight.getPhase()
 	return phase
 end
 
--- Número de día (1 = primer día). También en el atributo workspace "DayNumber".
+-- Número de día (1 = primer día). La noche N sigue al día N. También en workspace "DayNumber".
 function DayNight.getDay()
 	return day
 end
 
-local function runPhase(name, length)
+function DayNight.isDusk(): boolean
+	return dusk
+end
+
+function DayNight.isEndlessDay(): boolean
+	return endless
+end
+
+local function scale(): number
+	local s = 1
+	for _, k in scales do
+		s *= k
+	end
+	return s
+end
+
+-- Segundos (reales) que le quedan a la fase.
+function DayNight.timeLeft(): number
+	return math.max(0, (length - elapsed) / scale())
+end
+
+-- Fracción recorrida de la fase (0..1).
+function DayNight.progress(): number
+	return if length > 0 then math.clamp(elapsed / length, 0, 1) else 0
+end
+
+local function publishEnds()
+	workspace:SetAttribute("PhaseEnds", workspace:GetServerTimeNow() + DayNight.timeLeft())
+end
+
+-- El tiempo corre `k` veces más rápido mientras la clave esté puesta (nil = quitar).
+function DayNight.setTimeScale(key: string, k: number?)
+	scales[key] = k
+	publishEnds()
+end
+
+-- El hijo madruga: la noche empieza `seconds` antes y el atardecer dura solo `duskLen`.
+function DayNight.shortenDay(seconds: number, duskLen: number)
+	if phase ~= "Day" then
+		return
+	end
+	length = math.max(elapsed + duskLen + 5, length - seconds)
+	duskAt = length - duskLen
+	publishEnds()
+end
+
+-- El día que no termina: el día dura el doble y no hay noche.
+function DayNight.endlessDay(mult: number)
+	if phase ~= "Day" then
+		return
+	end
+	endless = true
+	workspace:SetAttribute("EndlessDay", true)
+	length *= mult
+	duskAt = math.huge
+	publishEnds()
+end
+
+-- Partida nueva: vuelve al Día 1 al terminar la fase actual.
+function DayNight.restart()
+	restartRequested = true
+	elapsed = length
+end
+
+local function look(name: string, time: number)
+	TweenService:Create(Lighting, TweenInfo.new(time), LOOKS[name]):Play()
+	TweenService:Create(atmosphere, TweenInfo.new(time), ATMOS[name]):Play()
+	TweenService:Create(grade, TweenInfo.new(time), GRADE[name]):Play()
+end
+
+local function runPhase(name: string, len: number)
 	phase = name
+	length, elapsed = len, 0
+	dusk = false
 	if name == "Day" then
 		day += 1
 		workspace:SetAttribute("DayNumber", day)
+		duskAt = len - Config.DUSK_WARNING
+	else
+		duskAt = math.huge
 	end
-	local ends = workspace:GetServerTimeNow() + length
 	workspace:SetAttribute("Phase", name)
-	workspace:SetAttribute("PhaseEnds", ends)
-	TweenService:Create(Lighting, TweenInfo.new(4), LOOKS[name]):Play()
-	TweenService:Create(atmosphere, TweenInfo.new(4), ATMOS[name]):Play()
-	TweenService:Create(grade, TweenInfo.new(4), GRADE[name]):Play()
+	workspace:SetAttribute("Dusk", false)
+	publishEnds()
+	look(name, 4)
+	if name == "Day" and Run.isTruth() then
+		-- Con Verdad alta el cielo amanece más blanco (señal indirecta: nunca un número)
+		grade.TintColor = Color3.new(1, 1, 1)
+		grade.Saturation = -0.15
+		TweenService:Create(grade, TweenInfo.new(20), GRADE.Day):Play()
+	end
 	if name == "Day" then
 		DayNight.DayStarted:Fire()
 	else
 		DayNight.NightStarted:Fire()
 	end
-	local from, to = CLOCK[name][1], CLOCK[name][2]
-	local start = os.clock()
-	-- Algunas noches (desde el día 3) el tiempo tartamudea: el reloj salta hacia atrás una vez.
-	local stutterAt = if name == "Night" and day >= 3 and math.random() < 0.5 then length * (0.3 + math.random() * 0.4) else nil
+
+	local clock = if name == "Day" then Config.DAY_CLOCK else Config.NIGHT_CLOCK
+	local called = false
+	-- Algunas noches (desde la 3) el tiempo tartamudea: el reloj salta hacia atrás una vez.
+	local stutterAt = if name == "Night" and day >= 3 and math.random() < 0.5 then len * (0.3 + math.random() * 0.4) else nil
 	local offset = 0
-	while os.clock() - start < length do
-		local elapsed = os.clock() - start
+	local last = os.clock()
+	local lastEnds = 0
+	while elapsed < length do
+		task.wait(0.1)
+		local now = os.clock()
+		elapsed += (now - last) * scale()
+		last = now
+		if not dusk and elapsed >= duskAt then
+			dusk = true
+			workspace:SetAttribute("Dusk", true)
+			look("Dusk", 6)
+			DayNight.DuskStarted:Fire()
+		end
 		if stutterAt and elapsed >= stutterAt then
 			stutterAt = nil
 			offset = -1.5
-			Remotes.Notify:FireAllClients("¿Ya era de noche?")
+			Remotes.Notify:FireAllClients(Lines.clockStutter)
 		end
-		local t = elapsed / length
-		Lighting.ClockTime = (from + (to - from) * t + offset) % 24
-		task.wait(0.1)
+		local t = math.clamp(elapsed / length, 0, 1)
+		local clockNow = clock[1] + (clock[2] - clock[1]) * t + offset
+		Lighting.ClockTime = clockNow % 24
+		if name == "Night" and not called and clockNow >= Config.CALL_TIME + 24 then
+			called = true
+			DayNight.CallTime:Fire()
+		end
+		if now - lastEnds > 1 then
+			lastEnds = now
+			publishEnds()
+		end
 	end
 end
 
@@ -112,14 +232,30 @@ function DayNight.start()
 		Lighting[k] = v
 	end
 	workspace:SetAttribute("Phase", "Day")
-	workspace:SetAttribute("PhaseEnds", workspace:GetServerTimeNow() + Config.DAY_LENGTH)
-	Lighting.ClockTime = CLOCK.Day[1]
+	workspace:SetAttribute("Dusk", false)
+	workspace:SetAttribute("EndlessDay", false)
+	workspace:SetAttribute("PhaseEnds", workspace:GetServerTimeNow() + Config.DAY1_LENGTH)
+	Lighting.ClockTime = Config.DAY_CLOCK[1]
 	-- Diferido: el primer DayStarted debe llegar después de que los demás módulos conecten
 	task.defer(function()
 		task.wait()
 		while true do
-			runPhase("Day", Config.DAY_LENGTH)
-			runPhase("Night", Config.NIGHT_LENGTH)
+			if restartRequested then
+				restartRequested = false
+				day = 0
+			end
+			runPhase("Day", if day == 0 then Config.DAY1_LENGTH else Config.DAY_LENGTH)
+			if restartRequested then
+				continue
+			end
+			if endless then
+				endless = false
+				workspace:SetAttribute("EndlessDay", false)
+				DayNight.EndlessDayEnded:Fire()
+				continue -- no hay noche: el siguiente día empieza ya
+			end
+			local nightLen = Config.nightLength(day) * (if Run.hasMod("NochesLargas") then 1.5 else 1)
+			runPhase("Night", nightLen)
 		end
 	end)
 end

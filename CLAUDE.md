@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Proyecto
 
-Juego de Roblox "Cazadores de Objetos Perdidos" (MVP). El documento de diseño completo está en `Objeto Perdido.md`: es la fuente de verdad para mecánicas, números (duración día/noche, mejoras, condiciones de victoria) y datos a persistir. Léelo antes de implementar cualquier sistema.
+Juego de Roblox "Cazadores de Objetos Perdidos". La fuente de verdad del diseño es **`docs/diseno-loop.md`** (loop, mazo de eventos, piedad, dificultad noche por noche, economía, muerte, finales, coop, métricas y su anexo de valores): léelo antes de tocar cualquier sistema. Los números van en `Config.luau` con los mismos nombres del anexo. `Objeto Perdido.md` es el documento original (ya superado donde choquen).
 
 **Restricción MVP: ~90% código, lo mínimo visual.** Nada de modelos, assets ni trabajo en Studio. Todo (geometría, UI, efectos) se crea con `Instance.new` desde scripts: Parts de colores sólidos, `BillboardGui` para nombres, UI con Frames/TextLabels básicos. Prioriza mecánicas sobre apariencia.
 
@@ -38,13 +38,21 @@ Reglas de la separación:
 - Cada `init.server.luau`/`init.client.luau` arranca primero los módulos comunes y después los del place con `Common.Boot`: en el servidor `Boot.inOrder` (secuencial, el orden de `ORDER` importa); en el cliente `Boot.independent` (cada módulo en su hilo, para que uno lento o roto, p. ej. las mallas de `NubeConOjos`, no bloquee a `DialogueUi` y al resto). Un módulo que falla deja un `[Boot] ... falló al arrancar` en Output y los demás siguen.
 - `Common.TemplateCleanup` borra el `Baseplate` y el `SpawnLocation` de la plantilla de Studio (Rojo no los quita): los spawns propios van dentro de carpetas y se llaman `Spawn`.
 
+Sistemas del juego (docs/diseno-loop.md → código):
+- `server/Run.luau` es **la partida compartida** (una por servidor): objetos entregados a Sol, dónde está cada objeto perdido, piedad (D), medidor Verdad/Víctima (oculto: nunca se publica), modificadores (llegan en TeleportData desde el lobby), semilla del día (`Run.rng(propósito, n)`), bote del refugio y banderas del día/noche que dejan los eventos (`Run.dayFlag` / `Run.nightFlag`). Lo de cada jugador (dinero, bolsa, mejoras, grietas, racha) está en `PlayerData`; usa `PlayerData.level(p, id)` (nivel efectivo: una mejora agrietada vale uno menos).
+- `server/DayNight.luau`: día 1 más largo, atardecer (`DuskStarted`), noche N de `Config.nightLength`, reloj 21:00–6:00 con `CallTime` a las 3:17; los eventos pueden acelerar el tiempo, adelantar la noche o quitarla.
+- `server/Deck.luau` roba una carta al amanecer (y a veces otra de noche al atardecer); cada carta es `server/Events/<id>.luau` con `start/stop/dusk/eligible` y sus números en `Config.EVENT[id]`. En Studio: `_G.forceEvent(id)`.
+- `server/Nights.luau`: condiciones (se apilan, se anuncian al atardecer) y el amanecer (bono, racha, récords). `server/Death.luau`: bulto, mejora agrietada, grietas y cuándo vuelve cada uno — **los personajes no aparecen solos** (`CharacterAutoLoads = false` en `game.project.json`), los carga `Death`. `server/Endings.luau`: los tres finales, fin de partida, "El bucle sigue" y volver al lobby.
+- `server/World.luau` es el refugio por partes (compartidas) y la mesa de Sol (entregar, álbum, bote, teléfono). `server/Npcs/` tiene un archivo por personaje; cualquier sistema puede usar la caja de diálogo con `Npcs.define(id, def)`. Decisiones de grupo: `server/Vote.luau`.
+- Fragmentos de historia (27): `Common.Fragments`; se dan con `Run.fragment(id)` (a todos los presentes). Lo persistente está en `Common.Collection` (logros, coleccionables, fragmentos, cosméticos, peticiones, contadores, récords) y la tabla diaria en `Common.Records`.
+
 Convenciones de Rojo para nombres de archivo (Luau):
 - `init.server.luau` / `init.client.luau` convierten la carpeta en un Script/LocalScript; los demás `.luau` de esa carpeta son ModuleScripts hijos.
 - `*.server.luau` → Script, `*.client.luau` → LocalScript, `*.luau` → ModuleScript.
 
 El Workspace no define geometría. En el juego, el terreno (zona jugable de `Config.MAP_SIZE` (768) con muros invisibles + anillo decorativo inalcanzable hasta `Config.WORLD_RADIUS`, plano en el refugio) lo genera `src/game/server/TerrainGen.luau` al arrancar; en el lobby, `src/lobby/server/Room.luau` construye la casa (pasillo + un cuarto con camas por tamaño de grupo, `Config.BEDROOMS`). Cualquier geometría adicional debe crearse desde código del servidor o declararse en el `*.project.json`, porque los places se reconstruyen desde el repo.
 
-El servidor es autoritativo (dinero, inventario, excavación, daño); el cliente solo envía intenciones vía RemoteEvents/RemoteFunctions. **No se guarda progreso** (decisión de diseño, se aparta de la sección 9 del documento): cada sesión empieza de cero. Lo único persistente son logros y coleccionables (`src/common/server/Collection.luau`, catálogo y DataStore en `src/common/shared/Catalog.luau`), compartidos por ambos places. Los módulos del juego los otorgan con `Collection.award` / `Collection.give` / `Collection.rollCollectible`, requiriendo `ServerScriptService.Common.Collection` al inicio del archivo.
+El servidor es autoritativo (dinero, inventario, excavación, daño); el cliente solo envía intenciones vía RemoteEvents/RemoteFunctions. **La partida no se guarda**: cada partida empieza de cero. Entre partidas persiste solo la meta (sin poder de combate): logros, coleccionables, fragmentos, cosméticos, peticiones del visitante, contadores y récords (`src/common/server/Collection.luau`, catálogos en `src/common/shared/Catalog.luau` y `Fragments.luau`), compartidos por ambos places. Los módulos del juego requieren `ServerScriptService.Common.Collection` al inicio del archivo (`award`, `give`, `rollCollectible`, `fragment`, `skin`, `request`, `addCounter`, `record`…).
 
 Dirección creativa: espacio liminal / dreamcore, incómodo y sin sentido pero jugable. A Sol siempre se le trata como una cosa (nunca él/ella). La historia de referencia está en `docs/lore.md`: mantén los textos nuevos coherentes con ella. Audio: `tools/gen_audio.py` genera `assets/audio/*.ogg`; hay que subirlos a Roblox y pegar los IDs en `Config.SOUNDS` (vacío = sonido de respaldo).
 

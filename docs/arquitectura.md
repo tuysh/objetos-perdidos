@@ -265,3 +265,34 @@ Con eso, una persona (o una IA) puede cambiar core creativo sin reaprender todo 
 ---
 
 *Documento de propuesta. No cambia el comportamiento del juego hasta que se ejecuten las fases.*
+
+---
+
+## Del documento de diseño al código
+
+`docs/diseno-loop.md` es el plan final del loop. Dónde vive cada parte (los números, en `src/game/shared/Config.luau` con los nombres del anexo; los textos, en `src/game/shared/Story/`):
+
+| Sección | Qué | Código |
+| :-- | :-- | :-- |
+| 2, 4 | Ciclo: día 1 de 8 min, atardecer, noche N, reloj 21:00–6:00, las 3:17 | `server/DayNight.luau` |
+| 4, 5 | Condiciones apiladas, bono del amanecer, racha, récords | `server/Nights.luau`, `client/DawnUi.luau` |
+| 5 | El hijo noche por noche (velocidad, detección, interés, entrar, romper, predecir) | `server/Creature.luau`, `Config.sonStats` |
+| 5 | Destellos (cada / error) | `server/Digging.luau` (`beaconLoop`, `beaconError`), `client/Beacons.luau` |
+| 6 | Mazo (pesos, bolsa, enfriamiento, fuertes, piedad) | `server/Deck.luau`, `Config.CARDS` |
+| 6.1, 6.2 | Los 25 eventos | `server/Events/<id>.luau`, modelos en `shared/Appearances/EventProps.luau` |
+| 6.3 | Medidor Verdad/Víctima (oculto) | `server/Run.luau` (`addMeter`, `isTruth`, `isVictim`) |
+| 7 | Piedad de los objetos perdidos | `server/Run.luau` (`pityHole`, `pityFlash`, `dawnPity`), `server/Digging.luau` (`resolve`) |
+| 8 | Economía, mejoras, consumibles | `server/Shop.luau`, `server/Consumables.luau`, `client/ShopUi.luau` |
+| 8 | Refugio por partes, robo, reparar, bote | `server/World.luau`, `shared/Appearances/Refuge.luau` |
+| 9 | Bulto, mejora agrietada, grietas, regreso, rescate | `server/Death.luau`, `client/SpectateUi.luau` |
+| 10 | Fragmentos, álbum, finales, peticiones del visitante | `common/shared/Fragments.luau`, `common/shared/CollectionUi.luau`, `server/Endings.luau`, `server/Npcs/Visitor.luau` |
+| 11 | Récords, tabla diaria, logros, cosméticos, modificadores, semilla del día | `common/server/Collection.luau`, `common/server/Records.luau`, `common/shared/Catalog.luau`, `common/shared/Daily.luau`, `lobby/server/Boards.luau`, `lobby/client/ModsUi.luau` |
+| 12 | Coop: partida compartida, votos, más hijos, rescates | `server/Run.luau`, `server/Vote.luau`, `client/VoteUi.luau`, `Creature.count` |
+| 14 | Métricas (AnalyticsService) | `server/Metrics.luau` |
+| 16 | Textos de Paco: objetos, fragmentos, etapas de Eco | `common/shared/Fragments.luau`, `shared/Story/SolNotes.luau`, `shared/Story/EcoLines.luau` |
+
+Reglas para crecer sin romper:
+- **Una carta nueva** = una fila en `Config.CARDS` (+ sus números en `Config.EVENT`), su nombre y rumor en `Story/EventCopy.luau` y un archivo `server/Events/<id>.luau`. El mazo la recoge sola.
+- **Un fragmento nuevo** = una fila en `Common.Fragments` (texto y pista) y un `Run.fragment(id)` donde se gane.
+- Lo que cambia entre partidas (récord, fragmentos…) solo se escribe con `Common.Collection`; lo de esta partida, en `Run` (compartido) o `PlayerData` (de cada quien).
+- Un evento que afecta a otro sistema deja una bandera (`Run.dayFlag` / `Run.nightFlag`) o llama una función pública del sistema; nunca toca su estado por dentro.

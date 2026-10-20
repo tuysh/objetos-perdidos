@@ -26,6 +26,20 @@ Story.hallSignSmall = "(no es una salida)"
 Story.queueCountdown = "Te quedas dormido en %d… (%d/%d)"
 Story.queueFull = "No quedan camas. Espera al siguiente sueño."
 
+-- Tableros del pasillo (server/Boards.luau, client/ModsUi.luau)
+Story.recordsTitle = "LAS NOCHES DE HOY"
+Story.recordsEmpty = "Nadie sobrevivió hoy todavía."
+Story.recordsRow = "%d. %s — Noche %d"
+Story.recordsSeed = "Hoy todos juegan el mismo campo."
+Story.modsTitle = "MODIFICADORES"
+Story.modsBody = "Para quien quiere que duela más.\nEl récord se multiplica."
+Story.modsAction = "Elegir"
+Story.modsPanel = "Modificadores"
+Story.modsNone = "Sin modificadores"
+Story.modsMult = "Récord ×%.2f"
+Story.modsLocked = "Se desbloquea con: %s"
+Story.modsHint = "Los lleva el primero que entra al cuarto."
+
 -- Avisos
 Story.doorOpening = "Cierras los ojos."
 Story.doorStudio = "No se puede dormir en Studio. Publica la experiencia para probar el viaje."

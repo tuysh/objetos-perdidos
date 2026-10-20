@@ -1,4 +1,7 @@
 -- Ambiente liminal: atmósfera, tinte y props vacíos y raros esparcidos por el mapa.
+-- Las puertas del campo llevan de una a otra. Con un evento del mazo, UNA puerta es especial
+-- (Liminal.setSpecialDoor): "pocket" = la Habitación amarilla (Nivel 0, botín y tiempo ×1.5) o
+-- "hallway" = el Pasillo (puertas 204, botín, algo que corre y la Estampilla al final).
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +15,8 @@ local LowPoly = require(ReplicatedStorage.Common.LowPoly)
 local TerrainGen = require(script.Parent.TerrainGen)
 local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
+local Run = require(script.Parent.Run)
+local ItemsLook = require(ReplicatedStorage.Shared.Appearances.Items)
 
 local Liminal = {}
 local function half()
@@ -28,7 +33,11 @@ folder.Name = "Liminal"
 folder.Parent = workspace
 local lamps = {} -- { light = SurfaceLight, panel = Part }
 local tvs = {} -- Frames de estática
-local doors = {} -- { cf = CFrame } puertas del mapa
+local doors = {} -- { cf = CFrame, part = Part } puertas del mapa
+local pools = {} -- CFrame de cada piscina (Piscina llena)
+local special = nil -- { kind = "pocket"|"hallway", door, color, glow }
+local stampTaken = false -- la Estampilla sale una vez por partida
+local hallDoors = {} -- puertas falsas del Pasillo: { part, kind = nil|"loot"|"run" }
 local POCKET = CFrame.new(3000, -200, 3000)
 -- El Pasillo: dimensión de las puertas (misión del Cartero). Constantes disponibles antes de start().
 local HALL = CFrame.new(-3000, -200, 3000) * CFrame.Angles(-0.02, 0, 0) -- el suelo baja suave
@@ -181,6 +190,7 @@ local function sign(m: Model, cf: CFrame)
 end
 
 local function pool(m: Model, cf: CFrame)
+	table.insert(pools, cf)
 	local tile = Color3.fromRGB(245, 248, 250)
 	part(m, cf, Vector3.new(0, 0.25, 0), Vector3.new(14, 0.5, 10), tile)
 	for _, s in { { 0, -5.5, 15, 1 }, { 0, 5.5, 15, 1 } } do
@@ -267,7 +277,7 @@ local function door(m: Model, cf: CFrame)
 		end
 	end
 	LowPoly.blob(cf * CFrame.new(1.4, 3.4, -0.3), Vector3.one * 0.35, { Color = Color3.fromRGB(230, 200, 90), Material = Enum.Material.Metal, Parent = m }, { detail = "octa" })
-	table.insert(doors, { cf = cf })
+	table.insert(doors, { cf = cf, part = d })
 	local mine = #doors
 	prompt(d, "Abrir", 0.4, function(player)
 		if pocketDoorUsed[player] then
@@ -277,12 +287,12 @@ local function door(m: Model, cf: CFrame)
 		task.delay(1.5, function()
 			pocketDoorUsed[player] = nil
 		end)
-		if DayNight.getPhase() == "Day" and player:GetAttribute("QuestCartero") == "active" and math.random(3) == 1 then
-			Liminal.enterHallway(player)
-			return
-		end
-		if DayNight.getPhase() == "Day" and math.random(6) == 1 then
-			Liminal.enterPocket(player)
+		if special and special.door == doors[mine] and DayNight.getPhase() == "Day" then
+			if special.kind == "pocket" then
+				Liminal.enterPocket(player)
+			else
+				Liminal.enterHallway(player)
+			end
 			return
 		end
 		local other = mine
@@ -294,59 +304,121 @@ local function door(m: Model, cf: CFrame)
 	end)
 end
 
-local function pocketItem(player: Player, cube: Part, profile)
-	local cap = Config.BASE_BAG + Config.BAG_PER_LEVEL * profile.Upgrades.Bag
-	if #profile.Bag >= cap then
-		Remotes.Notify:FireClient(player, WorldCopy.bagFull)
-		return
-	end
-	local total = 0
-	for _, it in Config.COMMON_ITEMS do
-		total += it.weight
-	end
-	local r = math.random() * total
-	local item = Config.COMMON_ITEMS[1]
-	for _, it in Config.COMMON_ITEMS do
-		r -= it.weight
-		if r <= 0 then
-			item = it
-			break
-		end
-	end
-	table.insert(profile.Bag, { id = item.id, name = item.name, value = item.value })
-	cube:Destroy()
-	PlayerData.sync(player)
-	Remotes.DigResult:FireClient(player, "common", { id = item.id, name = item.name, value = item.value })
-end
-
 function Liminal.enterPocket(player: Player)
-	for i = #pickups, 1, -1 do
-		if not pickups[i].Parent then
-			table.remove(pickups, i)
-		end
-	end
-	while #pickups > 5 do
-		table.remove(pickups, 1):Destroy()
-	end
-	for _ = 1, math.random(1, 2) do
-		local cube = part(folder, POCKET, Vector3.new(math.random(-16, 16), 1.2, math.random(-16, 10)), Vector3.new(1.2, 1.2, 1.2), Color3.fromRGB(255, 240, 150), true, Enum.Material.Neon)
-		prompt(cube, "Recoger", 0.2, function(p)
-			local profile = PlayerData.get(p)
-			if profile and cube.Parent then
-				pocketItem(p, cube, profile)
-			end
-		end)
-		table.insert(pickups, cube)
-	end
 	teleport(player, POCKET * CFrame.new(0, 3, 14))
 	Remotes.Notify:FireClient(player, WorldCopy.pocketEnter)
+	Remotes.Notify:FireClient(player, require(ReplicatedStorage.Shared.Story.EventCopy).lines.habitacionEnter)
 	Collection.award(player, "habitacion")
+	Collection.skin(player, "papel_nivel0")
 	Collection.rollCollectible(player, 0.2)
+	Run.fragment("estuvo_aqui")
 end
 
 function Liminal.enterHallway(player: Player)
 	teleport(player, CFrame.new(Liminal.HALLWAY_SPAWN))
 	Remotes.Notify:FireClient(player, WorldCopy.hallEnter)
+	Run.fragment("n204")
+end
+
+-- Botín en el suelo de la habitación/pasillo (no usa Digging: aquí no hay terreno).
+local function pickup(parent: Instance, pos: Vector3, tier: string)
+	local item = Config.rollItem(tier)
+	local model = ItemsLook.build(item.id, CFrame.new(pos) * CFrame.Angles(0, math.random() * 6, 0), 1.6, parent)
+	local hit = Instance.new("Part")
+	hit.Anchored, hit.CanCollide, hit.Transparency = true, false, 1
+	hit.Size = Vector3.new(2, 2, 2)
+	hit.Position = pos + Vector3.new(0, 1, 0)
+	hit.Parent = model
+	local glow = Instance.new("PointLight")
+	glow.Color, glow.Range, glow.Brightness = Color3.fromRGB(255, 240, 180), 8, 1
+	glow.Parent = hit
+	prompt(hit, "Recoger", 0.3, function(p)
+		if model.Parent and PlayerData.addToBag(p, item) then
+			model:Destroy()
+			Remotes.DigResult:FireClient(p, "common", { id = item.id, name = item.name, value = item.value, tier = tier })
+		elseif model.Parent then
+			Remotes.DigResult:FireClient(p, "bagfull")
+		end
+	end)
+	return model
+end
+
+-- Marca (o desmarca con nil) la puerta especial del día y prepara lo que hay detrás.
+function Liminal.setSpecialDoor(kind: ("pocket" | "hallway")?)
+	if special then
+		special.door.part.Color = special.color
+		if special.glow then
+			special.glow:Destroy()
+		end
+		special = nil
+	end
+	for i = #pickups, 1, -1 do
+		pickups[i]:Destroy()
+		table.remove(pickups, i)
+	end
+	for _, entry in hallDoors do
+		entry.kind = nil
+	end
+	DayNight.setTimeScale("pocket", nil)
+	if not kind or #doors == 0 then
+		return
+	end
+	local door = doors[math.random(#doors)]
+	local glow = Instance.new("PointLight")
+	glow.Color = if kind == "pocket" then Color3.fromRGB(255, 236, 140) else Color3.fromRGB(255, 200, 150)
+	glow.Range, glow.Brightness = 14, 1.6
+	glow.Parent = door.part
+	special = { kind = kind, door = door, color = door.part.Color, glow = glow }
+	door.part.Color = if kind == "pocket" then Color3.fromRGB(240, 220, 120) else Color3.fromRGB(210, 170, 120)
+	local loot = Instance.new("Folder")
+	loot.Name = "BotinLiminal"
+	loot.Parent = folder
+	table.insert(pickups, loot)
+	if kind == "pocket" then
+		local range = Config.EVENT.Habitacion.loot
+		for _ = 1, math.random(range[1], range[2]) do
+			local pos = (POCKET * CFrame.new(math.random(-16, 16), 0, math.random(-16, 10))).Position
+			pickup(loot, pos, if math.random() < 0.35 then "rare" else "uncommon")
+		end
+	else
+		-- Detrás de dos puertas falsas hay algo raro; detrás de una, algo que corre
+		local free = table.clone(hallDoors)
+		for _, kindOf in { "loot", "loot", "run" } do
+			local entry = if #free > 0 then table.remove(free, math.random(#free)) else nil
+			if entry then
+				entry.kind = kindOf
+			end
+		end
+		-- La Estampilla al final del pasillo (una vez por partida)
+		if not stampTaken then
+			local stamp = part(loot, CFrame.new(Liminal.HALLWAY_ITEM_POS), Vector3.zero, Vector3.new(0.9, 0.08, 1.1), Color3.fromRGB(220, 60, 80), false, Enum.Material.Neon)
+			stamp.CFrame *= CFrame.Angles(math.rad(25), math.random() * 6, 0)
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = stamp.Color, 8, 1.5
+			light.Parent = stamp
+			prompt(stamp, "Tomar", 0, function(p)
+				if stampTaken then
+					return
+				end
+				stampTaken = true
+				stamp:Destroy()
+				p:SetAttribute("Estampilla", true)
+				Remotes.Notify:FireClient(p, require(ReplicatedStorage.Shared.Story.EventCopy).lines.pasilloStamp)
+			end)
+		end
+	end
+end
+
+function Liminal.doorFrames(): { CFrame }
+	local out = {}
+	for _, d in doors do
+		table.insert(out, d.cf)
+	end
+	return out
+end
+
+function Liminal.pools(): { CFrame }
+	return table.clone(pools)
 end
 
 local HALL_FAKE = WorldCopy.hallFakeDoors
@@ -398,8 +470,26 @@ local function buildHallway()
 					Remotes.Notify:FireClient(p, WorldCopy.hallLastDoor)
 				end)
 			else
+				local entry = { part = d, kind = nil :: string? }
+				table.insert(hallDoors, entry)
 				prompt(d, "Abrir", 0.3, function(p)
-					Remotes.Notify:FireClient(p, HALL_FAKE[math.random(#HALL_FAKE)])
+					local EventCopy = require(ReplicatedStorage.Shared.Story.EventCopy)
+					if entry.kind == "loot" then
+						entry.kind = nil
+						require(script.Parent.Digging).giveItem(p, "rare", nil)
+					elseif entry.kind == "run" then
+						entry.kind = nil
+						Remotes.Notify:FireClient(p, EventCopy.lines.pasilloRun)
+						local s = Instance.new("Sound")
+						s.SoundId = Config.sound("Scream")
+						s.Volume, s.PlaybackSpeed = 1.5, 0.6
+						s.Parent = d
+						s:Play()
+						game:GetService("Debris"):AddItem(s, 5)
+						teleport(p, CFrame.new(Liminal.HALLWAY_SPAWN)) -- te empuja al principio
+					else
+						Remotes.Notify:FireClient(p, HALL_FAKE[math.random(#HALL_FAKE)])
+					end
 				end)
 			end
 		end
@@ -546,6 +636,27 @@ function Liminal.start()
 	buildHallway()
 	Players.PlayerRemoving:Connect(function(p)
 		pocketDoorUsed[p] = nil
+	end)
+	-- Habitación amarilla: con alguien adentro, el tiempo de afuera corre más rápido
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local inside = false
+			if special and special.kind == "pocket" then
+				for _, p in Players:GetPlayers() do
+					local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+					if root and (root.Position - POCKET.Position).Magnitude < 60 then
+						inside = true
+						break
+					end
+				end
+			end
+			DayNight.setTimeScale("pocket", if inside then Config.EVENT.Habitacion.timeScale else nil)
+		end
+	end)
+	Run.Restarted.Event:Connect(function()
+		stampTaken = false
+		Liminal.setSpecialDoor(nil)
 	end)
 	-- La habitación amarilla no es escondite: al anochecer las luces se apagan y te devuelve al refugio
 	DayNight.NightStarted.Event:Connect(function()

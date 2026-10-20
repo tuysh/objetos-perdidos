@@ -1,4 +1,5 @@
--- Pantalla de muerte: negro, título según la causa, lo que se pierde, y se desvanece al reaparecer.
+-- Pantalla de muerte: negro, título según la causa, qué pasó (bulto, mejora agrietada, grietas)
+-- y cuándo despiertas (enseguida, al amanecer o ya no). Se desvanece sola; de noche sigue SpectateUi.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
@@ -59,7 +60,7 @@ function DeathScreen.start()
 
 	local token = 0
 	local conn
-	Remotes.DeathScreen.OnClientEvent:Connect(function(cause, lines)
+	Remotes.DeathScreen.OnClientEvent:Connect(function(cause, lines, respawn)
 		token += 1
 		local mine = token
 		local t = TITLES[cause] or TITLES.Otro
@@ -70,6 +71,10 @@ function DeathScreen.start()
 					table.insert(texts, string.sub(l, 1, 80))
 				end
 			end
+		end
+		if type(respawn) == "string" and Lines.respawn[respawn] then
+			table.insert(texts, "")
+			table.insert(texts, Lines.respawn[respawn])
 		end
 		title.Text, sub.Text, list.Text = t[1], t[2], table.concat(texts, "\n")
 		bg.BackgroundTransparency = 0

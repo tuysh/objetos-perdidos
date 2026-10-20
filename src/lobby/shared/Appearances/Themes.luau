@@ -42,8 +42,10 @@ local BLACK = Color3.fromRGB(24, 20, 28)
 
 local function props(color: Color3, parent: Instance, extra: { [string]: any }?)
 	local p: { [string]: any } = { Color = color, Parent = parent }
-	for key, value in extra or {} do
-		p[key] = value
+	if extra then
+		for key, value in extra do
+			p[key] = value
+		end
 	end
 	return p
 end

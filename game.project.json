@@ -53,6 +53,11 @@
         "RespectFilteringEnabled": true,
         "AmbientReverb": "Hallway"
       }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
     }
   }
 }

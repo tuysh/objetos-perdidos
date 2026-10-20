@@ -189,10 +189,15 @@ function Ambience.start()
 		-- Zumbido: más fuerte cerca de las lámparas del refugio.
 		hum.Volume = math.clamp(1 - dist / (Config.REFUGE_RADIUS * 2.5), 0, 1) * 0.3
 		-- Dron: siempre, con el tono vagando; más grave de noche.
-		drone.Volume = if night then 0.5 else 0.3
-		drone.PlaybackSpeed = baseDrone * ((if night then 0.8 else 1) + math.sin(t * 0.07) * 0.06 + math.sin(t * 0.23) * 0.03)
+		-- Atardecer: la música cambia (la nana sube y se desafina, el dron se adelanta a la noche).
+		local dusk = workspace:GetAttribute("Dusk") == true
+		drone.Volume = if night then 0.5 elseif dusk then 0.45 else 0.3
+		drone.PlaybackSpeed = baseDrone * ((if night or dusk then 0.8 else 1) + math.sin(t * 0.07) * 0.06 + math.sin(t * 0.23) * 0.03)
 		if not lullabyMuted then
-			lullaby.Volume = if night then 0 else 0.07
+			lullaby.Volume = if night then 0 elseif dusk then 0.22 else 0.07
+			if dusk then
+				lullaby.PlaybackSpeed = baseLull * (0.88 + math.sin(t * 1.3) * 0.04)
+			end
 		end
 
 		-- Quieto más de 6 s afuera: unos pasos detrás. Luego nada.

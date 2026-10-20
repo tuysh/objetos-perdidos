@@ -172,6 +172,10 @@ function VisionUi.start()
 		gui.DisplayOrder = 70
 		local frame, body = Ui.panel(gui, Visions.letterTitle, Vector2.new(480, 420))
 		frame.BackgroundColor3 = Color3.fromRGB(226, 212, 180)
+		local tint = frame:FindFirstChildOfClass("UIGradient")
+		if tint then
+			tint:Destroy() -- la carta es papel: sin el degradado ciruela de los paneles
+		end
 		for _, c in frame:GetChildren() do
 			if c:IsA("TextLabel") then
 				c.TextColor3 = Color3.fromRGB(70, 40, 30)

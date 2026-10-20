@@ -1,4 +1,4 @@
--- Los objetos que se encuentran: comunes (Config.COMMON_ITEMS) y las 8 cosas de Sol
+-- Los objetos que se encuentran: los que se venden (Config.ITEMS) y las 8 cosas de Sol
 -- (Config.LOST_ITEMS). Low-poly, colores de cuento. Miden ~1 stud a escala 1.
 --
 -- build(id, cf, scale, parent) devuelve un Model anclado con la base en `cf` (apoyado en el
@@ -171,6 +171,79 @@ function BUILDERS.Caja(k)
 	k.bevel(Vector3.new(0.82, 0.08, 0.62), k.at(0, 0.5, 0.18, math.rad(-25), 0, 0) * CFrame.new(0, 0, -0.18), 0.03, Color3.fromRGB(220, 196, 250), Enum.Material.Wood)
 	k.box(Vector3.new(0.04, 0.2, 0.04), k.at(0.44, 0.25, 0, 0, 0, math.rad(90)), GOLD, Enum.Material.Metal) -- manivela
 	k.flat(LowPoly.heartPoints(0.2), k.at(0, 0.25, -0.31), PINK)
+end
+
+-- Objetos nuevos del diseño de loop -------------------------------------------------------
+
+function BUILDERS.Boton(k)
+	k.disc(k.at(0, 0.05, 0, 0.1, 0, 0), 6, 0.28, 0.1, Color3.fromRGB(150, 110, 200))
+	for _, x in { -0.07, 0.07 } do
+		for _, z in { -0.07, 0.07 } do
+			k.box(Vector3.new(0.05, 0.02, 0.05), k.at(x, 0.11, z, 0.1, 0, 0), Color3.fromRGB(80, 50, 110))
+		end
+	end
+end
+
+function BUILDERS.Canica(k)
+	k.blob(Vector3.one * 0.45, k.at(0, 0.23, 0), Color3.fromRGB(150, 220, 255), Enum.Material.Glass, "ico")
+	k.blob(Vector3.new(0.12, 0.3, 0.12), k.at(0, 0.23, 0, 0.4, 0, 0.6), Color3.fromRGB(255, 120, 170), Enum.Material.Neon)
+end
+
+function BUILDERS.Llavero(k)
+	for i = 0, 5 do
+		local a = i / 6 * 2 * math.pi
+		k.box(Vector3.new(0.1, 0.06, 0.16), k.at(math.cos(a) * 0.25, 0.03, math.sin(a) * 0.25, 0, -a, 0), SILVER, Enum.Material.Metal)
+	end
+	k.flat(LowPoly.starPoints(5, 0.22, 0.1), k.at(0.4, 0.05, 0.1, FLAT_UP, 0, 0), Color3.fromRGB(255, 200, 90))
+end
+
+function BUILDERS.Corona(k)
+	k.cone(k.at(0, 0.18, 0), 6, 0.36, 0.38, 0.36, GOLD, Enum.Material.Metal)
+	for i = 0, 5 do
+		local a = i / 6 * 2 * math.pi
+		k.blob(Vector3.new(0.12, 0.28, 0.12), k.at(math.cos(a) * 0.36, 0.48, math.sin(a) * 0.36), GOLD, Enum.Material.Metal)
+	end
+	k.blob(Vector3.one * 0.14, k.at(0, 0.2, -0.38), PINK, Enum.Material.Neon)
+end
+
+function BUILDERS.Huesos(k)
+	k.box(Vector3.new(1, 0.06, 0.8), k.at(0, 0.03, 0, 0, 0.4, 0), Color3.fromRGB(110, 130, 170), Enum.Material.Fabric)
+	k.box(Vector3.new(0.8, 0.12, 0.14), k.at(0.1, 0.12, 0.1, 0, -0.5, 0), Color3.fromRGB(230, 222, 205))
+	for _, x in { -0.42, 0.42 } do
+		k.blob(Vector3.one * 0.2, k.at(0.1 + x * 0.88, 0.12, 0.1 - x * 0.48), Color3.fromRGB(230, 222, 205))
+	end
+end
+
+function BUILDERS.Plato(k)
+	local ring = {}
+	for i = 0, 7 do
+		local a = i / 8 * 2 * math.pi
+		table.insert(ring, Vector2.new(math.cos(a), math.sin(a)) * 0.45)
+	end
+	k.flat(ring, k.at(0, 0.03, 0, FLAT_UP, 0, 0), CREAM)
+end
+
+-- El bulto que deja una muerte: un atado de tela con un nudo arriba.
+function BUILDERS.Bulto(k)
+	k.blob(Vector3.new(1.4, 1, 1.2), k.at(0, 0.5, 0), Color3.fromRGB(196, 170, 236), Enum.Material.Fabric, "ico")
+	k.blob(Vector3.new(0.5, 0.45, 0.5), k.at(0, 1.05, 0), Color3.fromRGB(176, 150, 220), Enum.Material.Fabric)
+	for _, sx in { -1, 1 } do
+		k.blob(Vector3.new(0.45, 0.2, 0.25), k.at(sx * 0.3, 1.15, 0, 0, 0, sx * 0.6), Color3.fromRGB(176, 150, 220), Enum.Material.Fabric)
+	end
+end
+
+-- El sobre del Cartero.
+function BUILDERS.Sobre(k)
+	k.box(Vector3.new(0.9, 0.05, 0.6), k.at(0, 0.03, 0), CREAM)
+	k.flat({ Vector2.new(-0.45, 0.3), Vector2.new(0.45, 0.3), Vector2.new(0, -0.05) }, k.at(0, 0.07, 0, FLAT_UP, 0, 0), Color3.fromRGB(240, 228, 210))
+	k.box(Vector3.new(0.18, 0.03, 0.18), k.at(0, 0.08, 0.05), Color3.fromRGB(220, 60, 80))
+end
+
+-- Vela (consumible y Vigilia). La llama la pone quien la enciende.
+function BUILDERS.Vela(k)
+	k.cone(k.at(0, 0.35, 0), 6, 0.16, 0.14, 0.7, CREAM)
+	k.disc(k.at(0, 0.71, 0), 6, 0.14, 0.02, Color3.fromRGB(240, 230, 210))
+	k.disc(k.at(0, 0.03, 0), 6, 0.28, 0.06, PINK)
 end
 
 -- Si un id no tiene modelo: un regalito envuelto.

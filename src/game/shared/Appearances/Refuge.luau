@@ -1,6 +1,7 @@
--- El campamento (refugio): suelo, fogata, troncos, tienda de campaña, las tres estaciones
--- (tienda, tablero del mapa, contenedor de venta), la mesita de la nota y la estructura que
--- crece con el nivel (postes rotos → cerca de estacas → paredes amarillas, y los faroles).
+-- El campamento (refugio): suelo, fogata, troncos, tiendas de campaña, las tres estaciones
+-- (tienda, tablero del mapa, contenedor de venta), la mesa de Sol (nota, álbum, bote,
+-- teléfono, platos), el reloj y las partes que se compran (docs/diseno-loop.md, sección 8):
+-- postes rotos → Cerca → Puerta → Luces fluorescentes → Paredes amarillas, Alarma y Refuerzo.
 --
 -- Solo modelos: los prompts, etiquetas, niveles y parpadeos están en server/World.luau.
 -- Cada función recibe un CFrame en el SUELO; su LookVector es el frente (hacia el jugador).
@@ -146,19 +147,6 @@ function RefugeLook.tent(cf: CFrame, color: Color3, parent: Instance)
 	LowPoly.triangle(v(0, h + 1.25, -d), v(0, h + 0.75, -d), v(0.9, h + 1, -d), props(PINK, parent))
 end
 
--- Mesita redonda de la nota. Devuelve el CFrame de su superficie.
-function RefugeLook.noteTable(cf: CFrame, parent: Instance): CFrame
-	local wood = props(WOOD, parent, Enum.Material.Wood, true)
-	LowPoly.frustum(cf * CFrame.new(0, 2.4, 0), 6, 1.4, 1.4, 0.2, wood, true)
-	box(Vector3.new(0.3, 2.3, 0.3), cf * CFrame.new(0, 1.15, 0), wood)
-	for i = 0, 2 do
-		box(Vector3.new(1.4, 0.2, 0.3), cf * CFrame.Angles(0, i / 3 * 2 * math.pi, 0) * CFrame.new(0.6, 0.1, 0), wood)
-	end
-	-- Un mantelito rosa
-	LowPoly.frustum(cf * CFrame.new(0, 2.52, 0), 6, 1.0, 1.0, 0.04, props(PINK, parent, Enum.Material.Fabric), true)
-	return cf * CFrame.new(0, 2.54, 0)
-end
-
 -- Estaciones -------------------------------------------------------------------------------
 
 -- Puesto de mercado con toldo a rayas rosa y blanco, mostrador menta y cosas a la venta.
@@ -287,6 +275,7 @@ end
 
 -- Estructura por nivel ---------------------------------------------------------------------
 -- Para los tramos del anillo, `cf` es tangente: Z local a lo largo del anillo, X hacia el centro.
+-- Para las entradas (Puerta), `cf` mira hacia el centro: X local a lo ancho del hueco.
 
 -- Nivel 0: un poste roto, astillado arriba.
 function RefugeLook.brokenPost(cf: CFrame, height: number, parent: Instance)
@@ -308,32 +297,227 @@ function RefugeLook.fence(cf: CFrame, length: number, parent: Instance)
 	end
 end
 
--- Nivel 3: tramo de pared de oficina amarilla con zócalo, moldura y cornisa.
-function RefugeLook.wall(cf: CFrame, length: number, height: number, parent: Instance)
-	box(Vector3.new(1, height, length), cf * CFrame.new(0, height / 2, 0), props(Color3.fromRGB(226, 214, 150), parent, Enum.Material.SmoothPlastic, true))
+-- Paredes: tramo de pared de oficina con zócalo, moldura y cornisa. Con `window`, una ventana
+-- al centro (la oficina amarilla "con ventanas"). `color` = papel tapiz (cosmético).
+function RefugeLook.wall(cf: CFrame, length: number, height: number, parent: Instance, window: boolean?, color: Color3?)
+	local paper = props(color or Color3.fromRGB(226, 214, 150), parent, Enum.Material.SmoothPlastic, true)
+	if window and length > 3 then
+		local w, bottom, top = 2.2, 3.6, 6.2
+		box(Vector3.new(1, bottom, length), cf * CFrame.new(0, bottom / 2, 0), paper)
+		box(Vector3.new(1, height - top, length), cf * CFrame.new(0, (top + height) / 2, 0), paper)
+		local side = (length - w) / 2
+		for _, sz in { -1, 1 } do
+			box(Vector3.new(1, top - bottom, side), cf * CFrame.new(0, (bottom + top) / 2, sz * (w / 2 + side / 2)), paper)
+		end
+		local glass = props(Color3.fromRGB(190, 220, 245), parent, Enum.Material.Glass, true)
+		glass.Transparency = 0.5
+		box(Vector3.new(0.15, top - bottom, w), cf * CFrame.new(0, (bottom + top) / 2, 0), glass)
+		box(Vector3.new(1.15, 0.2, w + 0.3), cf * CFrame.new(0, bottom, 0), props(CREAM, parent)) -- alféizar
+		box(Vector3.new(1.15, 0.12, w), cf * CFrame.new(0, (bottom + top) / 2, 0), props(CREAM, parent)) -- travesaño
+	else
+		box(Vector3.new(1, height, length), cf * CFrame.new(0, height / 2, 0), paper)
+	end
 	box(Vector3.new(1.2, 0.6, length), cf * CFrame.new(0, 0.3, 0), props(CREAM, parent))
-	box(Vector3.new(1.1, 0.25, length), cf * CFrame.new(0, 3.5, 0), props(Color3.fromRGB(200, 186, 120), parent))
+	box(Vector3.new(1.1, 0.25, length), cf * CFrame.new(0, 3.3, 0), props(Color3.fromRGB(200, 186, 120), parent))
 	box(Vector3.new(1.2, 0.4, length), cf * CFrame.new(0, height - 0.2, 0), props(CREAM, parent))
 end
 
--- Nivel 2+: farol de calle con linterna hexagonal. Devuelve la bombilla y su luz (parpadean).
+-- Refuerzo: una cruz de metal clavada sobre el tramo (cerca o pared).
+function RefugeLook.brace(cf: CFrame, length: number, height: number, parent: Instance)
+	local metal = props(Color3.fromRGB(150, 146, 170), parent, Enum.Material.DiamondPlate, true)
+	local diag = math.sqrt(length ^ 2 + height ^ 2)
+	local a = math.atan2(height, length)
+	for _, sgn in { -1, 1 } do
+		box(Vector3.new(0.2, 0.35, diag * 0.95), cf * CFrame.new(0.65, height / 2, 0) * CFrame.Angles(sgn * a, 0, 0), metal)
+	end
+end
+
+-- Puerta en una entrada del anillo. `kind`: "gate" (portón de estacas para la cerca) o
+-- "door" (marco con puerta entreabierta: para las paredes, o solo, sin pared, si no hay nada).
+function RefugeLook.entrance(cf: CFrame, width: number, kind: "gate" | "door", parent: Instance)
+	local white = props(CREAM, parent, Enum.Material.Wood, true)
+	if kind == "gate" then
+		for _, sx in { -1, 1 } do
+			box(Vector3.new(0.5, 4.4, 0.5), cf * CFrame.new(sx * width / 2, 2.2, 0), props(PINK, parent, Enum.Material.Wood, true))
+			-- Hoja del portón, abierta hacia dentro como una bisagra
+			local leaf = cf * CFrame.new(sx * width / 2, 0, 0) * CFrame.Angles(0, sx * math.rad(-35), 0) * CFrame.new(-sx * width / 4, 0, 0)
+			for _, y in { 1.1, 2.5 } do
+				box(Vector3.new(width / 2 - 0.2, 0.3, 0.16), leaf * CFrame.new(0, y, 0), white)
+			end
+			for k = -1, 1 do
+				box(Vector3.new(0.4, 2.8, 0.14), leaf * CFrame.new(k * width / 7, 1.5, 0), white)
+			end
+		end
+		return
+	end
+	local h = 7.4
+	for _, sx in { -1, 1 } do
+		box(Vector3.new(0.5, h, 0.6), cf * CFrame.new(sx * (width / 2 + 0.25), h / 2, 0), white)
+	end
+	box(Vector3.new(width + 1, 0.5, 0.6), cf * CFrame.new(0, h + 0.25, 0), white)
+	local hinge = cf * CFrame.new(-width / 2, 0, 0) * CFrame.Angles(0, math.rad(55), 0)
+	local door = box(Vector3.new(width, h - 0.2, 0.25), hinge * CFrame.new(width / 2, h / 2, 0), props(Color3.fromRGB(240, 200, 214), parent, Enum.Material.Wood, true))
+	LowPoly.blob(door.CFrame * CFrame.new(width / 2 - 0.5, -0.2, -0.2), Vector3.one * 0.3, props(BUTTER, parent, Enum.Material.Metal), { detail = "octa" })
+end
+
+-- Alarma: una sirena rosa sobre un poste. Devuelve la sirena (World la hace destellar).
+function RefugeLook.alarm(cf: CFrame, parent: Instance): BasePart
+	local metal = props(Color3.fromRGB(110, 104, 130), parent, Enum.Material.Metal, true)
+	box(Vector3.new(0.35, 7, 0.35), cf * CFrame.new(0, 3.5, 0), metal)
+	box(Vector3.new(1.4, 0.8, 1), cf * CFrame.new(0, 7.2, 0), metal)
+	local siren = LowPoly.part(props(Color3.fromRGB(255, 90, 120), parent, Enum.Material.Neon), {
+		Name = "Siren",
+		Size = Vector3.new(0.9, 0.9, 0.9),
+		CFrame = cf * CFrame.new(0, 8, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
+	})
+	LowPoly.frustum(cf * CFrame.new(0, 7.9, 0), 6, 0.7, 0.15, 0.9, props(Color3.fromRGB(255, 140, 160), parent, Enum.Material.Glass))
+	return siren
+end
+
+-- Restos de una parte rota: tablas tiradas donde estaba.
+function RefugeLook.debris(cf: CFrame, parent: Instance)
+	local wood = props(Color3.fromRGB(170, 140, 116), parent, Enum.Material.Wood)
+	for i = 1, 3 do
+		box(Vector3.new(0.3, 0.2, 2.2 + i * 0.4), cf * CFrame.new((i - 2) * 0.8, 0.1 + i * 0.05, 0) * CFrame.Angles(0, i * 0.9, math.rad(8 * i)), wood)
+	end
+end
+
+-- Una parte robada tirada en el campo: un portón caído (Puerta) o una lámpara acostada (Luces).
+function RefugeLook.stolenPart(kind: string, cf: CFrame, parent: Instance): BasePart
+	if kind == "Luces" then
+		local metal = props(Color3.fromRGB(110, 104, 130), parent, Enum.Material.Metal)
+		box(Vector3.new(0.4, 0.4, 7), cf * CFrame.new(0, 0.3, 0), metal)
+		box(Vector3.new(0.6, 0.25, 2.4), cf * CFrame.new(0, 0.45, 3.3), props(Color3.fromRGB(230, 240, 255), parent, Enum.Material.Neon))
+	else
+		local white = props(CREAM, parent, Enum.Material.Wood)
+		for k = -2, 2 do
+			box(Vector3.new(0.45, 0.16, 3), cf * CFrame.new(k * 0.7, 0.12, 0) * CFrame.Angles(0, 0, math.rad(3 * k)), white)
+		end
+		box(Vector3.new(3.6, 0.2, 0.35), cf * CFrame.new(0, 0.26, 0.8), white)
+		box(Vector3.new(3.6, 0.2, 0.35), cf * CFrame.new(0, 0.26, -0.8), white)
+	end
+	return anchor("Stolen_" .. kind, Vector3.new(5, 3, 7), cf, parent)
+end
+
+-- Mesa de Sol: larga, con mantel. Devuelve los lugares donde World pone cada cosa y la
+-- Part invisible de la mesa (prompts de entregar, álbum, donar).
+export type SolTable = {
+	anchor: BasePart,
+	note: CFrame,
+	album: CFrame,
+	pot: CFrame,
+	phone: CFrame,
+	plates: { CFrame },
+	switch: CFrame,
+}
+function RefugeLook.solTable(cf: CFrame, parent: Instance): SolTable
+	local wood = props(WOOD, parent, Enum.Material.Wood, true)
+	local top = 2.5
+	LowPoly.bevelBox(cf * CFrame.new(0, top - 0.15, 0) * CFrame.Angles(0, math.pi / 2, 0), Vector3.new(3, 0.3, 6.4), 0.1, wood)
+	for _, x in { -2.8, 2.8 } do
+		for _, z in { -1.1, 1.1 } do
+			box(Vector3.new(0.3, top - 0.3, 0.3), cf * CFrame.new(x, (top - 0.3) / 2, z), wood)
+		end
+	end
+	-- Mantel a cuadros rosa y blanco (picnic de sueño)
+	for i = 0, 5 do
+		for j = 0, 2 do
+			local c = if (i + j) % 2 == 0 then PINK else CREAM
+			box(Vector3.new(1.05, 0.04, 0.98), cf * CFrame.new(-2.625 + i * 1.05, top + 0.02, -0.98 + j * 0.98), props(c, parent, Enum.Material.Fabric))
+		end
+	end
+	local surface = cf * CFrame.new(0, top + 0.04, 0)
+	-- Interruptor de las luces del refugio en una tablita al lado
+	box(Vector3.new(0.3, 3.4, 0.3), cf * CFrame.new(3.8, 1.7, 0), wood)
+	return {
+		anchor = anchor("SolTable", Vector3.new(7, 4, 3.6), cf, parent),
+		note = surface * CFrame.new(-1.6, 0, 0.2),
+		album = surface * CFrame.new(0.2, 0, 0.3),
+		pot = surface * CFrame.new(2.4, 0, -0.5),
+		phone = surface * CFrame.new(2.2, 0, 0.7),
+		plates = { surface * CFrame.new(-2.2, 0, -0.7), surface * CFrame.new(-0.6, 0, -0.75), surface * CFrame.new(1, 0, -0.7) },
+		switch = cf * CFrame.new(3.8, 3.5, 0),
+	}
+end
+
+-- Álbum de fragmentos: un libro gordo rosa con un corazón. Devuelve el libro.
+function RefugeLook.album(cf: CFrame, parent: Instance): BasePart
+	local book = LowPoly.bevelBox(cf * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0.3, 0), Vector3.new(1.4, 0.4, 1.8), 0.08, props(Color3.fromRGB(255, 150, 190), parent, Enum.Material.Fabric))
+	box(Vector3.new(1.3, 0.32, 1.7), cf * CFrame.new(0.06, 0.2, 0) * CFrame.Angles(0, 0.3, 0), props(CREAM, parent))
+	LowPoly.prism(LowPoly.heartPoints(0.5), 0, cf * CFrame.new(0, 0.42, 0) * CFrame.Angles(math.rad(-90), 0.3, 0), props(Color3.fromRGB(255, 90, 140), parent))
+	return book
+end
+
+-- Bote del refugio: un frasco de vidrio con monedas. Devuelve el frasco.
+function RefugeLook.pot(cf: CFrame, parent: Instance): BasePart
+	local glass = props(Color3.fromRGB(210, 240, 255), parent, Enum.Material.Glass)
+	glass.Transparency = 0.5
+	LowPoly.frustum(cf * CFrame.new(0, 0.45, 0), 6, 0.4, 0.35, 0.9, glass, true)
+	for i = 1, 4 do
+		Items.build("Moneda", cf * CFrame.new((i % 2 - 0.5) * 0.25, 0.08 + i * 0.07, (i // 3 - 0.5) * 0.2) * CFrame.Angles(0, i, 0), 0.5, parent)
+	end
+	box(Vector3.new(0.6, 0.12, 0.6), cf * CFrame.new(0, 0.95, 0), props(PINK, parent))
+	return anchor("Pot", Vector3.new(1, 1.2, 1), cf, parent)
+end
+
+-- Teléfono de disco (Llamada de las 3:17). Devuelve la base: ahí suena y ahí está el prompt.
+function RefugeLook.phone(cf: CFrame, parent: Instance): BasePart
+	local red = props(Color3.fromRGB(230, 90, 110), parent)
+	local base = LowPoly.bevelBox(cf * CFrame.new(0, 0.2, 0), Vector3.new(0.9, 0.4, 0.8), 0.1, red)
+	LowPoly.frustum(cf * CFrame.new(0, 0.42, 0.05), 8, 0.3, 0.3, 0.05, props(CREAM, parent), true)
+	for _, x in { -0.4, 0.4 } do
+		LowPoly.blob(cf * CFrame.new(x, 0.55, -0.15), Vector3.new(0.3, 0.22, 0.3), red, { detail = "octa" })
+	end
+	box(Vector3.new(0.8, 0.12, 0.14), cf * CFrame.new(0, 0.62, -0.15), red)
+	return base
+end
+
+-- Un plato con cubiertos (Mesa para tres). Devuelve su Part invisible (para el prompt).
+function RefugeLook.plate(cf: CFrame, parent: Instance): BasePart
+	local hex = {}
+	for i = 0, 7 do
+		local a = i / 8 * 2 * math.pi
+		table.insert(hex, Vector2.new(math.cos(a), math.sin(a)) * 0.5)
+	end
+	LowPoly.prism(hex, 0, cf * CFrame.new(0, 0.04, 0) * CFrame.Angles(math.rad(-90), 0, 0), props(CREAM, parent))
+	box(Vector3.new(0.08, 0.03, 0.6), cf * CFrame.new(0.65, 0.03, 0), props(Color3.fromRGB(214, 214, 228), parent, Enum.Material.Metal))
+	box(Vector3.new(0.08, 0.03, 0.6), cf * CFrame.new(-0.65, 0.03, 0), props(Color3.fromRGB(214, 214, 228), parent, Enum.Material.Metal))
+	return anchor("Plate", Vector3.new(1.2, 0.4, 1.2), cf, parent)
+end
+
+-- Interruptor de pared. Devuelve la tecla (cambia de color con las luces).
+function RefugeLook.switch(cf: CFrame, parent: Instance): BasePart
+	box(Vector3.new(0.6, 0.9, 0.12), cf, props(CREAM, parent))
+	return box(Vector3.new(0.22, 0.4, 0.15), cf * CFrame.new(0, 0, -0.05), props(Color3.fromRGB(255, 230, 140), parent, Enum.Material.Neon))
+end
+
+-- Reloj del refugio sobre un poste: la noche va de 21:00 a 6:00. Devuelve el texto de la hora.
+function RefugeLook.clock(cf: CFrame, parent: Instance): TextLabel
+	local wood = props(DARK_WOOD, parent, Enum.Material.Wood, true)
+	box(Vector3.new(0.4, 6.5, 0.4), cf * CFrame.new(0, 3.25, 0), wood)
+	local face = cf * CFrame.new(0, 7.4, 0) * CFrame.Angles(math.rad(90), 0, 0)
+	LowPoly.frustum(face, 12, 1.5, 1.5, 0.4, props(PINK, parent), true)
+	local screen = box(Vector3.new(2.2, 1, 0.05), cf * CFrame.new(0, 7.4, -0.23), props(CREAM, parent))
+	return signText(screen, "7:00", INK, Enum.Font.FredokaOne)
+end
+
+-- Luces fluorescentes: poste con brazo y un tubo blanco que zumba. Devuelve el tubo y su luz
+-- (World los hace parpadear y los apaga con el interruptor).
 function RefugeLook.lamp(cf: CFrame, parent: Instance): (BasePart, PointLight)
 	local metal = props(Color3.fromRGB(110, 104, 130), parent, Enum.Material.Metal, true)
 	box(Vector3.new(0.9, 0.5, 0.9), cf * CFrame.new(0, 0.25, 0), metal)
 	LowPoly.frustum(cf * CFrame.new(0, 4.7, 0), 4, 0.22, 0.15, 8.4, metal)
-	local glass = props(Color3.fromRGB(255, 236, 200), parent, Enum.Material.Glass)
-	glass.Transparency = 0.45 -- la bombilla se ve a través
-	LowPoly.frustum(cf * CFrame.new(0, 9.35, 0), 6, 0.35, 0.6, 0.9, glass)
-	LowPoly.frustum(cf * CFrame.new(0, 10.05, 0), 6, 0.75, 0, 0.5, props(PINK, parent))
-	local bulb = LowPoly.part(props(Color3.fromRGB(255, 240, 200), parent, Enum.Material.Neon), {
+	box(Vector3.new(0.25, 0.25, 2.4), cf * CFrame.new(0, 8.9, -1.1), metal) -- brazo
+	box(Vector3.new(1.1, 0.35, 2.8), cf * CFrame.new(0, 8.7, -2.2), props(Color3.fromRGB(230, 226, 236), parent, Enum.Material.Metal))
+	local bulb = LowPoly.part(props(Color3.fromRGB(235, 245, 255), parent, Enum.Material.Neon), {
 		Name = "Bulb",
-		Size = Vector3.one * 0.6,
-		CFrame = cf * CFrame.new(0, 9.4, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
+		Size = Vector3.new(0.5, 0.2, 2.5),
+		CFrame = cf * CFrame.new(0, 8.45, -2.2),
 	})
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 220, 160)
+	light.Color = Color3.fromRGB(235, 245, 255)
 	light.Range = 30
-	light.Brightness = 1.5
+	light.Brightness = 1.4
 	light.Parent = bulb
 	return bulb, light
 end

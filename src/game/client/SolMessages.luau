@@ -14,7 +14,7 @@ local rng = Random.new()
 
 local function missing(): { string }
 	local have = {}
-	local ok, ids = pcall(HttpService.JSONDecode, HttpService, player:GetAttribute("FoundIds") or "[]")
+	local ok, ids = pcall(HttpService.JSONDecode, HttpService, workspace:GetAttribute("DeliveredIds") or "[]")
 	if ok and type(ids) == "table" then
 		for k, v in ids do
 			have[if type(v) == "string" then v else k] = true
@@ -40,7 +40,7 @@ end
 local function compose(): string
 	local miss = missing()
 	local day = workspace:GetAttribute("DayNumber") or 1
-	local found = player:GetAttribute("Found") or 0
+	local found = workspace:GetAttribute("Delivered") or 0
 	local desperation = (day - 1) * 0.25 + (#miss / 8) * 0.4
 	local item = if #miss > 0 then pick(miss) else SolAmbient.fallbackItem
 	local tier = if desperation > 1.1 then LATE elseif desperation > 0.5 or found > 0 then MID else EARLY
@@ -106,9 +106,9 @@ function SolMessages.start()
 			end
 		end
 
-		local lastFound = player:GetAttribute("Found") or 0
-		player:GetAttributeChangedSignal("Found"):Connect(function()
-			local f = player:GetAttribute("Found") or 0
+		local lastFound = workspace:GetAttribute("Delivered") or 0
+		workspace:GetAttributeChangedSignal("Delivered"):Connect(function()
+			local f = workspace:GetAttribute("Delivered") or 0
 			if f > lastFound then
 				task.delay(2, function()
 					chat.Text = '<font color="#ffd24a">[Sol]:</font> ' .. pick(SolAmbient.onFound)

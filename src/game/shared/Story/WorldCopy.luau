@@ -18,6 +18,18 @@ WorldCopy.refuge = {
 	sellLabel = "Vender",
 	sellAction = "Vender la bolsa",
 	noteAction = "Leer nota",
+	tableLabel = "Sol",
+	deliverAction = "Entregar a Sol",
+	deliverNothing = "No traes nada de Sol.",
+	albumAction = "Álbum",
+	potAction = "Donar $%d al bote",
+	potPoor = "No te alcanza.",
+	potDonated = "%s donó $%d al bote del refugio (hay $%d).",
+	lightsOff = "Apagar las luces",
+	lightsOn = "Encender las luces",
+	stolenTake = "Cargar",
+	stolenCarry = "Llévala al refugio.",
+	stolenBack = "%s devolvió %s al refugio.",
 }
 
 -- Letreros del campo. server/Liminal.luau elige uno al azar al colocar un poste.

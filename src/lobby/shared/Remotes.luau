@@ -7,4 +7,7 @@ return Net.define("Remotes", {
 	-- inQueue = viajará en el próximo grupo; waiting = está en la zona pero el grupo ya está lleno
 	"QueueState",
 	"Notice", -- S->C: (text: string) aviso breve en pantalla
+	"OpenMods", -- S->C: abrir el panel de modificadores (atril del pasillo)
+	"SetMods", -- C->S: (ids: {string}) modificadores elegidos (solo los desbloqueados)
+	"Mods", -- S->C: (ids: {string}) lo que quedó elegido
 })

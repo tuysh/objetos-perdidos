@@ -148,7 +148,8 @@ function Vhs.start()
 	local lastStatic = 0
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
-		local s = math.clamp(math.max(tonumber(player:GetAttribute("Static")) or 0, tonumber(player:GetAttribute("StaticCreature")) or 0), 0, 1)
+		local dayStatic = if workspace:GetAttribute("DayEvent") == "Estatica" then 0.22 else 0 -- evento Estática
+		local s = math.clamp(math.max(tonumber(player:GetAttribute("Static")) or 0, tonumber(player:GetAttribute("StaticCreature")) or 0, dayStatic), 0, 1)
 
 		noise.BackgroundTransparency = 0.94 - 0.39 * s + math.random() * (0.04 + 0.2 * s)
 		if s > 0 then
