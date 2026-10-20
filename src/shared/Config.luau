@@ -58,10 +58,25 @@ Config.COMPANION_SNIFF_RANGE = 80
 Config.WORLD_RADIUS = 1250
 Config.BORDER_WARN_DISTANCE = 14 -- a esta distancia del borde, aviso de que primero hay que encontrar lo de Sol
 
--- Luna: desde la noche del día 2, mirarla fijamente acaba con Eco
+-- Luna: desde la noche del día 2, mirarla fijamente acaba con Eco.
+-- El mesh lo genera LunaConOjos (cliente); Moon.luau solo engancha fase/stare.
 Config.MOON_FROM_DAY = 2
 Config.MOON_STARE_TIME = 3 -- segundos mirando para que cuente
 Config.MOON_DIRECTION = Vector3.new(0.35, 0.6, -0.72).Unit -- dirección de la luna en el cielo (mundo)
+Config.MOON_DISTANCE = 900 -- studs desde el origen en MOON_DIRECTION
+Config.MOON_RADIUS = 70 -- radio del EditableMesh (studs)
+Config.MOON_SEED = 317 -- misma semilla = misma luna (paridad con la vista previa)
+
+-- Nubes con ojos (NubeConOjos). Tres fijas sobre el mapa; Semilla fija = misma forma.
+do
+	local half = Config.MAP_SIZE / 2
+	Config.CLOUD_SEED = 317 -- base si una entrada no trae Semilla propia
+	Config.CLOUDS = {
+		{ Posicion = Vector3.new(0, 150, -half * 0.35), Giro = 20, Escala = 1.5, Semilla = 317 },
+		{ Posicion = Vector3.new(half * 0.4, 165, half * 0.15), Giro = 120, Escala = 1.1, Semilla = 2026 },
+		{ Posicion = Vector3.new(-half * 0.45, 175, half * 0.2), Giro = -60, Escala = 0.95, Semilla = 88 },
+	}
+end
 
 -- Corredor deformado de día (solo cliente)
 Config.RUNNER_INTERVAL = 50

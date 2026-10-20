@@ -1,13 +1,15 @@
--- Luna dibujada en el cliente: de noche desde el día 2. Mirarla fijamente acaba con Eco.
-local Players = game:GetService("Players")
+-- Pegamento de la Luna: muestra LunaConOjos de noche (día >= MOON_FROM_DAY),
+-- sincroniza FaseLuna con RedMoon, y al mirarla fijamente dispara MoonStare (rompe Eco).
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Ui = require(script.Parent.Ui)
+local LunaConOjos = require(script.Parent.LunaConOjos)
 
 local Moon = {}
 
@@ -20,60 +22,47 @@ local function weird(sound: Sound, custom: boolean, speed: number)
 	end
 end
 
+local function inPlayableSky(camPos: Vector3): boolean
+	-- Fuera del mapa (alcantarilla / habitación) no hay cielo jugable.
+	return math.max(math.abs(camPos.X), math.abs(camPos.Z)) <= Config.MAP_SIZE / 2 + 50
+end
+
+local function moonActive(camPos: Vector3): boolean
+	return workspace:GetAttribute("Phase") == "Night"
+		and (workspace:GetAttribute("DayNumber") or 0) >= Config.MOON_FROM_DAY
+		and inPlayableSky(camPos)
+end
+
+local function syncPhase(active: boolean)
+	if not active then
+		return
+	end
+	-- Luna roja de Nights; el resto de noches la luna llora (fase "llena").
+	local fase = if workspace:GetAttribute("RedMoon") == true then "roja" else "llena"
+	if workspace:GetAttribute("FaseLuna") ~= fase then
+		workspace:SetAttribute("FaseLuna", fase)
+	end
+end
+
 function Moon.start()
 	local dir = Config.MOON_DIRECTION
-	local anchor = Ui.new("Part", {
-		Name = "Moon",
-		Size = Vector3.one,
-		Transparency = 1,
-		Anchored = true,
-		CanCollide = false,
-		CanQuery = false,
-		CanTouch = false,
-	}, workspace)
-	local bb = Ui.new("BillboardGui", {
-		Size = UDim2.fromOffset(420, 420),
-		AlwaysOnTop = false,
-		LightInfluence = 0,
-		Enabled = false,
-		Adornee = anchor,
-	}, anchor)
-	local disc = Ui.new("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(248, 244, 214),
-	}, bb)
-	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, disc)
-	local blotches = {}
-	local function blotch(x: number, y: number, w: number, h: number, a: number)
-		local f = Ui.new("Frame", {
-			Position = UDim2.fromScale(x, y),
-			Size = UDim2.fromScale(w, h),
-			BackgroundColor3 = Color3.fromRGB(150, 146, 120),
-			BackgroundTransparency = a,
-		}, disc)
-		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, f)
-		table.insert(blotches, f)
-	end
-	blotch(0.27, 0.32, 0.14, 0.2, 0.35) -- ojos
-	blotch(0.58, 0.3, 0.12, 0.24, 0.35)
-	blotch(0.4, 0.65, 0.22, 0.09, 0.5) -- boca
-	blotch(0.15, 0.6, 0.12, 0.12, 0.75)
-	blotch(0.7, 0.62, 0.1, 0.1, 0.75)
+	local worldPos = dir * Config.MOON_DISTANCE
 
-	-- Luna roja: más grande, color sangre y gotea.
-	local drips = {}
-	for i = 1, 5 do
-		local d = Ui.new("Frame", {
-			Size = UDim2.fromScale(0.025, 0.07),
-			BackgroundColor3 = Color3.fromRGB(120, 0, 0),
-			BorderSizePixel = 0,
-			Visible = false,
-		}, bb)
-		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, d)
-		table.insert(drips, { frame = d, x = 0.3 + 0.1 * i + (math.random() - 0.5) * 0.05, t = math.random(), speed = 0.15 + math.random() * 0.15 })
+	-- Generar la malla (puede tardar unos segundos y hace task.wait internos).
+	-- Si EditableMesh no está permitido, luna queda nil y el stare sigue funcionando.
+	local luna = LunaConOjos.start({
+		Semilla = Config.MOON_SEED,
+		Posicion = worldPos,
+		Radio = Config.MOON_RADIUS,
+		TintarCielo = false,
+		Fase = "llena",
+		SeguirConLaCara = true,
+	})
+	if luna then
+		luna.setVisible(false)
 	end
-	local wasRed = nil
 
+	-- FX de stare (vignette + flash + texto): independientes del mesh.
 	local gui = Ui.screen("MoonFx", true)
 	gui.DisplayOrder = 45
 	local vignette = {}
@@ -112,48 +101,52 @@ function Moon.start()
 	whisper:Play()
 
 	local stare, fired = 0, false
+	local wasVisible = false
+
 	RunService.RenderStepped:Connect(function(dt)
 		local cam = workspace.CurrentCamera
-		local cp = cam.CFrame.Position
-		-- Fuera del mapa (alcantarilla / habitación) no hay cielo: mirar al techo no cuenta
-		local active = workspace:GetAttribute("Phase") == "Night"
-			and (workspace:GetAttribute("DayNumber") or 0) >= Config.MOON_FROM_DAY
-			and math.max(math.abs(cp.X), math.abs(cp.Z)) <= Config.MAP_SIZE / 2 + 50
-		bb.Enabled = active
-		local red = workspace:GetAttribute("RedMoon") == true
-		if red ~= wasRed then
-			wasRed = red
-			bb.Size = UDim2.fromOffset(if red then 620 else 420, if red then 620 else 420)
-			disc.BackgroundColor3 = if red then Color3.fromRGB(165, 12, 10) else Color3.fromRGB(248, 244, 214)
-			for _, f in blotches do
-				f.BackgroundColor3 = if red then Color3.fromRGB(70, 0, 0) else Color3.fromRGB(150, 146, 120)
-			end
+		if not cam then
+			return
 		end
-		for _, d in drips do
-			d.frame.Visible = red and active
-			if red and active then
-				d.t = (d.t + dt * d.speed) % 1
-				-- nace en el borde inferior del disco y cae hasta desaparecer
-				local edge = 0.5 + math.sqrt(math.max(0, 0.25 - (d.x - 0.5) ^ 2))
-				d.frame.Position = UDim2.fromScale(d.x, edge - 0.04 + d.t * 0.35)
-				d.frame.BackgroundTransparency = d.t
+		local camPos = cam.CFrame.Position
+		local active = moonActive(camPos)
+
+		if luna then
+			if active ~= wasVisible then
+				wasVisible = active
+				luna.setVisible(active)
 			end
+			syncPhase(active)
 		end
+
 		if not active then
 			stare = 0
-		else
-			anchor.CFrame = CFrame.new(cam.CFrame.Position + dir * 900)
-			if cam.CFrame.LookVector:Dot(dir) > 0.985 then
-				stare += dt
-			else
-				stare = math.max(0, stare - dt * 2)
+			whisper.Volume = 0
+			for _, f in vignette do
+				f.BackgroundTransparency = 1
 			end
+			return
 		end
+
+		-- Mirar hacia la luna en el mundo (mesh o dirección de Config).
+		local moonPos = if luna then luna.getPosition() else (camPos + dir * Config.MOON_DISTANCE)
+		local toMoon = moonPos - camPos
+		if toMoon.Magnitude < 1 then
+			return
+		end
+		toMoon = toMoon.Unit
+		if cam.CFrame.LookVector:Dot(toMoon) > 0.985 then
+			stare += dt
+		else
+			stare = math.max(0, stare - dt * 2)
+		end
+
 		local k = math.clamp(stare / Config.MOON_STARE_TIME, 0, 1)
 		for _, f in vignette do
 			f.BackgroundTransparency = 1 - k * 0.8
 		end
 		whisper.Volume = k * 0.8
+
 		if not fired and stare >= Config.MOON_STARE_TIME then
 			fired = true
 			stare = 0

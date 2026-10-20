@@ -54,12 +54,14 @@ rojo serve                             # sincroniza con Roblox Studio (plugin de
 
 Abre `objetos-perdidos.rbxlx` en Roblox Studio, conecta el plugin de Rojo y pulsa Play.
 
+La Luna y las nubes usan **EditableMesh / EditableImage**. En la experiencia publicada (y en Studio si quieres verlas) activa *Game Settings → Security → Allow Mesh / Image APIs*. Sin eso, `LunaConOjos` / `NubeConOjos` avisan en Output y el resto del juego sigue.
+
 ### Estructura
 
 | Carpeta | En Roblox | Contenido |
 | --- | --- | --- |
 | `src/server` | `ServerScriptService` | Lógica autoritativa: terreno, ciclo día/noche, excavación, criatura, NPCs, alcantarilla, colección |
-| `src/client` | `StarterPlayerScripts` | UI, efectos visuales y de audio, filtro VHS, alucinaciones |
+| `src/client` | `StarterPlayerScripts` | UI, efectos, VHS; `LunaConOjos` / `NubeConOjos` (meshes) + pegamento `Moon` / `Clouds` |
 | `src/shared` | `ReplicatedStorage` | `Config.luau` (números), `Remotes.luau`, `Story/` (textos) y `Appearances/` (siluetas) |
 | `tools/` | — | `gen_audio.py`: genera los sonidos del juego |
 | `assets/audio/` | — | Sonidos generados (`.ogg`) listos para subir a Roblox |
