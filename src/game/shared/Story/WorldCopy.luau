@@ -1,7 +1,24 @@
 -- Textos del lugar: letreros, pasillo, habitación amarilla, borde del mapa, fallos de interfaz.
--- Quién los usa: server/Liminal.luau, client/Border.luau, client/Glitches.luau.
+-- Quién los usa: server/Liminal.luau, client/Border.luau, client/Glitches.luau,
+-- server/World.luau y shared/Appearances/Refuge.luau (el campamento).
 
 local WorldCopy = {}
+
+-- El campamento: carteles de las estaciones y lo que dice cada prompt.
+WorldCopy.refuge = {
+	shopSign = "TIENDA",
+	shopSignSmall = "abierto siempre",
+	sellSign = "OBJETOS\nPERDIDOS",
+	sellFlag = "se compran",
+	mapHere = "AQUÍ ESTÁS",
+	mapUnknown = "???",
+
+	shopLabel = "Tienda",
+	mapLabel = "Mapa",
+	sellLabel = "Vender",
+	sellAction = "Vender la bolsa",
+	noteAction = "Leer nota",
+}
 
 -- Letreros del campo. server/Liminal.luau elige uno al azar al colocar un poste.
 WorldCopy.signs = {

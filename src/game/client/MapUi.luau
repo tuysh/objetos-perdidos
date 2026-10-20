@@ -26,7 +26,8 @@ local function redraw()
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = toMap(marker.x, marker.z),
 			BackgroundTransparency = 0,
-			BackgroundColor3 = Color3.fromRGB(220, 60, 60),
+			BackgroundColor3 = Color3.fromRGB(226, 80, 120),
+			Font = Enum.Font.FredokaOne,
 			ZIndex = 3,
 		}, layer)
 		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, dot)
@@ -59,25 +60,40 @@ function MapUi.start()
 		Size = UDim2.new(1, -20, 1, -56),
 		Position = UDim2.new(0.5, 0, 0, 48),
 		AnchorPoint = Vector2.new(0.5, 0),
-		BackgroundColor3 = Color3.fromRGB(60, 70, 55),
+		BackgroundColor3 = Color3.fromRGB(206, 228, 190), -- prado pastel
 		ClipsDescendants = true,
 	}, panel)
 	Ui.new("UIAspectRatioConstraint", { AspectRatio = 1 }, map)
+	Ui.new("UICorner", { CornerRadius = UDim.new(0, 10) }, map)
+	Ui.new("UIStroke", { Color = Color3.fromRGB(255, 240, 246), Thickness = 3 }, map)
+	for i = 1, 7 do -- cuadrícula tenue, como papel de mapa
+		for _, vertical in { true, false } do
+			Ui.new("Frame", {
+				Size = if vertical then UDim2.new(0, 1, 1, 0) else UDim2.new(1, 0, 0, 1),
+				Position = if vertical then UDim2.fromScale(i / 8, 0) else UDim2.fromScale(0, i / 8),
+				BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+				BackgroundTransparency = 0.55,
+				BorderSizePixel = 0,
+			}, map)
+		end
+	end
 	local refuge = Ui.new("Frame", {
 		Size = UDim2.fromScale(Config.REFUGE_RADIUS * 2 / SIZE, Config.REFUGE_RADIUS * 2 / SIZE),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		BackgroundColor3 = Color3.fromRGB(200, 190, 150),
+		BackgroundColor3 = Color3.fromRGB(255, 196, 216),
 	}, map)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, refuge)
+	Ui.new("UIStroke", { Color = Color3.fromRGB(230, 110, 160), Thickness = 2 }, refuge)
 	layer = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, map)
 	selfDot = Ui.new("Frame", {
 		Size = UDim2.fromOffset(10, 10),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = Color3.fromRGB(80, 160, 255),
+		BackgroundColor3 = Color3.fromRGB(90, 150, 255),
 		ZIndex = 4,
 	}, map)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, selfDot)
+	Ui.new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2 }, selfDot)
 	map.InputBegan:Connect(onClick)
 
 	Remotes.OpenMap.OnClientEvent:Connect(function()

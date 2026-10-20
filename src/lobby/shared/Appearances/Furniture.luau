@@ -1,6 +1,8 @@
 -- Muebles low-poly del lobby. Cada función recibe un CFrame en el SUELO cuyo LookVector es
 -- el "frente" del mueble, y el padre donde dejar las piezas.
-local LowPoly = require(script.Parent.LowPoly)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LowPoly = require(ReplicatedStorage.Common.LowPoly)
 
 local Furniture = {}
 

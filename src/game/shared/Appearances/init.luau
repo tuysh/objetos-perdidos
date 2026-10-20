@@ -1,6 +1,7 @@
--- Cómo se ven los personajes. La IA y las misiones no viven aquí.
+-- Cómo se ven los personajes y las cosas del juego. La IA y las misiones no viven aquí.
 --
--- Hoy todo son Parts creadas en código. Para cambiar un modelo:
+-- Estilo: low-poly (caras planas con Common.LowPoly, nada de esferas lisas) y dreamcore
+-- (pasteles, cosas de cuento que no cuadran). Hoy todo son Parts creadas en código. Para cambiar un modelo:
 --   1. Edita el archivo de ese personaje, o
 --   2. Más adelante, sustituye la fábrica por un clon de Studio que cumpla el contrato.
 --
@@ -18,6 +19,10 @@
 --   NpcFigure.luau    el maniquí de bloques (Cartero, Oculista, Los Otros)
 --   SewerChaser.luau  el Ahogado
 --   DistantHouse.luau la casa lejana (la mueve client/DistantHouse.luau)
+--   Runner.luau       el corredor de día (lo anima client/Runner.luau)
+--   Refuge.luau       el campamento: fogata, tiendas, estaciones, cerca, paredes, faroles
+--   Items.luau        los objetos comunes y las 8 cosas de Sol
+--   Dig.luau          la pala, el hoyo, los terrones y lo que sale del hoyo
 
 local Appearances = {
 	Creature = require(script.Creature),
@@ -25,6 +30,10 @@ local Appearances = {
 	NpcFigure = require(script.NpcFigure),
 	SewerChaser = require(script.SewerChaser),
 	DistantHouse = require(script.DistantHouse),
+	Runner = require(script.Runner),
+	Refuge = require(script.Refuge),
+	Items = require(script.Items),
+	Dig = require(script.Dig),
 }
 
 return Appearances

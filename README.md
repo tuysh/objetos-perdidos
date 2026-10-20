@@ -76,7 +76,7 @@ src/
     shared/      → ReplicatedStorage.Common      Catalog, Places, Net, CollectionRemotes, Ui, CollectionUi
     server/      → ServerScriptService.Common    Collection (logros y coleccionables, DataStore)
   game/          el juego
-    shared/      → ReplicatedStorage.Shared      Config, Remotes, Story/ (textos), Appearances/ (siluetas)
+    shared/      → ReplicatedStorage.Shared      Config, Remotes, Story/ (textos), Appearances/ (modelos low-poly: criaturas, Eco, NPCs, campamento, objetos, pala)
     server/      → ServerScriptService.Server    terreno, día/noche, excavación, criatura, NPCs, alcantarilla…
     client/      → StarterPlayerScripts.Client   UI, efectos, VHS; LunaConOjos / NubeConOjos (meshes) + Moon / Clouds
   lobby/         la casa de los cuartos

@@ -7,6 +7,10 @@
 --
 -- `props` se copia a cada Part (Color, Material, Parent, CanCollide...). Por defecto todo es
 -- decorado: anclado, sin colisión, sin consultas ni toques.
+--
+-- Lo usan los dos places (muebles del lobby, campamento, objetos y criaturas del juego).
+-- Para algo que se mueve con física (una herramienta, una criatura con Humanoid), constrúyelo
+-- anclado en su sitio dentro de un contenedor y luego llama a LowPoly.attach(contenedor, base).
 local LowPoly = {}
 
 export type Props = { [string]: any }
@@ -189,6 +193,21 @@ function LowPoly.bevelBox(cf: CFrame, size: Vector3, bevel: number, props: Props
 		end
 	end
 	return wide
+end
+
+-- Suelda a `base` todas las Parts dentro de `container` (tal como están colocadas) y las suelta:
+-- desancladas, sin masa ni colisión. Así una pieza low-poly sigue a la Part que la mueve.
+function LowPoly.attach(container: Instance, base: BasePart)
+	for _, p in container:GetDescendants() do
+		if p:IsA("BasePart") and p ~= base then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1 = base, p
+			weld.Parent = p
+			p.Anchored = false
+			p.Massless = true
+			p.CanCollide = false
+		end
+	end
 end
 
 -- Formas 2D para prism ------------------------------------------------------------------

@@ -1,4 +1,6 @@
--- Cuerpo de Eco: bloque + cabeza esférica, y las deformidades de la alcantarilla.
+-- Cuerpo de Eco: low-poly (cuerpo de 5 lados, pies, bracitos, cabeza de icosaedro con ojos y
+-- mejillas) y las deformidades de la alcantarilla. HumanoidRootPart y Head son invisibles y
+-- conservan su tamaño (física, cuello); lo que se ve va soldado encima (Common.LowPoly).
 --
 -- Niveles de deform (Companion.deform sube uno cada vez que se sale de abajo):
 --   0  cuerpo normal
@@ -11,6 +13,10 @@
 -- No pone Humanoid, globos ni prompts. Eso sigue en server/Companion.luau.
 --
 -- Contrato: HumanoidRootPart, Head, y la soldadura del cuello guardada en el cuerpo.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LowPoly = require(ReplicatedStorage.Common.LowPoly)
 
 local CompanionLook = {}
 
@@ -40,6 +46,11 @@ local function applyDeform(body: BasePart, head: BasePart, neck: Weld, level: nu
 		w.Part0, w.Part1, w.C0 = body, p, offset
 		w.Parent = p
 		p.Parent = body.Parent
+		if shape == Enum.PartType.Ball then -- bola lisa → icosaedro abollado
+			p.Transparency = 1
+			LowPoly.blob(p.CFrame, size, { Color = color, Parent = p }, { jitter = 0.15, seed = 3 })
+			LowPoly.attach(p, p)
+		end
 		return p
 	end
 	local skin = body.Color:Lerp(Color3.fromRGB(120, 105, 95), 0.15 * level)
@@ -67,6 +78,36 @@ local function applyDeform(body: BasePart, head: BasePart, neck: Weld, level: nu
 		small.Name = "SecondHead"
 	end
 	return neckBase
+end
+
+-- Lo que se ve de Eco, con los colores finales (después de deformar). Va soldado al cuerpo
+-- y a la cabeza, que se vuelven invisibles.
+local function dress(body: BasePart, head: BasePart, hollow: boolean)
+	local skin = { Color = body.Color, Parent = body }
+	LowPoly.frustum(body.CFrame * CFrame.Angles(0, math.rad(36), 0), 5, 0.82, 0.62, BODY.Y, skin, true)
+	for _, sx in { -1, 1 } do
+		LowPoly.blob(body.CFrame * CFrame.new(sx * 0.4, -BODY.Y / 2 + 0.1, -0.15), Vector3.new(0.6, 0.35, 0.8), skin, { detail = "octa" }) -- pie
+		LowPoly.frustum(body.CFrame * CFrame.new(sx * 0.85, 0.1, 0) * CFrame.Angles(0, 0, sx * math.rad(10)), 4, 0.12, 0.18, 1.4, skin) -- bracito
+	end
+	LowPoly.attach(body, body)
+
+	local face = { Color = head.Color, Parent = head }
+	LowPoly.blob(head.CFrame, Vector3.one * 1.35, face, { jitter = 0.06, seed = 11 })
+	local eyes = { Color = if hollow then Color3.fromRGB(150, 20, 20) else Color3.fromRGB(30, 24, 30), Parent = head }
+	for _, sx in { -1, 1 } do
+		LowPoly.part(eyes, { Size = Vector3.new(0.16, 0.22, 0.08), CFrame = head.CFrame * CFrame.new(sx * 0.22, 0.1, -0.58) })
+		if not hollow then
+			local blush = {}
+			for i = 0, 5 do
+				local a = i / 6 * 2 * math.pi
+				table.insert(blush, Vector2.new(math.cos(a), math.sin(a)) * 0.12)
+			end
+			LowPoly.prism(blush, 0, head.CFrame * CFrame.new(sx * 0.38, -0.12, -0.55), { Color = Color3.fromRGB(255, 150, 180), Parent = head })
+		end
+	end
+	LowPoly.attach(head, head)
+	body.Transparency = 1
+	head.Transparency = 1
 end
 
 -- hollow: Eco después de mirar la Luna (oscuro, anclado, sin colisión).
@@ -99,6 +140,7 @@ function CompanionLook.assemble(name: string, cf: CFrame, hollow: boolean, defor
 	model.PrimaryPart = body
 	model.Parent = workspace -- antes de deformar: las partes nuevas se sueldan dentro del modelo
 	local neckBase = applyDeform(body, head, neck, deformLevel or 0)
+	dress(body, head, hollow)
 	return model, body, head, neck, neckBase
 end
 

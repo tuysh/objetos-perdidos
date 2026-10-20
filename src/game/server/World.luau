@@ -1,11 +1,15 @@
--- Construye el refugio: suelo, spawn, tienda, tablero de mapa, contenedor de venta, nota y
--- una estructura (postes, cerca, lámparas, paredes) que crece con el nivel de refugio.
+-- Construye el refugio (el campamento): suelo, spawn, fogata, tiendas de campaña, tienda,
+-- tablero de mapa, contenedor de venta, nota y una estructura (postes, cerca, faroles, paredes)
+-- que crece con el nivel de refugio. Los modelos están en shared/Appearances/Refuge.luau;
+-- aquí van los prompts, las etiquetas, los niveles y los parpadeos.
 local Players = game:GetService("Players")
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
+local Copy = require(ReplicatedStorage.Shared.Story.WorldCopy).refuge
+local RefugeLook = require(ReplicatedStorage.Shared.Appearances.Refuge)
 local PlayerData = require(script.Parent.PlayerData)
 local Shop = require(script.Parent.Shop)
 
@@ -14,6 +18,7 @@ local World = {}
 local FENCE_SEGMENTS = 32 -- un hueco cada 8 (4 entradas)
 local WALL_SEGMENTS = 48 -- un hueco cada 12 (4 puertas estrechas)
 local WALL_HEIGHT = 10
+local FLOOR_TOP = 0.4 -- altura de la tarima: las cosas del campamento se apoyan aquí
 
 local folder
 local structure
@@ -30,18 +35,6 @@ local function setupGroups()
 	PhysicsService:CollisionGroupSetCollidable("Refuge", "Creature", false)
 end
 
-local function part(props)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	for k, v in props do
-		p[k] = v
-	end
-	p.Parent = folder
-	return p
-end
-
 local function label(target, text, color)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(160, 40)
@@ -55,7 +48,7 @@ local function label(target, text, color)
 	text_.TextColor3 = color
 	text_.TextStrokeTransparency = 0
 	text_.TextScaled = true
-	text_.Font = Enum.Font.GothamBold
+	text_.Font = Enum.Font.FredokaOne
 	text_.Parent = gui
 	gui.Parent = target
 end
@@ -69,20 +62,22 @@ local function prompt(target, action, onTriggered)
 	pp.RequiresLineOfSight = false
 	pp.Triggered:Connect(onTriggered)
 	pp.Parent = target
+	return pp
 end
 
-local function structPart(props)
-	local p = part(props)
-	p.CollisionGroup = "Refuge"
-	p.Parent = structure
-	return p
-end
-
--- Pieza tangente al anillo en el ángulo a (radianes).
+-- Tramo tangente al anillo en el ángulo a (radianes), apoyado en y. Z local a lo largo del
+-- anillo, X local hacia el centro.
 local function ringCFrame(a, radius, y)
 	local c = Config.REFUGE_CENTER
 	local pos = Vector3.new(c.X + math.cos(a) * radius, y, c.Z + math.sin(a) * radius)
 	return CFrame.lookAt(pos, Vector3.new(c.X, y, c.Z)) * CFrame.Angles(0, math.pi / 2, 0)
+end
+
+-- Sobre la tarima en (dx, dz) desde el centro, mirando hacia el centro (o hacia `face`).
+local function onFloor(dx: number, dz: number, face: Vector3?): CFrame
+	local c = Config.REFUGE_CENTER
+	local pos = Vector3.new(c.X + dx, FLOOR_TOP, c.Z + dz)
+	return CFrame.lookAt(pos, face or Vector3.new(c.X, FLOOR_TOP, c.Z))
 end
 
 local function flicker(bulb, light)
@@ -115,25 +110,15 @@ local function build(lvl)
 		-- Unos postes rotos e inclinados: alguien empezó una cerca y la abandonó.
 		for i = 1, 6 do
 			local a = (i + math.random() * 0.5) / 6 * 2 * math.pi
-			local h = 2 + math.random() * 2
-			structPart({
-				Name = "BrokenPost",
-				Size = Vector3.new(0.5, h, 0.5),
-				CFrame = ringCFrame(a, r, h / 2) * CFrame.Angles(math.rad(math.random(-25, 25)), 0, math.rad(math.random(-25, 25))),
-				Color = Color3.fromRGB(90, 75, 60),
-				Material = Enum.Material.Wood,
-			})
+			local tilt = CFrame.Angles(math.rad(math.random(-25, 25)), 0, math.rad(math.random(-25, 25)))
+			RefugeLook.brokenPost(ringCFrame(a, r, 0) * tilt, 2 + math.random() * 2, structure)
 		end
 	elseif lvl < 3 then
-		-- Cerca: un poste y dos travesaños por segmento.
+		-- Cerca de estacas con cuatro entradas.
 		local segLen = 2 * math.pi * r / FENCE_SEGMENTS + 0.3
 		for i = 0, FENCE_SEGMENTS - 1 do
 			if i % 8 ~= 0 then
-				local a = (i + 0.5) / FENCE_SEGMENTS * 2 * math.pi
-				structPart({ Name = "Post", Size = Vector3.new(0.5, 4, 0.5), CFrame = ringCFrame(a, r, 2), Color = Color3.fromRGB(110, 90, 70), Material = Enum.Material.Wood })
-				for _, y in { 1.4, 3 } do
-					structPart({ Name = "Rail", Size = Vector3.new(0.3, 0.4, segLen), CFrame = ringCFrame(a, r, y), Color = Color3.fromRGB(130, 105, 80), Material = Enum.Material.Wood })
-				end
+				RefugeLook.fence(ringCFrame((i + 0.5) / FENCE_SEGMENTS * 2 * math.pi, r, 0), segLen, structure)
 			end
 		end
 	else
@@ -141,38 +126,23 @@ local function build(lvl)
 		local segLen = 2 * math.pi * r / WALL_SEGMENTS + 0.3
 		for i = 0, WALL_SEGMENTS - 1 do
 			if i % 12 ~= 0 then
-				local a = (i + 0.5) / WALL_SEGMENTS * 2 * math.pi
-				structPart({
-					Name = "Wall",
-					Size = Vector3.new(1, WALL_HEIGHT, segLen),
-					CFrame = ringCFrame(a, r, WALL_HEIGHT / 2),
-					Color = Color3.fromRGB(222, 211, 150),
-					Material = Enum.Material.SmoothPlastic,
-				})
+				RefugeLook.wall(ringCFrame((i + 0.5) / WALL_SEGMENTS * 2 * math.pi, r, 0), segLen, WALL_HEIGHT, structure)
 			end
 		end
 	end
 
 	if lvl >= 2 then
-		-- Lámparas con fluorescente que parpadea.
+		-- Faroles con una bombilla que parpadea.
 		for i = 0, 5 do
 			local a = math.rad(30 + 60 * i)
-			local x, z = c.X + math.cos(a) * (r - 6), c.Z + math.sin(a) * (r - 6)
-			structPart({ Name = "LampPost", Size = Vector3.new(0.4, 9, 0.4), CFrame = CFrame.new(x, 4.5, z), Color = Color3.fromRGB(60, 60, 60), Material = Enum.Material.Metal })
-			local bulb = structPart({
-				Name = "Bulb",
-				Size = Vector3.new(1.6, 0.4, 1.6),
-				CFrame = CFrame.new(x, 9.2, z),
-				Color = Color3.fromRGB(255, 240, 200),
-				Material = Enum.Material.Neon,
-				CanCollide = false,
-			})
-			local light = Instance.new("PointLight")
-			light.Color = Color3.fromRGB(255, 220, 160)
-			light.Range = 30
-			light.Brightness = 1.5
-			light.Parent = bulb
+			local bulb, light = RefugeLook.lamp(CFrame.new(c.X + math.cos(a) * (r - 6), 0, c.Z + math.sin(a) * (r - 6)), structure)
 			flicker(bulb, light)
+		end
+	end
+
+	for _, d in structure:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = "Refuge"
 		end
 	end
 end
@@ -201,96 +171,73 @@ local function refresh()
 	end)
 end
 
-function World.start()
-	setupGroups()
-	folder = Instance.new("Folder")
-	folder.Name = "Refuge"
-	folder.Parent = workspace
+-- La fogata respira: su luz sube y baja un poco todo el tiempo.
+local function breathe(light: PointLight)
+	task.spawn(function()
+		while light.Parent do
+			light.Brightness = 1.3 + math.random() * 0.6
+			light.Range = 22 + math.random() * 4
+			task.wait(0.12 + math.random() * 0.12)
+		end
+	end)
+end
 
+-- Fogata en el centro, troncos alrededor y dos tiendas de campaña.
+local function buildCamp()
 	local c = Config.REFUGE_CENTER
-	local r = Config.REFUGE_RADIUS
+	breathe(RefugeLook.campfire(CFrame.new(c.X, FLOOR_TOP, c.Z), folder))
+	for _, deg in { -90, 30, 150 } do
+		local a = math.rad(deg)
+		RefugeLook.log(onFloor(math.cos(a) * 5.2, math.sin(a) * 5.2), 3.6, folder)
+	end
+	RefugeLook.tent(onFloor(-12, 15), Color3.fromRGB(206, 196, 240), folder)
+	RefugeLook.tent(onFloor(13, 17), Color3.fromRGB(170, 230, 210), folder)
+end
 
-	-- Suelo: cilindro plano apenas sobre el terreno (Y = 0)
-	part({
-		Name = "Floor",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.4, r * 2, r * 2),
-		CFrame = CFrame.new(c.X, 0.2, c.Z) * CFrame.Angles(0, 0, math.pi / 2),
-		Color = Color3.fromRGB(214, 200, 170),
-		Material = Enum.Material.WoodPlanks,
-	})
-
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "Spawn"
-	spawn.Anchored = true
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.Size = Vector3.new(8, 1, 8)
-	spawn.CFrame = CFrame.new(c.X, 0.5, c.Z + 8)
-	spawn.Color = Color3.fromRGB(240, 230, 200)
-	spawn.Parent = folder
-
-	local shop = part({
-		Name = "Shop",
-		Size = Vector3.new(10, 4, 3),
-		CFrame = CFrame.new(c.X, 2, c.Z - 18),
-		Color = Color3.fromRGB(70, 140, 80),
-	})
-	label(shop, "Tienda", Color3.fromRGB(150, 255, 150))
-	prompt(shop, "Tienda", function(player)
+-- Tienda, tablero del mapa y contenedor de venta, mirando hacia la fogata.
+local function buildStations()
+	local shop = RefugeLook.shop(onFloor(0, -18), folder)
+	label(shop, Copy.shopLabel, Color3.fromRGB(150, 255, 190))
+	prompt(shop, Copy.shopLabel, function(player)
 		Remotes.OpenShop:FireClient(player)
 	end)
 
-	local board = part({
-		Name = "MapBoard",
-		Size = Vector3.new(1, 7, 10),
-		CFrame = CFrame.new(c.X - 18, 3.5, c.Z),
-		Color = Color3.fromRGB(60, 90, 150),
-	})
-	label(board, "Mapa", Color3.fromRGB(160, 200, 255))
-	prompt(board, "Mapa", function(player)
+	local board = RefugeLook.mapBoard(onFloor(-18, 0), folder)
+	label(board, Copy.mapLabel, Color3.fromRGB(170, 210, 255))
+	prompt(board, Copy.mapLabel, function(player)
 		local profile = PlayerData.get(player)
 		Remotes.OpenMap:FireClient(player)
 		Remotes.Markers:FireClient(player, profile and profile.Markers or {})
 	end)
 
-	local bin = part({
-		Name = "SellBin",
-		Size = Vector3.new(4, 3, 4),
-		CFrame = CFrame.new(c.X + 18, 1.5, c.Z),
-		Color = Color3.fromRGB(200, 160, 40),
-	})
-	label(bin, "Vender", Color3.fromRGB(255, 220, 100))
-	prompt(bin, "Vender", function(player)
+	local bin = RefugeLook.sellBin(onFloor(18, 0), folder)
+	label(bin, Copy.sellLabel, Color3.fromRGB(255, 220, 120))
+	prompt(bin, Copy.sellAction, function(player)
 		Shop.sell(player)
 	end)
+end
 
-	-- Nota de Sol sobre una mesita junto al spawn
-	part({
-		Name = "NoteTable",
-		Size = Vector3.new(3, 2.5, 2),
-		CFrame = CFrame.new(c.X + 7, 1.25, c.Z + 12),
-		Color = Color3.fromRGB(150, 130, 105),
-		Material = Enum.Material.Wood,
-	})
-	local note = part({
-		Name = "Nota",
-		Size = Vector3.new(1, 0.05, 1.4),
-		CFrame = CFrame.new(c.X + 7, 2.53, c.Z + 12) * CFrame.Angles(0, math.rad(12), 0),
-		Color = Color3.fromRGB(245, 245, 240),
-		Material = Enum.Material.SmoothPlastic,
-	})
-	prompt(note, "Leer nota", function(player)
+-- Nota de Sol sobre una mesita junto al spawn; brilla mientras dura el día.
+local function buildNote()
+	local top = RefugeLook.noteTable(onFloor(7, 12), folder)
+	local note = Instance.new("Part")
+	note.Name = "Nota"
+	note.Anchored = true
+	note.Size = Vector3.new(1, 0.05, 1.4)
+	note.CFrame = CFrame.new(top.Position + Vector3.new(0, 0.025, 0)) * CFrame.Angles(0, math.rad(12), 0)
+	note.Color = Color3.fromRGB(245, 245, 240)
+	note.Material = Enum.Material.SmoothPlastic
+	note.Parent = folder
+	prompt(note, Copy.noteAction, function(player)
 		Remotes.OpenNote:FireClient(player, require(script.Parent.DayNight).getDay())
-	end)
-	note.ProximityPrompt.KeyboardKeyCode = Enum.KeyCode.E
+	end).KeyboardKeyCode = Enum.KeyCode.E
 	local glow = Instance.new("PointLight")
 	glow.Color = Color3.fromRGB(255, 240, 200)
 	glow.Range = 6
 	glow.Brightness = 0.6
 	glow.Enabled = false
 	glow.Parent = note
-	-- Nota nueva cada día: brilla mientras dura el día (DayNight se requiere aquí: arranca después)
+	-- Nota nueva cada día (DayNight se requiere aquí: arranca después)
 	task.defer(function()
 		local DayNight = require(script.Parent.DayNight)
 		DayNight.DayStarted.Event:Connect(function()
@@ -303,6 +250,33 @@ function World.start()
 			glow.Enabled = false
 		end)
 	end)
+end
+
+function World.start()
+	setupGroups()
+	folder = Instance.new("Folder")
+	folder.Name = "Refuge"
+	folder.Parent = workspace
+
+	local c = Config.REFUGE_CENTER
+	RefugeLook.floor(c, Config.REFUGE_RADIUS, folder)
+
+	-- Spawn invisible sobre un tapete (sin colisión: se pisa la tarima)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Size = Vector3.new(8, 1, 8)
+	spawn.CFrame = CFrame.new(c.X, 0.5, c.Z + 8)
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.Parent = folder
+	RefugeLook.rug(CFrame.new(c.X, 0, c.Z + 8), 4.5, folder)
+
+	buildCamp()
+	buildStations()
+	buildNote()
 
 	build(0)
 	level = 0

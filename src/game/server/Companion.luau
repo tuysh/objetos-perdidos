@@ -15,6 +15,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
 local TerrainGen = require(script.Parent.TerrainGen)
 local Digging = require(script.Parent.Digging)
+local Shop = require(script.Parent.Shop)
 
 local Companion = {}
 
@@ -510,14 +511,20 @@ function Companion.start()
 	end)
 
 	-- Eco repite lo último que hiciste
-	for remote, word in ACTIONS do
+	local function noteAction(player: Player, word: string)
+		local st = states[player]
+		if st then
+			st.lastAction = word
+		end
+	end
+	for _, remote in { "Dig", "Buy", "AddMarker" } do
 		Remotes[remote].OnServerEvent:Connect(function(player)
-			local st = states[player]
-			if st then
-				st.lastAction = word
-			end
+			noteAction(player, ACTIONS[remote])
 		end)
 	end
+	Shop.Sold.Event:Connect(function(player)
+		noteAction(player, ACTIONS.Sell) -- vender no pasa por un remote: es el prompt del contenedor
+	end)
 	Remotes.MoonStare.OnServerEvent:Connect(onMoonStare)
 
 	DayNight.DayStarted.Event:Connect(function()

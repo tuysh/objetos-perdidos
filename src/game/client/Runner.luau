@@ -1,10 +1,12 @@
 -- Criatura deformada que cruza corriendo de día (solo cliente).
+-- El modelo está en shared/Appearances/Runner.luau; aquí la carrera, el sonido y el temblor.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CollectionRemotes = require(ReplicatedStorage.Common.CollectionRemotes)
+local RunnerLook = require(ReplicatedStorage.Shared.Appearances.Runner)
 
 local player = Players.LocalPlayer
 local Runner = {}
@@ -18,14 +20,6 @@ rayParams.FilterDescendantsInstances = { workspace.Terrain }
 local function groundY(pos: Vector3, fallback: number): number
 	local hit = workspace:Raycast(Vector3.new(pos.X, 500, pos.Z), Vector3.new(0, -1000, 0), rayParams)
 	return if hit then hit.Position.Y else fallback
-end
-
-local function mk(size: Vector3, color: Color3, parent: Instance, neon: boolean?): Part
-	local p = Instance.new("Part")
-	p.Size, p.Color, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = size, color, true, false, false, false
-	p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	p.Parent = parent
-	return p
 end
 
 local function run()
@@ -46,18 +40,14 @@ local function run()
 	local total = startDist + 120
 	local duration = 3.5
 
-	local model = Instance.new("Model")
-	model.Name = "Runner"
-	local black = Color3.new(0.02, 0.02, 0.02)
-	local torso = mk(Vector3.new(1.2, 5.5, 0.9), black, model)
-	local head = mk(Vector3.new(0.9, 2.6, 0.7), Color3.fromRGB(235, 228, 215), model)
-	local eyes = { mk(Vector3.new(0.25, 0.25, 0.1), Color3.new(1, 1, 1), model, true), mk(Vector3.new(0.18, 0.18, 0.1), Color3.new(1, 1, 1), model, true) }
 	-- { ox, oy, longitud, giro base }
 	local limbDefs = { { 0.8, 2, 7, 0.5 }, { -0.8, 2.4, 6.5, -0.5 }, { 0.4, -2.4, 6, 0.2 }, { -0.4, -2.4, 7, -0.2 }, { 0, 1, 5, 2.6 } }
-	local limbs = {}
-	for _, d in limbDefs do
-		table.insert(limbs, mk(Vector3.new(0.3, d[3], 0.3), black, model))
+	local lengths = {}
+	for i, d in limbDefs do
+		lengths[i] = d[3]
 	end
+	local look = RunnerLook.build(lengths)
+	local model, eyes, limbs = look.model, look.eyes, look.limbs
 	model.Parent = workspace
 
 	local sound = Instance.new("Sound")
@@ -76,7 +66,7 @@ local function run()
 	eq.LowGain, eq.MidGain, eq.HighGain = 0, 0, 0
 	eq.Parent = sound
 	local prox = 0
-	sound.Parent = torso
+	sound.Parent = look.sound
 	sound:Play()
 
 	local t, shook, y = 0, false, groundY(from, origin.Y - 3)
@@ -104,13 +94,14 @@ local function run()
 		end
 		y = groundY(pos, y)
 		local cf = CFrame.lookAt(Vector3.new(pos.X, y + 5.5, pos.Z), Vector3.new(pos.X, y + 5.5, pos.Z) + dir) * CFrame.Angles(-0.4, 0, 0)
-		torso.CFrame = cf
-		head.CFrame = cf * CFrame.new(0, 4, -0.3) * CFrame.Angles(math.random() * 0.4 - 0.2, 0, math.random() * 0.6 - 0.3)
-		eyes[1].CFrame = head.CFrame * CFrame.new(-0.2, 0.5, -0.38)
-		eyes[2].CFrame = head.CFrame * CFrame.new(0.25, 0.1, -0.38)
+		look.torso:PivotTo(cf)
+		local headCF = cf * CFrame.new(0, 4, -0.3) * CFrame.Angles(math.random() * 0.4 - 0.2, 0, math.random() * 0.6 - 0.3)
+		look.head:PivotTo(headCF)
+		eyes[1].CFrame = headCF * CFrame.new(-0.2, 0.5, -0.38) * CFrame.Angles(0, 0, math.rad(45))
+		eyes[2].CFrame = headCF * CFrame.new(0.25, 0.1, -0.38) * CFrame.Angles(0, 0, math.rad(45))
 		for i, d in limbDefs do
 			local j = d[4] + (math.random() - 0.5) * 1.6
-			limbs[i].CFrame = cf * CFrame.new(d[1], d[2], 0) * CFrame.Angles(j, 0, (math.random() - 0.5) * 1.2) * CFrame.new(0, -d[3] / 2, 0)
+			limbs[i]:PivotTo(cf * CFrame.new(d[1], d[2], 0) * CFrame.Angles(j, 0, (math.random() - 0.5) * 1.2) * CFrame.new(0, -d[3] / 2, 0))
 		end
 		if not shook and frac >= startDist / total then
 			shook = true

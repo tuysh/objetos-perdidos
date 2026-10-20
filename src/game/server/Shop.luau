@@ -1,10 +1,14 @@
--- Tienda: vender la bolsa y comprar mejoras (solo dentro del refugio).
+-- Tienda: comprar mejoras (solo dentro del refugio). La bolsa se vende en el contenedor de
+-- venta del refugio (World.luau llama a Shop.sell), no en la tienda.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 
 local Shop = {}
+
+-- (player) cada vez que alguien vende su bolsa; Eco lo escucha para repetirlo.
+Shop.Sold = Instance.new("BindableEvent")
 
 local function notify(player, text)
 	Remotes.Notify:FireClient(player, text)
@@ -38,6 +42,7 @@ function Shop.sell(player)
 	profile.Bag = {}
 	PlayerData.sync(player)
 	notify(player, string.format("Vendiste %d objeto(s) por $%d.", count, total))
+	Shop.Sold:Fire(player)
 end
 
 local function buy(player, upgradeId)
@@ -70,7 +75,6 @@ local function buy(player, upgradeId)
 end
 
 function Shop.start()
-	Remotes.Sell.OnServerEvent:Connect(Shop.sell)
 	Remotes.Buy.OnServerEvent:Connect(buy)
 end
 

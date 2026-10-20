@@ -8,6 +8,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Collection = require(ServerScriptService.Common.Collection)
 local DayNight = require(script.Parent.DayNight)
 local TerrainGen = require(script.Parent.TerrainGen)
+local LowPoly = require(ReplicatedStorage.Common.LowPoly)
+local DigLook = require(ReplicatedStorage.Shared.Appearances.Dig)
 
 local Mines = {}
 
@@ -46,30 +48,24 @@ local function spawnMine()
 	local y = TerrainGen.groundAt(x, z) + 0.1
 	local model = Instance.new("Model")
 	model.Name = "Mine"
-	local disc = makePart(Vector3.new(0.3, 2.5, 2.5), Color3.fromRGB(60, 60, 60), Vector3.new(x, y, z), model)
-	disc.Shape = Enum.PartType.Cylinder
-	disc.Orientation = Vector3.new(0, 0, 90) -- tumbado
-	disc.Transparency = 0.55
-	local led = makePart(Vector3.one * 0.3, Color3.fromRGB(255, 0, 0), Vector3.new(x, y + 0.3, z), model)
-	led.Shape = Enum.PartType.Ball
+	-- Placa hexagonal medio escondida en el pasto, con un botón y un led en rombo
+	local plate = { Color = Color3.fromRGB(96, 84, 106), Material = Enum.Material.Metal, Transparency = 0.55, Parent = model }
+	LowPoly.frustum(CFrame.new(x, y, z), 6, 1.25, 1.1, 0.3, plate, true)
+	LowPoly.frustum(CFrame.new(x, y + 0.2, z), 6, 0.5, 0.4, 0.15, plate, true)
+	local led = makePart(Vector3.one * 0.25, Color3.fromRGB(255, 40, 80), Vector3.new(x, y + 0.35, z), model)
+	led.CFrame *= CFrame.Angles(math.rad(45), 0, math.rad(45))
 	led.Material = Enum.Material.Neon
 	model.Parent = folder
 	table.insert(mines, { pos = Vector3.new(x, y, z), model = model, led = led })
 end
 
 local function explode(mine, player: Player, humanoid: Humanoid)
-	local explosion = Instance.new("Explosion")
-	explosion.Position = mine.pos
-	explosion.BlastPressure = 0
-	explosion.DestroyJointRadiusPercent = 0
-	explosion.BlastRadius = 6
-	explosion.Parent = workspace
+	DigLook.blast(mine.pos, folder)
 	if player.Character then
 		player.Character:SetAttribute("LastHit", "Mina")
 	end
 	Collection.award(player, "mina")
 	humanoid:TakeDamage(humanoid.MaxHealth * Config.MINE_DAMAGE_FRACTION)
-	workspace.Terrain:FillBall(mine.pos, 3, Enum.Material.Air)
 	Remotes.Notify:FireClient(player, "¡Pisaste una mina!")
 	mine.model:Destroy()
 	table.remove(mines, table.find(mines, mine))

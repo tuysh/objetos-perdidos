@@ -24,7 +24,7 @@ Para probar: abrir el `.rbxlx` en Studio, conectar el plugin de Rojo y usar Play
 ## Arquitectura
 
 ```
-src/common/shared → ReplicatedStorage.Common     (ambos places) Boot, Catalog, Places, Net, CollectionRemotes, Ui, CollectionUi
+src/common/shared → ReplicatedStorage.Common     (ambos places) Boot, Catalog, Places, Net, CollectionRemotes, Ui, CollectionUi, LowPoly
 src/common/server → ServerScriptService.Common   (ambos places) Collection, TemplateCleanup
 src/game/{shared,server,client}  → ReplicatedStorage.Shared / ServerScriptService.Server / StarterPlayerScripts.Client
 src/lobby/{shared,server,client} → mismos destinos, pero en el place del lobby
@@ -48,4 +48,4 @@ El servidor es autoritativo (dinero, inventario, excavación, daño); el cliente
 
 Dirección creativa: espacio liminal / dreamcore, incómodo y sin sentido pero jugable. A Sol siempre se le trata como una cosa (nunca él/ella). La historia de referencia está en `docs/lore.md`: mantén los textos nuevos coherentes con ella. Audio: `tools/gen_audio.py` genera `assets/audio/*.ogg`; hay que subirlos a Roblox y pegar los IDs en `Config.SOUNDS` (vacío = sonido de respaldo).
 
-**Mantenibilidad / refactors creativos:** antes de mover diálogos o modelos de personajes, lee `docs/arquitectura.md`. Objetivo: copy en `src/game/shared/Story` (el lobby usa `src/lobby/shared/Story.luau`), apariencia en `src/game/shared/Appearances` (el lobby usa `src/lobby/shared/Appearances`: modelos low-poly hechos con `LowPoly` (triángulos de WedgeParts), un tema de estética de internet por cuarto en `Themes`), lógica de IA/quests sin prosa ni `Instance.new` de siluetas. No mezclar extracción de Story y Appearances en el mismo PR gigante.
+**Mantenibilidad / refactors creativos:** antes de mover diálogos o modelos de personajes, lee `docs/arquitectura.md`. Objetivo: copy en `src/game/shared/Story` (el lobby usa `src/lobby/shared/Story.luau`), apariencia en `src/game/shared/Appearances` (criaturas, Eco, NPCs, campamento `Refuge`, objetos `Items`, pala/hoyo `Dig`, corredor, casa lejana) y `src/lobby/shared/Appearances` (muebles y un tema de estética de internet por cuarto en `Themes`). Estilo visual: low-poly + dreamcore, con las primitivas de `Common.LowPoly` (triángulos de WedgeParts, sólidos facetados, prismas, cajas biseladas). Lo que se mueve con física o con `PivotTo` desde el servidor se construye anclado y se suelda a una sola Part con `LowPoly.attach`. Lógica de IA/quests sin prosa ni `Instance.new` de siluetas. No mezclar extracción de Story y Appearances en el mismo PR gigante.

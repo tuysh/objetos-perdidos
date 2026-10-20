@@ -5,7 +5,7 @@
 Hecho en el código (el juego se comporta igual; cambió dónde vive cada cosa):
 
 - **Textos** en `src/shared/Story/`. Empieza por `init.luau`: ahí está el índice de qué archivo editar.
-- **Siluetas** en `src/shared/Appearances/`. Criatura, Eco, maniquí de NPC y Ahogado. La IA sigue en `server/`.
+- **Siluetas y modelos** en `src/game/shared/Appearances/`. Criatura, Eco, maniquí de NPC, Ahogado, corredor, casa lejana, campamento (`Refuge`), objetos (`Items`) y pala/hoyo (`Dig`), todos low-poly con `Common.LowPoly`. La IA y la lógica siguen en `server/`.
 
 Pendiente (ver el plan más abajo): partir `Npcs.luau` en un archivo por personaje, y carpetas `ui/` / `fx/` en el cliente. Los puestos del Cartero y la Oculista (buzón, tabla, gorra) siguen junto a la misión, a propósito.
 

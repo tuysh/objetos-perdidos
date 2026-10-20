@@ -1,4 +1,4 @@
--- Tienda: comprar mejoras y vender la bolsa.
+-- Tienda: comprar mejoras. La bolsa se vende en el contenedor del refugio, no aquí.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -23,9 +23,10 @@ local function refresh()
 		local cost = upgrade.costs[level + 1]
 		local row = Ui.new("Frame", {
 			Size = UDim2.new(1, -8, 0, 52),
-			BackgroundColor3 = Color3.fromRGB(45, 42, 52),
+			BackgroundColor3 = Ui.ROW,
 			LayoutOrder = order,
 		}, list)
+		Ui.new("UICorner", { CornerRadius = UDim.new(0, 10) }, row)
 		Ui.label({
 			Text = string.format("%s (Nv %d/%d)", upgrade.name, level, #upgrade.costs),
 			Size = UDim2.new(0.68, 0, 0.55, 0),
@@ -37,13 +38,13 @@ local function refresh()
 			Size = UDim2.new(0.68, 0, 0.4, 0),
 			Position = UDim2.new(0, 8, 0.55, 0),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = Color3.fromRGB(190, 190, 190),
+			TextColor3 = Color3.fromRGB(214, 196, 222),
 			Font = Enum.Font.Gotham,
 		}, row)
 		Ui.button(if cost then "Comprar " .. Ui.money(cost) else "MAX", {
 			Size = UDim2.new(0.28, 0, 0, 40),
 			Position = UDim2.new(0.7, 0, 0, 6),
-			BackgroundColor3 = if cost then Color3.fromRGB(70, 110, 70) else Color3.fromRGB(80, 80, 80),
+			BackgroundColor3 = if cost then Color3.fromRGB(86, 168, 140) else Color3.fromRGB(110, 96, 120),
 		}, row, function()
 			if cost then
 				Remotes.Buy:FireServer(id)
@@ -56,13 +57,6 @@ function ShopUi.start()
 	local gui = Ui.screen("ShopUi")
 	panel, list = Ui.panel(gui, "Tienda")
 	Ui.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-	Ui.button("Vender bolsa", {
-		Size = UDim2.new(1, -8, 0, 44),
-		LayoutOrder = 100,
-		BackgroundColor3 = Color3.fromRGB(160, 120, 40),
-	}, list, function()
-		Remotes.Sell:FireServer()
-	end)
 
 	Remotes.OpenShop.OnClientEvent:Connect(function()
 		refresh()

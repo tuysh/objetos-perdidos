@@ -1,4 +1,5 @@
 -- Excavación: spots perdidos (persistentes), comunes (por día), detector y brillos nocturnos.
+-- Cómo se ven la pala, el hoyo y los objetos: shared/Appearances/Dig.luau e Items.luau.
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,6 +8,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Collection = require(ServerScriptService.Common.Collection)
+local DigLook = require(ReplicatedStorage.Shared.Appearances.Dig)
+local ItemsLook = require(ReplicatedStorage.Shared.Appearances.Items)
 local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
 local TerrainGen = require(script.Parent.TerrainGen)
@@ -14,17 +17,21 @@ local TerrainGen = require(script.Parent.TerrainGen)
 local Digging = {}
 
 local SHOVEL_NAME = "Pala"
+local HOLE_LIFETIME = 45 -- segundos que queda un hoyo terminado o abandonado
 
 -- spot = { pos = Vector3, lostId = string?, consumed = bool, glint = Part? }
 -- Las posiciones nunca se replican al cliente.
 local lostSpots = {}
 local commonSpots = {}
-local digState = {} -- [Player] = { pos = Vector3, hits = number }: hoyo que está cavando
+local digState = {} -- [Player] = { pos, normal, hits, seed, hole: Model? }: hoyo que está cavando
 local lastDig = {} -- [Player] = os.clock()
 local lastIntensity = {} -- [Player] = number
 local glintFolder = Instance.new("Folder")
 glintFolder.Name = "Glints"
 glintFolder.Parent = workspace
+local holeFolder = Instance.new("Folder")
+holeFolder.Name = "Holes"
+holeFolder.Parent = workspace
 
 local function randomPos(): Vector3
 	local half = Config.MAP_SIZE / 2 - Config.MAP_MARGIN
@@ -116,29 +123,39 @@ local function addToBag(player: Player, profile, item): boolean
 	return true
 end
 
--- Abre un poco más el hoyo en el terreno y suelta un terrón de tierra.
-local function dirtEffect(pos: Vector3, hits: number)
-	workspace.Terrain:FillBall(pos - Vector3.new(0, hits * 0.6, 0), 2.5, Enum.Material.Air) -- voxel de 4: radio < 2 casi no se nota
-	local dirt = Instance.new("Part")
-	dirt.Name = "Dirt"
-	dirt.Anchored = true
-	dirt.CanCollide = false
-	dirt.CanQuery = false
-	dirt.Size = Vector3.new(1.5, 0.6, 1.5)
-	dirt.Color = Color3.fromRGB(110, 75, 40)
-	dirt.Position = pos + Vector3.new(0, 0.5, 0)
-	dirt.Parent = workspace
-	Debris:AddItem(dirt, 1)
+-- Agranda el hoyo de este golpe y hace saltar unos terrones.
+local function dirtEffect(state)
+	if state.hole then
+		state.hole:Destroy()
+	end
+	state.hole = DigLook.hole(state.pos, state.normal, math.min(state.hits / Config.DIG_HITS, 1), state.seed, holeFolder)
+	DigLook.burst(state.pos, holeFolder)
 end
 
--- Punto del suelo justo frente al jugador (raycast hacia el terreno).
-local function groundInFront(root: BasePart): Vector3?
+-- Deja el hoyo actual en el suelo un rato y lo olvida (el siguiente golpe empieza otro).
+local function leaveHole(state)
+	if state and state.hole then
+		Debris:AddItem(state.hole, HOLE_LIFETIME)
+		state.hole = nil
+	end
+end
+
+-- Lo que encontraste sale del hoyo.
+local function reveal(id: string, pos: Vector3)
+	DigLook.reveal(ItemsLook.build(id, CFrame.new(pos), 1.6, nil), pos, holeFolder)
+end
+
+-- Punto del suelo justo frente al jugador (raycast hacia el terreno) y su normal.
+local function groundInFront(root: BasePart): (Vector3?, Vector3?)
 	local origin = root.Position + root.CFrame.LookVector * 3
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { workspace.Terrain }
 	local hit = workspace:Raycast(origin, Vector3.new(0, -12, 0), params)
-	return hit and hit.Position
+	if not hit then
+		return nil, nil
+	end
+	return hit.Position, hit.Normal
 end
 
 local function victory(player: Player, profile)
@@ -150,10 +167,11 @@ local function victory(player: Player, profile)
 	Collection.award(player, "ocho")
 end
 
-local function resolve(player: Player, profile, spot)
+local function resolve(player: Player, profile, spot, at: Vector3)
 	if spot.lostId then
 		profile.Found[spot.lostId] = true
 		local item = Config.getLostItem(spot.lostId)
+		reveal(item.id, at)
 		local count = countFound(profile)
 		PlayerData.sync(player)
 		Remotes.DigResult:FireClient(player, "lost", { id = item.id, name = item.name, desc = item.desc, found = count })
@@ -167,10 +185,12 @@ local function resolve(player: Player, profile, spot)
 		Remotes.DigResult:FireClient(player, "empty")
 		return
 	end
-	if not addToBag(player, profile, pickCommon()) then
+	local item = pickCommon()
+	if not addToBag(player, profile, item) then
 		digState[player].hits = Config.DIG_HITS - 1 -- el spot sigue ahí: un golpe más al vaciar la bolsa
 		return
 	end
+	reveal(item.id, at)
 	spot.consumed = true
 	if spot.glint then
 		spot.glint:Destroy()
@@ -195,7 +215,7 @@ local function onDig(player: Player)
 		return
 	end
 	lastDig[player] = now
-	local pos = groundInFront(root)
+	local pos, normal = groundInFront(root)
 	if not pos or Config.isInRefuge(pos) then
 		return
 	end
@@ -203,11 +223,12 @@ local function onDig(player: Player)
 	-- Se cava donde estás: moverse a otro sitio empieza un hoyo nuevo.
 	local state = digState[player]
 	if not state or flatDist(state.pos, pos) > 3 then
-		state = { pos = pos, hits = 0 }
+		leaveHole(state)
+		state = { pos = pos, normal = normal, hits = 0, seed = math.random(1, 1e6) }
 		digState[player] = state
 	end
 	state.hits += 1
-	dirtEffect(state.pos, state.hits)
+	dirtEffect(state)
 	if state.hits < Config.DIG_HITS then
 		Remotes.DigResult:FireClient(player, "progress", { hits = state.hits, need = Config.DIG_HITS })
 		return
@@ -215,40 +236,19 @@ local function onDig(player: Player)
 
 	local spot, dist = nearestSpot(profile, state.pos, Config.DIG_RADIUS)
 	if spot and dist <= Config.DIG_RADIUS then
-		resolve(player, profile, spot)
+		resolve(player, profile, spot, state.pos)
 	else
 		Remotes.DigResult:FireClient(player, "empty")
 	end
 	if state.hits >= Config.DIG_HITS then
+		leaveHole(state)
 		digState[player] = nil -- hoyo terminado
 	end
 end
 
--- Pala inicial: Tool simple en StarterPack (se copia a la mochila en cada aparición).
+-- Pala inicial en StarterPack (se copia a la mochila en cada aparición).
 local function makeShovel()
-	local tool = Instance.new("Tool")
-	tool.Name = SHOVEL_NAME
-	tool.CanBeDropped = false
-	tool.GripPos = Vector3.new(0, 1.5, 0) -- se sujeta por arriba: la hoja queda abajo
-	local handle = Instance.new("Part")
-	handle.Name = "Handle"
-	handle.Size = Vector3.new(0.3, 4, 0.3)
-	handle.Color = Color3.fromRGB(120, 80, 40)
-	handle.CanCollide = false
-	handle.Parent = tool
-	local blade = Instance.new("Part")
-	blade.Name = "Blade"
-	blade.Size = Vector3.new(1, 1.2, 0.15)
-	blade.Color = Color3.fromRGB(160, 160, 165)
-	blade.Material = Enum.Material.Metal
-	blade.CanCollide = false
-	blade.Massless = true
-	blade.CFrame = handle.CFrame * CFrame.new(0, -2.4, 0)
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = handle
-	weld.Part1 = blade
-	weld.Parent = blade
-	blade.Parent = tool
+	local tool = DigLook.shovel(SHOVEL_NAME)
 	tool.Parent = game:GetService("StarterPack")
 	for _, player in Players:GetPlayers() do
 		local backpack = player:FindFirstChildOfClass("Backpack")
@@ -281,33 +281,44 @@ local function makeGlint(pos: Vector3): Part
 	return glint
 end
 
--- Objeto tirado en la superficie: cubo con nombre, se recoge con un ProximityPrompt.
+-- Objeto tirado en la superficie: su modelo low-poly y una caja invisible con el prompt.
 local function makeLoose()
 	local pos = randomPos()
 	local item = pickCommon(Config.LOOSE_MAX_VALUE)
-	local cube = Instance.new("Part")
-	cube.Name = "Loose"
-	cube.Anchored = true
-	cube.CanCollide = false
-	cube.Size = Vector3.new(1, 1, 1)
-	cube.Color = Color3.fromRGB(200, 170, 90)
-	cube.Material = Enum.Material.Metal
-	cube.Position = Vector3.new(pos.X, TerrainGen.groundAt(pos.X, pos.Z) + 0.5, pos.Z)
+	local ground = Vector3.new(pos.X, TerrainGen.groundAt(pos.X, pos.Z), pos.Z)
+	local model = ItemsLook.build(item.id, CFrame.new(ground) * CFrame.Angles(0, math.random() * 6, 0), 1.6, nil)
+	model.Name = "Loose"
+	local hitbox = Instance.new("Part")
+	hitbox.Name = "Hitbox"
+	hitbox.Anchored = true
+	hitbox.CanCollide = false
+	hitbox.Transparency = 1
+	hitbox.Size = Vector3.new(2, 2, 2)
+	hitbox.Position = ground + Vector3.new(0, 1, 0)
+	hitbox.Parent = model
+	local sparkle = Instance.new("ParticleEmitter") -- un brillito para encontrarlo entre el pasto
+	sparkle.Color = ColorSequence.new(Color3.fromRGB(255, 236, 246))
+	sparkle.LightEmission = 1
+	sparkle.Size = NumberSequence.new(0.3, 0)
+	sparkle.Lifetime = NumberRange.new(0.6, 1)
+	sparkle.Rate = 2
+	sparkle.Speed = NumberRange.new(0.5, 1)
+	sparkle.Parent = hitbox
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Recoger"
 	prompt.ObjectText = item.name
 	prompt.HoldDuration = 0.3
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
-	prompt.Parent = cube
+	prompt.Parent = hitbox
 	prompt.Triggered:Connect(function(player)
 		local profile = PlayerData.get(player)
-		if profile and cube.Parent and addToBag(player, profile, item) then
-			cube:Destroy()
+		if profile and model.Parent and addToBag(player, profile, item) then
+			model:Destroy()
 			Collection.rollCollectible(player, 0.05)
 		end
 	end)
-	cube.Parent = glintFolder
+	model.Parent = glintFolder
 end
 
 local function regenerateCommon()
@@ -374,6 +385,7 @@ end
 
 -- Llamado al morir y perder un objeto: el jugador debe volver a excavarlo desde cero.
 function Digging.forget(player: Player, _lostId: string)
+	leaveHole(digState[player])
 	digState[player] = nil
 end
 
@@ -402,6 +414,7 @@ function Digging.start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastDig[player] = nil
 		lastIntensity[player] = nil
+		leaveHole(digState[player])
 		digState[player] = nil
 	end)
 

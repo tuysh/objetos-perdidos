@@ -6,7 +6,6 @@ return Net.define("Remotes", {
 	"Dig", -- C->S: intento de excavar en la posición actual
 	"DigResult", -- S->C: (kind: "progress"|"empty"|"common"|"lost"|"bagfull"|"none", data)
 	"Detector", -- S->C: (intensity: number 0..1)
-	"Sell", -- C->S: vender toda la bolsa (solo en refugio)
 	"Buy", -- C->S: (upgradeId)
 	"OpenShop", -- S->C
 	"OpenMap", -- S->C

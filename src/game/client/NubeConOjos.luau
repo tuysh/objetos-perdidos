@@ -957,11 +957,18 @@ function NubeConOjos.start(opts)
 			end
 		end
 		table.insert(parts, cloudPart)
+		-- Las MeshParts nacen en el origen, que es el centro del refugio: sin esto la nube se ve
+		-- ahí hasta que terminan de generarse las demás y el primer RenderStepped la mueve.
+		-- (Los ojos quedan dentro de la nube ese primer cuadro.)
+		local baseCF = CFrame.new(def.Posicion) * CFrame.Angles(0, math.rad(def.Giro or 0), 0)
+		for _, p in parts do
+			p.CFrame = baseCF
+		end
 		model.Parent = container
 
 		print(string.format("[NubeConOjos] nube %d · semilla %d · %d ojos al frente, %d atrás · %d triángulos", index, seed, front, #G.eyes - front, tris))
 		return {
-			baseCF = CFrame.new(def.Posicion) * CFrame.Angles(0, math.rad(def.Giro or 0), 0),
+			baseCF = baseCF,
 			SC = SC,
 			eyes = eyes,
 			parts = parts,
