@@ -51,7 +51,7 @@ La experiencia tiene **dos places**, cada uno con su archivo de proyecto:
 
 | Place | Proyecto | Qué es |
 | --- | --- | --- |
-| Lobby | `lobby.project.json` | Sala de espera. Los jugadores se paran frente a la puerta y viajan juntos (hasta 6) a un servidor reservado del juego. También se ve la colección. |
+| Lobby | `lobby.project.json` | Una casa con cuatro cuartos: para 1, 2, 4 y 6 jugadores (una cama por jugador). Quien entra en un cuarto se une a su grupo y, tras una cuenta atrás (2 s el de 1; más corta si el cuarto se llena), viajan juntos a un servidor reservado del juego. También se ve la colección. |
 | Juego | `game.project.json` | El juego completo. |
 
 ```bash
@@ -64,7 +64,7 @@ rojo serve game.project.json --port 34873      # sincroniza el juego a la vez, e
 
 Abre el `.rbxlx` en Roblox Studio, conecta el plugin de Rojo (con el puerto que corresponda) y pulsa Play.
 
-**Para que la puerta del lobby funcione** hay que publicar los dos places dentro de la **misma experiencia** y pegar sus IDs en `src/common/shared/Places.luau`. El viaje entre places no funciona en Studio; ahí la puerta solo muestra un aviso.
+**Para que los cuartos del lobby funcionen** hay que publicar los dos places dentro de la **misma experiencia** y pegar sus IDs en `src/common/shared/Places.luau`. El viaje entre places no funciona en Studio; ahí los cuartos solo muestran un aviso.
 
 La Luna y las nubes usan **EditableMesh / EditableImage**. En la experiencia publicada (y en Studio si quieres verlas) activa *Game Settings → Security → Allow Mesh / Image APIs*. Sin eso, `LunaConOjos` / `NubeConOjos` avisan en Output y el resto del juego sigue.
 
@@ -79,9 +79,9 @@ src/
     shared/      → ReplicatedStorage.Shared      Config, Remotes, Story/ (textos), Appearances/ (siluetas)
     server/      → ServerScriptService.Server    terreno, día/noche, excavación, criatura, NPCs, alcantarilla…
     client/      → StarterPlayerScripts.Client   UI, efectos, VHS; LunaConOjos / NubeConOjos (meshes) + Moon / Clouds
-  lobby/         la sala de espera
-    shared/      → ReplicatedStorage.Shared      Config, Remotes, Story
-    server/      → ServerScriptService.Server    Room (la sala), Queue (cola y viaje al juego)
+  lobby/         la casa de los cuartos
+    shared/      → ReplicatedStorage.Shared      Config, Remotes, Story, Appearances/ (muebles y temas low-poly)
+    server/      → ServerScriptService.Server    Room (la casa), Queue (una cola por cuarto y viaje al juego)
     client/      → StarterPlayerScripts.Client   QueueUi
 tools/           gen_audio.py: genera los sonidos del juego
 assets/audio/    sonidos generados (.ogg) listos para subir a Roblox

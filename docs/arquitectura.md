@@ -17,7 +17,7 @@ La experiencia se divide en dos places con un proyecto de Rojo cada uno (`lobby.
 src/
   common/   lo que usan los dos places: colección (Catalog, Collection, CollectionUi), Ui, Net, Places
   game/     el juego (todo lo que describe el resto de este documento)
-  lobby/    sala de espera + cola que teletransporta al juego (Room, Queue, QueueUi)
+  lobby/    casa con cuartos (1, 2, 4, 6) + una cola por cuarto que teletransporta al juego (Room, Queue, QueueUi)
 ```
 
 - Cada place mapea su carpeta a `ReplicatedStorage.Shared` y `ServerScriptService.Server`. El código de un place nunca ve al otro, y `common` no depende de ninguno.

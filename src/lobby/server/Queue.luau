@@ -1,6 +1,6 @@
--- Cola frente a la puerta del lobby: quien se para sobre la alfombra entra en el grupo.
--- Cuando alguien entra empieza una cuenta atrás; al terminar, el grupo (hasta MAX_PARTY)
--- viaja junto a un servidor RESERVADO del juego, así juegan solos entre ellos.
+-- Colas de los cuartos del lobby: quien entra en un cuarto se une a su grupo. Cuando entra
+-- el primero empieza la cuenta atrás del cuarto (más corta si el cuarto se llena); al terminar,
+-- el grupo (hasta `size` jugadores) viaja junto a un servidor RESERVADO del juego.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -14,15 +14,19 @@ local Room = require(script.Parent.Room)
 
 local Queue = {}
 
-local members: { Player } = {} -- en orden de llegada; solo los primeros MAX_PARTY viajan
+type RoomQueue = {
+	room: Room.Bedroom,
+	members: { Player }, -- en orden de llegada; solo los primeros `room.size` viajan
+	countdownEndsAt: number?,
+}
+
+local queues: { RoomQueue } = {}
 local launching: { [Player]: boolean } = {} -- ya en proceso de teletransporte
-local countdownEndsAt: number? = nil
 local lastSent: { [Player]: string } = {} -- último estado enviado, para no repetir mensajes
 
-local function isInZone(player: Player): boolean
+local function isInZone(player: Player, zone: BasePart): boolean
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local zone = Room.queueZone
-	if not root or not zone then
+	if not root then
 		return false
 	end
 	local rel = zone.CFrame:PointToObjectSpace(root.Position)
@@ -30,24 +34,25 @@ local function isInZone(player: Player): boolean
 	return math.abs(rel.X) <= half.X and math.abs(rel.Y) <= half.Y and math.abs(rel.Z) <= half.Z
 end
 
--- Actualiza `members`: conserva el orden de llegada, quita a quien salió y añade a los nuevos.
-local function refreshMembers()
+-- Actualiza `q.members`: conserva el orden de llegada, quita a quien salió y añade a los nuevos.
+local function refreshMembers(q: RoomQueue)
+	local zone = q.room.zone
 	local stillHere = {}
-	for _, player in members do
-		if player.Parent and not launching[player] and isInZone(player) then
+	for _, player in q.members do
+		if player.Parent and not launching[player] and isInZone(player, zone) then
 			table.insert(stillHere, player)
 		end
 	end
 	for _, player in Players:GetPlayers() do
-		if not launching[player] and not table.find(stillHere, player) and isInZone(player) then
+		if not launching[player] and not table.find(stillHere, player) and isInZone(player, zone) then
 			table.insert(stillHere, player)
 		end
 	end
-	members = stillHere
+	q.members = stillHere
 end
 
-local function party(): { Player }
-	return table.move(members, 1, math.min(#members, Config.MAX_PARTY), 1, {})
+local function party(q: RoomQueue): { Player }
+	return table.move(q.members, 1, math.min(#q.members, q.room.size), 1, {})
 end
 
 local function notice(players: { Player }, text: string)
@@ -93,19 +98,28 @@ local function launch(group: { Player })
 	end
 end
 
+-- Estado de la cola para un jugador: la del cuarto donde está, o vacío si no está en ninguno.
+local function stateFor(player: Player)
+	for _, q in queues do
+		if table.find(q.members, player) then
+			local group = party(q)
+			return {
+				inQueue = table.find(group, player) ~= nil,
+				waiting = table.find(group, player) == nil, -- en el cuarto pero sin cama
+				count = #group,
+				max = q.room.size,
+				secondsLeft = q.countdownEndsAt and math.max(0, math.ceil(q.countdownEndsAt - os.clock())),
+			}
+		end
+	end
+	return { inQueue = false, waiting = false, count = 0, max = 0 }
+end
+
 -- Envía a cada jugador su estado de la cola (solo si cambió).
 local function broadcast()
-	local secondsLeft = countdownEndsAt and math.max(0, math.ceil(countdownEndsAt - os.clock()))
-	local group = party()
 	for _, player in Players:GetPlayers() do
-		local state = {
-			inQueue = table.find(group, player) ~= nil,
-			waiting = table.find(members, player) ~= nil and table.find(group, player) == nil, -- en la zona pero sin sitio
-			count = #group,
-			max = Config.MAX_PARTY,
-			secondsLeft = secondsLeft,
-		}
-		local key = string.format("%s|%s|%d|%s", tostring(state.inQueue), tostring(state.waiting), state.count, tostring(secondsLeft))
+		local state = stateFor(player)
+		local key = string.format("%s|%s|%d|%d|%s", tostring(state.inQueue), tostring(state.waiting), state.count, state.max, tostring(state.secondsLeft))
 		if lastSent[player] ~= key then
 			lastSent[player] = key
 			Remotes.QueueState:FireClient(player, state)
@@ -113,21 +127,31 @@ local function broadcast()
 	end
 end
 
-local function tick()
-	refreshMembers()
-	if #members == 0 then
-		countdownEndsAt = nil
-	elseif not countdownEndsAt then
-		countdownEndsAt = os.clock() + Config.QUEUE_COUNTDOWN
-	elseif os.clock() >= countdownEndsAt then
-		countdownEndsAt = nil
-		launch(party())
-		refreshMembers() -- los que viajaron salen de la cola; los que sobraron vuelven a esperar
+local function tick(q: RoomQueue)
+	refreshMembers(q)
+	local now = os.clock()
+	if #q.members == 0 then
+		q.countdownEndsAt = nil
+		return
 	end
-	broadcast()
+	if not q.countdownEndsAt then
+		q.countdownEndsAt = now + q.room.countdown
+	end
+	if #q.members >= q.room.size then
+		q.countdownEndsAt = math.min(q.countdownEndsAt :: number, now + Config.FULL_COUNTDOWN)
+	end
+	if now >= q.countdownEndsAt :: number then
+		q.countdownEndsAt = nil
+		launch(party(q))
+		refreshMembers(q) -- los que viajaron salen; los que sobraron vuelven a esperar
+	end
 end
 
 function Queue.start()
+	for _, room in Room.bedrooms do
+		table.insert(queues, { room = room, members = {}, countdownEndsAt = nil })
+	end
+
 	-- Si un teletransporte falla después de empezar (p. ej. el servidor reservado no responde),
 	-- el jugador sigue aquí: lo devolvemos a la cola y le avisamos.
 	TeleportService.TeleportInitFailed:Connect(function(player, _result, message)
@@ -144,7 +168,10 @@ function Queue.start()
 	task.spawn(function()
 		while true do
 			task.wait(Config.QUEUE_TICK)
-			tick()
+			for _, q in queues do
+				tick(q)
+			end
+			broadcast()
 		end
 	end)
 end

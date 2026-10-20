@@ -17,12 +17,14 @@
 --   Companion.luau    el cuerpo de Eco y sus deformidades
 --   NpcFigure.luau    el maniquí de bloques (Cartero, Oculista, Los Otros)
 --   SewerChaser.luau  el Ahogado
+--   DistantHouse.luau la casa lejana (la mueve client/DistantHouse.luau)
 
 local Appearances = {
 	Creature = require(script.Creature),
 	Companion = require(script.Companion),
 	NpcFigure = require(script.NpcFigure),
 	SewerChaser = require(script.SewerChaser),
+	DistantHouse = require(script.DistantHouse),
 }
 
 return Appearances

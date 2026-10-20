@@ -1,16 +1,24 @@
 -- Números del lobby. Los textos están en Story.luau.
 local Config = {}
 
--- Sala de espera (centrada en el origen, suelo en Y = 0)
-Config.ROOM_SIZE = Vector3.new(60, 12, 60)
+-- Casa del lobby (centrada en el origen, suelo en Y = 0): un pasillo a lo largo de Z
+-- y dos cuartos a cada lado. Ver Room.luau.
+Config.HOUSE_SIZE = Vector3.new(56, 12, 60)
+Config.HALL_WIDTH = 16
 
--- Puerta de salida: quien esté sobre la alfombra de la puerta entra en la cola
-Config.DOOR_POSITION = Vector3.new(0, 0, -26) -- centro de la alfombra, junto a la pared del fondo
-Config.QUEUE_ZONE_SIZE = Vector3.new(14, 10, 8)
+-- Cuartos con camas: quien entra en un cuarto se une a su grupo. Cada uno lleva
+-- `size` jugadores a un servidor reservado del juego.
+--   side: -1 = izquierda (X < 0), 1 = derecha; row: -1 = fondo (Z < 0), 1 = frente
+--   countdown: segundos desde que entra el primero hasta que se viaja (aunque falte gente)
+--   theme: decoración del cuarto (Appearances/Themes.luau)
+Config.BEDROOMS = {
+	{ size = 1, countdown = 2, side = -1, row = -1, theme = "dreamcore", color = Color3.fromRGB(255, 196, 214) }, -- rosa
+	{ size = 2, countdown = 10, side = 1, row = -1, theme = "aero", color = Color3.fromRGB(190, 232, 210) }, -- menta
+	{ size = 4, countdown = 15, side = -1, row = 1, theme = "vaporwave", color = Color3.fromRGB(206, 196, 240) }, -- lavanda
+	{ size = 6, countdown = 20, side = 1, row = 1, theme = "kidcore", color = Color3.fromRGB(190, 214, 245) }, -- celeste
+}
+Config.FULL_COUNTDOWN = 3 -- si el cuarto se llena, se viaja en a lo sumo estos segundos
 
--- Cola
-Config.MAX_PARTY = 6 -- jugadores que viajan juntos a un servidor del juego
-Config.QUEUE_COUNTDOWN = 10 -- segundos desde que alguien entra en la cola hasta que se abre la puerta
-Config.QUEUE_TICK = 0.25 -- cada cuánto se revisa quién está en la zona
+Config.QUEUE_TICK = 0.25 -- cada cuánto se revisa quién está en cada cuarto
 
 return Config

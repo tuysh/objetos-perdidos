@@ -66,7 +66,7 @@ Config.MOON_DISTANCE = 900 -- studs desde el origen en MOON_DIRECTION
 Config.MOON_RADIUS = 70 -- radio del EditableMesh (studs)
 Config.MOON_SEED = 317 -- misma semilla = misma luna (paridad con la vista previa)
 
--- Nubes con ojos (NubeConOjos). Tres fijas sobre el mapa; Semilla fija = misma forma.
+-- Nubes con ojos (NubeConOjos). Seis fijas sobre el mapa; Semilla fija = misma forma.
 do
 	local half = Config.MAP_SIZE / 2
 	Config.CLOUD_SEED = 317 -- base si una entrada no trae Semilla propia
@@ -74,6 +74,9 @@ do
 		{ Posicion = Vector3.new(0, 150, -half * 0.35), Giro = 20, Escala = 1.5, Semilla = 317 },
 		{ Posicion = Vector3.new(half * 0.4, 165, half * 0.15), Giro = 120, Escala = 1.1, Semilla = 2026 },
 		{ Posicion = Vector3.new(-half * 0.45, 175, half * 0.2), Giro = -60, Escala = 0.95, Semilla = 88 },
+		{ Posicion = Vector3.new(half * 0.1, 190, half * 0.6), Giro = 200, Escala = 1.25, Semilla = 4111 },
+		{ Posicion = Vector3.new(-half * 0.6, 160, -half * 0.5), Giro = 75, Escala = 1.0, Semilla = 512 },
+		{ Posicion = Vector3.new(half * 0.65, 185, -half * 0.55), Giro = -140, Escala = 1.3, Semilla = 1999 },
 	}
 end
 
