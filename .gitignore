@@ -1,5 +1,7 @@
-# Project place file
+# Places generados (rojo build)
 /objetos-perdidos.rbxlx
+/game.rbxlx
+/lobby.rbxlx
 
 # Roblox Studio lock files
 /*.rbxlx.lock

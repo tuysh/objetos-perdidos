@@ -47,35 +47,58 @@ La historia completa está en [`docs/lore.md`](docs/lore.md).
 
 Proyecto [Rojo](https://rojo.space) 7.7.1. Casi todo es código: el terreno, los modelos, la UI y los efectos se crean desde scripts con `Instance.new`, sin modelos importados.
 
+La experiencia tiene **dos places**, cada uno con su archivo de proyecto:
+
+| Place | Proyecto | Qué es |
+| --- | --- | --- |
+| Lobby | `lobby.project.json` | Sala de espera. Los jugadores se paran frente a la puerta y viajan juntos (hasta 6) a un servidor reservado del juego. También se ve la colección. |
+| Juego | `game.project.json` | El juego completo. |
+
 ```bash
-rojo build -o objetos-perdidos.rbxlx   # construye el place desde cero
-rojo serve                             # sincroniza con Roblox Studio (plugin de Rojo)
+rojo build lobby.project.json -o lobby.rbxlx   # construye el lobby
+rojo build game.project.json -o game.rbxlx     # construye el juego
+
+rojo serve lobby.project.json                  # sincroniza el lobby con Studio (puerto 34872)
+rojo serve game.project.json --port 34873      # sincroniza el juego a la vez, en otro puerto
 ```
 
-Abre `objetos-perdidos.rbxlx` en Roblox Studio, conecta el plugin de Rojo y pulsa Play.
+Abre el `.rbxlx` en Roblox Studio, conecta el plugin de Rojo (con el puerto que corresponda) y pulsa Play.
+
+**Para que la puerta del lobby funcione** hay que publicar los dos places dentro de la **misma experiencia** y pegar sus IDs en `src/common/shared/Places.luau`. El viaje entre places no funciona en Studio; ahí la puerta solo muestra un aviso.
 
 La Luna y las nubes usan **EditableMesh / EditableImage**. En la experiencia publicada (y en Studio si quieres verlas) activa *Game Settings → Security → Allow Mesh / Image APIs*. Sin eso, `LunaConOjos` / `NubeConOjos` avisan en Output y el resto del juego sigue.
 
 ### Estructura
 
-| Carpeta | En Roblox | Contenido |
-| --- | --- | --- |
-| `src/server` | `ServerScriptService` | Lógica autoritativa: terreno, ciclo día/noche, excavación, criatura, NPCs, alcantarilla, colección |
-| `src/client` | `StarterPlayerScripts` | UI, efectos, VHS; `LunaConOjos` / `NubeConOjos` (meshes) + pegamento `Moon` / `Clouds` |
-| `src/shared` | `ReplicatedStorage` | `Config.luau` (números), `Remotes.luau`, `Story/` (textos) y `Appearances/` (siluetas) |
-| `tools/` | — | `gen_audio.py`: genera los sonidos del juego |
-| `assets/audio/` | — | Sonidos generados (`.ogg`) listos para subir a Roblox |
-| `docs/` | — | Lore (`lore.md`) y propuesta de arquitectura (`arquitectura.md`) |
+```
+src/
+  common/        código que usan los dos places
+    shared/      → ReplicatedStorage.Common      Catalog, Places, Net, CollectionRemotes, Ui, CollectionUi
+    server/      → ServerScriptService.Common    Collection (logros y coleccionables, DataStore)
+  game/          el juego
+    shared/      → ReplicatedStorage.Shared      Config, Remotes, Story/ (textos), Appearances/ (siluetas)
+    server/      → ServerScriptService.Server    terreno, día/noche, excavación, criatura, NPCs, alcantarilla…
+    client/      → StarterPlayerScripts.Client   UI, efectos, VHS; LunaConOjos / NubeConOjos (meshes) + Moon / Clouds
+  lobby/         la sala de espera
+    shared/      → ReplicatedStorage.Shared      Config, Remotes, Story
+    server/      → ServerScriptService.Server    Room (la sala), Queue (cola y viaje al juego)
+    client/      → StarterPlayerScripts.Client   QueueUi
+tools/           gen_audio.py: genera los sonidos del juego
+assets/audio/    sonidos generados (.ogg) listos para subir a Roblox
+docs/            lore (lore.md) y arquitectura (arquitectura.md)
+```
+
+Cada place mapea su propia carpeta a `ReplicatedStorage.Shared` y `ServerScriptService.Server`, así que el código de un place nunca ve el del otro. Lo compartido vive solo en `Common`.
 
 ### Audio
 
 Todos los sonidos se generan por código con `python3 tools/gen_audio.py`, sin problemas de licencia. Roblox no carga archivos locales, así que hay que:
 
 1. Subir los `.ogg` de `assets/audio/` en el Creator Hub de Roblox.
-2. Pegar cada ID como `"rbxassetid://<id>"` en `Config.SOUNDS` dentro de `src/shared/Config.luau`.
+2. Pegar cada ID como `"rbxassetid://<id>"` en `Config.SOUNDS` dentro de `src/game/shared/Config.luau`.
 
 Mientras un ID esté vacío, el juego usa un sonido de respaldo de Roblox distorsionado. Los detalles están en [`assets/audio/README.md`](assets/audio/README.md).
 
 ### Guardado
 
-Solo se guardan los logros y coleccionables, en el DataStore `Config.COLLECTION_DATASTORE`. Para probarlo en Studio activa *Game Settings → Security → Enable Studio Access to API Services*.
+Solo se guardan los logros y coleccionables, en el DataStore `Catalog.COLLECTION_DATASTORE` (`src/common/shared/Catalog.luau`). Los dos places lo comparten porque están en la misma experiencia. Para probarlo en Studio activa *Game Settings → Security → Enable Studio Access to API Services*.

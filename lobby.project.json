@@ -1,0 +1,58 @@
+{
+  "name": "objetos-perdidos-lobby",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Common": {
+        "$path": "src/common/shared"
+      },
+      "Shared": {
+        "$path": "src/lobby/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Common": {
+        "$path": "src/common/server"
+      },
+      "Server": {
+        "$path": "src/lobby/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/lobby/client"
+        }
+      },
+      "$properties": {
+        "CameraMaxZoomDistance": 14,
+        "CharacterWalkSpeed": 16
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "FilteringEnabled": true
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Ambient": [
+          0.35,
+          0.32,
+          0.22
+        ],
+        "Brightness": 0,
+        "GlobalShadows": true,
+        "Outlines": false,
+        "Technology": "Future",
+        "ClockTime": 0
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true,
+        "AmbientReverb": "Hallway"
+      }
+    }
+  }
+}

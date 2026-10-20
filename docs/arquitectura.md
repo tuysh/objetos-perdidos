@@ -9,6 +9,21 @@ Hecho en el código (el juego se comporta igual; cambió dónde vive cada cosa):
 
 Pendiente (ver el plan más abajo): partir `Npcs.luau` en un archivo por personaje, y carpetas `ui/` / `fx/` en el cliente. Los puestos del Cartero y la Oculista (buzón, tabla, gorra) siguen junto a la misión, a propósito.
 
+### Dos places: lobby y juego
+
+La experiencia se divide en dos places con un proyecto de Rojo cada uno (`lobby.project.json`, `game.project.json`):
+
+```
+src/
+  common/   lo que usan los dos places: colección (Catalog, Collection, CollectionUi), Ui, Net, Places
+  game/     el juego (todo lo que describe el resto de este documento)
+  lobby/    sala de espera + cola que teletransporta al juego (Room, Queue, QueueUi)
+```
+
+- Cada place mapea su carpeta a `ReplicatedStorage.Shared` y `ServerScriptService.Server`. El código de un place nunca ve al otro, y `common` no depende de ninguno.
+- **Las rutas del resto de este documento** (`server/`, `client/`, `shared/Story`, …) son relativas a `src/game/`.
+- El lobby sigue las mismas reglas a pequeña escala: números en `Config.luau`, textos en `Story.luau` y lógica sin prosa.
+
 ---
 
 # Propuesta original

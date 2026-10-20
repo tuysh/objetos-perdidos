@@ -24,4 +24,4 @@ Para regenerarlos: `python3 tools/gen_audio.py` (los `.ogg` requieren ffmpeg).
 
 1. Sube los `.ogg` en Roblox Creator Hub (Creations → Audio) o con Studio Asset Manager → Bulk Import.
 2. Copia el ID de cada audio.
-3. Pega `rbxassetid://<id>` en `Config.SOUNDS` dentro de `src/shared/Config.luau`.
+3. Pega `rbxassetid://<id>` en `Config.SOUNDS` dentro de `src/game/shared/Config.luau`.
