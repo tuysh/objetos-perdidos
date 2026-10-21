@@ -67,6 +67,24 @@ SystemLines.shop = {
 -- server/Consumables.luau
 SystemLines.items = { fullHealth = "Ya tienes toda la vida." }
 
+-- client/EventCardUi.luau: la etiqueta de la carta del mazo.
+SystemLines.eventCard = { day = "HOY", night = "ESTA NOCHE" }
+
+-- client/NoteUi.luau: las notas de Sol.
+SystemLines.noteDay = "Nota del día %d"
+SystemLines.noteClose = "Doblarla"
+
+-- client/MapUi.luau: el tablero del mapa del refugio.
+SystemLines.mapUi = {
+	title = "Mapa",
+	hint = "Clic: marcar · clic en una marca: borrarla",
+	hintPad = "Stick: mover · A: marcar o borrar",
+	hintTouch = "Toca: marcar · toca una marca: borrarla",
+}
+
+-- client/Hotbar.luau: el botón redondo de las pantallas táctiles, según lo que tengas en la mano.
+SystemLines.hotbar = { use = { dig = "Cavar", candle = "Vela", bandage = "Curar" } }
+
 -- server/Nights.luau. La clave coincide con el id interno de la condición.
 SystemLines.nightMods = {
 	Roja = "NOCHE ROJA — no te detengas",
@@ -110,7 +128,10 @@ SystemLines.hud = {
 	dusk = "ATARDECER",
 	money = "%s",
 	bag = "Bolsa %d/%d (%s)",
+	bagShort = "%d/%d  ·  %s", -- mochila: cuántas, cabe, cuánto vale
 	sol = "Sol %d/%d",
+	solShort = "Sol",
+	detector = "Detector",
 	carrying = "Llevas: %s → mesa de Sol",
 	carryPart = "Llevas: %s → al refugio",
 	carryBundle = "Llevas un bulto → al refugio",

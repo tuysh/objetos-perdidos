@@ -4,6 +4,8 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WorldCopy = require(ReplicatedStorage.Shared.Story.WorldCopy)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Theme = require(ReplicatedStorage.Common.Theme)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local player = Players.LocalPlayer
 local Glitches = {}
@@ -26,13 +28,13 @@ end
 local GLITCHES = {
 	-- (a) Alguien entró, sin nombre.
 	function()
-		local toast = Ui.label(passive({
+		local toast = Ui.label(passive({ TextColor3 = Color3.new(1, 1, 1),
 			Text = WorldCopy.glitchJoin,
 			Size = UDim2.fromOffset(300, 32),
 			Position = UDim2.new(1, -312, 0, 12),
 			BackgroundTransparency = 0.35,
 			BackgroundColor3 = Color3.fromRGB(25, 25, 30),
-			Font = Enum.Font.Gotham,
+			FontFace = Theme.font.body,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}), gui)
 		Ui.new("UIPadding", { PaddingLeft = UDim.new(0, 10) }, toast)
@@ -46,12 +48,13 @@ local GLITCHES = {
 			BackgroundTransparency = 0.25,
 			BorderSizePixel = 0,
 		}), gui)
-		Ui.label(passive({
+		Ui.label(passive({ TextColor3 = Color3.new(1, 1, 1),
 			Text = WorldCopy.glitchSignal,
 			Size = UDim2.fromScale(0.5, 0.08),
 			Position = UDim2.fromScale(0.25, 0.46),
-			Font = Enum.Font.Code,
+			FontFace = Theme.font.pixel,
 		}), frame)
+		Sfx.play("static", { volume = 0.5 })
 		task.wait(0.6)
 		frame:Destroy()
 	end,
@@ -61,7 +64,7 @@ local GLITCHES = {
 			Text = WorldCopy.glitchChat,
 			Size = UDim2.fromOffset(260, 24),
 			Position = UDim2.new(0, 16, 1, -140),
-			Font = Enum.Font.SourceSansBold,
+			FontFace = Theme.font.body,
 			TextColor3 = Color3.fromRGB(255, 240, 170),
 			TextStrokeTransparency = 0.5,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -76,8 +79,9 @@ local GLITCHES = {
 			Size = UDim2.fromScale(0.6, 0.15),
 			Position = UDim2.fromScale(0.2, 0.42),
 			TextColor3 = Color3.fromRGB(200, 0, 0),
-			Font = Enum.Font.Arcade,
+			FontFace = Theme.font.pixel,
 		}), gui)
+		Sfx.play("glitch", { volume = 0.5 })
 		task.wait(0.15)
 		flash:Destroy()
 	end,
@@ -93,7 +97,7 @@ local GLITCHES = {
 			AlwaysOnTop = true,
 			Adornee = head,
 		}, head)
-		Ui.label({ Text = "¿" .. player.DisplayName .. "?", Size = UDim2.fromScale(1, 1), Font = Enum.Font.SourceSans }, tag)
+		Ui.label({ TextColor3 = Color3.new(1, 1, 1), Text = "¿" .. player.DisplayName .. "?", Size = UDim2.fromScale(1, 1), FontFace = Theme.font.title }, tag)
 		task.wait(2)
 		tag:Destroy()
 	end,

@@ -16,6 +16,7 @@ local Collection = require(ServerScriptService.Common.Collection)
 local Run = require(script.Parent.Run)
 local PlayerData = require(script.Parent.PlayerData)
 local World = require(script.Parent.World)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local Shop = {}
 
@@ -23,6 +24,14 @@ local Shop = {}
 Shop.Sold = Instance.new("BindableEvent")
 -- (player, kind, id) cada compra (Eco repite "Compraste").
 Shop.Bought = Instance.new("BindableEvent")
+
+-- Suena donde está el jugador (en el refugio: el puesto o el contenedor).
+local function ding(player, name: string)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		Sfx.at(root, name, { volume = 0.9, max = 60 })
+	end
+end
 
 local function notify(player, text)
 	Remotes.Notify:FireClient(player, text)
@@ -75,6 +84,7 @@ function Shop.sell(player)
 	if profile.SoldToday >= 1000 then
 		Collection.award(player, "venta_mil")
 	end
+	ding(player, "ui.coin")
 	Shop.Sold:Fire(player, total)
 end
 
@@ -107,6 +117,7 @@ local function buyUpgrade(player, profile, id: string)
 		profile.Upgrades[id] = nextLevel
 		PlayerData.sync(player)
 		notify(player, string.format(Lines.shop.bought, def.name, nextLevel))
+		ding(player, "ui.buy")
 		Shop.Bought:Fire(player, "upgrade", id)
 	end
 end
@@ -124,6 +135,7 @@ local function buyPart(player, profile, id: string)
 		World.addPart(id)
 		PlayerData.sync(player)
 		Remotes.Notify:FireAllClients(string.format(Lines.shop.partBought, player.DisplayName, def.name))
+		ding(player, "hammer")
 		Shop.Bought:Fire(player, "part", id)
 	end
 end
@@ -135,6 +147,7 @@ local function buyItem(player, profile, id: string)
 		PlayerData.sync(player)
 		require(script.Parent.Consumables).refresh(player)
 		notify(player, string.format(Lines.shop.boughtItem, def.name))
+		ding(player, "ui.buy")
 		Shop.Bought:Fire(player, "item", id)
 	end
 end
@@ -154,6 +167,7 @@ local function repairCrack(player, profile, id: string)
 		profile.Cracked[id] = nil
 		PlayerData.sync(player)
 		notify(player, string.format(Lines.shop.crackFixed, Config.UPGRADES[id].name))
+		ding(player, "hammer")
 		Shop.Bought:Fire(player, "crack", id)
 	end
 end
@@ -167,6 +181,7 @@ local function repairPart(player, profile, id: string)
 		World.repair(id)
 		PlayerData.sync(player)
 		Remotes.Notify:FireAllClients(string.format(Lines.shop.partRepaired, player.DisplayName, Config.REFUGE_PARTS[id].name))
+		ding(player, "hammer")
 		Shop.Bought:Fire(player, "repair", id)
 	end
 end

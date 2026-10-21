@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Theme = require(ReplicatedStorage.Common.Theme)
 
 local Vhs = {}
 
@@ -122,8 +123,8 @@ function Vhs.start()
 		props.TextColor3 = Color3.new(1, 1, 1)
 		props.TextTransparency = 0.15
 		props.TextStrokeTransparency = 0.4
-		props.Font = Enum.Font.Code
-		props.TextSize = 24
+		props.FontFace = Theme.font.pixel
+		props.TextSize = 18
 		props.Active = false
 		props.Interactable = false
 		return Ui.new("TextLabel", props, gui)

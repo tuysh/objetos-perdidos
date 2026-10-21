@@ -2,18 +2,21 @@
 -- panel con pestañas Fragmentos (el álbum), Logros, Cosas, Cosméticos y Récords.
 -- El álbum muestra los fragmentos que faltan en silueta, con su pista; nunca dice para qué sirven.
 -- En el juego, la mesa de Sol abre el álbum (CollectionUi.open("fragments")).
+--   Abrir y cerrar: el botón · C · ↑ en la cruceta del mando. Pestañas: LB / RB.
+local ContextActionService = game:GetService("ContextActionService")
 local TweenService = game:GetService("TweenService")
 
 local Catalog = require(script.Parent.Catalog)
 local Fragments = require(script.Parent.Fragments)
 local Remotes = require(script.Parent.CollectionRemotes)
+local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
+local Sfx = require(script.Parent.Sfx)
 
 local CollectionUi = {}
 
-local TOAST_Y = 72 -- bajo la barra del Hud y el detector
--- Sonido único de los fragmentos (vacío = respaldo de Roblox, muy grave y con eco).
-local FRAGMENT_SOUND = ""
+local C = Theme.color
+local TOAST_Y = 90 -- bajo la tarjeta de la fase
 
 local TABS = {
 	{ id = "fragments", label = "Álbum" },
@@ -23,26 +26,12 @@ local TABS = {
 	{ id = "records", label = "Récords" },
 }
 local SLOT_NAMES = { eco = "Eco", lamp = "Lámpara", wallpaper = "Papel tapiz", hat = "Gorro" }
+local SLOT_ORDER = { "eco", "lamp", "wallpaper", "hat" }
 
 local data = { achievements = {}, collectibles = {}, fragments = {}, skins = {}, requests = {}, counters = {}, records = {}, equipped = {} }
 local panel, list
 local tab = "fragments"
 local order = 0
-
-local function chime(fragment: boolean)
-	local sound = Instance.new("Sound")
-	sound.SoundId = if fragment and FRAGMENT_SOUND ~= "" then FRAGMENT_SOUND else "rbxasset://sounds/electronicpingshort.wav"
-	sound.PlaybackSpeed = if fragment then 0.22 else 0.45
-	sound.Volume = if fragment then 0.8 else 0.5
-	local reverb = Instance.new("ReverbSoundEffect")
-	reverb.DecayTime = if fragment then 9 else 4
-	reverb.Parent = sound
-	sound.Parent = workspace
-	sound:Play()
-	task.delay(8, function()
-		sound:Destroy()
-	end)
-end
 
 local function find(listOf, id)
 	for _, e in listOf do
@@ -57,74 +46,31 @@ end
 -- Panel
 ---------------------------------------------------------------------------------------------
 
-local function clear()
-	for _, c in list:GetChildren() do
-		if c:IsA("GuiObject") then
-			c:Destroy()
-		end
-	end
-	order = 0
+local function nextOrder(): number
+	order += 1
+	return order
 end
 
 local function header(text: string)
-	order += 1
-	Ui.label({ Text = text, Size = UDim2.new(1, -6, 0, 26), LayoutOrder = order, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.FredokaOne, TextColor3 = Ui.ACCENT }, list)
-end
-
-local function row(titleText: string, desc: string, owned: boolean, height: number?, button: { text: string, onClick: () -> () }?)
-	order += 1
-	local h = height or 46
-	local f = Ui.new("Frame", {
-		Size = UDim2.new(1, -6, 0, h),
-		LayoutOrder = order,
-		BackgroundColor3 = if owned then Ui.ROW else Color3.fromRGB(34, 26, 40),
-		BorderSizePixel = 0,
+	Ui.label({
+		Text = text,
+		Size = UDim2.new(1, 0, 0, 26),
+		LayoutOrder = nextOrder(),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		FontFace = Theme.font.title,
+		TextColor3 = C.rose,
 	}, list)
-	Ui.new("UICorner", { CornerRadius = UDim.new(0, 8) }, f)
-	local w = if button then -120 else -12
-	Ui.label({
-		Text = titleText,
-		Size = UDim2.new(1, w, 0, 22),
-		Position = UDim2.fromOffset(8, 2),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = if owned then Color3.fromRGB(250, 236, 244) else Color3.fromRGB(130, 112, 140),
-	}, f)
-	Ui.label({
-		Text = desc,
-		Size = UDim2.new(1, w, 0, h - 28),
-		Position = UDim2.fromOffset(8, 25),
-		Font = Enum.Font.Gotham,
-		TextScaled = h <= 46,
-		TextSize = 15,
-		TextWrapped = true,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = if owned then Color3.fromRGB(214, 196, 222) else Color3.fromRGB(120, 104, 128),
-	}, f)
-	if button then
-		local b = Ui.button(button.text, {
-			Size = UDim2.fromOffset(104, 34),
-			Position = UDim2.new(1, -112, 0.5, -17),
-			BackgroundColor3 = Color3.fromRGB(214, 96, 140),
-		}, f, button.onClick)
-		b.Font = Enum.Font.FredokaOne
-	end
 end
 
-local function tabsBar()
-	order += 1
-	local bar = Ui.new("Frame", { Size = UDim2.new(1, -6, 0, 36), BackgroundTransparency = 1, LayoutOrder = order }, list)
-	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4) }, bar)
-	for _, t in TABS do
-		local b = Ui.button(t.label, {
-			Size = UDim2.new(1 / #TABS, -4, 1, 0),
-			BackgroundColor3 = if tab == t.id then Color3.fromRGB(214, 96, 140) else Color3.fromRGB(96, 76, 110),
-		}, bar, function()
-			tab = t.id
-			CollectionUi.refresh()
-		end)
-		b.Font = Enum.Font.FredokaOne
-	end
+local function row(titleText: string, desc: string, owned: boolean, height: number?, button: { text: string, onClick: () -> (), name: string? }?)
+	Ui.row(list, {
+		title = titleText,
+		desc = desc,
+		dim = not owned,
+		height = height,
+		order = nextOrder(),
+		button = if button then { text = button.text, color = C.pink, name = button.name, onClick = button.onClick } else nil,
+	})
 end
 
 local function count(t): number
@@ -143,7 +89,7 @@ local function fragmentsTab()
 			if f.group == group then
 				local owned = data.fragments[f.id] == true
 				if owned then
-					row(f.title, f.text, true, 74)
+					row(f.title, f.text, true, 84)
 				else
 					row("???", f.hint, false) -- la silueta: solo la pista
 				end
@@ -175,8 +121,8 @@ local function collectiblesTab()
 end
 
 local function skinsTab()
-	for slot, slotName in SLOT_NAMES do
-		header(slotName)
+	for _, slot in SLOT_ORDER do
+		header(SLOT_NAMES[slot])
 		for _, k in Catalog.SKINS do
 			if k.slot == slot then
 				local owned = data.skins[k.id] == true
@@ -184,6 +130,7 @@ local function skinsTab()
 				row(k.name, if owned then (if on then "Puesto." else "Desbloqueado.") else k.unlock, owned, nil, if owned
 					then {
 						text = if on then "Quitar" else "Poner",
+						name = "skin_" .. k.id,
 						onClick = function()
 							Remotes.Equip:FireServer(slot, if on then "" else k.id)
 						end,
@@ -210,19 +157,29 @@ function CollectionUi.refresh()
 	if not list then
 		return
 	end
-	clear()
-	tabsBar()
-	if tab == "fragments" then
-		fragmentsTab()
-	elseif tab == "achievements" then
-		achievementsTab()
-	elseif tab == "collectibles" then
-		collectiblesTab()
-	elseif tab == "skins" then
-		skinsTab()
-	else
-		recordsTab()
-	end
+	Ui.keepSelection(panel, function()
+		for _, c in list:GetChildren() do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		order = 0
+		Ui.tabs(list, panel, TABS, tab, function(id)
+			tab = id
+			CollectionUi.refresh()
+		end, nextOrder())
+		if tab == "fragments" then
+			fragmentsTab()
+		elseif tab == "achievements" then
+			achievementsTab()
+		elseif tab == "collectibles" then
+			collectiblesTab()
+		elseif tab == "skins" then
+			skinsTab()
+		else
+			recordsTab()
+		end
+	end)
 end
 
 function CollectionUi.open(which: string?)
@@ -231,7 +188,16 @@ function CollectionUi.open(which: string?)
 	end
 	tab = which or tab
 	CollectionUi.refresh()
+	list.CanvasPosition = Vector2.zero
 	panel.Visible = true
+end
+
+local function toggle()
+	if panel.Visible then
+		panel.Visible = false
+	else
+		CollectionUi.open()
+	end
 end
 
 ---------------------------------------------------------------------------------------------
@@ -243,33 +209,27 @@ function CollectionUi.start()
 	local gui = Ui.screen("CollectionUi")
 	gui.DisplayOrder = 20
 
-	local toast = Ui.new("Frame", {
-		Size = UDim2.new(0.5, 0, 0, 72),
+	local toast = Ui.card({
+		Size = UDim2.new(0.5, 0, 0, 76),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, -100),
-		BackgroundColor3 = Ui.PANEL,
-		BorderSizePixel = 0,
-		Active = false,
+		Position = UDim2.new(0.5, 0, 0, -120),
 		Visible = false,
 	}, gui)
-	Ui.new("UISizeConstraint", { MaxSize = Vector2.new(440, 72), MinSize = Vector2.new(220, 72) }, toast)
-	Ui.new("UICorner", { CornerRadius = UDim.new(0, 12) }, toast)
-	Ui.new("UIStroke", { Color = Ui.ACCENT, Thickness = 2 }, toast)
+	Ui.new("UISizeConstraint", { MaxSize = Vector2.new(460, 76), MinSize = Vector2.new(240, 76) }, toast)
+	Ui.fit(toast)
+	local star = Ui.label({ Text = "✦", Size = UDim2.fromOffset(40, 40), Position = UDim2.new(0, 12, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), TextColor3 = C.butter, FontFace = Theme.font.bodyBold }, toast)
 	local title = Ui.label({
-		Size = UDim2.new(1, -16, 0, 26),
-		Position = UDim2.fromOffset(8, 6),
-		Font = Enum.Font.FredokaOne,
+		Size = UDim2.new(1, -72, 0, 26),
+		Position = UDim2.fromOffset(60, 8),
+		FontFace = Theme.font.title,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Ui.ACCENT,
-		Active = false,
+		TextColor3 = C.rose,
 	}, toast)
 	local desc = Ui.label({
-		Size = UDim2.new(1, -16, 0, 30),
-		Position = UDim2.fromOffset(8, 34),
-		Font = Enum.Font.Gotham,
+		Size = UDim2.new(1, -72, 0, 30),
+		Position = UDim2.fromOffset(60, 36),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromRGB(214, 196, 222),
-		Active = false,
+		TextColor3 = C.inkSoft,
 	}, toast)
 	local shown = 0
 
@@ -277,9 +237,11 @@ function CollectionUi.start()
 		shown += 1
 		local mine = shown
 		title.Text, desc.Text = text, sub
+		toast.BackgroundColor3 = if fragment then C.lavender else C.paper
+		star.TextColor3 = if fragment then C.plum else C.warn
 		toast.Visible = true
-		toast.Position = UDim2.new(0.5, 0, 0, -100)
-		chime(fragment)
+		toast.Position = UDim2.new(0.5, 0, 0, -120)
+		Sfx.play(if fragment then "ui.fragment" else "ui.achievement", { volume = if fragment then 0.8 else 0.6 })
 		TweenService:Create(toast, TweenInfo.new(0.6, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, TOAST_Y) }):Play()
 		task.spawn(function()
 			for _ = 1, 6 do
@@ -287,15 +249,15 @@ function CollectionUi.start()
 				if shown ~= mine then
 					return
 				end
-				toast.Position = UDim2.new(0.5, math.random(-6, 6), 0, TOAST_Y + math.random(-3, 3))
+				star.Rotation = math.random(-25, 25)
 			end
-			toast.Position = UDim2.new(0.5, 0, 0, TOAST_Y)
+			star.Rotation = 0
 		end)
 		task.delay(if fragment then 6 else 4, function()
 			if shown ~= mine then
 				return
 			end
-			TweenService:Create(toast, TweenInfo.new(0.5), { Position = UDim2.new(0.5, 0, 0, -100) }):Play()
+			TweenService:Create(toast, TweenInfo.new(0.5), { Position = UDim2.new(0.5, 0, 0, -120) }):Play()
 			task.delay(0.5, function()
 				if shown == mine then
 					toast.Visible = false
@@ -328,9 +290,8 @@ function CollectionUi.start()
 		end
 	end)
 
-	panel, list = Ui.panel(gui, "Colección", Vector2.new(560, 520))
-	panel.Active = true
-	Ui.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+	panel, list = Ui.panel(gui, "Colección", Vector2.new(580, 560))
+	Ui.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 
 	Remotes.Collection.OnClientEvent:Connect(function(d)
 		if type(d) == "table" then
@@ -346,18 +307,31 @@ function CollectionUi.start()
 	end)
 	CollectionUi.refresh()
 
-	-- Botón arriba a la izquierda, bajo la barra del Hud: lejos del joystick y del botón de saltar en móvil
-	Ui.button("Colección", {
-		Size = UDim2.fromOffset(110, 40),
-		Position = UDim2.fromOffset(6, 44),
-		BackgroundColor3 = Color3.fromRGB(150, 80, 120),
-	}, gui, function()
-		if panel.Visible then
-			panel.Visible = false
-		else
-			CollectionUi.open()
+	-- Botón arriba a la derecha, bajo la vida: lejos del joystick y del botón de saltar en móvil
+	local button = Ui.button("Colección", {
+		Name = "OpenCollection",
+		Size = UDim2.fromOffset(130, 38),
+		Position = UDim2.new(1, -10, 0, 82),
+		AnchorPoint = Vector2.new(1, 0),
+		BackgroundColor3 = C.lavender,
+		Selectable = false,
+	}, gui, toggle)
+	Ui.fit(button)
+	Ui.glyph(Enum.KeyCode.C, Enum.KeyCode.DPadUp, { Size = UDim2.fromOffset(0, 24), Position = UDim2.new(0, -8, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5) }, button)
+	ContextActionService:BindAction("ToggleCollection", function(_, state, input)
+		if state ~= Enum.UserInputState.Begin then
+			return Enum.ContextActionResult.Pass
 		end
-	end).Font = Enum.Font.FredokaOne
+		if input.KeyCode == Enum.KeyCode.DPadUp then
+			if Ui.isModalOpen() then
+				return Enum.ContextActionResult.Pass -- dentro de un panel la cruceta navega (B cierra)
+			end
+			CollectionUi.open()
+			return Enum.ContextActionResult.Sink
+		end
+		toggle()
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.C, Enum.KeyCode.DPadUp)
 end
 
 return CollectionUi

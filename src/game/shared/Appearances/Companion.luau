@@ -1,19 +1,25 @@
--- Cuerpo de Eco: low-poly (cuerpo de 5 lados, pies, bracitos, cabeza de icosaedro con ojos y
--- mejillas) y las deformidades de la alcantarilla. HumanoidRootPart y Head son invisibles y
--- conservan su tamaño (física, cuello); lo que se ve va soldado encima (Common.LowPoly).
+-- Cuerpo de Eco: low-poly (cuerpo de 5 lados, pies, bracitos, cabeza de icosaedro con ojos,
+-- mejillas y una costura en el cuello: le prestaron la forma) y las deformidades de la alcantarilla.
+-- HumanoidRootPart y Head son invisibles y conservan su tamaño (física, cuello); lo que se ve va
+-- soldado a los huesos.
+--
+-- Es un esqueleto de Common.Rig (atributo Rig = "eco"): Common.Animator le da saltitos y le
+-- mueve los bracitos al hablar. Huesos: Torso (articulación "Waddle", cuelga de la raíz) ·
+-- Head ("Neck", el mismo Motor6D que server/Companion.luau tuerce con C0) · ArmL / ArmR.
 --
 -- Niveles de deform (Companion.deform sube uno cada vez que escapas de la alcantarilla):
 --   0 normal · 1 cuello largo · 2 cabeza ladeada · 3 manchas de humedad
 --   4 extremidades de más · 5 segunda cabeza (parte "SecondHead") con la cara borrosa
 --
--- assemble() deja el modelo en Workspace, igual que antes: las partes nuevas se sueldan dentro.
+-- assemble() deja el modelo en Workspace: las partes nuevas se sueldan dentro.
 -- No pone Humanoid, globos ni prompts. Eso sigue en server/Companion.luau.
 --
--- Contrato: HumanoidRootPart, Head, y la soldadura del cuello guardada en el cuerpo.
+-- Contrato: HumanoidRootPart, Head, y el Motor6D del cuello (se devuelve).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LowPoly = require(ReplicatedStorage.Common.LowPoly)
+local Rig = require(ReplicatedStorage.Common.Rig)
 
 local CompanionLook = {}
 
@@ -24,11 +30,11 @@ CompanionLook.NECK = CFrame.new(0, CompanionLook.BODY.Y / 2 + 0.6, 0)
 local BODY = CompanionLook.BODY
 local NECK = CompanionLook.NECK
 
--- Devuelve el CFrame del cuello ya deformado y suelda las partes extra.
+-- Devuelve el CFrame del cuello ya deformado y suelda las partes extra al torso.
 -- Las 5 etapas (docs/diseno-loop.md 16.3), acumulativas:
 --   1 cuello largo · 2 cabeza ladeada · 3 manchas de humedad (agua estancada)
 --   4 extremidades de más · 5 segunda cabeza con la cara borrosa, como la de la foto
-local function applyDeform(body: BasePart, head: BasePart, neck: Weld, level: number): CFrame
+local function applyDeform(torso: BasePart, head: BasePart, neck: Motor6D, level: number): CFrame
 	local neckBase = NECK
 	if level <= 0 then
 		return neckBase
@@ -41,12 +47,11 @@ local function applyDeform(body: BasePart, head: BasePart, neck: Weld, level: nu
 		p.Material = Enum.Material.SmoothPlastic
 		p.Shape = shape or Enum.PartType.Block
 		p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
-		p.Anchored = body.Anchored
-		p.CFrame = body.CFrame * offset
+		p.CFrame = torso.CFrame * offset
 		local w = Instance.new("Weld")
-		w.Part0, w.Part1, w.C0 = body, p, offset
+		w.Part0, w.Part1, w.C0 = torso, p, offset
 		w.Parent = p
-		p.Parent = body.Parent
+		p.Parent = torso.Parent
 		if shape == Enum.PartType.Ball then -- bola lisa → icosaedro abollado
 			p.Transparency = 1
 			LowPoly.blob(p.CFrame, size, { Color = color, Parent = p }, { jitter = 0.15, seed = 3 })
@@ -54,15 +59,15 @@ local function applyDeform(body: BasePart, head: BasePart, neck: Weld, level: nu
 		end
 		return p
 	end
-	local skin = body.Color:Lerp(Color3.fromRGB(120, 105, 95), 0.1 * level)
-	body.Color = skin
+	local skin = torso.Color:Lerp(Color3.fromRGB(120, 105, 95), 0.1 * level)
+	torso.Color = skin
 	head.Color = head.Color:Lerp(Color3.fromRGB(95, 80, 75), 0.08 * level)
 	-- 1: cuello largo (2: además ladeado)
 	local stretch = 1.4 + (if level >= 4 then 0.5 else 0)
 	local tilt = if level >= 2 then CFrame.Angles(math.rad(10), 0, math.rad(32)) else CFrame.identity
 	neckBase = CFrame.new(0, BODY.Y / 2 + 0.6 + stretch, 0.1) * tilt
 	neck.C0 = neckBase
-	head.CFrame = body.CFrame * neckBase
+	head.CFrame = torso.CFrame * neckBase
 	attach(Vector3.new(0.35, stretch + 0.4, 0.35), CFrame.new(0, BODY.Y / 2 + stretch / 2, 0.05), skin) -- cuello
 	if level >= 3 then
 		-- manchas de humedad, como de agua estancada
@@ -89,16 +94,28 @@ local function applyDeform(body: BasePart, head: BasePart, neck: Weld, level: nu
 	return neckBase
 end
 
--- Lo que se ve de Eco, con los colores finales (después de deformar). Va soldado al cuerpo
--- y a la cabeza, que se vuelven invisibles.
-local function dress(body: BasePart, head: BasePart, hollow: boolean)
-	local skin = { Color = body.Color, Parent = body }
-	LowPoly.frustum(body.CFrame * CFrame.Angles(0, math.rad(36), 0), 5, 0.82, 0.62, BODY.Y, skin, true)
+-- Lo que se ve de Eco, con los colores finales (después de deformar).
+local function dress(model: Model, torso: BasePart, head: BasePart, hollow: boolean)
+	local skin = { Color = torso.Color, Parent = torso }
+	LowPoly.frustum(torso.CFrame * CFrame.Angles(0, math.rad(36), 0), 5, 0.82, 0.62, BODY.Y, skin, true)
 	for _, sx in { -1, 1 } do
-		LowPoly.blob(body.CFrame * CFrame.new(sx * 0.4, -BODY.Y / 2 + 0.1, -0.15), Vector3.new(0.6, 0.35, 0.8), skin, { detail = "octa" }) -- pie
-		LowPoly.frustum(body.CFrame * CFrame.new(sx * 0.85, 0.1, 0) * CFrame.Angles(0, 0, sx * math.rad(10)), 4, 0.12, 0.18, 1.4, skin) -- bracito
+		LowPoly.blob(torso.CFrame * CFrame.new(sx * 0.4, -BODY.Y / 2 + 0.1, -0.15), Vector3.new(0.6, 0.35, 0.8), skin, { detail = "octa" }) -- pie
 	end
-	LowPoly.attach(body, body)
+	-- La costura del cuello: puntadas oscuras alrededor (le prestaron la forma)
+	local stitch = { Color = if hollow then Color3.fromRGB(60, 10, 10) else Color3.fromRGB(150, 120, 120), Parent = torso }
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		LowPoly.part(stitch, { Size = Vector3.new(0.05, 0.16, 0.05), CFrame = torso.CFrame * CFrame.new(math.cos(a) * 0.6, BODY.Y / 2 - 0.08, math.sin(a) * 0.6) * CFrame.Angles(0, -a, math.rad(40)) })
+	end
+	LowPoly.attach(torso, torso)
+	-- Bracitos en sus huesos (aletean al hablar)
+	for _, sx in { -1, 1 } do
+		local arm = Rig.bone(model, if sx < 0 then "ArmL" else "ArmR", torso, CFrame.new(sx * 0.82, 0.75, 0))
+		local look = Instance.new("Model")
+		look.Parent = model
+		LowPoly.frustum(arm.CFrame * CFrame.new(sx * 0.1, -0.68, 0) * CFrame.Angles(0, 0, sx * math.rad(10)), 4, 0.12, 0.18, 1.4, { Color = torso.Color, Parent = look })
+		Rig.dress(look, arm)
+	end
 
 	local face = { Color = head.Color, Parent = head }
 	LowPoly.blob(head.CFrame, Vector3.one * 1.35, face, { jitter = 0.06, seed = 11 })
@@ -115,42 +132,46 @@ local function dress(body: BasePart, head: BasePart, hollow: boolean)
 		end
 	end
 	LowPoly.attach(head, head)
-	body.Transparency = 1
+	torso.Transparency = 1
 	head.Transparency = 1
 end
 
 -- hollow: Eco después de mirar la Luna (oscuro, anclado, sin colisión).
-function CompanionLook.assemble(name: string, cf: CFrame, hollow: boolean, deformLevel: number): (Model, BasePart, BasePart, Weld, CFrame)
+-- Devuelve (modelo, raíz, cabeza, cuello, CFrame del cuello).
+function CompanionLook.assemble(name: string, cf: CFrame, hollow: boolean, deformLevel: number): (Model, BasePart, BasePart, Motor6D, CFrame)
 	local model = Instance.new("Model")
 	model.Name = name
-	local body = Instance.new("Part")
-	body.Name = "HumanoidRootPart"
-	body.Size = BODY
-	body.Color = hollow and Color3.fromRGB(14, 14, 16) or Color3.fromRGB(222, 210, 180)
-	body.Material = Enum.Material.SmoothPlastic
-	body.Anchored = hollow
-	body.CanCollide = not hollow
-	body.CFrame = cf
-	body.Parent = model
+	model:SetAttribute("Rig", "eco")
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = BODY
+	root.Transparency = 1
+	root.Anchored = hollow
+	root.CanCollide = not hollow
+	root.CFrame = cf
+	root.Parent = model
+	model.PrimaryPart = root
+	local torso = Rig.bone(model, "Torso", root, CFrame.identity, BODY, "Waddle")
+	torso.Color = hollow and Color3.fromRGB(14, 14, 16) or Color3.fromRGB(222, 210, 180)
 	local head = Instance.new("Part")
 	head.Name = "Head"
 	head.Shape = Enum.PartType.Ball
 	head.Size = Vector3.new(1.3, 1.3, 1.3)
-	head.Color = hollow and Color3.fromRGB(70, 70, 74) or body.Color
+	head.Color = hollow and Color3.fromRGB(70, 70, 74) or torso.Color
 	head.Material = Enum.Material.SmoothPlastic
-	head.CanCollide = false
+	head.CanCollide, head.CanQuery, head.CanTouch, head.Massless = false, false, false, true
 	head.CFrame = cf * NECK
 	head.Parent = model
-	local neck = Instance.new("Weld")
-	neck.Part0 = body
+	local neck = Instance.new("Motor6D")
+	neck.Name = "Neck"
+	neck.Part0 = torso
 	neck.Part1 = head
 	neck.C0 = NECK
-	neck.Parent = body
-	model.PrimaryPart = body
+	neck.Parent = torso
 	model.Parent = workspace -- antes de deformar: las partes nuevas se sueldan dentro del modelo
-	local neckBase = applyDeform(body, head, neck, deformLevel or 0)
-	dress(body, head, hollow)
-	return model, body, head, neck, neckBase
+	local neckBase = applyDeform(torso, head, neck, deformLevel or 0)
+	dress(model, torso, head, hollow)
+	return model, root, head, neck, neckBase
 end
 
 return CompanionLook

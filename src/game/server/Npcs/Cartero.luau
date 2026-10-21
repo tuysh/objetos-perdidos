@@ -183,10 +183,11 @@ function Cartero.spawn()
 		cloth = blue,
 		pants = Color3.fromRGB(40, 45, 58),
 		eyes = 0.12,
-	})
-	part(m, "Bigote", Vector3.new(0.8, 0.18, 0.12), head.CFrame * CFrame.new(0, -0.25, -0.6), Color3.fromRGB(200, 200, 200))
+	}, "cartero")
+	local mustache = part(m, "Bigote", Vector3.new(0.8, 0.18, 0.12), head.CFrame * CFrame.new(0, -0.25, -0.6), Color3.fromRGB(200, 200, 200))
 	local hat = part(m, "Gorra", Vector3.new(1.35, 0.4, 1.4), head.CFrame * CFrame.new(0, 0.75, -0.05), blue, Enum.Material.Fabric)
-	part(m, "Visera", Vector3.new(1.2, 0.08, 0.5), head.CFrame * CFrame.new(0, 0.58, -0.8), Color3.fromRGB(25, 25, 30))
+	local visor = part(m, "Visera", Vector3.new(1.2, 0.08, 0.5), head.CFrame * CFrame.new(0, 0.58, -0.8), Color3.fromRGB(25, 25, 30))
+	Npcs.wear(head, { mustache, hat, visor })
 	local bag = part(m, "Bolsa", Vector3.new(1.1, 1.2, 0.5), torso.CFrame * CFrame.new(1.1, -0.9, 0.2), Color3.fromRGB(105, 70, 40), Enum.Material.Fabric)
 	Npcs.nameTag(head, COPY.speaker, Color3.fromRGB(200, 210, 235))
 	leftover = { hat, bag }

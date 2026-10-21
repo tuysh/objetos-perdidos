@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Copy = require(ReplicatedStorage.Shared.Story.EventCopy)
 local EventProps = require(ReplicatedStorage.Shared.Appearances.EventProps)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local Event = {}
 
@@ -35,12 +36,7 @@ function Event.start(ctx)
 	anchor.Anchored, anchor.CanCollide, anchor.Transparency = true, false, 1
 	anchor.Position = Vector3.new(pos.X, TerrainGen.groundAt(pos.X, pos.Z) + 1, pos.Z)
 	anchor.Parent = model
-	local breath = Instance.new("Sound")
-	local id = Config.sound("Whisper")
-	breath.SoundId, breath.Looped, breath.Volume, breath.PlaybackSpeed = id, true, 0.7, 0.35
-	breath.RollOffMaxDistance = 45
-	breath.Parent = anchor
-	breath:Play()
+	Sfx.loop("son.breath", anchor, { volume = 0.7, speed = 0.7, min = 6, max = 45 })
 	table.clear(diggers)
 	used = false
 	server("Digging").addSpecial("verde", pos, RADIUS, Config.EVENT.LugarVerde.hits, function(player, at)

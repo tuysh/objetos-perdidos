@@ -14,15 +14,18 @@ local DEEP = Color3.fromRGB(70, 48, 58)
 local MOUND = Color3.fromRGB(176, 138, 122)
 
 -- Pala con mango rosa, agarradera en D y hoja lila con un corazón. Tool listo para StarterPack.
+-- A la medida del soñador (Common.Avatar): un poco más corta que una pala de verdad.
+local S = 0.8
+
 function DigLook.shovel(name: string): Tool
 	local tool = Instance.new("Tool")
 	tool.Name = name
 	tool.CanBeDropped = false
-	tool.GripPos = Vector3.new(0, 1.5, 0) -- se sujeta por arriba: la hoja queda abajo
+	tool.GripPos = Vector3.new(0, 1.2, 0) -- se sujeta por arriba: la hoja queda abajo
 
 	local handle = Instance.new("Part")
 	handle.Name = "Handle"
-	handle.Size = Vector3.new(0.3, 4, 0.3)
+	handle.Size = Vector3.new(0.3, 4 * S, 0.3)
 	handle.Color = Color3.fromRGB(244, 176, 196)
 	handle.Material = Enum.Material.Wood
 	handle.CanCollide = false
@@ -31,18 +34,18 @@ function DigLook.shovel(name: string): Tool
 
 	local grip = { Color = Color3.fromRGB(252, 240, 230), Material = Enum.Material.SmoothPlastic, Parent = tool }
 	for _, x in { -0.35, 0.35 } do
-		LowPoly.part(grip, { Size = Vector3.new(0.14, 0.7, 0.2), CFrame = CFrame.new(x, 2.3, 0) })
+		LowPoly.part(grip, { Size = Vector3.new(0.14, 0.7, 0.2) * S, CFrame = CFrame.new(x * S, 2.3 * S, 0) })
 	end
-	LowPoly.part(grip, { Size = Vector3.new(0.84, 0.16, 0.22), CFrame = CFrame.new(0, 2.65, 0) })
+	LowPoly.part(grip, { Size = Vector3.new(0.84, 0.16, 0.22) * S, CFrame = CFrame.new(0, 2.65 * S, 0) })
 	local metal = { Color = Color3.fromRGB(210, 204, 236), Material = Enum.Material.Metal, Parent = tool }
-	LowPoly.frustum(CFrame.new(0, -1.85, 0), 6, 0.26, 0.2, 0.45, metal, true)
+	LowPoly.frustum(CFrame.new(0, -1.85 * S, 0), 6, 0.26 * S, 0.2 * S, 0.45 * S, metal, true)
 	-- Hoja: pentágono con punta, apenas grueso
 	local blade = {
-		Vector2.new(-0.55, 0.45), Vector2.new(0.55, 0.45), Vector2.new(0.6, -0.3),
-		Vector2.new(0, -0.95), Vector2.new(-0.6, -0.3),
+		Vector2.new(-0.55, 0.45) * S, Vector2.new(0.55, 0.45) * S, Vector2.new(0.6, -0.3) * S,
+		Vector2.new(0, -0.95) * S, Vector2.new(-0.6, -0.3) * S,
 	}
-	LowPoly.prism(blade, 0.08, CFrame.new(0, -2.55, 0), metal)
-	LowPoly.prism(LowPoly.heartPoints(0.4), 0, CFrame.new(0, -2.45, -0.06), { Color = Color3.fromRGB(255, 130, 170), Parent = tool })
+	LowPoly.prism(blade, 0.08, CFrame.new(0, -2.55 * S, 0), metal)
+	LowPoly.prism(LowPoly.heartPoints(0.4 * S), 0, CFrame.new(0, -2.45 * S, -0.06), { Color = Color3.fromRGB(255, 130, 170), Parent = tool })
 
 	LowPoly.attach(tool, handle)
 	return tool

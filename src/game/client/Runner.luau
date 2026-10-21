@@ -7,18 +7,16 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CollectionRemotes = require(ReplicatedStorage.Common.CollectionRemotes)
 local RunnerLook = require(ReplicatedStorage.Shared.Appearances.Runner)
+local Ground = require(ReplicatedStorage.Shared.Ground)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local player = Players.LocalPlayer
 local Runner = {}
 
 local shakeUntil = 0
 local reported = false
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Include
-rayParams.FilterDescendantsInstances = { workspace.Terrain }
-
 local function groundY(pos: Vector3, fallback: number): number
-	local hit = workspace:Raycast(Vector3.new(pos.X, 500, pos.Z), Vector3.new(0, -1000, 0), rayParams)
+	local hit = workspace:Raycast(Vector3.new(pos.X, 500, pos.Z), Vector3.new(0, -1000, 0), Ground.params())
 	return if hit then hit.Position.Y else fallback
 end
 
@@ -50,14 +48,7 @@ local function run()
 	local model, eyes, limbs = look.model, look.eyes, look.limbs
 	model.Parent = workspace
 
-	local sound = Instance.new("Sound")
-	local id, custom = Config.sound("Alarm")
-	sound.SoundId, sound.Looped, sound.Volume = id, true, 1.2
-	sound.RollOffMinDistance, sound.RollOffMaxDistance = 10, 150
-	if not custom then
-		sound.PlaybackSpeed = 0.6
-		Instance.new("PitchShiftSoundEffect", sound).Octave = 0.8
-	end
+	local sound = Sfx.make("runner.screech", nil, { volume = 1.2, looped = true, min = 10, max = 150 })
 	-- Satura al pasar cerca: más volumen, distorsión y graves
 	local dist = Instance.new("DistortionSoundEffect")
 	dist.Level = 0.4
@@ -99,9 +90,9 @@ local function run()
 		look.head:PivotTo(headCF)
 		eyes[1].CFrame = headCF * CFrame.new(-0.2, 0.5, -0.38) * CFrame.Angles(0, 0, math.rad(45))
 		eyes[2].CFrame = headCF * CFrame.new(0.25, 0.1, -0.38) * CFrame.Angles(0, 0, math.rad(45))
-		for i, d in limbDefs do
-			local j = d[4] + (math.random() - 0.5) * 1.6
-			limbs[i]:PivotTo(cf * CFrame.new(d[1], d[2], 0) * CFrame.Angles(j, 0, (math.random() - 0.5) * 1.2) * CFrame.new(0, -d[3] / 2, 0))
+		for i, limb in limbDefs do
+			local j = limb[4] + (math.random() - 0.5) * 1.6
+			limbs[i]:PivotTo(cf * CFrame.new(limb[1], limb[2], 0) * CFrame.Angles(j, 0, (math.random() - 0.5) * 1.2) * CFrame.new(0, -limb[3] / 2, 0))
 		end
 		if not shook and frac >= startDist / total then
 			shook = true

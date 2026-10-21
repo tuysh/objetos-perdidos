@@ -2,6 +2,11 @@
   "name": "objetos-perdidos-juego",
   "tree": {
     "$className": "DataModel",
+    "ReplicatedFirst": {
+      "Loading": {
+        "$path": "src/common/first/Loading.client.luau"
+      }
+    },
     "ReplicatedStorage": {
       "Common": {
         "$path": "src/common/shared"
@@ -22,11 +27,21 @@
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/game/client"
+        },
+        "RbxCharacterSounds": {
+          "$path": "src/common/character/RbxCharacterSounds.client.luau"
+        }
+      },
+      "StarterCharacterScripts": {
+        "Animate": {
+          "$path": "src/common/character/Animate.client.luau"
         }
       },
       "$properties": {
         "CameraMaxZoomDistance": 14,
-        "CharacterWalkSpeed": 16
+        "CharacterWalkSpeed": 16,
+        "NameDisplayDistance": 0,
+        "HealthDisplayDistance": 0
       }
     },
     "Workspace": {

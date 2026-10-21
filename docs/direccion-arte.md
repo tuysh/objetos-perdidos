@@ -1,0 +1,211 @@
+# Dirección de arte: que no parezca Roblox
+
+Cómo se ve, cómo se mueve, cómo suena y cómo se controla *Cazadores de Objetos Perdidos*. Es el plan de diseño de todo lo visual y sonoro, y la regla para lo que se agregue después. La historia está en `docs/lore.md`; el loop, en `docs/diseno-loop.md`.
+
+**La idea en una frase:** un sueño de un cuarto de niño en 1999 que se pudrió un poco. Cosas tiernas, pastel y facetadas que están mal puestas, se mueven mal o suenan desafinadas.
+
+---
+
+## 1. Pilares
+
+1. **Low-poly de verdad.** Todo son caras planas: triángulos, prismas de pocos lados, sólidos facetados (`Common.LowPoly`). Nada de esferas lisas, cilindros lisos, texturas ni el pasto de vóxeles.
+2. **Dreamcore.** Pastel sobresaturado de día, azul casi negro de noche. Objetos fuera de lugar, letreros que casi tienen sentido, luz demasiado blanda.
+3. **Lo tierno rebota, lo raro tiembla, lo malo se mueve mal.** Así se anima todo (ver §5).
+4. **Todo suena.** Cada acción tiene su sonido; nada usa sonidos de Roblox cuando hay uno propio.
+5. **Se juega igual con mando, teclado o pantalla táctil.** Sin cursor, con un botón para cerrar siempre en el mismo sitio (ver §8).
+
+---
+
+## 2. Paleta
+
+Los colores viven en `src/common/shared/Theme.luau` (`Theme.color`). No escribas `Color3` sueltos en la interfaz: usa el tema.
+
+| Nombre | RGB | Uso |
+| :-- | :-- | :-- |
+| `paper` | 252, 246, 236 | papel de los paneles, notas, globos |
+| `ink` | 60, 44, 56 | texto sobre papel, contornos |
+| `inkSoft` | 122, 100, 116 | texto secundario |
+| `pink` | 255, 170, 200 | algodón: barras de título, acentos suaves |
+| `rose` | 230, 90, 140 | acento fuerte: botón principal, selección |
+| `lavender` | 206, 196, 240 | segundo acento, noche amable |
+| `mint` | 170, 230, 210 | "sí", comprar, listo |
+| `butter` | 255, 222, 130 | Sol, monedas, objetos perdidos |
+| `sky` | 190, 214, 245 | información, mapa |
+| `peach` | 255, 200, 170 | atardecer, avisos |
+| `night` | 20, 22, 48 | fondo de pantallas de noche |
+| `plum` | 44, 30, 54 | sombras de la interfaz |
+| `blood` | 190, 20, 30 | el hijo, la muerte, la Luna roja |
+
+El campo: verde menta intenso en los valles (122, 200, 132) que sube a verde limón pálido en las cimas (196, 236, 156), con manchones rosa y lavanda donde hay flores.
+
+---
+
+## 3. Tipografía
+
+Las fuentes están en `Theme.font`. **Prohibidas:** Gotham, Builder Sans, Fredoka One y Source Sans: son las de la interfaz de Roblox y de mil simuladores.
+
+| Rol | Fuente | Dónde |
+| :-- | :-- | :-- |
+| `title` | Josefin Sans Bold | títulos, nombres, NOCHE N |
+| `body` / `bodyBold` | Nunito | todo lo que se lee (se lee bien en la tele) |
+| `hand` | Patrick Hand | Sol, Eco, notas, la carta |
+| `type` | Special Elite (máquina de escribir) | avisos del sistema, muerte, letreros liminales |
+| `pixel` | Press Start 2P | la cinta VHS, contadores |
+
+Tamaños mínimos: 16 px en pantalla de PC; en consola todo sube ×1.25 (`GuiService:IsTenFootInterface()`).
+
+---
+
+## 4. Formas y materiales
+
+- **Siluetas exageradas.** Lo tierno es chibi (cabeza grande, extremidades cortas). Lo inquietante es demasiado alto, demasiado flaco o con algo de más.
+- **Pocos lados:** 4–8 para cilindros, 8 o 20 caras para "esferas" (`LowPoly.blob`), cajas con bisel (`LowPoly.bevelBox`).
+- **Materiales:** `SmoothPlastic` (base), `Fabric` (telas, ropa), `Wood` (madera clara), `Neon` solo para luces y ojos, `Glass` para vidrio. Nada de `Metal` brillante salvo detalles chicos.
+- **Color por cara:** variaciones de ±4 % de brillo entre triángulos vecinos para que se note el facetado.
+
+### Personajes
+
+| Quién | Silueta | Detalles que lo cuentan |
+| :-- | :-- | :-- |
+| **El soñador** (jugador) | chibi en pijama, 5 studs | pijama pastel con estrellas, pantuflas de conejo, cabello y color propios por jugador (`Common.Avatar`) |
+| **El hijo de Sol y la Luna** | 11 studs, jorobado, brazos que arrastran | máscara de porcelana con rayos de sol demasiado chica, mandíbula colgando con dientes de leche, babero rosa roto, medialunas en la espalda, lágrimas negras |
+| **Eco** | bajito, pálido, cabeza grande | sin boca, rubor, una costura en el cuello ("le prestaron la forma"); las deformidades de la alcantarilla |
+| **El Cartero** | anciano encorvado | abrigo azul gris, gorra, bigote blanco, bolsa |
+| **La Oculista** | alta y rígida | bata blanca, ojos enormes sin parpadear, lentes |
+| **Los Otros** | demasiado altos, sin cara | ropa desteñida, brazos un poco largos |
+| **El Ahogado** | piernas larguísimas | cabeza colgando, boca vertical, brazos que arrastran |
+
+### El lugar
+
+- **Terreno facetado** (`server/TerrainGen.luau` + `shared/Ground.luau`): triángulos de 16 studs con los vértices movidos al azar, colores por altura. El anillo de colinas del horizonte, los pilares y la colina de la casa los dibuja el cliente (`client/FarRing.luau`).
+- **Escenografía** (`client/Scenery.luau`): tulipanes, margaritas, matas de pasto, árboles de algodón de azúcar. Pocos y repartidos: el campo tiene que sentirse vacío.
+- **Lo que no debería estar ahí** (`server/Liminal.luau`): marcos de puerta, escaleras al aire, la piscina vacía, televisores, letreros. Siguen siendo la marca del juego.
+
+---
+
+## 5. Animación
+
+Todo es procedural y se calcula **en cada cliente** (`Common.Animator`) escribiendo `Motor6D.Transform`; el servidor solo mueve la raíz. Los modelos animables llevan el atributo `Rig` y un esqueleto de `Motor6D` (`Common.Rig`).
+
+| Rig | Caminar | Quieto | Especial |
+| :-- | :-- | :-- | :-- |
+| Jugador (`humanoid`, R15 o R6) | pasitos rápidos con rebote, brazos opuestos, inclinación | respira, mira alrededor, a veces ladea la cabeza | salto encogido, caída "flotando" con los brazos abiertos, aterrizaje aplastado, cavar (golpe de pala), sostener herramienta |
+| Hijo (`son`) | zancada lenta que cojea; los brazos arrastran | tics bruscos | **persigue a cuatro patas**; **se queda mirando** con el cuello torcido 80° y la mandíbula abierta |
+| Eco (`eco`) | saltitos de muñeco | quieto de más | aletea los bracitos al hablar |
+| NPC (`npc`) | piernas y brazos rígidos | respira, cabeza que sigue al jugador | Cartero cuenta sobres, Oculista tiembla, el Visitante solloza |
+| Ahogado (`drowned`) | zancadas largas, la cabeza se bambolea | — | brazos que arrastran |
+
+Reglas: los pasos suenan cuando el pie toca el suelo (el sonido depende del suelo: pasto, madera, alfombra, azulejo). Lo que está lejos (>250 studs) no se anima.
+
+---
+
+## 6. Luz por fase
+
+| Fase | Luz | Efectos |
+| :-- | :-- | :-- |
+| Día | demasiado brillante, pastel, neblina rosada | bloom, rayos de sol suaves, desenfoque de lejos |
+| Atardecer | rosa y naranja, sombras largas | la música se desafina |
+| Noche | azul casi negro, solo la Luna, la fogata y los fluorescentes | desenfoque más fuerte de lejos |
+| Luna roja | tinte rojo, la Luna gotea | — |
+
+Siempre encima: el filtro VHS (`client/Vhs.luau`).
+
+---
+
+## 7. Sonido
+
+### Paleta
+
+Caja de música desafinada, pads lo-fi con la cinta que se estira (wow/flutter), campanitas de vidrio, voces de juguete que balbucean, ruido de VHS. Para el miedo: graves saturados, llantos de bebé filtrados y risas de niño frías y lejanas.
+
+### Atlas
+
+Todo el audio sale de `tools/gen_audio.py` (solo la stdlib de Python + `ffmpeg`) en **6 archivos** (atlas), para que se puedan subir aunque la cuenta no esté verificada (Roblox deja subir 10 audios al mes sin verificar):
+
+| Atlas | Qué tiene |
+| :-- | :-- |
+| `interfaz` | clic, pasar el cursor, abrir/cerrar, pestaña, error, monedas, comprar, máquina de escribir, logro, **fragmento**, amanecer, atardecer, noche, muerte |
+| `voces` | balbuceo de cada personaje (Cartero, Oculista, Otros, Visitante, Eco), **llantos** (bebé, la Luna, sollozo) y **risas** (niño lejano, Eco, risa rota) |
+| `mundo` | pasos (pasto, madera, tela, azulejo), saltar, caer, cavar, sacar algo, recoger, mochila llena, minas, puertas, teléfono, alarma, interruptor, vela, venda, estática |
+| `criatura` | el hijo (gruñido, grito, respiración, llanto, risa, pasos, mandíbula, balbuceo) y el Ahogado |
+| `ambiente` | viento, dron, zumbido, voces, la nana vieja, lluvia, fogata, alcantarilla, noche, día |
+| `musica` | día, atardecer, lobby, finales |
+
+El generador escribe `src/common/shared/SoundAtlas.luau` con dónde empieza y termina cada sonido. Tú solo pegas los 6 IDs en `src/common/shared/Sounds.luau`. Todo se reproduce con `Common.Sfx` (`Sfx.play`, `Sfx.at`, `Sfx.loop`, `Sfx.make`). Mientras un atlas no tenga ID, sus sonidos no suenan (salvo los ambientes viejos, que tienen respaldo).
+
+### Qué suena
+
+| Momento | Sonido |
+| :-- | :-- |
+| Interfaz | pasar/seleccionar, clic, abrir/cerrar panel, pestaña, error |
+| Hablar con alguien | balbuceo con la voz de cada personaje, sincronizado con la máquina de escribir |
+| Eco | balbuceo de juguete cuando habla, risita, pasos de muñeco, olfatear |
+| Cavar | golpe de pala por golpe; sale algo (brillo), sale una cosa de Sol (caja de música), nada (golpe sordo) |
+| Dinero | monedas al vender, campanita al comprar |
+| El hijo | gruñido, grito al verte, llanto de bebé cuando camina solo, risita cuando te mira, pasos pesados, mandíbula |
+| El campo de día | risas de niño lejos, campanitas |
+| La noche | la Luna llora (más cerca con la Luna roja), crujidos |
+| Ciclo | campanada al atardecer, golpe grave al anochecer, acorde al amanecer |
+
+---
+
+## 8. Interfaz
+
+**Concepto:** un sistema operativo de un sueño de 1999 hecho con papelería de niño. Ventanas de papel crema con una barra de título rosa→lavanda, contorno de tinta, sombra corrida y esquinas redondas. Botones gorditos que se hunden al apretarlos. Pestañas como separadores de carpeta.
+
+- Todo se arma con `Common.Ui` (botones, paneles, pestañas, filas, avisos) y el tema. Los botones ya traen sonido, estados (normal, encima, apretado, seleccionado con mando, desactivado) y el marco de selección propio.
+- Los paneles son **modales**: al abrirse se elige solo el primer botón (con mando), se apagan los prompts del mundo, se libera el ratón y **B / Retroceso cierra**.
+- HUD mínimo de tarjetas de papel: fase y reloj arriba al centro; dinero, mochila y cosas de Sol arriba a la izquierda; vida, grietas y racha arriba a la derecha; la barra de herramientas abajo al centro.
+- Prompts propios (`Common.PromptUi`): un globo con la tecla o el botón del mando que corresponde.
+
+### Controles
+
+| Acción | Teclado y ratón | Mando (Xbox) | Táctil |
+| :-- | :-- | :-- | :-- |
+| Moverse / cámara | WASD / ratón | stick izquierdo / derecho | joystick / arrastrar |
+| Saltar | Espacio | A | botón |
+| Interactuar (principal) | E | X | tocar el globo |
+| Interactuar 2 (mandar a Eco, donar 100) | R | Y | tocar el globo |
+| Interactuar 3 (olfatear con Eco) | F | B | tocar el globo |
+| Usar herramienta (cavar, vela, venda) | clic o E | RT | botón |
+| Cambiar herramienta | 1 · 2 · 3 | LB / RB | tocar la ranura |
+| Colección / álbum | C | ↑ (cruceta) | botón |
+| Votar | 1 · 2 · 3 | ← / → (cruceta) | tocar |
+| Ver a otro (esperando) | Q / E | LB / RB | botón |
+| **En un panel:** moverse | ratón | cruceta o stick | tocar |
+| **En un panel:** aceptar | clic / Enter | A | tocar |
+| **En un panel:** cerrar | X / Retroceso | **B** | X |
+| **En un panel:** pestañas | clic | LB / RB | tocar |
+| Pasar el diálogo | E / Enter / clic | A | tocar |
+| Mapa: marcar / borrar | clic | A (con el cursor del stick) | tocar |
+
+Reglas de consola: nada necesita cursor; B siempre cierra; los paneles eligen solo su primer botón; fuera de los menús nunca se roba el stick; los glifos siguen al último dispositivo que se tocó; todo dentro de la zona segura de la tele.
+
+---
+
+## 9. Lo que se quitó de Roblox
+
+| Antes | Ahora |
+| :-- | :-- |
+| Avatar de Roblox y sus animaciones | el soñador low-poly y animación propia (`Common.Avatar`, `Common.Animator`); se apaga con `Avatar.ENABLED` |
+| Pasos de plástico y el "oof" | pasos propios según el suelo, sin sonido de muerte de Roblox |
+| Tabla de jugadores, mochila, barra de vida, emotes, reiniciar | apagados; HUD y barra de herramientas propios (`Common.Shell`, `client/Hotbar.luau`) |
+| Nombres de Roblox sobre las cabezas | etiquetas propias que se ven de cerca (`Common.NameTags`) |
+| Globo negro de los ProximityPrompt | `Common.PromptUi` |
+| Gotham / Fredoka One | Josefin Sans, Nunito, Patrick Hand, Special Elite |
+| Pasto de vóxeles | terreno facetado |
+| Pantalla de carga y de viaje de Roblox | propias (`src/common/first/Loading.client.luau`, `TeleportGui` en el lobby) |
+| Chat gris | chat y burbujas con los colores y fuentes del tema |
+| Personaje que se despedaza al morir | se desploma |
+
+Queda de Roblox, a propósito: el botón del menú (no se puede quitar) y el cursor del ratón.
+
+---
+
+## 10. Cómo agregar algo sin romper el estilo
+
+- **Un panel nuevo:** `Ui.panel(gui, título, tamaño)` y un `UIListLayout` en el cuerpo. Ya es modal y se cierra con B.
+- **Un botón:** `Ui.button(texto, props, padre, alHacerClic)`. No cambies su fuente ni le quites el sonido.
+- **Un sonido nuevo:** agrégalo a `tools/gen_audio.py` (en su atlas), corre el generador y vuelve a subir ese atlas.
+- **Un personaje nuevo:** su apariencia en `shared/Appearances`, con un esqueleto de `Common.Rig` y el atributo `Rig`; su animación, en `Common.Animator`.
+- **Un prompt:** `KeyboardKeyCode` E, R o F; el botón del mando se pone solo (X, Y, B).

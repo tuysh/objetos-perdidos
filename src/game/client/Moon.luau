@@ -9,18 +9,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Theme = require(ReplicatedStorage.Common.Theme)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 local LunaConOjos = require(script.Parent.LunaConOjos)
 
 local Moon = {}
 
-local function weird(sound: Sound, custom: boolean, speed: number)
-	if not custom then
-		sound.PlaybackSpeed = speed
-		Instance.new("ReverbSoundEffect", sound)
-		Instance.new("PitchShiftSoundEffect", sound).Octave = 0.7
-		Instance.new("DistortionSoundEffect", sound).Level = 0.5
-	end
-end
 
 local function inPlayableSky(camPos: Vector3): boolean
 	-- Fuera del mapa (alcantarilla / habitación) no hay cielo jugable.
@@ -88,17 +82,12 @@ function Moon.start()
 		Size = UDim2.fromScale(0.6, 0.15),
 		Position = UDim2.fromScale(0.5, 0.45),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Font = Enum.Font.Code,
+		FontFace = Theme.font.type,
 		TextColor3 = Color3.fromRGB(255, 60, 60),
 		Visible = false,
 	}, gui)
 
-	local whisper = Instance.new("Sound")
-	local wid, wcustom = Config.sound("Whisper")
-	whisper.SoundId, whisper.Looped, whisper.Volume = wid, true, 0
-	weird(whisper, wcustom, 0.5)
-	whisper.Parent = SoundService
-	whisper:Play()
+	local whisper = Sfx.loop("whisper", SoundService, { volume = 0, speed = 0.8 })
 
 	local stare, fired = 0, false
 	local wasVisible = false
@@ -153,11 +142,7 @@ function Moon.start()
 			Remotes.MoonStare:FireServer()
 			flash.BackgroundTransparency = 0
 			TweenService:Create(flash, TweenInfo.new(1.2), { BackgroundTransparency = 1 }):Play()
-			local lull = Instance.new("Sound")
-			local id, custom = Config.sound("Lullaby")
-			lull.SoundId, lull.Volume = id, 1
-			weird(lull, custom, 0.45)
-			lull.Parent = SoundService
+			local lull = Sfx.make("cry.moon", SoundService, { volume = 1, speed = 0.85 })
 			lull:Play()
 			text.Visible = true
 			task.delay(2, function()

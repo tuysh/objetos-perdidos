@@ -39,11 +39,17 @@ Story.modsNone = "Sin modificadores"
 Story.modsMult = "Récord ×%.2f"
 Story.modsLocked = "Se desbloquea con: %s"
 Story.modsHint = "Los lleva el primero que entra al cuarto."
+Story.modsTake = "Llevar"
+Story.modsRemove = "Quitar"
 
 -- Avisos
 Story.doorOpening = "Cierras los ojos."
 Story.doorStudio = "No se puede dormir en Studio. Publica la experiencia para probar el viaje."
 Story.doorNotConfigured = "El sueño no lleva a ningún lado todavía (falta Places.GAME)."
 Story.doorFailed = "No pudiste dormir. Inténtalo otra vez."
+
+-- Pantalla del viaje al sueño (client/QueueUi.luau, TeleportService:SetTeleportGui)
+Story.travelTitle = "Cierras los ojos…"
+Story.travelLine = "El campo te estaba esperando."
 
 return Story

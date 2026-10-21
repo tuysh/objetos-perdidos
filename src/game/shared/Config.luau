@@ -38,6 +38,7 @@ Config.MAP_MARGIN = 20 -- distancia mínima de los spots al borde
 Config.REFUGE_CENTER = Vector3.new(0, 0, 0)
 Config.REFUGE_RADIUS = 30
 Config.WORLD_RADIUS = 1250 -- el paisaje sigue hasta aquí (inalcanzable)
+Config.LOWPOLY_GROUND = true -- terreno facetado (shared/Ground); false = el de vóxeles de antes
 Config.BORDER_WARN_DISTANCE = 14
 Config.MAX_PLAYERS = 6
 
@@ -426,47 +427,9 @@ Config.SEWER_CHASE_DELAY = 3
 Config.MAX_MARKERS = 30
 
 ---------------------------------------------------------------------------------------------
--- Sonidos: sube los archivos de assets/audio a Roblox y pega aquí "rbxassetid://<id>".
--- Vacío = se usa el sonido de Roblox de respaldo.
+-- Sonidos: están en 6 atlas (assets/audio). Sus IDs van en src/common/shared/Sounds.luau y se
+-- tocan por nombre con Common.Sfx (docs/direccion-arte.md, sección 7).
 ---------------------------------------------------------------------------------------------
-Config.SOUNDS = {
-	Hum = "", -- zumbido fluorescente (loop)
-	Drone = "", -- dron grave ambiental (loop)
-	Alarm = "", -- alarma para el corredor deformado / intrusión
-	Lullaby = "", -- caja de música desafinada (loop)
-	Whisper = "", -- susurro / ruido
-	Wind = "", -- viento (loop)
-	Voices = "", -- murmullo de voces lejanas (loop)
-	Growl = "", -- gruñido/rugido saturado del perseguidor
-	Cry = "", -- llanto / sollozos
-	Scream = "", -- grito (cuando el hijo se lleva a alguien)
-	Heartbeat = "", -- latido (criatura cerca, la pala del cobertizo)
-	Phone = "", -- teléfono antiguo (Llamada de las 3:17)
-	Fragment = "", -- sonido único al conseguir un fragmento (no se usa en ningún otro lado)
-}
-local SOUND_FALLBACK = {
-	Hum = "rbxasset://sounds/electronicpingshort.wav",
-	Drone = "rbxasset://sounds/action_footsteps_plastic.mp3",
-	Alarm = "rbxasset://sounds/electronicpingshort.wav",
-	Lullaby = "rbxasset://sounds/electronicpingshort.wav",
-	Whisper = "rbxasset://sounds/swoosh.wav",
-	Wind = "rbxasset://sounds/swoosh.wav",
-	Voices = "rbxasset://sounds/uuhhh.mp3",
-	Growl = "rbxasset://sounds/uuhhh.mp3",
-	Cry = "rbxasset://sounds/uuhhh.mp3",
-	Scream = "rbxasset://sounds/uuhhh.mp3",
-	Heartbeat = "rbxasset://sounds/action_footsteps_plastic.mp3",
-	Phone = "rbxasset://sounds/electronicpingshort.wav",
-	Fragment = "rbxasset://sounds/electronicpingshort.wav",
-}
-
-function Config.sound(name: string): (string, boolean)
-	local id = Config.SOUNDS[name]
-	if id and id ~= "" then
-		return id, true
-	end
-	return SOUND_FALLBACK[name], false -- false: respaldo, ajusta PlaybackSpeed/efectos para que suene raro
-end
 
 function Config.isInRefuge(position: Vector3): boolean
 	local flat = Vector3.new(position.X, 0, position.Z) - Config.REFUGE_CENTER

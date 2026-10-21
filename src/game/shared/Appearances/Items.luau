@@ -246,6 +246,14 @@ function BUILDERS.Vela(k)
 	k.disc(k.at(0, 0.03, 0), 6, 0.28, 0.06, PINK)
 end
 
+-- Venda (consumible): un rollo de tela con una cruz rosa.
+function BUILDERS.Venda(k)
+	k.disc(k.at(0, 0.3, 0, 0, 0, math.pi / 2), 8, 0.3, 0.5, CREAM)
+	k.disc(k.at(0.26, 0.3, 0, 0, 0, math.pi / 2), 8, 0.12, 0.02, Color3.fromRGB(230, 218, 200))
+	k.box(Vector3.new(0.5, 0.06, 0.16), k.at(0, 0.61, 0), PINK)
+	k.box(Vector3.new(0.16, 0.06, 0.5), k.at(0, 0.61, 0), PINK)
+end
+
 -- Si un id no tiene modelo: un regalito envuelto.
 local function fallback(k)
 	k.bevel(Vector3.new(0.7, 0.6, 0.7), k.at(0, 0.3, 0), 0.06, Color3.fromRGB(170, 220, 250))

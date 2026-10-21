@@ -2,9 +2,9 @@
 -- suena a latido y Los Otros se detienen a mirarte. Fragmento "la_pala"; Verdad +10.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Copy = require(ReplicatedStorage.Shared.Story.EventCopy)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local Event = {}
 
@@ -48,12 +48,7 @@ function Event.start()
 		beat.Anchored, beat.CanCollide, beat.Transparency, beat.Size = true, false, 1, Vector3.one
 		beat.Position = pos
 		beat.Parent = workspace
-		local s = Instance.new("Sound")
-		s.SoundId = Config.sound("Heartbeat")
-		s.Volume, s.PlaybackSpeed = 1.2, 0.8
-		s.RollOffMaxDistance = 90
-		s.Parent = beat
-		s:Play()
+		Sfx.at(beat, "heartbeat", { volume = 1.2, speed = 0.8, max = 90 })
 		game:GetService("Debris"):AddItem(beat, 3)
 		server("Npcs").Others.stareAt(player, pos)
 		if not given then

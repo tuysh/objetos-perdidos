@@ -17,6 +17,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Collection = require(ServerScriptService.Common.Collection)
 local EcoLines = require(ReplicatedStorage.Shared.Story.EcoLines)
 local Look = require(ReplicatedStorage.Shared.Appearances.Companion)
+local Theme = require(ReplicatedStorage.Common.Theme)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 local Run = require(script.Parent.Run)
 local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
@@ -145,20 +147,43 @@ local function talk(player: Player, st)
 	end)
 end
 
-local function makeBillboard(parent, name, offsetY, size, color)
+-- Globo de papel con letra a mano (Speech) o el nombre flotando (NameTag), con el tema.
+-- El cliente escribe el texto letra por letra y le pone la voz de Eco (client/Speech.luau).
+local function makeBillboard(parent, name, offsetY, size, _color)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = name
 	gui.Size = size
 	gui.StudsOffset = Vector3.new(0, offsetY, 0)
 	gui.MaxDistance = 80
+	gui.LightInfluence = 0
 	local label = Instance.new("TextLabel")
 	label.Name = "Text"
 	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.TextColor3 = color
-	label.TextStrokeTransparency = 0.5
 	label.TextScaled = true
-	label.Font = Enum.Font.FredokaOne
+	label.TextColor3 = Theme.color.ink
+	if name == "Speech" then
+		label.BackgroundColor3 = Theme.color.paper
+		label.BackgroundTransparency = 0.04
+		label.FontFace = Theme.font.hand
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 12)
+		corner.Parent = label
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Theme.color.ink
+		stroke.Thickness = 2
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = label
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+		pad.Parent = label
+	else
+		label.BackgroundTransparency = 1
+		label.FontFace = Theme.font.title
+		label.TextColor3 = Theme.color.paper
+		label.TextStrokeColor3 = Theme.color.ink
+		label.TextStrokeTransparency = 0.2
+	end
 	label.Parent = gui
 	gui.Parent = parent
 	return gui, label
@@ -233,6 +258,7 @@ local function sniff(player: Player, st)
 		st.mode, st.target, st.sniffUntil, st.sniffGiveUp = "sniff", lost, nil, os.clock() + 60
 		st.sniffLost = true
 		say(st, EcoLines.sniffStart)
+		Sfx.at(st.root, "eco.sniff", { volume = 0.8, max = 40 })
 		return
 	end
 	local spot = Digging.nearestCommon(root.Position, range)
@@ -243,6 +269,7 @@ local function sniff(player: Player, st)
 	-- Mover el modelo es la pista; la posición nunca viaja por remotes
 	st.mode, st.target, st.sniffUntil, st.sniffGiveUp, st.sniffLost = "sniff", spot, nil, os.clock() + 40, false
 	say(st, EcoLines.sniffStart)
+	Sfx.at(st.root, "eco.sniff", { volume = 0.8, max = 40 })
 end
 
 local function addPrompt(parent, player, st, action, key, fn)

@@ -37,9 +37,11 @@ local function build()
 	local y = Npcs.ground(Config.NEST_POS.X, Config.NEST_POS.Z)
 	local c = Vector3.new(Config.NEST_POS.X, y, Config.NEST_POS.Z)
 	center = c
+	-- Pasto negro alrededor del cráter
+	server("TerrainGen").paint(c, RADIUS + 6, Color3.fromRGB(26, 22, 26), 0.95)
 	local region = Region3.new(c - Vector3.new(RADIUS + 6, 30, RADIUS + 6), c + Vector3.new(RADIUS + 6, 30, RADIUS + 6)):ExpandToGrid(4)
 	for _, mat in { Enum.Material.Grass, Enum.Material.LeafyGrass } do
-		workspace.Terrain:ReplaceMaterial(region, 4, mat, Enum.Material.Basalt)
+		workspace.Terrain:ReplaceMaterial(region, 4, mat, Enum.Material.Basalt) -- con el terreno de vóxeles
 	end
 	local nest = Instance.new("Model")
 	nest.Name = "Nido"
@@ -61,7 +63,7 @@ local function build()
 	end
 	local anchor = part(nest, "Respira", Vector3.one, CFrame.new(c + Vector3.new(0, 1, 0)), Color3.new(), nil)
 	anchor.Transparency = 1
-	breath = Npcs.sound(anchor, "Whisper", 0, true, 0.3, 70)
+	breath = Npcs.sound(anchor, "son.breath", 0, true, 0.8, 70)
 	breath:Play()
 end
 
@@ -129,7 +131,7 @@ local function chase(player: Player)
 		chasing[player] = nil
 		return
 	end
-	local growl = Npcs.sound(breath and breath.Parent or workspace, "Growl", 1, false, nil, 120)
+	local growl = Npcs.sound(breath and breath.Parent or workspace, "son.scream", 1, false, 0.7, 120)
 	growl:Play()
 	game:GetService("Debris"):AddItem(growl, 6)
 	Remotes.Notify:FireClient(player, Dialogues.notifies.nestAwake)
@@ -140,7 +142,7 @@ local function chase(player: Player)
 		child:PivotTo(rise * CFrame.new(0, (i - 10) * 0.7, 0))
 		task.wait(0.05)
 	end
-	Npcs.sound(child.PrimaryPart, "Growl", 0.8, true, nil, 150):Play()
+	Npcs.sound(child.PrimaryPart, "son.growl", 0.8, true, nil, 150):Play()
 	local t0 = os.clock()
 	while os.clock() - t0 < CHASE_TIME and player.Parent do
 		local r, humanoid = Npcs.getRoot(player)

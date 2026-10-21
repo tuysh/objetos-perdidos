@@ -1,30 +1,23 @@
--- Pánico por cercanía del hijo de Sol y la Luna: gruñido saturado, latido, viñeta, parpadeo rojo,
--- cámara que se cierra y tiembla, estática (atributo StaticCreature) y la carita que aparece una vez por noche.
--- También anima los espasmos de sus extremidades (soldaduras "Twitch", solo local).
+-- Pánico por cercanía del hijo de Sol y la Luna: gruñido saturado, latido, respiración, viñeta,
+-- parpadeo rojo, cámara que se cierra y tiembla, estática (atributo StaticCreature) y la carita
+-- que aparece una vez por noche. Con la Luna roja, sus ojos brillan rojos.
+-- Cómo se mueve (cojea, corre a cuatro patas, se queda mirando) lo hace Common.Animator.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local player = Players.LocalPlayer
 local CreatureFx = {}
 
 local FAR, NEAR = 70, 10
+local EYE_WHITE = Color3.new(1, 1, 1)
+local EYE_RED = Color3.fromRGB(255, 40, 50)
 
 local function isCreature(inst: Instance): boolean
 	return inst:IsA("Model") and inst.PrimaryPart ~= nil and (inst.Name == "Criatura" or string.sub(inst.Name, 1, 4) == "Hijo")
-end
-
-local function loop(name: string): Sound
-	local id, isCustom = Config.sound(name)
-	local s = Ui.new("Sound", { SoundId = id, Looped = true, Volume = 0 }, SoundService)
-	if not isCustom then
-		s.PlaybackSpeed = if name == "Growl" then 0.4 else 0.8
-	end
-	s:Play()
-	return s
 end
 
 function CreatureFx.start()
@@ -45,26 +38,38 @@ function CreatureFx.start()
 	end
 	local red = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(150, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Active = false }, gui)
 
-	-- La carita que Sol le dio, en blanco, 0.2 s.
+	-- La carita que Sol le dio, en blanco, 0.2 s: la máscara de porcelana con sus rayos.
 	local face = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Visible = false, ZIndex = 5 }, gui)
 	local function blob(x, y, w, h, color: Color3, parent: Instance)
 		local f = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(w, h), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = 6 }, parent)
 		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, f)
 		return f
 	end
-	local mask = blob(0.5, 0.5, 0.42, 0.8, Color3.fromRGB(236, 226, 212), face)
+	for i = 0, 9 do -- rayos
+		local ray = Ui.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.05, 0.42),
+			Rotation = i * 36,
+			BackgroundColor3 = Color3.fromRGB(232, 206, 128),
+			BorderSizePixel = 0,
+			ZIndex = 5,
+		}, face)
+		Ui.new("UIAspectRatioConstraint", { AspectRatio = 0.12 }, ray)
+	end
+	local mask = blob(0.5, 0.5, 0.42, 0.8, Color3.fromRGB(240, 234, 222), face)
 	Ui.new("UIAspectRatioConstraint", { AspectRatio = 0.85 }, mask)
 	blob(0.32, 0.4, 0.2, 0.18, Color3.new(0, 0, 0), mask)
 	blob(0.68, 0.42, 0.17, 0.16, Color3.new(0, 0, 0), mask)
-	blob(0.5, 0.76, 0.14, 0.12, Color3.fromRGB(70, 5, 5), mask)
+	blob(0.5, 0.76, 0.14, 0.05, Color3.fromRGB(70, 5, 5), mask)
 
-	local growl = loop("Growl")
+	local growl = Sfx.loop("son.growl", SoundService, { volume = 0 })
 	local dist = Ui.new("DistortionSoundEffect", { Level = 0 }, growl)
 	Ui.new("EqualizerSoundEffect", { LowGain = 10, MidGain = 6, HighGain = 2 }, growl)
-	local heart = loop("Heartbeat")
+	local heart = Sfx.loop("heartbeat", SoundService, { volume = 0 })
+	local breath = Sfx.loop("son.breath", SoundService, { volume = 0 })
 
 	local list, nextScan = {}, 0
-	local welds = setmetatable({}, { __mode = "k" }) -- [Model] = { {weld, base} }
 	local baseFov, shown, flashedNight, lastStatic = nil, 0, -1, 0
 
 	RunService:BindToRenderStep("CreatureFx", Enum.RenderPriority.Camera.Value + 1, function(dt)
@@ -72,9 +77,15 @@ function CreatureFx.start()
 		if now >= nextScan then
 			nextScan = now + 0.5
 			table.clear(list)
+			local eyeColor = if workspace:GetAttribute("RedMoon") == true then EYE_RED else EYE_WHITE
 			for _, c in workspace:GetChildren() do
 				if isCreature(c) then
 					table.insert(list, c)
+					for _, d in c:GetDescendants() do
+						if d.Name == "Eye" and d:IsA("BasePart") and d.Color ~= Color3.new(0, 0, 0) then
+							d.Color = eyeColor
+						end
+					end
 				end
 			end
 		end
@@ -89,25 +100,7 @@ function CreatureFx.start()
 		for _, m in list do
 			local p = m.PrimaryPart
 			if p and m.Parent then
-				local md = (p.Position - pos).Magnitude
-				d = math.min(d, md)
-				if md < 150 then -- espasmos: cada articulación se sacude, a veces con un tirón fuerte
-					local set = welds[m]
-					if not set then
-						set = {}
-						for _, w in m:GetDescendants() do
-							if w:IsA("Weld") and w.Name == "Twitch" and w.Part1 then
-								table.insert(set, { w, w.C0, w.Part1.Size.Y / 2 })
-							end
-						end
-						welds[m] = set
-					end
-					for _, j in set do
-						local a = if math.random() < 0.04 then 0.6 else 0.07
-						local rot = CFrame.Angles((math.random() - 0.5) * a, (math.random() - 0.5) * a, (math.random() - 0.5) * a)
-						j[1].C0 = j[2] * CFrame.new(0, j[3], 0) * rot * CFrame.new(0, -j[3], 0)
-					end
-				end
+				d = math.min(d, (p.Position - pos).Magnitude)
 			end
 		end
 
@@ -118,6 +111,7 @@ function CreatureFx.start()
 		dist.Level = s
 		heart.Volume = math.min(1, s * 2)
 		heart.PlaybackSpeed = 0.8 + s
+		breath.Volume = math.clamp((25 - d) / 15, 0, 1) * 0.9
 		for _, f in edges do
 			f.BackgroundTransparency = 1 - s * 0.9
 		end
@@ -145,6 +139,7 @@ function CreatureFx.start()
 		if d < 45 and nightId ~= -1 and flashedNight ~= nightId then
 			flashedNight = nightId
 			face.Visible = true
+			Sfx.play("static", { volume = 0.6 })
 			task.delay(0.2, function()
 				face.Visible = false
 			end)

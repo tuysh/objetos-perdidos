@@ -19,6 +19,8 @@ local Fragments = require(ReplicatedStorage.Common.Fragments)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Copy = require(ReplicatedStorage.Shared.Story.WorldCopy).refuge
 local RefugeLook = require(ReplicatedStorage.Shared.Appearances.Refuge)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
+local Theme = require(ReplicatedStorage.Common.Theme)
 local Collection = require(ServerScriptService.Common.Collection)
 local Run = require(script.Parent.Run)
 local PlayerData = require(script.Parent.PlayerData)
@@ -229,9 +231,10 @@ local function label(target, text, color)
 	text_.BackgroundTransparency = 1
 	text_.Text = text
 	text_.TextColor3 = color
-	text_.TextStrokeTransparency = 0
+	text_.TextStrokeColor3 = Theme.color.ink
+	text_.TextStrokeTransparency = 0.1
 	text_.TextScaled = true
-	text_.Font = Enum.Font.FredokaOne
+	text_.FontFace = Theme.font.title
 	text_.Parent = gui
 	gui.Parent = target
 end
@@ -477,6 +480,9 @@ local function deliverAll(player: Player)
 			-- Sol deja una nota por cada objeto devuelto (fragmento nota_k, para todos)
 			Run.fragment(Fragments.noteFor(k))
 			Remotes.SolNote:FireAllClients(k)
+			if World.solTable then
+				Sfx.at(World.solTable.anchor, "ui.deliver", { volume = 1.2, max = 140 })
+			end
 			World.Delivered:Fire(player, id, k)
 		end
 	end
@@ -538,6 +544,7 @@ local function buildTable()
 			end
 			PlayerData.addMoney(player, -amount)
 			Run.addPot(amount)
+			Sfx.at(pot, "ui.coin", { volume = 0.8, max = 40 })
 			Remotes.Notify:FireAllClients(string.format(Copy.potDonated, player.DisplayName, amount, Run.pot()))
 		end, if amount == Config.REFUGE_POT_STEPS[1] then Enum.KeyCode.E else Enum.KeyCode.R)
 	end
@@ -551,6 +558,10 @@ local function buildTable()
 			return
 		end
 		World.setLights(not lightsSwitch)
+		Sfx.at(switch, "switch", { volume = 0.8, max = 30 })
+		if lightsSwitch then
+			Sfx.at(switch, "lamp.buzz", { volume = 0.6, max = 60 })
+		end
 	end)
 	World.Changed.Event:Connect(function()
 		pp.ActionText = if lightsSwitch then Copy.lightsOff else Copy.lightsOn

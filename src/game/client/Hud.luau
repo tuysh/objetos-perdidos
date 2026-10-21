@@ -1,60 +1,83 @@
--- Interfaz de la partida: barra con NOCHE/DÍA N y el reloj, dinero, bolsa, objetos de Sol,
--- lo que cargas, el bote, la carta del día y las condiciones; racha y grietas (también como
--- grietas en la pantalla); avisos; detector (de color según la rareza desde el nivel 2) y el
--- aviso de quemadura del día que no termina.
+-- Interfaz de la partida (docs/direccion-arte.md, sección 8), en tarjetas de papel:
+--   arriba al centro   DÍA/NOCHE N, el reloj y el tiempo que queda; abajo, la carta del día y
+--                      las condiciones de la noche
+--   arriba izquierda   dinero, mochila, las 8 cosas de Sol (las entregadas, llenas), lo que cargas
+--                      (objetos perdidos, una parte del refugio, el bulto de alguien) y el bote
+--   arriba derecha     vida (la barra de Roblox está apagada), grietas y racha
+--   abajo              avisos (sobre la barra de herramientas) y el detector (de color según la
+--                      rareza desde el nivel 2)
+-- Encima de todo: grietas dibujadas en la pantalla y el aviso de quemadura del día que no termina.
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local HttpService = game:GetService("HttpService")
-local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local EventCopy = require(ReplicatedStorage.Shared.Story.EventCopy)
+local Theme = require(ReplicatedStorage.Common.Theme)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local player = Players.LocalPlayer
 local Hud = {}
 
+local C = Theme.color
 local T = Lines.hud
 local TIER_COLOR = {
-	common = Color3.fromRGB(120, 230, 150),
-	uncommon = Color3.fromRGB(120, 180, 255),
-	rare = Color3.fromRGB(210, 140, 255),
-	lost = Color3.fromRGB(255, 214, 90),
+	common = Color3.fromRGB(110, 200, 140),
+	uncommon = Color3.fromRGB(110, 160, 240),
+	rare = Color3.fromRGB(190, 120, 240),
+	lost = Color3.fromRGB(240, 190, 70),
 }
 
-local gui, title, clock, left, right, info, toasts, detectorFrame, detectorFill, beep, cracks, burn
 local intensity, tier = 0, nil
+local toasts, cracks, burn
 local toastCount = 0
+local ui: { [string]: any } = {} -- referencias a lo que refresh() actualiza
 
 local function attr(name: string): number
 	local value = player:GetAttribute(name)
 	return if typeof(value) == "number" then value else 0
 end
 
-function Hud.toast(text: string, color: Color3?)
+-- Aviso breve sobre la barra de herramientas. `accent` pinta la tira de la izquierda.
+function Hud.toast(text: string, accent: Color3?)
 	toastCount += 1
-	local label = Ui.label({
-		Text = text,
-		Size = UDim2.new(1, 0, 0, 30),
-		BackgroundTransparency = 0.25,
-		BackgroundColor3 = Ui.PANEL,
-		TextColor3 = color or Color3.new(1, 1, 1),
-		Font = Enum.Font.GothamMedium,
+	local card = Ui.card({
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = toastCount,
 	}, toasts)
-	Ui.new("UICorner", { CornerRadius = UDim.new(0, 8) }, label)
+	Ui.new("Frame", { Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = accent or C.lavender, BorderSizePixel = 0 }, card)
+	local label = Ui.label({
+		Text = text,
+		Size = UDim2.new(1, -24, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Position = UDim2.fromOffset(16, 0),
+		TextScaled = false,
+		TextSize = Theme.text.body,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, card)
+	Ui.new("UIPadding", { PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7) }, label)
+	local scale = Ui.new("UIScale", { Scale = 0.85 }, card)
+	TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	task.delay(4.5, function()
-		label:Destroy()
+		local out = TweenService:Create(scale, TweenInfo.new(0.15), { Scale = 0 })
+		out.Completed:Connect(function()
+			card:Destroy()
+		end)
+		out:Play()
 	end)
 	local list = {}
 	for _, child in toasts:GetChildren() do
-		if child:IsA("TextLabel") then
+		if child:IsA("Frame") then
 			table.insert(list, child)
 		end
 	end
-	if #list > 5 then
+	if #list > 4 then
 		list[1]:Destroy()
 	end
 end
@@ -65,21 +88,23 @@ local function onDigResult(kind, data)
 	end
 	data = if typeof(data) == "table" then data else {}
 	if kind == "progress" then
-		Hud.toast(string.format(T.digging, tonumber(data.hits) or 0, tonumber(data.need) or Config.DIG_HITS))
+		Hud.toast(string.format(T.digging, tonumber(data.hits) or 0, tonumber(data.need) or Config.DIG_HITS), C.sky)
 	elseif kind == "empty" then
-		Hud.toast(T.empty, Color3.fromRGB(190, 180, 200))
+		Hud.toast(T.empty, C.paperDim)
 	elseif kind == "dug" then
-		Hud.toast(T.dug, Color3.fromRGB(190, 180, 200))
+		Hud.toast(T.dug, C.paperDim)
 	elseif kind == "common" then
 		local t = tostring(data.tier or "common")
 		Hud.toast(string.format(T.found, tostring(data.name or "?"), Ui.money(tonumber(data.value) or 0)), TIER_COLOR[t] or TIER_COLOR.common)
 	elseif kind == "lost" then
+		Sfx.play("ui.lost", { volume = 0.7 })
 		Hud.toast(string.format(T.lost, tostring(data.name or "?")), TIER_COLOR.lost)
 		if data.desc then
-			Hud.toast(tostring(data.desc), Color3.fromRGB(255, 236, 180))
+			Hud.toast(tostring(data.desc), C.butter)
 		end
 	elseif kind == "bagfull" then
-		Hud.toast(T.bagfull, Color3.fromRGB(255, 150, 120))
+		Sfx.play("bag.full", { volume = 0.6 })
+		Hud.toast(T.bagfull, C.danger)
 	end
 end
 
@@ -111,46 +136,36 @@ local function clockText(): string
 	return string.format("%d:%02d", math.floor(t), math.floor((t % 1) * 60))
 end
 
+-- Línea de la tarjeta de la izquierda: un iconito y su texto.
+local function statLine(parent: Instance, order: number, icon: string, iconColor: Color3): TextLabel
+	local row = Ui.new("Frame", { Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, LayoutOrder = order }, parent)
+	Ui.label({ Text = icon, Size = UDim2.fromOffset(20, 22), TextColor3 = iconColor, FontFace = Theme.font.bodyBold }, row)
+	return Ui.label({
+		Size = UDim2.new(1, -26, 1, 0),
+		Position = UDim2.fromOffset(26, 0),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextScaled = false,
+		TextSize = Theme.text.body,
+		FontFace = Theme.font.bodyBold,
+	}, row)
+end
+
 local function refresh()
 	local phase = workspace:GetAttribute("Phase")
 	local day = workspace:GetAttribute("DayNumber") or 1
 	local ends = workspace:GetAttribute("PhaseEnds")
 	local leftS = if typeof(ends) == "number" then math.max(0, math.floor(ends - workspace:GetServerTimeNow())) else 0
 	local night = phase == "Night"
-	title.Text = string.format(if night then T.night else T.day, day) .. (if workspace:GetAttribute("Dusk") then "  ·  " .. T.dusk else "")
-	title.TextColor3 = if night then Color3.fromRGB(190, 200, 255) elseif workspace:GetAttribute("Dusk") then Color3.fromRGB(255, 180, 160) else Color3.fromRGB(255, 220, 235)
-	clock.Text = string.format("%s   ·   %d:%02d", clockText(), leftS // 60, leftS % 60)
+	local dusk = workspace:GetAttribute("Dusk") == true
 
-	local lines = {
-		string.format(T.money, Ui.money(attr("Money"))),
-		string.format(T.bag, attr("BagCount"), attr("BagCap"), Ui.money(attr("BagValue"))),
-		string.format(T.sol, workspace:GetAttribute("Delivered") or 0, #Config.LOST_ITEMS),
-	}
-	local ok, carried = pcall(HttpService.JSONDecode, HttpService, player:GetAttribute("Carried") or "[]")
-	if ok and type(carried) == "table" and #carried > 0 then
-		local names = {}
-		for _, id in carried do
-			local item = Config.getLostItem(id)
-			table.insert(names, item and item.name or id)
-		end
-		table.insert(lines, string.format(T.carrying, table.concat(names, ", ")))
-	end
-	local part = player:GetAttribute("CarryPart")
-	if type(part) == "string" and Config.REFUGE_PARTS[part] then
-		table.insert(lines, string.format(T.carryPart, Config.REFUGE_PARTS[part].name))
-	end
-	if player:GetAttribute("CarryBundle") then
-		table.insert(lines, T.carryBundle)
-	end
-	local pot = workspace:GetAttribute("Pot") or 0
-	if pot > 0 then
-		table.insert(lines, string.format(T.pot, Ui.money(pot)))
-	end
-	left.Text = table.concat(lines, "\n")
-
-	local g, gmax = attr("Grietas"), math.max(1, attr("GrietasMax"))
-	local marks = string.rep("◆", g) .. string.rep("◇", math.max(0, gmax - g))
-	right.Text = marks .. "\n" .. string.format(T.streak, attr("Streak"))
+	-- Fase: el papel se pone de noche al anochecer
+	ui.phase.BackgroundColor3 = if night then C.night elseif dusk then C.peach else C.paper
+	ui.title.TextColor3 = if night then C.moon else C.ink
+	ui.title.Text = string.format(if night then T.night else T.day, day) .. (if dusk then "  ·  " .. T.dusk else "")
+	ui.clock.TextColor3 = if night then C.lavender else C.inkSoft
+	ui.clock.Text = string.format("%s   ·   %d:%02d", clockText(), leftS // 60, leftS % 60)
+	ui.sun.Visible, ui.moon.Visible = not night, night
+	ui.sun.BackgroundColor3 = if dusk then Color3.fromRGB(255, 150, 120) else C.butter
 
 	local event = workspace:GetAttribute("DayEvent")
 	local card = type(event) == "string" and EventCopy.cards[event]
@@ -162,88 +177,143 @@ local function refresh()
 	if type(conds) == "string" and conds ~= "" then
 		table.insert(bits, conds)
 	end
-	info.Text = table.concat(bits, "   ·   ")
-	info.Visible = #bits > 0
+	ui.info.Text = table.concat(bits, "   ·   ")
+	ui.info.Parent.Visible = #bits > 0
 
-	detectorFrame.Visible = intensity > 0
-	detectorFill.Size = UDim2.fromScale(intensity, 1)
-	detectorFill.BackgroundColor3 = tier and TIER_COLOR[tier] or TIER_COLOR.common
+	-- Lo tuyo
+	ui.money.Text = Ui.money(attr("Money"))
+	ui.bag.Text = string.format(T.bagShort, attr("BagCount"), attr("BagCap"), Ui.money(attr("BagValue")))
+	local delivered = workspace:GetAttribute("Delivered") or 0
+	for i, dot in ui.solDots do
+		dot.BackgroundColor3 = if i <= delivered then C.butter else C.paperDim
+	end
+	local extra = {}
+	local ok, carried = pcall(HttpService.JSONDecode, HttpService, player:GetAttribute("Carried") or "[]")
+	if ok and type(carried) == "table" and #carried > 0 then
+		local names = {}
+		for _, id in carried do
+			local item = Config.getLostItem(id)
+			table.insert(names, item and item.name or id)
+		end
+		table.insert(extra, string.format(T.carrying, table.concat(names, ", ")))
+	end
+	local part = player:GetAttribute("CarryPart")
+	if type(part) == "string" and Config.REFUGE_PARTS[part] then
+		table.insert(extra, string.format(T.carryPart, Config.REFUGE_PARTS[part].name))
+	end
+	if player:GetAttribute("CarryBundle") then
+		table.insert(extra, T.carryBundle)
+	end
+	local pot = workspace:GetAttribute("Pot") or 0
+	if pot > 0 then
+		table.insert(extra, string.format(T.pot, Ui.money(pot)))
+	end
+	ui.extra.Text = table.concat(extra, "\n")
+	ui.extra.Visible = #extra > 0
+
+	-- Vida, grietas y racha
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local hp = if humanoid and humanoid.MaxHealth > 0 then math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1) else 0
+	ui.hpFill.Size = UDim2.fromScale(hp, 1)
+	ui.hpFill.BackgroundColor3 = if hp < 0.3 then C.danger else C.rose
+	ui.heart.TextColor3 = if hp < 0.3 and os.clock() % 0.6 < 0.3 then C.danger else C.rose
+	local g, gmax = attr("Grietas"), math.max(1, attr("GrietasMax"))
+	ui.cracks.Text = string.rep("◆", g) .. string.rep("◇", math.max(0, gmax - g))
+	ui.streak.Text = string.format(T.streak, attr("Streak"))
+
+	ui.detector.Visible = intensity > 0
+	ui.detectorFill.Size = UDim2.fromScale(intensity, 1)
+	ui.detectorFill.BackgroundColor3 = tier and TIER_COLOR[tier] or TIER_COLOR.common
 	burn.Visible = player:GetAttribute("Burning") == true
 end
 
-function Hud.start()
-	gui = Ui.screen("Hud")
-	local bar = Ui.new("Frame", {
-		Size = UDim2.new(0.5, 0, 0, 52),
-		Position = UDim2.new(0.25, 0, 0, 4),
-		BackgroundColor3 = Ui.PANEL,
-		BackgroundTransparency = 0.2,
-	}, gui)
-	Ui.new("UISizeConstraint", { MaxSize = Vector2.new(420, 52) }, bar)
-	Ui.new("UICorner", { CornerRadius = UDim.new(0, 12) }, bar)
-	Ui.new("UIStroke", { Color = Ui.ACCENT, Thickness = 1.5, Transparency = 0.4 }, bar)
-	title = Ui.label({ Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, 3), Font = Enum.Font.FredokaOne }, bar)
-	clock = Ui.label({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 31), Font = Enum.Font.GothamMedium, TextColor3 = Color3.fromRGB(230, 214, 236) }, bar)
+local function build(gui: ScreenGui)
+	-- Fase y reloj
+	local phase = Ui.card({ Size = UDim2.fromOffset(330, 58), Position = UDim2.new(0.5, 0, 0, 8), AnchorPoint = Vector2.new(0.5, 0) }, gui)
+	ui.phase = phase
+	Ui.fit(phase)
+	local sun = Ui.new("Frame", { Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0, 14, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = C.butter }, phase)
+	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, sun)
+	Ui.new("UIStroke", { Color = C.ink, Thickness = 2 }, sun)
+	ui.sun = sun
+	local moon = Ui.new("Frame", { Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0, 14, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = C.moon, Visible = false }, phase)
+	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, moon)
+	local bite = Ui.new("Frame", { Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(11, -3), BackgroundColor3 = C.night }, moon)
+	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, bite)
+	ui.moon = moon
+	ui.title = Ui.label({ Size = UDim2.new(1, -66, 0, 28), Position = UDim2.fromOffset(56, 6), FontFace = Theme.font.title, TextXAlignment = Enum.TextXAlignment.Left }, phase)
+	ui.clock = Ui.label({ Size = UDim2.new(1, -66, 0, 16), Position = UDim2.fromOffset(56, 35), FontFace = Theme.font.bodyBold, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.inkSoft }, phase)
+	local infoCard = Ui.card({ Size = UDim2.new(1, 20, 0, 26), Position = UDim2.new(0.5, 0, 1, 8), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = C.pink, Visible = false }, phase)
+	ui.info = Ui.label({ Size = UDim2.new(1, -16, 1, -6), Position = UDim2.fromOffset(8, 3), FontFace = Theme.font.bodyBold }, infoCard)
 
-	left = Ui.label({
-		Size = UDim2.fromOffset(250, 120),
-		Position = UDim2.fromOffset(8, 92),
+	-- Lo tuyo
+	local stats = Ui.card({ Size = UDim2.fromOffset(250, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(10, 10) }, gui)
+	Ui.fit(stats)
+	Ui.new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, stats)
+	Ui.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, stats)
+	ui.money = statLine(stats, 1, "$", C.warn)
+	ui.bag = statLine(stats, 2, "▣", C.inkSoft)
+	local solRow = Ui.new("Frame", { Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, LayoutOrder = 3 }, stats)
+	Ui.label({ Text = T.solShort, Size = UDim2.fromOffset(36, 22), TextXAlignment = Enum.TextXAlignment.Left, FontFace = Theme.font.title, TextColor3 = C.warn }, solRow)
+	ui.solDots = {}
+	for i = 1, #Config.LOST_ITEMS do
+		local dot = Ui.new("Frame", { Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(40 + (i - 1) * 22, 3), BackgroundColor3 = C.paperDim }, solRow)
+		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, dot)
+		Ui.new("UIStroke", { Color = C.ink, Thickness = 1.5 }, dot)
+		ui.solDots[i] = dot
+	end
+	ui.extra = Ui.label({
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 4,
 		TextScaled = false,
-		TextSize = 16,
+		TextSize = Theme.text.small,
+		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		TextStrokeTransparency = 0.5,
-		Font = Enum.Font.GothamBold,
-	}, gui)
-	right = Ui.label({
-		Size = UDim2.fromOffset(160, 48),
-		Position = UDim2.new(1, -168, 0, 8),
-		TextScaled = false,
-		TextSize = 18,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		TextStrokeTransparency = 0.5,
-		TextColor3 = Color3.fromRGB(255, 200, 225),
-		Font = Enum.Font.FredokaOne,
-	}, gui)
-	info = Ui.label({
-		Size = UDim2.new(0.6, 0, 0, 22),
-		Position = UDim2.new(0.2, 0, 0, 60),
-		TextColor3 = Color3.fromRGB(255, 220, 200),
-		TextStrokeTransparency = 0.4,
-		Font = Enum.Font.GothamMedium,
+		TextColor3 = C.inkSoft,
 		Visible = false,
-	}, gui)
+	}, stats)
 
-	toasts = Ui.new("Frame", {
-		Size = UDim2.new(0.5, 0, 0, 200),
-		Position = UDim2.new(0.25, 0, 1, -330),
-		BackgroundTransparency = 1,
-	}, gui)
-	Ui.new("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }, toasts)
+	-- Vida, grietas y racha
+	local vitals = Ui.card({ Size = UDim2.fromOffset(210, 62), Position = UDim2.new(1, -10, 0, 10), AnchorPoint = Vector2.new(1, 0) }, gui)
+	Ui.fit(vitals)
+	ui.heart = Ui.label({ Text = "♥", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(8, 5), TextColor3 = C.rose, FontFace = Theme.font.bodyBold }, vitals)
+	local bar = Ui.new("Frame", { Size = UDim2.new(1, -52, 0, 14), Position = UDim2.fromOffset(40, 11), BackgroundColor3 = C.paperDim }, vitals)
+	Ui.new("UICorner", { CornerRadius = UDim.new(1, 0) }, bar)
+	Ui.new("UIStroke", { Color = C.ink, Thickness = 1.5 }, bar)
+	ui.hpFill = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.rose, BorderSizePixel = 0 }, bar)
+	Ui.new("UICorner", { CornerRadius = UDim.new(1, 0) }, ui.hpFill)
+	ui.cracks = Ui.label({ Size = UDim2.new(0.5, -8, 0, 22), Position = UDim2.fromOffset(10, 34), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.rose, FontFace = Theme.font.bodyBold }, vitals)
+	ui.streak = Ui.label({ Size = UDim2.new(0.5, -8, 0, 18), Position = UDim2.new(0.5, 0, 0, 36), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.inkSoft, FontFace = Theme.font.bodyBold }, vitals)
 
-	detectorFrame = Ui.new("Frame", {
-		Size = UDim2.new(0, 220, 0, 22),
-		Position = UDim2.new(0.5, -110, 0, 86),
-		BackgroundColor3 = Ui.PANEL,
-		Visible = false,
-	}, gui)
-	Ui.new("UICorner", { CornerRadius = UDim.new(0, 6) }, detectorFrame)
-	detectorFill = Ui.new("Frame", { BackgroundColor3 = TIER_COLOR.common, BorderSizePixel = 0 }, detectorFrame)
-	Ui.new("UICorner", { CornerRadius = UDim.new(0, 6) }, detectorFill)
-	Ui.label({ Text = "Detector", Size = UDim2.fromScale(1, 1), ZIndex = 2, Font = Enum.Font.FredokaOne }, detectorFrame)
+	-- Avisos y detector, sobre la barra de herramientas
+	toasts = Ui.new("Frame", { Size = UDim2.fromOffset(420, 220), Position = UDim2.new(0.5, 0, 1, -128), AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 1 }, gui)
+	Ui.fit(toasts)
+	Ui.new("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, toasts)
+	local detector = Ui.card({ Size = UDim2.fromOffset(240, 30), Position = UDim2.new(0.5, 0, 1, -96), AnchorPoint = Vector2.new(0.5, 1), Visible = false }, gui)
+	Ui.fit(detector)
+	ui.detector = detector
+	Ui.label({ Text = T.detector, Size = UDim2.fromOffset(80, 30), Position = UDim2.fromOffset(10, 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = Theme.font.bodyBold }, detector)
+	local track = Ui.new("Frame", { Size = UDim2.new(1, -104, 0, 12), Position = UDim2.new(0, 92, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = C.paperDim }, detector)
+	Ui.new("UICorner", { CornerRadius = UDim.new(1, 0) }, track)
+	ui.detectorFill = Ui.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = TIER_COLOR.common, BorderSizePixel = 0 }, track)
+	Ui.new("UICorner", { CornerRadius = UDim.new(1, 0) }, ui.detectorFill)
+end
+
+function Hud.start()
+	local gui = Ui.screen("Hud")
+	build(gui)
 
 	local overlay = Ui.screen("HudOverlay", true)
 	overlay.DisplayOrder = -1
 	cracks = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = false }, overlay)
 	burn = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 150, 60), BackgroundTransparency = 0.82, BorderSizePixel = 0, Active = false, Visible = false }, overlay)
-	Ui.label({ Text = T.burning, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 0.2, 0), TextColor3 = Color3.fromRGB(255, 240, 220), Font = Enum.Font.FredokaOne, TextStrokeTransparency = 0.3 }, burn)
-
-	beep = Ui.new("Sound", { SoundId = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.5 }, SoundService)
+	Ui.label({ Text = T.burning, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 0.2, 0), TextColor3 = C.paper, FontFace = Theme.font.title, TextStrokeTransparency = 0.3, TextStrokeColor3 = C.ink }, burn)
 
 	Remotes.Notify.OnClientEvent:Connect(function(text)
 		if typeof(text) == "string" then
 			Hud.toast(text)
+			Sfx.play("ui.toast", { volume = 0.12, vary = 0.05 })
 		end
 	end)
 	Remotes.DigResult.OnClientEvent:Connect(onDigResult)
@@ -256,16 +326,27 @@ function Hud.start()
 	end)
 	drawCracks(attr("Grietas"))
 
-	-- Pitido: más rápido y agudo cuanto más cerca (más grave con algo de Sol cerca)
+	-- Pitido del detector: más rápido y agudo cuanto más cerca (más grave con algo de Sol cerca)
 	task.spawn(function()
 		while true do
 			if intensity > 0 then
-				beep.PlaybackSpeed = (if tier == "lost" then 0.6 else 0.8) + intensity * 0.8
-				beep:Play()
+				Sfx.play("detector", { volume = 0.35, speed = (if tier == "lost" then 0.75 else 0.95) + intensity * 0.6 })
 				task.wait(1.2 - intensity)
 			else
 				task.wait(0.2)
 			end
+		end
+	end)
+
+	-- Sonidos del ciclo: campanada al atardecer, golpe grave al anochecer
+	workspace:GetAttributeChangedSignal("Dusk"):Connect(function()
+		if workspace:GetAttribute("Dusk") == true then
+			Sfx.play("ui.dusk", { volume = 0.5 })
+		end
+	end)
+	workspace:GetAttributeChangedSignal("Phase"):Connect(function()
+		if workspace:GetAttribute("Phase") == "Night" then
+			Sfx.play("ui.night", { volume = 0.6 })
 		end
 	end)
 

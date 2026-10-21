@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Copy = require(ReplicatedStorage.Shared.Story.EventCopy)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local Event = {}
 
@@ -29,13 +30,8 @@ end
 local function answer()
 	local phone = server("World").phone()
 	if phone then
-		local id, custom = Config.sound("Phone")
-		ring = Instance.new("Sound")
-		ring.SoundId, ring.Looped, ring.Volume = id, true, 1.4
-		ring.PlaybackSpeed = if custom then 1 else 1.6
-		ring.RollOffMaxDistance = 160
-		ring.Parent = phone
-		ring:Play()
+		local s = Sfx.loop("phone.ring", phone, { volume = 1.4, min = 10, max = 160 })
+		ring = s
 	end
 	Remotes.Notify:FireAllClients(Copy.lines.phoneRing)
 	local vote = Copy.votes.phone

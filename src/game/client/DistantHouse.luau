@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local HouseLook = require(ReplicatedStorage.Shared.Appearances.DistantHouse)
+local Ground = require(ReplicatedStorage.Shared.Ground)
 local player = Players.LocalPlayer
 
 local DistantHouse = {}
@@ -28,9 +29,6 @@ function DistantHouse.start()
 		local light, win, figure = look.light, look.window, look.figure
 		model.Parent = workspace
 
-		local rayParams = RaycastParams.new()
-		rayParams.FilterType = Enum.RaycastFilterType.Include
-		rayParams.FilterDescendantsInstances = { workspace.Terrain }
 		local pos = hill
 
 		-- Día: ventana pálida y luz apagada; noche: encendida
@@ -78,7 +76,7 @@ function DistantHouse.start()
 			if flat.Magnitude < KEEP then
 				local d = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
 				local x, z = p.X + d.X * KEEP, p.Z + d.Z * KEEP
-				local hit = workspace:Raycast(Vector3.new(x, 600, z), Vector3.new(0, -1200, 0), rayParams)
+				local hit = workspace:Raycast(Vector3.new(x, 600, z), Vector3.new(0, -1200, 0), Ground.params())
 				pos = Vector3.new(x, if hit then hit.Position.Y else pos.Y, z)
 			end
 			model:PivotTo(CFrame.lookAt(pos, Vector3.new(p.X, pos.Y, p.Z)))

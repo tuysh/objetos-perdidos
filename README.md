@@ -28,17 +28,23 @@ El diseño completo (loop, eventos, dificultad y finales) está en [`docs/diseno
 
 ### Controles
 
-| Acción | PC | Móvil |
-| --- | --- | --- |
-| Equipar la pala | `1` | Toca la herramienta |
-| Excavar | Clic con la pala o `E` | Botón "Cavar" |
-| Hablar, abrir, recoger, comprar | `E` (cuando aparece el aviso) | Toca el aviso |
-| Que Eco traiga un objeto suelto | `R` | Toca el aviso |
-| Pedir a Eco que olfatee | `F` | Toca el aviso |
+| Acción | PC | Mando (Xbox) | Móvil |
+| --- | --- | --- | --- |
+| Cambiar herramienta | `1` `2` `3` | LB / RB | Toca la ranura |
+| Usar herramienta (cavar, vela, venda) | Clic o `E` | RT | Botón de usar |
+| Hablar, abrir, recoger, comprar | `E` (cuando aparece el globo) | X | Toca el globo |
+| Que Eco traiga un objeto suelto | `R` | Y | Toca el globo |
+| Pedir a Eco que olfatee | `F` | B | Toca el globo |
+| Colección / álbum | `C` | ↑ en la cruceta | Botón |
+| Votar | `1` `2` `3` | ← / → en la cruceta | Toca la opción |
+| Cerrar un panel | `X` / Retroceso | B | X |
+| Pestañas de un panel | Clic | LB / RB | Toca |
+
+Con mando nada necesita cursor: los paneles eligen solo su primer botón y B siempre cierra. La tabla completa está en [`docs/direccion-arte.md`](docs/direccion-arte.md#controles).
 
 ## Desarrollo
 
-Proyecto [Rojo](https://rojo.space) 7.7.1. Casi todo es código: el terreno, los modelos, la UI y los efectos se crean desde scripts con `Instance.new`, sin modelos importados.
+Proyecto [Rojo](https://rojo.space) 7.7.1. Casi todo es código: el terreno, los modelos, la UI y los efectos se crean desde scripts con `Instance.new`, sin modelos importados. El estilo (low-poly + dreamcore, paleta, fuentes, animación, sonido, mando) está en [`docs/direccion-arte.md`](docs/direccion-arte.md).
 
 La experiencia tiene **dos places**, cada uno con su archivo de proyecto:
 
@@ -67,35 +73,44 @@ La Luna y las nubes usan **EditableMesh / EditableImage**. En la experiencia pub
 src/
   common/        código que usan los dos places
     shared/      → ReplicatedStorage.Common      Catalog, Fragments (los 27), Daily (semilla del día), Places, Net,
-                                                 CollectionRemotes, Ui, CollectionUi (álbum y colección), LowPoly, Boot
-    server/      → ServerScriptService.Common    Collection (lo que se guarda), Records (tabla diaria), TemplateCleanup
+                                                 CollectionRemotes, CollectionUi (álbum y colección), Boot,
+                                                 Theme (colores y fuentes), Ui (paneles, botones, mando), Input (glifos),
+                                                 PromptUi, Shell (quita la UI de Roblox), NameTags, Sfx + Sounds +
+                                                 SoundAtlas (audio), LowPoly, Rig + Animator (esqueletos y animación)
+    server/      → ServerScriptService.Common    Avatar (el personaje propio), Collection (lo que se guarda),
+                                                 Records (tabla diaria), TemplateCleanup
+    first/       → ReplicatedFirst               Loading: la pantalla de carga
+    character/   → anulan Animate y los sonidos de personaje de Roblox
   game/          el juego
-    shared/      → ReplicatedStorage.Shared      Config, Remotes, Story/ (textos), Appearances/ (modelos low-poly: criaturas, Eco, NPCs, campamento, objetos, pala)
+    shared/      → ReplicatedStorage.Shared      Config, Remotes, Ground (alturas del terreno), Story/ (textos),
+                                                 Appearances/ (modelos low-poly: criaturas, Eco, NPCs, campamento, objetos, pala)
     server/      → ServerScriptService.Server    Run (la partida), DayNight, Deck + Events/ (el mazo), Nights (condiciones
                                                  y amanecer), Digging (piedad), World (refugio por partes), Shop, Death,
                                                  Creature (el hijo), Npcs/, Sewer, Liminal, Endings, Vote, Metrics…
-    client/      → StarterPlayerScripts.Client   Hud, DawnUi, EventCardUi, ShopUi, VoteUi, FinalUi, SpectateUi, efectos,
-                                                 VHS; LunaConOjos / NubeConOjos (meshes) + Moon / Clouds
+    client/      → StarterPlayerScripts.Client   Hud, Hotbar, DialogueUi, Speech, DawnUi, EventCardUi, ShopUi, MapUi, VoteUi,
+                                                 FinalUi, SpectateUi, Ambience, efectos, VHS; FarRing / Scenery (lo lejano);
+                                                 LunaConOjos / NubeConOjos (meshes) + Moon / Clouds
   lobby/         la casa de los cuartos
     shared/      → ReplicatedStorage.Shared      Config, Remotes, Story, Appearances/ (muebles y temas low-poly)
     server/      → ServerScriptService.Server    Room (la casa), Boards (récords de hoy y modificadores), Queue (una cola
                                                  por cuarto y viaje al juego)
     client/      → StarterPlayerScripts.Client   QueueUi, ModsUi
 tools/           gen_audio.py: genera los sonidos del juego
-assets/audio/    sonidos generados (.ogg) listos para subir a Roblox
-docs/            diseño de juego (diseno-loop.md), lore (lore.md) y arquitectura (arquitectura.md)
+assets/audio/    los 6 atlas de sonido (.ogg) listos para subir a Roblox
+docs/            diseño de juego (diseno-loop.md), lore (lore.md), dirección de arte (direccion-arte.md) y
+                 arquitectura (arquitectura.md)
 ```
 
 Cada place mapea su propia carpeta a `ReplicatedStorage.Shared` y `ServerScriptService.Server`, así que el código de un place nunca ve el del otro. Lo compartido vive solo en `Common`.
 
 ### Audio
 
-Todos los sonidos se generan por código con `python3 tools/gen_audio.py`, sin problemas de licencia. Roblox no carga archivos locales, así que hay que:
+Todos los sonidos (159: voces de cada personaje, llantos, risas, pasos, interfaz, ambientes y música) se generan por código con `python3 tools/gen_audio.py`, sin problemas de licencia, en **6 atlas**. Roblox no carga archivos locales, así que hay que:
 
-1. Subir los `.ogg` de `assets/audio/` en el Creator Hub de Roblox.
-2. Pegar cada ID como `"rbxassetid://<id>"` en `Config.SOUNDS` dentro de `src/game/shared/Config.luau`.
+1. Subir los 6 `.ogg` de `assets/audio/` en el Creator Hub de Roblox.
+2. Pegar cada ID como `"rbxassetid://<id>"` en `src/common/shared/Sounds.luau`.
 
-Mientras un ID esté vacío, el juego usa un sonido de respaldo de Roblox distorsionado. Los detalles están en [`assets/audio/README.md`](assets/audio/README.md).
+Mientras un atlas no tenga ID, sus sonidos no suenan (los ambientes de siempre usan un respaldo de Roblox). Los detalles están en [`assets/audio/README.md`](assets/audio/README.md).
 
 ### Guardado
 

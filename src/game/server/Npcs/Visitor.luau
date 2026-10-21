@@ -17,6 +17,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogues = require(ReplicatedStorage.Shared.Story.NpcDialogues)
 local Collection = require(ServerScriptService.Common.Collection)
+local LowPoly = require(ReplicatedStorage.Common.LowPoly)
+local Rig = require(ReplicatedStorage.Common.Rig)
 
 local Visitor = {}
 
@@ -147,28 +149,58 @@ function Visitor.spawn()
 		return
 	end
 	table.clear(answered)
-	local part = Npcs.part
 	local c = Config.REFUGE_CENTER
 	local p = Vector3.new(c.X + 11, 0, c.Z + 9) -- junto a la mesa de Sol
 	local y = Npcs.ground(p.X, p.Z) + 0.4
 	local cf = CFrame.lookAt(Vector3.new(p.X, y, p.Z), Vector3.new(c.X, y, c.Z))
-	-- No usa NpcFigure: es una manta, no un maniquí.
+	-- No usa NpcFigure: es alguien encogido bajo una manta. Esqueleto "npc" con estilo
+	-- "visitante": cada cliente lo hace sollozar (Common.Animator).
 	local m = Instance.new("Model")
 	m.Name = ID
-	local blanket = Color3.fromRGB(92, 84, 76)
-	local body = part(m, "Manta", Vector3.new(2.6, 2.8, 2.4), cf * CFrame.new(0, 1.4, 0) * CFrame.Angles(math.rad(-18), 0, 0), blanket, Enum.Material.Fabric)
-	part(m, "Capucha", Vector3.new(1.8, 1.6, 1.8), cf * CFrame.new(0, 2.9, -0.7) * CFrame.Angles(math.rad(-35), 0, 0), blanket, Enum.Material.Fabric, Enum.PartType.Ball)
-	part(m, "Cara", Vector3.new(0.9, 0.9, 0.4), cf * CFrame.new(0, 2.6, -1.4) * CFrame.Angles(math.rad(-35), 0, 0), Color3.fromRGB(210, 205, 200))
-	for side = -1, 1, 2 do
-		part(m, "Mano", Vector3.new(0.4, 0.5, 0.4), cf * CFrame.new(0.5 * side, 1.9, -1.3), Color3.fromRGB(210, 205, 200))
-	end
+	m:SetAttribute("Rig", "npc")
+	m:SetAttribute("Style", "visitante")
+	local blanket = Color3.fromRGB(104, 94, 110)
+	local pale = Color3.fromRGB(214, 208, 204)
+	local body = LowPoly.part({ Name = "Manta", Transparency = 1, Parent = m }, { Size = Vector3.new(2.6, 2.8, 2.4), CFrame = cf * CFrame.new(0, 1.4, 0) })
 	m.PrimaryPart = body
+	local function dressed(bone: BasePart, build: (Model) -> ())
+		local look = Instance.new("Model")
+		look.Name = "Look" .. bone.Name
+		look.Parent = m
+		build(look)
+		Rig.dress(look, bone)
+	end
+	local fabric = { Color = blanket, Material = Enum.Material.Fabric }
+	local mound = Rig.bone(m, "Bulto", body, CFrame.new(0, -1.2, 0), nil, "Body")
+	dressed(mound, function(look)
+		fabric.Parent = look
+		LowPoly.blob(cf * CFrame.new(0, 1.3, 0.1), Vector3.new(2.8, 2.7, 2.5), fabric, { jitter = 0.18, seed = 5 })
+		LowPoly.blob(cf * CFrame.new(0, 0.35, 0.2), Vector3.new(3.2, 0.8, 2.9), fabric, { jitter = 0.2, seed = 9 })
+	end)
+	local head = Rig.bone(m, "Head", mound, CFrame.new(0, 2.05, -0.45) * CFrame.Angles(math.rad(-25), 0, 0), Vector3.new(1.6, 1.6, 1.6), "Neck")
+	dressed(head, function(look)
+		fabric.Parent = look
+		LowPoly.blob(head.CFrame * CFrame.new(0, 0.1, 0.15), Vector3.new(1.9, 1.75, 1.9), fabric, { jitter = 0.12, seed = 3 }) -- capucha
+		local face = head.CFrame * CFrame.new(0, -0.05, -0.72)
+		LowPoly.blob(face, Vector3.new(0.75, 0.88, 0.3), { Color = pale, Parent = look }, { detail = "octa" })
+		for side = -1, 1, 2 do
+			LowPoly.part({ Color = Color3.fromRGB(40, 30, 40), Parent = look }, { Size = Vector3.new(0.1, 0.06, 0.04), CFrame = face * CFrame.new(side * 0.15, 0.1, -0.15) * CFrame.Angles(0, 0, math.rad(side * -18)) })
+			LowPoly.part({ Color = Color3.fromRGB(150, 170, 200), Material = Enum.Material.Glass, Parent = look }, { Size = Vector3.new(0.04, 0.3, 0.03), CFrame = face * CFrame.new(side * 0.15, -0.1, -0.16) })
+		end
+	end)
+	for side = -1, 1, 2 do -- manos que aprietan la manta
+		local tag = if side < 0 then "L" else "R"
+		local hand = Rig.bone(m, "Mano" .. tag, mound, CFrame.new(0.5 * side, 0.7, -1.25), nil, "Shoulder" .. tag)
+		dressed(hand, function(look)
+			LowPoly.blob(hand.CFrame, Vector3.new(0.42, 0.5, 0.4), { Color = pale, Parent = look }, { detail = "octa", jitter = 0.15, seed = side + 2 })
+		end)
+	end
 	m.Parent = Npcs.folder
 	Npcs.nameTag(body, COPY.speaker, Color3.fromRGB(190, 190, 210))
 	Npcs.addSway(m, body.CFrame) -- la manta no viene de Npcs.figure
 	model = m
 	Npcs.talkPrompt(m, ID)
-	local cry = Npcs.sound(body, "Cry", 0.25, true, nil, 45)
+	local cry = Npcs.sound(body, "cry.sob", 0.35, true, nil, 45)
 	cry:Play()
 	task.spawn(function() -- a veces un sollozo más fuerte
 		while model == m and m.Parent do

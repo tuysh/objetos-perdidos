@@ -5,7 +5,7 @@ local Common = ReplicatedStorage:WaitForChild("Common")
 local Boot = require(Common:WaitForChild("Boot"))
 
 -- Módulos comunes a ambos places (src/common/shared)
-Boot.independent(Common, { "CollectionUi" })
+Boot.independent(Common, { "Shell", "PromptUi", "NameTags", "Animator", "CollectionUi" })
 
 local MODULES = {
 	"QueueUi",

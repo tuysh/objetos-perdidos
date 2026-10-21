@@ -10,6 +10,7 @@ local DayNight = require(script.Parent.DayNight)
 local TerrainGen = require(script.Parent.TerrainGen)
 local LowPoly = require(ReplicatedStorage.Common.LowPoly)
 local DigLook = require(ReplicatedStorage.Shared.Appearances.Dig)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local Mines = {}
 
@@ -61,6 +62,7 @@ end
 
 local function explode(mine, player: Player, humanoid: Humanoid)
 	DigLook.blast(mine.pos, folder)
+	Sfx.at(mine.pos, "mine.blast", { volume = 1.5, max = 220 })
 	if player.Character then
 		player.Character:SetAttribute("LastHit", "Mina")
 	end

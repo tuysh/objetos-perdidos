@@ -1,13 +1,15 @@
--- Pantalla de muerte: negro, título según la causa, qué pasó (bulto, mejora agrietada, grietas)
--- y cuándo despiertas (enseguida, al amanecer o ya no). Se desvanece sola; de noche sigue SpectateUi.
+-- Pantalla de muerte: negro, título a máquina según la causa, qué pasó (bulto, mejora agrietada,
+-- grietas) y cuándo despiertas (enseguida, al amanecer o ya no). Suena un acorde roto y el dron.
+-- Se desvanece sola; de noche sigue SpectateUi.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
-local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
+local Theme = require(ReplicatedStorage.Common.Theme)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local DeathScreen = {}
 
@@ -18,45 +20,42 @@ function DeathScreen.start()
 	gui.DisplayOrder = 150
 	local bg = Ui.new("Frame", {
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundColor3 = Color3.fromRGB(8, 4, 10),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Active = false,
 		Visible = false,
 	}, gui)
 	local title = Ui.label({
-		Size = UDim2.fromScale(0.8, 0.2),
-		Position = UDim2.fromScale(0.5, 0.25),
+		Size = UDim2.fromScale(0.86, 0.16),
+		Position = UDim2.fromScale(0.5, 0.27),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		TextColor3 = Color3.fromRGB(190, 20, 20),
-		Font = Enum.Font.Arcade,
+		TextColor3 = Theme.color.blood,
+		FontFace = Theme.font.type,
 		TextTransparency = 1,
 	}, bg)
 	local sub = Ui.label({
-		Size = UDim2.fromScale(0.7, 0.07),
-		Position = UDim2.fromScale(0.5, 0.4),
+		Size = UDim2.fromScale(0.7, 0.06),
+		Position = UDim2.fromScale(0.5, 0.39),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		TextColor3 = Color3.fromRGB(200, 190, 180),
-		Font = Enum.Font.Code,
+		TextColor3 = Color3.fromRGB(214, 200, 196),
+		FontFace = Theme.font.type,
 		TextTransparency = 1,
 	}, bg)
 	local list = Ui.label({
-		Size = UDim2.fromScale(0.6, 0.3),
+		Size = UDim2.fromScale(0.62, 0.32),
 		Position = UDim2.fromScale(0.5, 0.68),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		TextColor3 = Color3.fromRGB(170, 170, 170),
-		Font = Enum.Font.Code,
+		TextColor3 = Color3.fromRGB(176, 168, 176),
+		FontFace = Theme.font.type,
+		TextScaled = false,
+		TextSize = 19,
+		TextWrapped = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
 		TextTransparency = 1,
 	}, bg)
-	list.TextScaled = false
-	list.TextSize = 18
-	list.TextYAlignment = Enum.TextYAlignment.Top
 
-	local id, custom = Config.sound("Drone")
-	local drone = Ui.new("Sound", { SoundId = id, Looped = true, Volume = 0, PlaybackSpeed = if custom then 1 else 0.1 }, SoundService)
-	if not custom then
-		Instance.new("DistortionSoundEffect", drone).Level = 0.6
-	end
+	local drone = Sfx.loop("amb.drone", SoundService, { volume = 0, speed = 0.7 })
 
 	local token = 0
 	local conn
@@ -79,8 +78,8 @@ function DeathScreen.start()
 		title.Text, sub.Text, list.Text = t[1], t[2], table.concat(texts, "\n")
 		bg.BackgroundTransparency = 0
 		bg.Visible = true
+		Sfx.play("ui.death", { volume = 0.8 })
 		drone.Volume = 0.5
-		drone:Play()
 		local fade = TweenInfo.new(0.6)
 		for _, l in { title, sub, list } do
 			TweenService:Create(l, fade, { TextTransparency = 0 }):Play()
@@ -109,7 +108,6 @@ function DeathScreen.start()
 				conn:Disconnect()
 				conn = nil
 				bg.Visible = false
-				drone:Stop()
 			end
 		end)
 	end)

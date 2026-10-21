@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LowPoly = require(ReplicatedStorage.Common.LowPoly)
+local Theme = require(ReplicatedStorage.Common.Theme)
 local Copy = require(ReplicatedStorage.Shared.Story.EventCopy)
 
 local EventProps = {}
@@ -28,11 +29,16 @@ local function gui(target: BasePart, canvas: Vector2): SurfaceGui
 	return g
 end
 
-local function label(parent: Instance, text: string, pos: UDim2, size: UDim2, color: Color3, font: Enum.Font)
+local function label(parent: Instance, text: string, pos: UDim2, size: UDim2, color: Color3, font: Enum.Font | Font)
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
 	l.Position, l.Size = pos, size
-	l.Text, l.TextColor3, l.Font = text, color, font
+	l.Text, l.TextColor3 = text, color
+	if typeof(font) == "Font" then
+		l.FontFace = font
+	else
+		l.Font = font
+	end
 	l.TextScaled = true
 	l.Parent = parent
 	return l
@@ -86,7 +92,7 @@ function EventProps.newsTv(cf: CFrame, parent: Instance): (BasePart, TextLabel)
 	bar.Position, bar.Size = UDim2.fromScale(0, 0.85), UDim2.fromScale(1, 0.15)
 	bar.BackgroundColor3, bar.BorderSizePixel = Color3.fromRGB(200, 40, 60), 0
 	bar.Parent = bg
-	local ticker = label(bar, Copy.tvNews[1], UDim2.fromScale(0.02, 0), UDim2.fromScale(0.96, 1), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+	local ticker = label(bar, Copy.tvNews[1], UDim2.fromScale(0.02, 0), UDim2.fromScale(0.96, 1), Color3.new(1, 1, 1), Theme.font.pixel)
 	local light = Instance.new("SurfaceLight")
 	light.Face, light.Range, light.Brightness = Enum.NormalId.Front, 14, 1.2
 	light.Color = Color3.fromRGB(150, 170, 255)

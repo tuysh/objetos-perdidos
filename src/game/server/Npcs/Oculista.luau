@@ -153,11 +153,12 @@ function Oculista.spawn()
 		cloth = Color3.fromRGB(235, 238, 240),
 		pants = Color3.fromRGB(60, 62, 70),
 		eyes = 0.3, -- ojos enormes, nunca parpadean
-	})
-	part(m, "Pelo", Vector3.new(1.3, 0.5, 1.3), head.CFrame * CFrame.new(0, 0.55, 0.1), Color3.fromRGB(40, 30, 28))
+	}, "oculista")
+	local hair = part(m, "Pelo", Vector3.new(1.3, 0.5, 1.3), head.CFrame * CFrame.new(0, 0.55, 0.1), Color3.fromRGB(40, 30, 28))
 	local glasses = part(m, "Lentes", Vector3.new(1.3, 0.55, 0.12), head.CFrame * CFrame.new(0, 0.12, -0.68), Color3.fromRGB(180, 220, 255), Enum.Material.Glass)
 	glasses.Transparency = 0.5
 	local mirror = part(m, "Espejo", Vector3.new(0.12, 0.6, 0.6), head.CFrame * CFrame.new(0, 0.75, -0.55) * CFrame.Angles(0, math.rad(90), 0), metal, Enum.Material.Metal, Enum.PartType.Cylinder)
+	Npcs.wear(head, { hair, glasses, mirror })
 	Npcs.nameTag(head, COPY.speaker, Color3.fromRGB(230, 240, 255))
 	leftover = { glasses, mirror }
 	model = m

@@ -4,6 +4,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Ground = require(ReplicatedStorage.Shared.Ground)
 
 local NightSky = {}
 
@@ -49,9 +50,6 @@ local function buildWatcher(h: number): Model
 end
 
 function NightSky.start()
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { workspace.Terrain }
 
 	local folder, conn, band, bandParts, watchers, eyeGui, eyeAnchor, eyeDir
 	local token = 0
@@ -60,7 +58,7 @@ function NightSky.start()
 		for _ = 1, 8 do
 			local a, r = math.random() * math.pi * 2, R_MIN + math.random() * (R_MAX - R_MIN)
 			local x, z = math.cos(a) * r, math.sin(a) * r
-			local hit = workspace:Raycast(Vector3.new(x, 400, z), Vector3.new(0, -800, 0), params)
+			local hit = workspace:Raycast(Vector3.new(x, 400, z), Vector3.new(0, -800, 0), Ground.params())
 			if hit then
 				w.pos, w.stare = hit.Position - Vector3.new(0, 1, 0), 0
 				w.model.Parent = folder

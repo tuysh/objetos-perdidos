@@ -1,30 +1,33 @@
 -- Espectador (docs/diseno-loop.md, secciones 9 y 12): quien muere de noche duerme hasta el
 -- amanecer y quien abrió todas sus grietas se queda mirando. La cámara sigue a los que siguen
--- vivos ("Ver a otro" cambia) o, si no hay nadie, mira el refugio desde arriba.
+-- vivos o, si no hay nadie, mira el refugio desde arriba.
+--   Ver a otro: el botón · Q / E · LB / RB con mando
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
+local Theme = require(ReplicatedStorage.Common.Theme)
 local Ui = require(ReplicatedStorage.Common.Ui)
 
 local SpectateUi = {}
 
+local C = Theme.color
 local player = Players.LocalPlayer
 
 function SpectateUi.start()
 	local gui = Ui.screen("SpectateUi")
 	gui.DisplayOrder = 100
-	local frame = Ui.new("Frame", {
-		Size = UDim2.new(0.8, 0, 0, 92),
-		Position = UDim2.new(0.5, 0, 1, -110),
-		AnchorPoint = Vector2.new(0.5, 0),
-		BackgroundColor3 = Ui.PANEL,
-		BackgroundTransparency = 0.2,
+	local frame = Ui.card({
+		Size = UDim2.fromOffset(440, 104),
+		Position = UDim2.new(0.5, 0, 1, -18),
+		AnchorPoint = Vector2.new(0.5, 1),
+		BackgroundColor3 = C.night,
 		Visible = false,
 	}, gui)
-	Ui.new("UISizeConstraint", { MaxSize = Vector2.new(460, 92) }, frame)
-	Ui.new("UICorner", { CornerRadius = UDim.new(0, 12) }, frame)
-	local text = Ui.label({ Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 6), Font = Enum.Font.FredokaOne, TextColor3 = Ui.ACCENT }, frame)
+	Ui.fit(frame)
+	local text = Ui.label({ Size = UDim2.new(1, -24, 0, 30), Position = UDim2.fromOffset(12, 10), FontFace = Theme.font.title, TextColor3 = C.moon }, frame)
+	local watching = Ui.label({ Size = UDim2.new(1, -24, 0, 16), Position = UDim2.fromOffset(12, 40), TextColor3 = C.lavender }, frame)
 	local index = 1
 	local function targets(): { Player }
 		local out = {}
@@ -42,21 +45,28 @@ function SpectateUi.start()
 		if #list == 0 then
 			camera.CameraType = Enum.CameraType.Scriptable
 			camera.CFrame = CFrame.lookAt(Config.REFUGE_CENTER + Vector3.new(40, 50, 40), Config.REFUGE_CENTER)
+			watching.Text = ""
 			return
 		end
 		index = (index - 1) % #list + 1
 		local h = list[index].Character and list[index].Character:FindFirstChildOfClass("Humanoid")
 		camera.CameraType = Enum.CameraType.Custom
 		camera.CameraSubject = h
+		watching.Text = list[index].DisplayName
 	end
-	Ui.button(Lines.spectate.next, {
-		Size = UDim2.fromOffset(150, 40),
-		Position = UDim2.new(0.5, -75, 0, 44),
-		BackgroundColor3 = Color3.fromRGB(214, 96, 140),
-	}, frame, function()
-		index += 1
+	local function step(dir: number)
+		index += dir
 		follow()
-	end).Font = Enum.Font.FredokaOne
+	end
+	local nextButton = Ui.button(Lines.spectate.next, {
+		Size = UDim2.fromOffset(170, 38),
+		Position = UDim2.new(0.5, 0, 1, -10),
+		AnchorPoint = Vector2.new(0.5, 1),
+		BackgroundColor3 = C.lavender,
+	}, frame, function()
+		step(1)
+	end)
+	Ui.hint(nextButton, Enum.KeyCode.E, Enum.KeyCode.ButtonR1)
 
 	local function update()
 		local mode = player:GetAttribute("Spectating")
@@ -64,7 +74,14 @@ function SpectateUi.start()
 		if mode then
 			text.Text = if mode == "out" then Lines.spectate.out else Lines.spectate.night
 			follow()
+			ContextActionService:BindActionAtPriority("SpectateNext", function(_, state, input)
+				if state == Enum.UserInputState.Begin then
+					step(if input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1)
+				end
+				return Enum.ContextActionResult.Sink
+			end, false, 2500, Enum.KeyCode.Q, Enum.KeyCode.E, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1)
 		else
+			ContextActionService:UnbindAction("SpectateNext")
 			local camera = workspace.CurrentCamera
 			camera.CameraType = Enum.CameraType.Custom
 			local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")

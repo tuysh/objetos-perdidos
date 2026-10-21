@@ -12,6 +12,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Collection = require(ServerScriptService.Common.Collection)
 local WorldCopy = require(ReplicatedStorage.Shared.Story.WorldCopy)
 local LowPoly = require(ReplicatedStorage.Common.LowPoly)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
+local Theme = require(ReplicatedStorage.Common.Theme)
 local TerrainGen = require(script.Parent.TerrainGen)
 local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
@@ -127,7 +129,7 @@ local function exitDoor(m: Model, cf: CFrame)
 	label.Text = WorldCopy.exitSign
 	label.TextColor3 = Color3.fromRGB(60, 255, 90)
 	label.TextScaled = true
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = Theme.font.pixel
 	label.Parent = gui
 end
 
@@ -143,7 +145,7 @@ local function label(parent: Instance, face: Enum.NormalId, text: string, color:
 	l.Text = text
 	l.TextColor3 = color
 	l.TextScaled = true
-	l.Font = Enum.Font.GothamBold
+	l.FontFace = Theme.font.type -- letreros liminales: máquina de escribir
 	l.Parent = gui
 	return l
 end
@@ -237,7 +239,7 @@ local function tv(m: Model, cf: CFrame)
 	t.BackgroundTransparency = 1
 	t.Text = ""
 	t.TextScaled = true
-	t.Font = Enum.Font.Code
+	t.FontFace = Theme.font.pixel
 	t.TextColor3 = Color3.fromRGB(255, 255, 255)
 	t.Parent = f
 	local l = Instance.new("SurfaceLight")
@@ -284,6 +286,7 @@ local function door(m: Model, cf: CFrame)
 			return
 		end
 		pocketDoorUsed[player] = true
+		Sfx.at(d, "door.open", { volume = 0.9, max = 50 })
 		task.delay(1.5, function()
 			pocketDoorUsed[player] = nil
 		end)
@@ -480,12 +483,7 @@ local function buildHallway()
 					elseif entry.kind == "run" then
 						entry.kind = nil
 						Remotes.Notify:FireClient(p, EventCopy.lines.pasilloRun)
-						local s = Instance.new("Sound")
-						s.SoundId = Config.sound("Scream")
-						s.Volume, s.PlaybackSpeed = 1.5, 0.6
-						s.Parent = d
-						s:Play()
-						game:GetService("Debris"):AddItem(s, 5)
+						Sfx.at(d, "son.scream", { volume = 1.5, speed = 0.6 })
 						teleport(p, CFrame.new(Liminal.HALLWAY_SPAWN)) -- te empuja al principio
 					else
 						Remotes.Notify:FireClient(p, HALL_FAKE[math.random(#HALL_FAKE)])

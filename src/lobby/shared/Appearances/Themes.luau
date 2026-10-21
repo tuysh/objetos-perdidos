@@ -230,7 +230,7 @@ function Themes.dreamcore(ctx: RoomContext)
 	-- La frase en la pared divisoria, entre dos corazones
 	local wall = -half.Y + 0.08
 	local plate = LowPoly.part(props(WHITE, p, { Transparency = 1 }), { Size = Vector3.new(9, 1.4, 0.05), CFrame = ctx.facing(-1, 6.8, wall, 0, 1) })
-	Furniture.sign(plate, Enum.NormalId.Front, Story.dreamcoreWall, 40, Color3.fromRGB(200, 90, 140), Enum.Font.Cartoon).TextScaled = true
+	Furniture.sign(plate, Enum.NormalId.Front, Story.dreamcoreWall, 40, Color3.fromRGB(200, 90, 140), Enum.Font.PatrickHand).TextScaled = true
 	for _, u in { -6.6, 4.6 } do
 		LowPoly.prism(LowPoly.heartPoints(1.4), 0, ctx.facing(u, 6.8, wall, 0, 1), props(pink, p))
 	end
@@ -393,7 +393,7 @@ function Themes.kidcore(ctx: RoomContext)
 	local letters = Story.kidcoreBlocks
 	for i, b in { { -7.6, 0.8, -8, Color3.fromRGB(255, 90, 90) }, { -5.8, 0.8, -8.3, Color3.fromRGB(255, 210, 60) }, { -6.7, 2.4, -8.15, Color3.fromRGB(80, 150, 255) } } do
 		local cube = LowPoly.bevelBox(ctx.facing(b[1], b[2], b[3], 0.3, 1), Vector3.one * 1.6, 0.2, props(b[4], p, { CanCollide = true }))
-		Furniture.sign(cube, Enum.NormalId.Front, letters[i] or "", 48, WHITE, Enum.Font.FredokaOne)
+		Furniture.sign(cube, Enum.NormalId.Front, letters[i] or "", 48, WHITE, Enum.Font.LuckiestGuy)
 	end
 
 	rainbow(ctx.facing(-2.5, 1.2, -half.Y + 0.12, 0, 1), 6.6, p)

@@ -12,6 +12,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Story = require(ReplicatedStorage.Shared.Story)
 local Catalog = require(ReplicatedStorage.Common.Catalog)
 local LowPoly = require(ReplicatedStorage.Common.LowPoly)
+local Theme = require(ReplicatedStorage.Common.Theme)
 local Collection = require(ServerScriptService.Common.Collection)
 local Records = require(ServerScriptService.Common.Records)
 
@@ -28,11 +29,11 @@ function Boards.mods(player: Player): { string }
 	return chosen[player] or {}
 end
 
-local function text(parent: Instance, value: string, pos: UDim2, size: UDim2, color: Color3, font: Enum.Font, scaled: boolean?): TextLabel
+local function text(parent: Instance, value: string, pos: UDim2, size: UDim2, color: Color3, font: Font, scaled: boolean?): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
 	l.Position, l.Size = pos, size
-	l.Text, l.TextColor3, l.Font = value, color, font
+	l.Text, l.TextColor3, l.FontFace = value, color, font
 	l.TextScaled = scaled ~= false
 	l.TextWrapped = true
 	l.Parent = parent
@@ -56,12 +57,12 @@ local function buildRecords(parent: Instance)
 	local hall = Config.HALL_WIDTH / 2 - 0.5
 	local cf = CFrame.lookAt(Vector3.new(-hall + 0.2, 4.2, 22), Vector3.new(0, 4.2, 22))
 	local _, gui = board(cf, parent, CREAM)
-	text(gui, Story.recordsTitle, UDim2.fromScale(0.05, 0.03), UDim2.fromScale(0.9, 0.14), Color3.fromRGB(214, 96, 140), Enum.Font.FredokaOne)
-	local rows = text(gui, "", UDim2.fromScale(0.07, 0.2), UDim2.fromScale(0.86, 0.68), INK, Enum.Font.GothamMedium, false)
+	text(gui, Story.recordsTitle, UDim2.fromScale(0.05, 0.03), UDim2.fromScale(0.9, 0.14), Color3.fromRGB(214, 96, 140), Theme.font.title)
+	local rows = text(gui, "", UDim2.fromScale(0.07, 0.2), UDim2.fromScale(0.86, 0.68), INK, Theme.font.body, false)
 	rows.TextSize = 20
 	rows.TextYAlignment = Enum.TextYAlignment.Top
 	rows.TextXAlignment = Enum.TextXAlignment.Left
-	text(gui, Story.recordsSeed, UDim2.fromScale(0.05, 0.88), UDim2.fromScale(0.9, 0.09), Color3.fromRGB(150, 120, 140), Enum.Font.Gotham)
+	text(gui, Story.recordsSeed, UDim2.fromScale(0.05, 0.88), UDim2.fromScale(0.9, 0.09), Color3.fromRGB(150, 120, 140), Theme.font.hand)
 	task.spawn(function()
 		while rows.Parent do
 			local top = Records.topDaily(8)
@@ -83,8 +84,8 @@ local function buildMods(parent: Instance)
 	local hall = Config.HALL_WIDTH / 2 - 0.5
 	local cf = CFrame.lookAt(Vector3.new(hall - 0.2, 4.2, 22), Vector3.new(0, 4.2, 22))
 	local face, gui = board(cf, parent, Color3.fromRGB(206, 196, 240))
-	text(gui, Story.modsTitle, UDim2.fromScale(0.05, 0.05), UDim2.fromScale(0.9, 0.2), Color3.fromRGB(110, 70, 150), Enum.Font.FredokaOne)
-	text(gui, Story.modsBody, UDim2.fromScale(0.08, 0.32), UDim2.fromScale(0.84, 0.5), INK, Enum.Font.Cartoon)
+	text(gui, Story.modsTitle, UDim2.fromScale(0.05, 0.05), UDim2.fromScale(0.9, 0.2), Color3.fromRGB(110, 70, 150), Theme.font.title)
+	text(gui, Story.modsBody, UDim2.fromScale(0.08, 0.32), UDim2.fromScale(0.84, 0.5), INK, Theme.font.hand)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = Story.modsAction
 	prompt.ObjectText = Story.modsTitle

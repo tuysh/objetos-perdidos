@@ -5,43 +5,24 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
-local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Theme = require(ReplicatedStorage.Common.Theme)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local SewerFx = {}
 
 local player = Players.LocalPlayer
 -- ponytail: no sabemos si SEWER_ORIGIN es esquina o centro; la caja cubre ambos casos (está lejos de todo)
 local HALF = Config.SEWER_CELLS * Config.SEWER_CELL_SIZE + 30
-local FOOTSTEP = "rbxasset://sounds/action_footsteps_plastic.mp3"
-local DRIP = "rbxasset://sounds/electronicpingshort.wav"
 
 local function isInside(pos: Vector3): boolean
 	local d = pos - Config.SEWER_ORIGIN
 	return math.abs(d.X) <= HALF and math.abs(d.Z) <= HALF and math.abs(d.Y) <= 80
 end
 
-local function sound(name: string, props: { [string]: any }, parent: Instance)
-	local id, custom = Config.sound(name)
-	props.SoundId = id
-	if not custom then
-		props.PlaybackSpeed = props.PlaybackSpeed or 0.6
-	end
-	return Ui.new("Sound", props, parent)
-end
-
--- Sonido 3D de un solo uso en una posición del mundo
-local function oneShot(id: string, pos: Vector3, props: { [string]: any })
-	local att = Ui.new("Attachment", { WorldPosition = pos }, workspace.Terrain)
-	props.SoundId = id
-	props.RollOffMaxDistance = 60
-	local s = Ui.new("Sound", props, att)
-	s:Play()
-	Debris:AddItem(att, 6)
-end
 
 function SewerFx.start()
 	local gui = Ui.screen("SewerFx")
@@ -64,11 +45,14 @@ function SewerFx.start()
 	local function text(props: { [string]: any })
 		props.Active = false
 		props.Interactable = false
-		props.Font = Enum.Font.SpecialElite
+		props.FontFace = Theme.font.type
 		props.TextTransparency = 1
 		props.TextStrokeTransparency = 1
 		props.ZIndex = 2
-		return Ui.label(props, gui)
+		return Ui.label((function()
+		props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
+		return props
+	end)(), gui)
 	end
 	local msg = text({
 		Size = UDim2.fromScale(0.8, 0.07),
@@ -81,7 +65,7 @@ function SewerFx.start()
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		TextColor3 = Color3.fromRGB(255, 20, 20),
-		Font = Enum.Font.Creepster,
+		FontFace = Theme.font.type,
 		Visible = false,
 	})
 	local caughtText = text({
@@ -91,7 +75,7 @@ function SewerFx.start()
 		TextSize = 28,
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Center,
-		Font = Enum.Font.Code,
+		FontFace = Theme.font.pixel,
 	})
 
 	local token = 0 -- cancela textos/secuencias anteriores
@@ -131,11 +115,10 @@ function SewerFx.start()
 			Saturation = -0.5,
 			TintColor = Color3.fromRGB(200, 120, 115),
 		}, Lighting)
-		fx.voices = sound("Voices", { Looped = true, Volume = 0.5 }, SoundService)
+		fx.voices = Sfx.loop("amb.voices", SoundService, { volume = 0.5 })
 		Ui.new("EqualizerSoundEffect", { HighGain = -25, MidGain = -6, LowGain = 3 }, fx.voices)
-		Ui.new("ReverbSoundEffect", { DecayTime = 6, WetLevel = 0, DryLevel = -4, Density = 1 }, fx.voices)
-		fx.voices:Play()
-		fx.growl = sound("Growl", { Looped = true, Volume = 0, PlaybackSpeed = 0.45 }, SoundService)
+		fx.water = Sfx.loop("amb.sewer", SoundService, { volume = 0.6 })
+		fx.growl = Sfx.loop("drowned.growl", SoundService, { volume = 0 })
 		fx.dist = Ui.new("DistortionSoundEffect", { Level = 0.3 }, fx.growl)
 		local now = os.clock()
 		nextStep, nextWhisper = now + math.random(3, 7), now + math.random(15, 30)
@@ -220,16 +203,15 @@ function SewerFx.start()
 			local dir = CFrame.Angles(0, math.random() * math.pi * 2, 0).LookVector
 			local pos = root.Position + dir * math.random(10, 25)
 			if math.random() < 0.6 then
-				oneShot(FOOTSTEP, pos, { Volume = 0.8, PlaybackSpeed = 0.7 + math.random() * 0.2 })
+				Sfx.at(pos, "drowned.step", { volume = 0.8, vary = 0.1, max = 60 })
 			else
-				oneShot(DRIP, pos + Vector3.new(0, 4, 0), { Volume = 0.25, PlaybackSpeed = 2.2 + math.random() * 0.6 })
+				Sfx.at(pos + Vector3.new(0, 4, 0), "splash", { volume = 0.25, speed = 1.6, vary = 0.2, max = 60 })
 			end
 		end
 		if now >= nextWhisper then
 			nextWhisper = now + math.random(20, 45)
 			local camera = workspace.CurrentCamera
-			local id = Config.sound("Whisper")
-			oneShot(id, (camera.CFrame * CFrame.new(0, 0, 1.5)).Position, { Volume = 0.7, PlaybackSpeed = 0.5, RollOffMaxDistance = 10 })
+			Sfx.at((camera.CFrame * CFrame.new(0, 0, 1.5)).Position, "whisper", { volume = 0.7, speed = 0.8, min = 2, max = 10 })
 		end
 
 		if chasing then

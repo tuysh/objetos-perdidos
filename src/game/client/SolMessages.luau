@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local SolAmbient = require(ReplicatedStorage.Shared.Story.SolAmbient)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Theme = require(ReplicatedStorage.Common.Theme)
 
 local SolMessages = {}
 
@@ -60,14 +61,14 @@ function SolMessages.start()
 	task.spawn(function()
 		local gui = Ui.screen("SolMessages", true)
 		gui.DisplayOrder = 40
-		local chat = Ui.label({
+		local chat = Ui.label({ TextColor3 = Color3.new(1, 1, 1),
 			Size = UDim2.new(0.5, 0, 0, 24),
 			Position = UDim2.new(0, 12, 0, 56),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			RichText = true,
 			TextScaled = false,
 			TextSize = 18,
-			Font = Enum.Font.GothamMedium,
+			FontFace = Theme.font.bodyBold,
 			TextStrokeTransparency = 0.5,
 			TextTransparency = 1,
 			TextStrokeColor3 = Color3.new(0, 0, 0),
@@ -76,7 +77,7 @@ function SolMessages.start()
 			Size = UDim2.new(0.8, 0, 0, 36),
 			Position = UDim2.fromScale(0.5, 0.3),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Font = Enum.Font.Garamond,
+			FontFace = Theme.font.hand,
 			TextColor3 = Color3.fromRGB(255, 220, 200),
 			TextScaled = false,
 			TextSize = 28,

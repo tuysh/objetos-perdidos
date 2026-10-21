@@ -2,36 +2,24 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config = require(ReplicatedStorage.Shared.Config)
+local CreatureLook = require(ReplicatedStorage.Shared.Appearances.Creature)
+local Ground = require(ReplicatedStorage.Shared.Ground)
 
 local Hallucination = {}
 
--- Todo anclado: el cuerpo nunca se mueve después de aparecer.
-local function build(cf: CFrame): Part
-	local body = Instance.new("Part")
-	body.Size = Vector3.new(4, 6, 2)
-	body.Color = Color3.new(0, 0, 0)
-	body.Material = Enum.Material.SmoothPlastic
-	body.Anchored = true
-	body.CanCollide = false
-	body.CanQuery = false
-	body.CanTouch = false
-	body.CFrame = cf
-	for _, x in { -0.6, 0.6 } do
-		local eye = Instance.new("Part")
-		eye.Size = Vector3.new(0.3, 0.3, 0.2)
-		eye.Color = Color3.new(1, 0, 0)
-		eye.Material = Enum.Material.Neon
-		eye.Anchored = true
-		eye.CanCollide = false
-		eye.CanQuery = false
-		eye.CanTouch = false
-		eye.CFrame = cf * CFrame.new(x, 1.8, -1.05)
-		eye.Parent = body
-	end
-	return body
+-- La silueta es el hijo de verdad (Appearances/Creature, todo negro) con la raíz anclada:
+-- no camina, pero Common.Animator le da sus tirones.
+local function build(cf: CFrame): Model
+	local m = CreatureLook.create(cf.Position, true)
+	m.Name = "Alucinacion"
+	local root = m.PrimaryPart :: BasePart
+	root.Anchored = true
+	root.CanCollide = false
+	m:PivotTo(CFrame.lookAt(root.Position, root.Position + cf.LookVector))
+	return m
 end
 
-local function spawnOne(): Part?
+local function spawnOne(): Model?
 	local camera = workspace.CurrentCamera
 	local char = Players.LocalPlayer.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -45,21 +33,18 @@ local function spawnOne(): Part?
 	end
 	local dir = CFrame.Angles(0, math.rad(math.random(-60, 60)), 0) * flat.Unit
 	local pos = root.Position + dir * math.random(140, 200)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { workspace.Terrain }
-	local hit = workspace:Raycast(Vector3.new(pos.X, 500, pos.Z), Vector3.new(0, -1000, 0), params)
+	local hit = workspace:Raycast(Vector3.new(pos.X, 500, pos.Z), Vector3.new(0, -1000, 0), Ground.params())
 	if not hit then
 		return nil
 	end
-	local at = Vector3.new(pos.X, hit.Position.Y + 3, pos.Z)
+	local at = Vector3.new(pos.X, hit.Position.Y, pos.Z)
 	local face = Vector3.new(root.Position.X, at.Y, root.Position.Z)
 	local ghost = build(CFrame.lookAt(at, face))
 	ghost.Parent = workspace
 	return ghost
 end
 
-local function watch(ghost: Part)
+local function watch(ghost: Model)
 	local camera = workspace.CurrentCamera
 	local char = Players.LocalPlayer.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -67,7 +52,7 @@ local function watch(ghost: Part)
 	local seenAt = nil
 	local t = 0
 	while t < life and ghost.Parent and root and root.Parent do
-		local to = ghost.Position - camera.CFrame.Position
+		local to = ghost:GetPivot().Position - camera.CFrame.Position
 		local dist = to.Magnitude
 		if dist < 70 then
 			break

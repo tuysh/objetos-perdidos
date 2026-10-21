@@ -1,61 +1,87 @@
--- Pantalla de amanecer (docs/diseno-loop.md, sección 4): «NOCHE N» grande, bono por sobrevivir,
--- racha, objetos de Sol y récord. Dura Config.DAWN_SUMMARY s y se puede saltar.
+-- Pantalla de amanecer (docs/diseno-loop.md, sección 4): «NOCHE N» grande sobre un cielo de
+-- amanecer, el bono por sobrevivir, la racha, las cosas de Sol y el récord. Dura
+-- Config.DAWN_SUMMARY s y se salta con el botón (A / Enter / B con mando y teclado).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
+local Theme = require(ReplicatedStorage.Common.Theme)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local DawnUi = {}
 
+local C = Theme.color
 local T = Lines.dawn
 
 function DawnUi.start()
 	local gui = Ui.screen("DawnUi", true)
 	gui.DisplayOrder = 120
-	local bg = Ui.new("Frame", {
+	local bg = Ui.new("CanvasGroup", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
+		GroupTransparency = 1,
 		Visible = false,
 	}, gui)
-	Ui.new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 214, 230), Color3.fromRGB(255, 240, 210)), Rotation = 90 }, bg)
+	Ui.new("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(206, 196, 240)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 196, 218)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 222, 186)),
+		}),
+	}, bg)
+	-- El sol que sale, detrás del título
+	local sun = Ui.new("Frame", { Size = UDim2.fromOffset(220, 220), Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.butter, BackgroundTransparency = 0.25 }, bg)
+	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, sun)
+	local content = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, bg)
 	local title = Ui.label({
-		Size = UDim2.fromScale(0.8, 0.18),
-		Position = UDim2.fromScale(0.5, 0.25),
+		Size = UDim2.new(0.8, 0, 0, 90),
+		Position = UDim2.fromScale(0.5, 0.26),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Font = Enum.Font.FredokaOne,
-		TextColor3 = Color3.fromRGB(120, 60, 100),
-	}, bg)
+		FontFace = Theme.font.title,
+		TextColor3 = C.ink,
+	}, content)
+	Ui.new("UITextSizeConstraint", { MaxTextSize = 86 }, title)
+	Ui.fit(title)
+	local card = Ui.card({ Size = UDim2.new(0, 460, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = Vector2.new(0.5, 0) }, content)
 	local body = Ui.label({
-		Size = UDim2.fromScale(0.6, 0.36),
-		Position = UDim2.fromScale(0.5, 0.58),
-		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.new(1, -32, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Position = UDim2.fromOffset(16, 0),
 		TextScaled = false,
-		TextSize = 22,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Font = Enum.Font.GothamMedium,
-		TextColor3 = Color3.fromRGB(90, 60, 80),
-	}, bg)
+		TextSize = Theme.text.big,
+		TextWrapped = true,
+		LineHeight = 1.15,
+		FontFace = Theme.font.bodyBold,
+	}, card)
+	Ui.new("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14) }, body)
+	Ui.fit(card)
+
 	local token = 0
 	local function hide()
 		token += 1
-		TweenService:Create(bg, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
-		for _, l in { title, body } do
-			TweenService:Create(l, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
-		end
-		task.delay(0.65, function()
-			bg.Visible = false
+		local out = TweenService:Create(bg, TweenInfo.new(0.6), { GroupTransparency = 1 })
+		out.Completed:Connect(function()
+			if bg.GroupTransparency > 0.99 then
+				bg.Visible = false
+			end
 		end)
+		out:Play()
 	end
 	local skip = Ui.button(T.skip, {
-		Size = UDim2.fromOffset(140, 44),
-		Position = UDim2.new(0.5, -70, 0.88, 0),
-		BackgroundColor3 = Color3.fromRGB(214, 96, 140),
-	}, bg, hide)
-	skip.Font = Enum.Font.FredokaOne
+		Name = "Skip",
+		Size = UDim2.fromOffset(170, 46),
+		Position = UDim2.new(0.5, 0, 0.88, 0),
+		AnchorPoint = Vector2.new(0.5, 0),
+		BackgroundColor3 = C.rose,
+		Modal = true,
+	}, content, hide)
+	Ui.hint(skip, Enum.KeyCode.Return, Enum.KeyCode.ButtonA)
+	Ui.fit(skip)
+	Ui.modal(bg, { silent = true, onBack = hide })
 
 	Remotes.Dawn.OnClientEvent:Connect(function(data)
 		if type(data) ~= "table" or type(data.night) ~= "number" then
@@ -95,13 +121,14 @@ function DawnUi.start()
 		end
 		body.Text = table.concat(lines, "\n")
 		bg.Visible = true
-		bg.BackgroundTransparency = 1
-		title.TextTransparency, body.TextTransparency = 1, 1
-		TweenService:Create(bg, TweenInfo.new(0.8), { BackgroundTransparency = 0.05 }):Play()
-		TweenService:Create(title, TweenInfo.new(0.8, Enum.EasingStyle.Back), { TextTransparency = 0 }):Play()
-		task.delay(0.6, function()
-			TweenService:Create(body, TweenInfo.new(0.8), { TextTransparency = 0 }):Play()
-		end)
+		bg.GroupTransparency = 1
+		sun.Position = UDim2.fromScale(0.5, 0.6)
+		TweenService:Create(bg, TweenInfo.new(0.8), { GroupTransparency = 0 }):Play()
+		TweenService:Create(sun, TweenInfo.new(2.5, Enum.EasingStyle.Sine), { Position = UDim2.fromScale(0.5, 0.3) }):Play()
+		Sfx.play("ui.dawn", { volume = 0.7 })
+		if data.newBest then
+			task.delay(0.9, Sfx.play, "ui.record", { volume = 0.7 })
+		end
 		task.delay(Config.DAWN_SUMMARY, function()
 			if token == mine then
 				hide()

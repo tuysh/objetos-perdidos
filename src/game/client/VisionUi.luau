@@ -3,22 +3,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
-local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Visions = require(ReplicatedStorage.Shared.Story.Visions)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Theme = require(ReplicatedStorage.Common.Theme)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local VisionUi = {}
 
 local LINES = Visions.moon
 
-local function sound(parent: Instance, name: string, volume: number, speed: number, looped: boolean)
-	local id, custom = Config.sound(name)
-	local s = Ui.new("Sound", { SoundId = id, Volume = volume, Looped = looped, PlaybackSpeed = speed }, parent)
-	if not custom then
-		Ui.new("PitchShiftSoundEffect", { Octave = 0.6 }, s)
-		Ui.new("ReverbSoundEffect", { DecayTime = 5, Wetness = 0.6 }, s)
-	end
+local function sound(parent: Instance, name: string, volume: number, speed: number, looped: boolean): Sound
+	local s = Sfx.make(name, parent, { volume = volume, speed = speed, looped = looped })
 	s:Play()
 	return s
 end
@@ -34,8 +30,8 @@ local function runVision()
 	gui.DisplayOrder = 220
 	local bg = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(14, 0, 2), BackgroundTransparency = 1, Active = true }, gui)
 	TweenService:Create(bg, TweenInfo.new(1.5), { BackgroundTransparency = 0 }):Play()
-	local drone = sound(gui, "Drone", 0.5, 0.35, true)
-	local cry = sound(gui, "Cry", 0.35, 0.5, true)
+	local drone = sound(gui, "amb.drone", 0.5, 0.6, true)
+	local cry = sound(gui, "cry.moon", 0.5, 0.8, true)
 
 	local eyes = {}
 	local rng = Random.new()
@@ -116,7 +112,7 @@ local function runVision()
 		Size = UDim2.fromScale(0.8, 0.3),
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Font = Enum.Font.Garamond,
+		FontFace = Theme.font.hand,
 		TextColor3 = Color3.fromRGB(255, 235, 225),
 		TextStrokeTransparency = 0.3,
 		TextWrapped = true,
@@ -124,11 +120,12 @@ local function runVision()
 		TextTransparency = 1,
 	}, bg)
 	Ui.new("UITextSizeConstraint", { MaxTextSize = 34, MinTextSize = 14 }, text)
-	local close = Ui.button("Despertar", {
-		Size = UDim2.fromOffset(140, 48),
-		Position = UDim2.new(0.5, 0, 1, -20),
+	local close = Ui.button(Visions.wake, {
+		Size = UDim2.fromOffset(170, 48),
+		Position = UDim2.new(0.5, 0, 1, -24),
 		AnchorPoint = Vector2.new(0.5, 1),
-		BackgroundColor3 = Color3.fromRGB(80, 10, 20),
+		BackgroundColor3 = Color3.fromRGB(120, 16, 30),
+		Modal = true,
 		Visible = false,
 		ZIndex = 30,
 	}, bg, function()
@@ -159,6 +156,7 @@ local function runVision()
 	task.wait(1)
 	TweenService:Create(text, TweenInfo.new(1.2), { TextTransparency = 1 }):Play()
 	close.Visible = true
+	Ui.selectFirst(bg)
 end
 
 local LETTER = Visions.letter
@@ -170,21 +168,12 @@ function VisionUi.start()
 	task.spawn(function()
 		local gui = Ui.screen("LetterUi")
 		gui.DisplayOrder = 70
-		local frame, body = Ui.panel(gui, Visions.letterTitle, Vector2.new(480, 420))
-		frame.BackgroundColor3 = Color3.fromRGB(226, 212, 180)
-		local tint = frame:FindFirstChildOfClass("UIGradient")
-		if tint then
-			tint:Destroy() -- la carta es papel: sin el degradado ciruela de los paneles
-		end
-		for _, c in frame:GetChildren() do
-			if c:IsA("TextLabel") then
-				c.TextColor3 = Color3.fromRGB(70, 40, 30)
-			end
-		end
+		local frame, body = Ui.panel(gui, Visions.letterTitle, Vector2.new(500, 460))
+		frame.BackgroundColor3 = Color3.fromRGB(240, 226, 196) -- papel de carta, más viejo
 		Ui.label({
 			Text = LETTER,
 			RichText = true,
-			Font = Enum.Font.IndieFlower,
+			FontFace = Theme.font.hand,
 			TextColor3 = Color3.fromRGB(60, 35, 30),
 			TextScaled = false,
 			TextSize = 22,
@@ -196,6 +185,7 @@ function VisionUi.start()
 		}, body)
 		Remotes.Letter.OnClientEvent:Connect(function()
 			body.CanvasPosition = Vector2.zero
+			Sfx.play("ui.page", { volume = 0.5 })
 			frame.Visible = true
 		end)
 	end)

@@ -12,6 +12,7 @@
 -- `position` limita la distancia (TALK_RANGE); sin ella vale el modelo en workspace.Npcs[id].
 -- Textos: shared/Story/NpcDialogues.luau · Maniquí: shared/Appearances/NpcFigure.luau
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -19,6 +20,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Collection = require(ServerScriptService.Common.Collection)
 local NpcFigure = require(ReplicatedStorage.Shared.Appearances.NpcFigure)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
+local Theme = require(ReplicatedStorage.Common.Theme)
 local TerrainGen = require(script.Parent.TerrainGen)
 
 local Npcs = {}
@@ -81,60 +84,61 @@ function Npcs.part(parent: Instance, name: string, size: Vector3, cf: CFrame, co
 	return p
 end
 
+-- Sonido 3D de un NPC o de la escena (`name` es un nombre de Common.Sfx: "son.growl", "cry.sob"…).
 function Npcs.sound(parent: Instance, name: string, volume: number, looped: boolean, speed: number?, range: number?): Sound
-	local id, custom = Config.sound(name)
-	local s = Instance.new("Sound")
-	s.Name = name
-	s.SoundId = id
-	s.Volume = volume
-	s.Looped = looped
-	s.PlaybackSpeed = speed or (custom and 1 or 0.6)
-	s.RollOffMaxDistance = range or 80
-	s.RollOffMinDistance = 6
-	if not custom then -- respaldo de Roblox: distorsionado para que no suene a juguete
-		local d = Instance.new("DistortionSoundEffect")
-		d.Level = 0.6
-		d.Parent = s
-		local r = Instance.new("ReverbSoundEffect")
-		r.Parent = s
-	end
-	s.Parent = parent
-	return s
+	return (Sfx.make(name, parent, { volume = volume, looped = looped, speed = speed, min = 6, max = range or 80 }))
 end
 
+-- Nombre flotando sobre la cabeza: letra del tema, del color de cada quien, con contorno de tinta.
 function Npcs.nameTag(head: BasePart, text: string, color: Color3)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Tag"
-	gui.Size = UDim2.fromOffset(160, 28)
+	gui.Size = UDim2.fromOffset(170, 28)
 	gui.StudsOffset = Vector3.new(0, head.Size.Y / 2 + 1, 0)
 	gui.MaxDistance = 45
+	gui.LightInfluence = 0
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.Text = text
 	label.TextColor3 = color
-	label.TextStrokeTransparency = 0.4
+	label.TextStrokeColor3 = Theme.color.ink
+	label.TextStrokeTransparency = 0.15
 	label.TextScaled = true
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = Theme.font.title
 	label.Parent = gui
 	gui.Parent = head
 end
 
--- Figura humanoide anclada con vaivén. `cf` = pies en el suelo. El cuerpo está en NpcFigure.
-function Npcs.figure(id: string, cf: CFrame, o): (Model, Part, Part)
+-- Figura humanoide anclada. `cf` = pies en el suelo. El cuerpo está en NpcFigure; respirar,
+-- caminar y mirar lo anima cada cliente (Common.Animator). `style` = cómo se mueve (atributo Style).
+function Npcs.figure(id: string, cf: CFrame, o, style: string?): (Model, Part, Part)
 	local m, torso, head = NpcFigure.create(id, cf, o)
+	m:SetAttribute("Style", style or "otro")
 	m.Parent = folder
-	sway[m] = { base = torso.CFrame, t = math.random() * 10 }
+	sway[m] = { base = torso.CFrame }
 	return m, torso, head
 end
 
--- Estado de vaivén de un modelo (Others mueve `base` para caminar).
+-- Dónde está la raíz de un modelo (Others mueve `base` para caminar; el bucle lo aplica).
 function Npcs.sway(m: Model)
 	return sway[m]
 end
 
 function Npcs.addSway(m: Model, base: CFrame)
-	sway[m] = { base = base, t = math.random() * 10 }
+	sway[m] = { base = base }
+end
+
+-- Suelda accesorios (gorra, lentes, bigote) a un hueso para que se muevan con él.
+function Npcs.wear(bone: BasePart, parts: { BasePart })
+	for _, p in parts do
+		p.Anchored = false
+		p.Massless = true
+		p.CanCollide = false
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = bone, p
+		weld.Parent = p
+	end
 end
 
 function Npcs.unsway(m: Model)
@@ -287,7 +291,7 @@ function Npcs.takeNpc(id: string, model: Model, leftover: { BasePart }, notice: 
 	local start = npcPos + Vector3.new(math.cos(a), 0, math.sin(a)) * 120
 	start = Vector3.new(math.clamp(start.X, -HALF + 10, HALF - 10), 0, math.clamp(start.Z, -HALF + 10, HALF - 10))
 	local child = Npcs.childModel(Vector3.new(start.X, Npcs.ground(start.X, start.Z), start.Z))
-	local growl = Npcs.sound(child.PrimaryPart, "Growl", 1, true, nil, 200)
+	local growl = Npcs.sound(child.PrimaryPart, "son.growl", 1, true, nil, 200)
 	growl:Play()
 	local deadline = os.clock() + 12
 	while Npcs.stepChild(child, npcPos, 48, 0.05) > 3 and os.clock() < deadline do
@@ -295,13 +299,19 @@ function Npcs.takeNpc(id: string, model: Model, leftover: { BasePart }, notice: 
 	end
 	for _, p in leftover do
 		if p and p.Parent then
+			for _, w in p:GetChildren() do -- lo que llevaba puesto (Npcs.wear) cae suelto
+				if w:IsA("WeldConstraint") then
+					w:Destroy()
+				end
+			end
+			p.Anchored = true
 			p.Parent = workspace
 			local pos = p.Position
 			p.CFrame = CFrame.new(pos.X + math.random(-2, 2), Npcs.ground(pos.X, pos.Z) + p.Size.Y / 2, pos.Z + math.random(-2, 2)) * CFrame.Angles(math.rad(math.random(-30, 30)), math.random() * 6, math.rad(80))
 		end
 	end
 	if model.PrimaryPart then
-		Npcs.sound(model.PrimaryPart, "Scream", 1, true, nil, 220):Play()
+		Npcs.sound(model.PrimaryPart, "son.scream", 1, true, nil, 220):Play()
 	end
 	for _, p in Players:GetPlayers() do
 		local root = Npcs.getRoot(p)
@@ -340,20 +350,17 @@ function Npcs.start()
 	Players.PlayerRemoving:Connect(function(player)
 		offered[player], lastAct[player] = nil, nil
 	end)
-	-- vaivén de todos (Los Otros mueven su `base` para caminar)
-	task.spawn(function()
-		local dt = 0.1
-		while true do
-			task.wait(dt)
-			Npcs.Others.tick(dt)
-			Npcs.Nest.tick(dt)
-			for m, s in sway do
-				s.t += dt
-				if m.Parent then
-					m:PivotTo(s.base * CFrame.Angles(math.sin(s.t * 0.9) * 0.02, 0, math.sin(s.t * 1.3) * 0.03))
-				else
-					sway[m] = nil
-				end
+	-- Los Otros caminan moviendo su `base`; aquí se aplica cada cuadro (el vaivén lo pone el cliente)
+	RunService.Heartbeat:Connect(function(dt)
+		dt = math.min(dt, 0.1)
+		Npcs.Others.tick(dt)
+		Npcs.Nest.tick(dt)
+		for m, s in sway do
+			if not m.Parent then
+				sway[m] = nil
+			elseif s.applied ~= s.base then
+				s.applied = s.base
+				m:PivotTo(s.base)
 			end
 		end
 	end)

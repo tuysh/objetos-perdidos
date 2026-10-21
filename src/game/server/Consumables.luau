@@ -12,6 +12,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local LowPoly = require(ReplicatedStorage.Common.LowPoly)
 local ItemsLook = require(ReplicatedStorage.Shared.Appearances.Items)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 local PlayerData = require(script.Parent.PlayerData)
 
 local Consumables = {}
@@ -57,7 +58,14 @@ function Consumables.placeCandle(pos: Vector3, seconds: number?): Model
 	return model
 end
 
+local lastUse = {} -- [Player] = os.clock(): con mando, RT y la activación de la herramienta pueden llegar juntas
+
 local function use(player: Player, id: string)
+	local now = os.clock()
+	if lastUse[player] and now - lastUse[player] < 0.4 then
+		return
+	end
+	lastUse[player] = now
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -71,6 +79,7 @@ local function use(player: Player, id: string)
 		end
 		if Consumables.take(player, id) then
 			humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + Config.BANDAGE_HEAL)
+			Sfx.at(root, "bandage", { volume = 0.8, max = 30 })
 		end
 	elseif id == "Vela" then
 		if Consumables.take(player, id) then
@@ -80,6 +89,7 @@ local function use(player: Player, id: string)
 			local hit = workspace:Raycast(root.Position, Vector3.new(0, -10, 0), params)
 			local pos = if hit then hit.Position else root.Position - Vector3.new(0, 3, 0)
 			Consumables.placeCandle(pos, Config.CANDLE_TIME)
+			Sfx.at(pos, "candle", { volume = 0.8, max = 40 })
 			Consumables.CandlePlaced:Fire(player, pos)
 		end
 	end
@@ -152,6 +162,9 @@ function Consumables.start()
 	for _, player in Players:GetPlayers() do
 		hook(player)
 	end
+	Players.PlayerRemoving:Connect(function(player)
+		lastUse[player] = nil
+	end)
 end
 
 return Consumables

@@ -18,10 +18,12 @@ local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Collection = require(ServerScriptService.Common.Collection)
 local DigLook = require(ReplicatedStorage.Shared.Appearances.Dig)
 local ItemsLook = require(ReplicatedStorage.Shared.Appearances.Items)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 local Run = require(script.Parent.Run)
 local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
 local TerrainGen = require(script.Parent.TerrainGen)
+local Ground = require(ReplicatedStorage.Shared.Ground)
 
 local Digging = {}
 -- (player, lostId, source) se encontró un objeto perdido nuevo ("hoyo"|"brillo"|"destello"|evento)
@@ -119,6 +121,7 @@ function Digging.grantLost(player: Player, at: Vector3, source: string): string?
 	PlayerData.carry(player, id)
 	local item = Config.getLostItem(id)
 	DigLook.reveal(ItemsLook.build(id, CFrame.new(at), 1.6, nil), at, holeFolder)
+	Sfx.at(at, "dig.reveal", { volume = 1, max = 90 })
 	Remotes.DigResult:FireClient(player, "lost", { id = id, name = item.name, desc = item.desc })
 	Remotes.Notify:FireAllClients(string.format(Lines.lostFound, player.DisplayName, item.name))
 	newLostSpot()
@@ -164,6 +167,7 @@ local function giveItem(player: Player, tier: string, at: Vector3?): boolean
 	end
 	if at then
 		DigLook.reveal(ItemsLook.build(item.id, CFrame.new(at), 1.6, nil), at, holeFolder)
+		Sfx.at(at, "dig.reveal", { volume = 0.8, max = 70 })
 	end
 	Remotes.DigResult:FireClient(player, "common", { id = item.id, name = item.name, value = item.value, tier = tier })
 	return true
@@ -194,10 +198,7 @@ end
 -- Punto del suelo justo frente al jugador (raycast hacia el terreno) y su normal.
 local function groundInFront(root: BasePart): (Vector3?, Vector3?)
 	local origin = root.Position + root.CFrame.LookVector * 3
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { workspace.Terrain }
-	local hit = workspace:Raycast(origin, Vector3.new(0, -12, 0), params)
+	local hit = workspace:Raycast(origin, Vector3.new(0, -12, 0), Ground.params())
 	if not hit then
 		return nil, nil
 	end
@@ -288,6 +289,7 @@ local function resolve(player: Player, at: Vector3)
 	end
 	if not tier then
 		Remotes.DigResult:FireClient(player, "empty")
+		Sfx.at(at, "dig.empty", { volume = 0.8, max = 50 })
 		return
 	end
 	if giveItem(player, tier, at) then
@@ -317,6 +319,8 @@ local function onDig(player: Player)
 	if not pos or Config.isInRefuge(pos) then
 		return
 	end
+	-- Cada cliente anima el golpe de pala y lo hace sonar (Common.Animator)
+	player.Character:SetAttribute("DigAt", workspace:GetServerTimeNow())
 	if alreadyDug(pos) and not specialAt(pos) then
 		Remotes.DigResult:FireClient(player, "dug")
 		return
@@ -446,6 +450,7 @@ function Digging.pickLoose(player: Player, model: Model): boolean
 		Remotes.DigResult:FireClient(player, "bagfull")
 		return false
 	end
+	Sfx.at(model:GetPivot().Position, "item.pick", { volume = 0.7, max = 50 })
 	model:Destroy()
 	Remotes.DigResult:FireClient(player, "common", { id = item.id, name = item.name, value = item.value, tier = item.tier })
 	Collection.rollCollectible(player, 0.05)

@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CreatureLook = require(ReplicatedStorage.Shared.Appearances.Creature)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Run = require(script.Parent.Run)
 local DayNight = require(script.Parent.DayNight)
@@ -42,22 +43,15 @@ function Creature.buildModel(position: Vector3): Model
 	return CreatureLook.forCutscene(position)
 end
 
-local function distorted(name: string, parent: Instance, looped: boolean, volume: number): Sound
-	local id, custom = Config.sound(name)
-	local s = Instance.new("Sound")
-	s.SoundId, s.Looped, s.Volume = id, looped, volume
-	s.RollOffMode = Enum.RollOffMode.InverseTapered
-	s.RollOffMinDistance, s.RollOffMaxDistance = 8, 120
-	if not custom then
-		s.PlaybackSpeed = if name == "Scream" then 0.7 else 0.35
-		Instance.new("PitchShiftSoundEffect", s).Octave = 0.6
+local function sound(name: string, parent: Instance, looped: boolean, volume: number): Sound
+	return (Sfx.make(name, parent, { volume = volume, looped = looped, min = 8, max = 120 }))
+end
+
+-- Lo que está haciendo, para que cada cliente lo anime (Common.Animator): "chase" | "stare" | "wander"
+local function setMode(m: Model, mode: string)
+	if m:GetAttribute("Mode") ~= mode then
+		m:SetAttribute("Mode", mode)
 	end
-	Instance.new("DistortionSoundEffect", s).Level = 0.85
-	local eq = Instance.new("EqualizerSoundEffect")
-	eq.LowGain, eq.MidGain, eq.HighGain = 10, 5, -4
-	eq.Parent = s
-	s.Parent = parent
-	return s
 end
 
 local function flat(v: Vector3): Vector3
@@ -88,7 +82,7 @@ end
 local function build(position: Vector3, silent: boolean): Model
 	local m = CreatureLook.create(position, silent)
 	local root = m.PrimaryPart :: BasePart
-	distorted("Growl", root, true, 1):Play()
+	sound("son.growl", root, true, 1):Play()
 
 	local humanoid = Instance.new("Humanoid")
 	humanoid.RigType = Enum.HumanoidRigType.R15 -- sin piernas reales: R15 usa HipHeight para flotar
@@ -245,6 +239,7 @@ local function think(m: Model, st, now: number)
 
 	-- Noche 1: camina lejos, no persigue.
 	if n < Config.SON_CHASE_FROM then
+		setMode(m, "wander")
 		humanoid.WalkSpeed = base * 0.6
 		if not st.goal or (flat(st.goal) - flat(pos)).Magnitude < 6 then
 			local a = math.random() * math.pi * 2
@@ -261,7 +256,7 @@ local function think(m: Model, st, now: number)
 			st.screamed = st.screamed or {}
 			if not st.screamed[target.player] then
 				st.screamed[target.player] = true
-				local scream = distorted("Scream", root, false, 2)
+				local scream = sound("son.scream", root, false, 2)
 				scream:Play()
 				game:GetService("Debris"):AddItem(scream, 6)
 			end
@@ -285,6 +280,7 @@ local function think(m: Model, st, now: number)
 		if now >= (st.stareUntil or 0) and now >= (st.nextStare or 0) and dist > 14 and dist < 40 and math.random() < 0.15 then
 			st.stareUntil, st.nextStare = now + 1 + math.random() * 0.6, now + 12 + math.random() * 8
 		end
+		setMode(m, if now < (st.stareUntil or 0) then "stare" else "chase")
 		if now < (st.stareUntil or 0) then
 			humanoid.WalkSpeed = 0
 			local look = flat(t.root.Position) - flat(pos)
@@ -307,6 +303,7 @@ local function think(m: Model, st, now: number)
 
 	humanoid.WalkSpeed = base
 	st.target = nil
+	setMode(m, "wander")
 	-- Sin presa a la vista
 	if not anyoneOutside() and n >= Config.SON_CIRCLE_FROM then
 		-- Rodea el refugio; a veces golpea las paredes (con todo comprado, solo susto)
@@ -315,8 +312,8 @@ local function think(m: Model, st, now: number)
 		humanoid:MoveTo(flat(Config.REFUGE_CENTER) + Vector3.new(math.cos(st.circleA), 0, math.sin(st.circleA)) * r)
 		if now > (st.nextBang or 0) and fromC.Magnitude < keepOut() + 8 then
 			st.nextBang = now + 14 + math.random() * 10
-			local bang = distorted("Growl", root, false, 2)
-			bang.PlaybackSpeed *= 1.6
+			local bang = sound("son.step", root, false, 3)
+			bang.PlaybackSpeed *= 0.8
 			bang:Play()
 			game:GetService("Debris"):AddItem(bang, 4)
 			Remotes.Notify:FireAllClients(Lines.creatureBang)

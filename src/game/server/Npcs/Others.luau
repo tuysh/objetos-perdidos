@@ -38,7 +38,8 @@ local function makeOther(id: string, p: Vector3, scaleBonus: number?)
 		cloth = Color3.fromHSV(math.random(), 0.12, 0.55 + math.random() * 0.3),
 		pants = Color3.fromRGB(grey - 120, grey - 120, grey - 115),
 		faceless = true,
-	})
+		arms = 1.15, -- un poco más largos de lo normal
+	}, "otro")
 	Npcs.nameTag(head, Dialogues.others.speaker, Color3.fromRGB(200, 200, 200))
 	return model
 end

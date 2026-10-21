@@ -4,8 +4,10 @@
 
 Hecho en el código (el juego se comporta igual; cambió dónde vive cada cosa):
 
-- **Textos** en `src/shared/Story/`. Empieza por `init.luau`: ahí está el índice de qué archivo editar.
+- **Textos** en `src/game/shared/Story/`. Empieza por `init.luau`: ahí está el índice de qué archivo editar.
 - **Siluetas y modelos** en `src/game/shared/Appearances/`. Criatura, Eco, maniquí de NPC, Ahogado, corredor, casa lejana, campamento (`Refuge`), objetos (`Items`) y pala/hoyo (`Dig`), todos low-poly con `Common.LowPoly`. La IA y la lógica siguen en `server/`.
+- **Esqueletos y animación:** los modelos que se mueven tienen huesos (`Common.Rig`) y el atributo `Rig`; los anima `Common.Animator` en el cliente. El servidor solo mueve la raíz (`PivotTo` / física) y deja pistas en atributos (`DigAt`, el modo de la criatura…). Cambiar cómo camina algo no toca su IA.
+- **Estilo, sonido y controles** (ver `docs/direccion-arte.md`): colores y fuentes en `Common.Theme`; paneles, botones y navegación con mando en `Common.Ui`; glifos en `Common.Input`; prompts en `Common.PromptUi`; la UI de Roblox que se quita, en `Common.Shell`; sonidos por nombre con `Common.Sfx` (atlas generados por `tools/gen_audio.py`). El personaje del jugador es `Common.Avatar`.
 
 Pendiente (ver el plan más abajo): partir `Npcs.luau` en un archivo por personaje, y carpetas `ui/` / `fx/` en el cliente. Los puestos del Cartero y la Oculista (buzón, tabla, gorra) siguen junto a la misión, a propósito.
 
@@ -15,7 +17,7 @@ La experiencia se divide en dos places con un proyecto de Rojo cada uno (`lobby.
 
 ```
 src/
-  common/   lo que usan los dos places: colección (Catalog, Collection, CollectionUi), Ui, Net, Places
+  common/   lo que usan los dos places: colección (Catalog, Collection, CollectionUi), Ui, Theme, Sfx, Avatar, Animator, Net, Places
   game/     el juego (todo lo que describe el resto de este documento)
   lobby/    casa con cuartos (1, 2, 4, 6) + una cola por cuarto que teletransporta al juego (Room, Queue, QueueUi)
 ```

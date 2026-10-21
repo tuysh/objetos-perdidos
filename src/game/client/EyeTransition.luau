@@ -10,6 +10,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CollectionRemotes = require(ReplicatedStorage.Common.CollectionRemotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local EyeTransition = {}
 
@@ -61,14 +62,7 @@ local function show()
 	end
 	local text = Ui.label({ Size = UDim2.fromOffset(200, 22), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Text = Lines.dawnEye, TextTransparency = 1, TextColor3 = Color3.fromRGB(190, 190, 190) }, bg)
 
-	local id, custom = Config.sound("Whisper")
-	local snd = Ui.new("Sound", { SoundId = id, Volume = 0.8 }, gui)
-	if not custom then
-		snd.PlaybackSpeed = 0.5
-		Instance.new("ReverbSoundEffect", snd)
-		Instance.new("PitchShiftSoundEffect", snd).Octave = 0.6
-		Instance.new("DistortionSoundEffect", snd).Level = 0.4
-	end
+	local snd = Sfx.make("whisper", gui, { volume = 0.8, looped = false })
 	snd:Play()
 	CollectionRemotes.ClientEvent:FireServer("ojo")
 

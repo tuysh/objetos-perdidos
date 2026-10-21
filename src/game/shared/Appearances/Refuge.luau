@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LowPoly = require(ReplicatedStorage.Common.LowPoly)
+local Theme = require(ReplicatedStorage.Common.Theme)
 local Copy = require(ReplicatedStorage.Shared.Story.WorldCopy).refuge
 local Items = require(script.Parent.Items)
 
@@ -36,7 +37,7 @@ local function anchor(name: string, size: Vector3, cf: CFrame, parent: Instance)
 	return LowPoly.part({ Name = name, Transparency = 1, Parent = parent }, { Size = size, CFrame = cf * CFrame.new(0, size.Y / 2, 0) })
 end
 
-local function signText(target: BasePart, text: string, color: Color3, font: Enum.Font): TextLabel
+local function signText(target: BasePart, text: string, color: Color3, font: Font): TextLabel
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -49,7 +50,7 @@ local function signText(target: BasePart, text: string, color: Color3, font: Enu
 	label.Text = text
 	label.TextColor3 = color
 	label.TextScaled = true
-	label.Font = font
+	label.FontFace = font
 	label.Parent = gui
 	return label
 end
@@ -172,9 +173,9 @@ function RefugeLook.shop(cf: CFrame, parent: Instance): BasePart
 	end
 
 	local sign = box(Vector3.new(5, 1.3, 0.15), cf * CFrame.new(0, 8.2, 0.9), props(CREAM, parent, Enum.Material.Wood))
-	signText(sign, Copy.shopSign, Color3.fromRGB(230, 90, 140), Enum.Font.FredokaOne)
+	signText(sign, Copy.shopSign, Color3.fromRGB(230, 90, 140), Theme.font.title)
 	local small = box(Vector3.new(3, 0.5, 0.06), cf * CFrame.new(0, 2.75, -1.33), props(CREAM, parent))
-	signText(small, Copy.shopSignSmall, INK, Enum.Font.Cartoon)
+	signText(small, Copy.shopSignSmall, INK, Theme.font.hand)
 
 	-- Mercancía sobre el mostrador
 	for i, id in { "Gema", "Reliquia", "Moneda", "Lata", "Cuchara" } do
@@ -258,13 +259,13 @@ function RefugeLook.sellBin(cf: CFrame, parent: Instance): BasePart
 	LowPoly.bevelBox(lid, Vector3.new(4.7, 0.3, 3.9), 0.1, props(LAVENDER, parent, nil, true))
 	box(Vector3.new(2.4, 0.1, 0.5), lid * CFrame.new(0, 0.16, -0.3), props(INK, parent))
 	local plate = box(Vector3.new(3.4, 1.2, 0.1), cf * CFrame.new(0, 1.95, -1.84), props(CREAM, parent))
-	signText(plate, Copy.sellSign, Color3.fromRGB(230, 90, 140), Enum.Font.FredokaOne)
+	signText(plate, Copy.sellSign, Color3.fromRGB(230, 90, 140), Theme.font.title)
 	LowPoly.prism(LowPoly.heartPoints(0.6), 0, cf * CFrame.new(0, 0.85, -1.83), props(PINK, parent))
 
 	-- Banderita "se compran"
 	box(Vector3.new(0.18, 4.8, 0.18), cf * CFrame.new(2.6, 2.4, -0.8), props(CREAM, parent, Enum.Material.Wood))
 	local flag = box(Vector3.new(1.8, 0.8, 0.06), cf * CFrame.new(3.5, 4.3, -0.8), props(PINK, parent))
-	signText(flag, Copy.sellFlag, CREAM, Enum.Font.Cartoon)
+	signText(flag, Copy.sellFlag, CREAM, Theme.font.hand)
 
 	-- Cosas que alguien dejó al lado, sin vender
 	Items.build("Lata", cf * CFrame.new(-2.9, 0, -1.2), 1.3, parent)
@@ -498,7 +499,7 @@ function RefugeLook.clock(cf: CFrame, parent: Instance): TextLabel
 	local face = cf * CFrame.new(0, 7.4, 0) * CFrame.Angles(math.rad(90), 0, 0)
 	LowPoly.frustum(face, 12, 1.5, 1.5, 0.4, props(PINK, parent), true)
 	local screen = box(Vector3.new(2.2, 1, 0.05), cf * CFrame.new(0, 7.4, -0.23), props(CREAM, parent))
-	return signText(screen, "7:00", INK, Enum.Font.FredokaOne)
+	return signText(screen, "7:00", INK, Theme.font.pixel)
 end
 
 -- Luces fluorescentes: poste con brazo y un tubo blanco que zumba. Devuelve el tubo y su luz

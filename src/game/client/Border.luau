@@ -8,6 +8,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CollectionRemotes = require(ReplicatedStorage.Common.CollectionRemotes)
 local WorldCopy = require(ReplicatedStorage.Shared.Story.WorldCopy)
 local Ui = require(ReplicatedStorage.Common.Ui)
+local Theme = require(ReplicatedStorage.Common.Theme)
 
 local player = Players.LocalPlayer
 local Border = {}
@@ -26,10 +27,10 @@ function Border.start()
 		Visible = false,
 	}, gui)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0, 6) }, box)
-	local label = Ui.label({
+	local label = Ui.label({ TextColor3 = Color3.new(1, 1, 1),
 		Size = UDim2.new(1, -24, 1, -16),
 		Position = UDim2.fromOffset(12, 8),
-		Font = Enum.Font.Code,
+		FontFace = Theme.font.type,
 		TextWrapped = true,
 	}, box)
 	local flash = Ui.new("Frame", {

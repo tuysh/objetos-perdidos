@@ -5,10 +5,11 @@ local Common = ReplicatedStorage:WaitForChild("Common")
 local Boot = require(Common:WaitForChild("Boot"))
 
 -- Módulos comunes a ambos places (src/common/shared)
-Boot.independent(Common, { "CollectionUi" })
+Boot.independent(Common, { "Shell", "PromptUi", "NameTags", "Animator", "CollectionUi" })
 
 local MODULES = {
 	"Hud",
+	"Hotbar",
 	"Input",
 	"ShopUi",
 	"MapUi",
@@ -24,11 +25,14 @@ local MODULES = {
 	"Ambience",
 	"Glitches",
 	"Clouds",
+	"FarRing",
+	"Scenery",
 	"NightSky",
 	"EyeTransition",
 	"DeathScreen",
 	"SewerFx",
 	"DialogueUi",
+	"Speech",
 	"VisionUi",
 	"SolMessages",
 	"CreatureFx",

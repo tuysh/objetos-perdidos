@@ -57,8 +57,19 @@ local GRADE = {
 	Dusk = { Saturation = 0.15, Contrast = 0.1, Brightness = 0, TintColor = Color3.fromRGB(255, 215, 205) },
 	Night = { Saturation = -0.35, Contrast = 0.12, Brightness = -0.02, TintColor = Color3.fromRGB(190, 205, 255) },
 }
+-- Sueño: lo lejano se desenfoca (más de noche) y el sol de día echa rayos suaves
+local FOCUS = {
+	Day = { FarIntensity = 0.14, FocusDistance = 55, InFocusRadius = 60, NearIntensity = 0 },
+	Dusk = { FarIntensity = 0.2, FocusDistance = 45, InFocusRadius = 50, NearIntensity = 0 },
+	Night = { FarIntensity = 0.32, FocusDistance = 30, InFocusRadius = 35, NearIntensity = 0 },
+}
+local RAYS = {
+	Day = { Intensity = 0.07, Spread = 0.7 },
+	Dusk = { Intensity = 0.12, Spread = 0.9 },
+	Night = { Intensity = 0, Spread = 0.5 },
+}
 
-local atmosphere, grade
+local atmosphere, grade, focus, sunRays
 
 function DayNight.getPhase()
 	return phase
@@ -137,6 +148,8 @@ local function look(name: string, time: number)
 	TweenService:Create(Lighting, TweenInfo.new(time), LOOKS[name]):Play()
 	TweenService:Create(atmosphere, TweenInfo.new(time), ATMOS[name]):Play()
 	TweenService:Create(grade, TweenInfo.new(time), GRADE[name]):Play()
+	TweenService:Create(focus, TweenInfo.new(time), FOCUS[name]):Play()
+	TweenService:Create(sunRays, TweenInfo.new(time), RAYS[name]):Play()
 end
 
 local function runPhase(name: string, len: number)
@@ -228,6 +241,18 @@ function DayNight.start()
 	bloom.Name = "DreamBloom"
 	bloom.Intensity, bloom.Size, bloom.Threshold = 0.6, 40, 1.6
 	bloom.Parent = Lighting
+	focus = Instance.new("DepthOfFieldEffect")
+	focus.Name = "DreamFocus"
+	for k, v in FOCUS.Day do
+		focus[k] = v
+	end
+	focus.Parent = Lighting
+	sunRays = Instance.new("SunRaysEffect")
+	sunRays.Name = "DreamRays"
+	for k, v in RAYS.Day do
+		sunRays[k] = v
+	end
+	sunRays.Parent = Lighting
 	for k, v in LOOKS.Day do
 		Lighting[k] = v
 	end

@@ -4,6 +4,8 @@
 
 local Visions = {}
 
+Visions.wake = "Despertar" -- el botón al final de la visión
+
 Visions.moon = {
 	"Sol y la Luna tuvieron un bebé.",
 	"El bebé no tenía cara. Tenía todo lo demás.",

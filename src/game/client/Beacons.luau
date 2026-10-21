@@ -9,6 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Sfx = require(ReplicatedStorage.Common.Sfx)
+local Theme = require(ReplicatedStorage.Common.Theme)
 
 local Beacons = {}
 
@@ -48,7 +50,7 @@ local function flash(pos: Vector3, style)
 	star.Text = "✦"
 	star.TextScaled = true
 	star.TextColor3 = if bright then COLOR else Color3.fromRGB(200, 190, 210)
-	star.Font = Enum.Font.GothamBold
+	star.FontFace = Theme.font.bodyBold
 	star.TextTransparency = 1
 	star.Parent = gui
 
@@ -59,14 +61,7 @@ local function flash(pos: Vector3, style)
 	local shrink = TweenService:Create(gui, TweenInfo.new(if style.long then 1.8 else 0.9), { Size = UDim2.fromOffset(20, 20) })
 	if style.sound then
 		-- una nota de la nana, desde donde brilla
-		local id, custom = Config.sound("Lullaby")
-		local s = Instance.new("Sound")
-		s.SoundId, s.Volume = id, 1.2
-		s.PlaybackSpeed = if custom then 1 else 0.7
-		s.RollOffMaxDistance = 1200
-		s.RollOffMinDistance = 60
-		s.Parent = anchor
-		s:Play()
+		Sfx.at(anchor, "beacon", { volume = 1.2, min = 60, max = 1200 })
 	end
 	task.spawn(function()
 		fadeIn:Play()
@@ -102,7 +97,7 @@ local function setMarker(key: string, pos: Vector3?, label: string?)
 	star.Text = "✧"
 	star.TextScaled = true
 	star.TextColor3 = Color3.fromRGB(220, 180, 255)
-	star.Font = Enum.Font.GothamBold
+	star.FontFace = Theme.font.bodyBold
 	star.Parent = gui
 	local text = Instance.new("TextLabel")
 	text.BackgroundTransparency = 1
@@ -111,7 +106,7 @@ local function setMarker(key: string, pos: Vector3?, label: string?)
 	text.TextScaled = true
 	text.TextColor3 = Color3.fromRGB(240, 220, 255)
 	text.TextStrokeTransparency = 0.4
-	text.Font = Enum.Font.FredokaOne
+	text.FontFace = Theme.font.title
 	text.Parent = gui
 	-- late despacio para que se note entre las estrellas
 	TweenService:Create(star, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { TextTransparency = 0.5 }):Play()

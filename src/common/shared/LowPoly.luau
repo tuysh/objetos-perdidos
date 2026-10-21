@@ -47,8 +47,9 @@ function LowPoly.part(props: Props, extra: Props?): Part
 end
 
 -- Triángulo a-b-c con dos WedgePart (el método clásico de EgoMoose): se parte por la altura
--- sobre el lado más largo. Los triángulos degenerados se ignoran.
-function LowPoly.triangle(a: Vector3, b: Vector3, c: Vector3, props: Props)
+-- sobre el lado más largo. Los triángulos degenerados se ignoran. Con `up`, el grosor va todo
+-- hacia el lado contrario (una losa que se pisa: LowPoly.slab).
+local function wedges(a: Vector3, b: Vector3, c: Vector3, props: Props, thickness: number, up: Vector3?)
 	local ab, ac, bc = b - a, c - a, c - b
 	local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
 	if abd > acd and abd > bcd then
@@ -62,18 +63,31 @@ function LowPoly.triangle(a: Vector3, b: Vector3, c: Vector3, props: Props)
 		return
 	end
 	local right = normal.Unit
-	local up = bc:Cross(right).Unit
+	local vertical = bc:Cross(right).Unit
 	local back = bc.Unit
-	local height = math.abs(ab:Dot(up))
+	local height = math.abs(ab:Dot(vertical))
+	local shift = Vector3.zero
+	if up then
+		shift = (if right:Dot(up) >= 0 then -right else right) * (thickness / 2)
+	end
 
 	make("WedgePart", props, {
-		Size = Vector3.new(THICKNESS, height, math.abs(ab:Dot(back))),
-		CFrame = CFrame.fromMatrix((a + b) / 2, right, up, back),
+		Size = Vector3.new(thickness, height, math.abs(ab:Dot(back))),
+		CFrame = CFrame.fromMatrix((a + b) / 2 + shift, right, vertical, back),
 	})
 	make("WedgePart", props, {
-		Size = Vector3.new(THICKNESS, height, math.abs(ac:Dot(back))),
-		CFrame = CFrame.fromMatrix((a + c) / 2, -right, up, -back),
+		Size = Vector3.new(thickness, height, math.abs(ac:Dot(back))),
+		CFrame = CFrame.fromMatrix((a + c) / 2 + shift, -right, vertical, -back),
 	})
+end
+
+function LowPoly.triangle(a: Vector3, b: Vector3, c: Vector3, props: Props)
+	wedges(a, b, c, props, THICKNESS, nil)
+end
+
+-- Triángulo con grosor hacia abajo (contra `up`, +Y por defecto): suelo que se puede pisar.
+function LowPoly.slab(a: Vector3, b: Vector3, c: Vector3, thickness: number, props: Props, up: Vector3?)
+	wedges(a, b, c, props, thickness, up or Vector3.yAxis)
 end
 
 -- Malla: vértices locales + caras (índices de 3), colocada en `cf`.
@@ -175,6 +189,21 @@ function LowPoly.frustum(cf: CFrame, sides: number, rBottom: number, rTop: numbe
 				LowPoly.triangle(c, r[1][i], r[1][i % sides + 1], props)
 			end
 		end
+	end
+end
+
+-- Prisma recto de `sides` lados, sin tapas, con una tabla por cara: `sides` Parts en vez de las
+-- 4 cuñas por cara de un frustum. Las caras coinciden con las de LowPoly.frustum (con 6 lados,
+-- una cara mira justo a -Z: ahí van caras, estampados, ventanas). El grosor va hacia adentro.
+function LowPoly.band(cf: CFrame, sides: number, radius: number, height: number, props: Props, thickness: number?)
+	local t = thickness or 0.08
+	local apothem = radius * math.cos(math.pi / sides)
+	local width = 2 * radius * math.sin(math.pi / sides)
+	for i = 0, sides - 1 do
+		local a = (i + 0.5) / sides * 2 * math.pi
+		local out = Vector3.new(math.cos(a), 0, math.sin(a))
+		local center = out * (apothem - t / 2)
+		make("Part", props, { Size = Vector3.new(width, height, t), CFrame = cf * CFrame.lookAt(center, center + out) })
 	end
 end
 
