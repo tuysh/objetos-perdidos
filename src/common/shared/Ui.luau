@@ -1,16 +1,19 @@
 -- Interfaz (docs/direccion-arte.md, sección 8): utilidades y componentes con el tema.
 --   Ui.new / Ui.screen / Ui.label / Ui.button / Ui.panel / Ui.money      la API de siempre
---   Ui.card / Ui.row / Ui.tabs / Ui.glyph / Ui.hint / Ui.fit / Ui.keepSelection
+--   Ui.card / Ui.row / Ui.tabs / Ui.glyph / Ui.hint / Ui.fit / Ui.keepSelection / Ui.icon
 --
 -- Paneles modales: un panel visible (Ui.panel, o cualquier marco registrado con Ui.modal) entra
 -- en la pila. Mientras haya uno: B / Retroceso cierra el de arriba, LB / RB cambian sus pestañas,
--- con mando se elige solo su primer botón, el ratón queda libre y los prompts del mundo se apagan.
+-- el stick derecho desplaza su lista, con mando se elige solo su primer botón, el ratón queda
+-- libre y los prompts del mundo se apagan.
 -- Lo que no es un panel pero tampoco quiere prompts (el diálogo) usa Ui.blockPrompts.
 -- Solo para el cliente.
+local ContentProvider = game:GetService("ContentProvider")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
@@ -143,6 +146,78 @@ function Ui.glyph(key: Enum.KeyCode?, pad: Enum.KeyCode?, props: { [string]: any
 	end)
 	frame.Parent = parent
 	return frame
+end
+
+---------------------------------------------------------------------------------------------
+-- Iconos dibujados con marcos. Los símbolos de texto (✦ ♥ ⌂ ✕ ▲…) no están en las fuentes del
+-- tema y en consola salen como [], así que no se usan: solo letras, números y puntuación.
+---------------------------------------------------------------------------------------------
+
+-- kind: "sparkle" (destello) · "diamond" · "dot" · "heart" · "house" · "arrow" (apunta arriba)
+-- · "bag" · "close". Centrado en su Position (AnchorPoint 0.5), de `size` px.
+function Ui.icon(kind: string, size: number, color: Color3, parent: Instance?): Frame
+	local root = Ui.new("Frame", { Name = "Icon", Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1 })
+	-- una pieza, en fracciones del icono; `round` = radio de las esquinas (0.5 = círculo)
+	local function piece(w: number, h: number, x: number, y: number, rot: number?, round: number?): Frame
+		local f = Ui.new("Frame", {
+			Size = UDim2.fromScale(w, h),
+			Position = UDim2.fromScale(x, y),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Rotation = rot or 0,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+		}, root)
+		if round then
+			Ui.new("UICorner", { CornerRadius = UDim.new(round, 0) }, f)
+		end
+		return f
+	end
+	if kind == "sparkle" then
+		piece(0.16, 1, 0.5, 0.5, 0, 0.5)
+		piece(1, 0.16, 0.5, 0.5, 0, 0.5)
+		piece(0.42, 0.42, 0.5, 0.5, 45)
+	elseif kind == "diamond" then
+		piece(0.68, 0.68, 0.5, 0.5, 45)
+	elseif kind == "dot" then
+		piece(0.8, 0.8, 0.5, 0.5, 0, 0.5)
+	elseif kind == "heart" then
+		piece(0.5, 0.5, 0.32, 0.36, 0, 0.5)
+		piece(0.5, 0.5, 0.68, 0.36, 0, 0.5)
+		piece(0.5, 0.5, 0.5, 0.56, 45)
+	elseif kind == "house" then
+		piece(0.5, 0.5, 0.5, 0.38, 45) -- el techo: la mitad de arriba de un rombo
+		piece(0.62, 0.42, 0.5, 0.7)
+	elseif kind == "arrow" then
+		piece(0.55, 0.55, 0.5, 0.42, 45)
+		piece(0.3, 0.45, 0.5, 0.72)
+	elseif kind == "bag" then
+		local handle = piece(0.44, 0.4, 0.5, 0.3, 0, 0.5)
+		handle.BackgroundTransparency = 1
+		Ui.new("UIStroke", { Color = color, Thickness = math.max(1.5, size * 0.1) }, handle)
+		piece(0.8, 0.56, 0.5, 0.66, 0, 0.2)
+	elseif kind == "close" then
+		piece(0.16, 0.95, 0.5, 0.5, 45, 0.5)
+		piece(0.16, 0.95, 0.5, 0.5, -45, 0.5)
+	end
+	root.Parent = parent
+	return root
+end
+
+-- Cambia el color (y, si se da, la transparencia) de un icono de Ui.icon.
+function Ui.tint(icon: Instance, color: Color3, transparency: number?)
+	for _, f in icon:GetChildren() do
+		if f:IsA("Frame") then
+			f.BackgroundColor3 = color
+			if transparency then
+				f.BackgroundTransparency = if f:FindFirstChildOfClass("UIStroke") then 1 else transparency
+			end
+			local stroke = f:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				stroke.Color = color
+				stroke.Transparency = transparency or 0
+			end
+		end
+	end
 end
 
 ---------------------------------------------------------------------------------------------
@@ -281,6 +356,39 @@ local function onBack(_, state: Enum.UserInputState)
 	return Enum.ContextActionResult.Sink
 end
 
+-- Stick derecho: desplaza la lista del panel de arriba (los logros, la nota de Sol: donde no
+-- hay botones que elegir con la cruceta)
+local scrollStick = 0
+local function onScroll(_, state: Enum.UserInputState, input: InputObject)
+	scrollStick = if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then 0 else input.Position.Y
+	return Enum.ContextActionResult.Sink
+end
+
+-- La lista desplazable más grande dentro de `frame`
+local function scrollerIn(frame: GuiObject): ScrollingFrame?
+	local best, area = nil, 0
+	for _, d in frame:GetDescendants() do
+		if d:IsA("ScrollingFrame") and d.Visible and d.AbsoluteCanvasSize.Y > d.AbsoluteWindowSize.Y + 1 then
+			local a = d.AbsoluteSize.X * d.AbsoluteSize.Y
+			if a > area then
+				best, area = d, a
+			end
+		end
+	end
+	return best
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	if math.abs(scrollStick) < 0.2 or #stack == 0 then
+		return
+	end
+	local s = scrollerIn(stack[#stack])
+	if s then
+		local maxY = math.max(0, s.AbsoluteCanvasSize.Y - s.AbsoluteWindowSize.Y)
+		s.CanvasPosition = Vector2.new(s.CanvasPosition.X, math.clamp(s.CanvasPosition.Y - scrollStick * 900 * dt, 0, maxY))
+	end
+end)
+
 local function onTab(_, state: Enum.UserInputState, input: InputObject)
 	local frame = stack[#stack]
 	local t = frame and tabsOf[frame]
@@ -300,9 +408,12 @@ local function sync()
 	if open then
 		ContextActionService:BindActionAtPriority("UiBack", onBack, false, 3000, Enum.KeyCode.ButtonB, Enum.KeyCode.Backspace)
 		ContextActionService:BindActionAtPriority("UiTabs", onTab, false, 3000, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1)
+		ContextActionService:BindActionAtPriority("UiScroll", onScroll, false, 3000, Enum.KeyCode.Thumbstick2)
 	else
 		ContextActionService:UnbindAction("UiBack")
 		ContextActionService:UnbindAction("UiTabs")
+		ContextActionService:UnbindAction("UiScroll")
+		scrollStick = 0
 	end
 end
 
@@ -444,7 +555,7 @@ function Ui.panel(gui: ScreenGui, title: string, maxSize: Vector2?, opts: ModalO
 		FontFace = Theme.font.title,
 	}, bar)
 	Ui.new("UITextSizeConstraint", { MaxTextSize = 26 }, titleLabel)
-	Ui.button("✕", {
+	Ui.button("X", {
 		Name = "Close",
 		Size = UDim2.fromOffset(42, 32),
 		Position = UDim2.new(1, -6, 0.5, 0),
@@ -500,6 +611,9 @@ function Ui.row(parent: Instance, o: RowOptions): Frame
 		LayoutOrder = o.order or 0,
 		BackgroundColor3 = if o.dim then C.paperDim else Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
+		-- sin botón, la fila misma se elige con la cruceta: así se recorre (y se desplaza) la
+		-- lista con mando aunque no haya nada que apretar
+		Selectable = o.button == nil,
 	}, parent)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0, 10) }, row)
 	Ui.new("UIStroke", { Color = C.inkSoft, Thickness = 1.5, Transparency = 0.45 }, row)
@@ -561,6 +675,28 @@ end
 
 function Ui.money(n: number): string
 	return "$" .. tostring(math.floor(n))
+end
+
+-- Fuentes: se precargan al arrancar. Un texto con AutomaticSize que se mide antes de que llegue su
+-- fuente se queda con el tamaño de la de respaldo y se sale de su tarjeta (le pasaba a la primera
+-- carta del día). Lo que se muestra con AutomaticSize espera a Ui.fontsReady().
+local fontsLoaded = false
+local fontsDone = Instance.new("BindableEvent")
+task.spawn(function()
+	local labels = {}
+	for _, face in Theme.font do
+		table.insert(labels, Ui.new("TextLabel", { FontFace = face, Text = "Aa" }))
+	end
+	pcall(ContentProvider.PreloadAsync, ContentProvider, labels)
+	fontsLoaded = true
+	fontsDone:Fire()
+end)
+
+-- Espera (solo la primera vez) a que las fuentes del tema estén cargadas.
+function Ui.fontsReady()
+	if not fontsLoaded then
+		fontsDone.Event:Wait()
+	end
 end
 
 return Ui

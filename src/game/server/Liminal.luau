@@ -19,6 +19,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local DayNight = require(script.Parent.DayNight)
 local Run = require(script.Parent.Run)
 local ItemsLook = require(ReplicatedStorage.Shared.Appearances.Items)
+local MapIcons = require(ReplicatedStorage.Shared.MapIcons)
 
 local Liminal = {}
 local function half()
@@ -349,6 +350,7 @@ end
 -- Marca (o desmarca con nil) la puerta especial del día y prepara lo que hay detrás.
 function Liminal.setSpecialDoor(kind: ("pocket" | "hallway")?)
 	if special then
+		MapIcons.remove(special.door.part)
 		special.door.part.Color = special.color
 		if special.glow then
 			special.glow:Destroy()
@@ -372,6 +374,7 @@ function Liminal.setSpecialDoor(kind: ("pocket" | "hallway")?)
 	glow.Range, glow.Brightness = 14, 1.6
 	glow.Parent = door.part
 	special = { kind = kind, door = door, color = door.part.Color, glow = glow }
+	MapIcons.add(door.part, "door")
 	door.part.Color = if kind == "pocket" then Color3.fromRGB(240, 220, 120) else Color3.fromRGB(210, 170, 120)
 	local loot = Instance.new("Folder")
 	loot.Name = "BotinLiminal"
@@ -442,7 +445,9 @@ local function buildHallway()
 	part(m, HALL, Vector3.new(0, 4, zMin - 0.5), Vector3.new(10, 8, 1), beige)
 	local msg = part(m, HALL, Vector3.new(0, 5.5, zMin + 0.1), Vector3.new(6, 1.2, 0.1), Color3.fromRGB(240, 235, 200), false)
 	label(msg, Enum.NormalId.Back, WorldCopy.hallGift, Color3.fromRGB(110, 20, 20))
-	part(m, HALL, Vector3.new(0, 0.6, -HALL_LEN - 7), Vector3.new(1.6, 1.2, 1.6), Color3.fromRGB(245, 245, 240))
+	local pedestal = part(m, HALL, Vector3.new(0, 0.6, -HALL_LEN - 7), Vector3.new(1.6, 1.2, 1.6), Color3.fromRGB(245, 245, 240))
+	-- un vals de 1913 al fondo del pasillo: se oye más cuanto más avanzas
+	Sfx.loop("mus.waltz", pedestal, { volume = 0.9, min = 20, max = 230 })
 	local glow = part(m, HALL, Vector3.new(0, 7.8, -HALL_LEN - 7), Vector3.new(2, 0.2, 2), Color3.fromRGB(255, 190, 110), false, Enum.Material.Neon)
 	local warm = Instance.new("PointLight")
 	warm.Range, warm.Brightness, warm.Color = 16, 2, Color3.fromRGB(255, 190, 110)
@@ -539,6 +544,10 @@ local function buildPocket()
 			table.insert(lamps, { light = light, panel = panel })
 		end
 	end
+	-- el mismo vals, desde ninguna parte
+	local corner = part(m, POCKET, Vector3.new(14, 6, 14), Vector3.one, yellow, false)
+	corner.Transparency = 1
+	Sfx.loop("mus.waltz", corner, { volume = 0.5, min = 12, max = 90 })
 	-- nota
 	local note = part(m, POCKET, Vector3.new(0, 5, 19.9), Vector3.new(8, 3, 0.2), Color3.fromRGB(240, 235, 200), false)
 	label(note, Enum.NormalId.Front, WorldCopy.pocketNote, Color3.fromRGB(110, 20, 20))

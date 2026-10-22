@@ -10,14 +10,15 @@ return Net.define("Remotes", {
 	"Beacon", -- S->C: (pos: Vector3, style: { bright, long, sound }) destello breve
 	"Marker", -- S->C: (key: string, pos: Vector3?, label: string?) marca fija (bulto, parte robada); pos nil = quitar
 	"MapZone", -- S->C: (pos: Vector3, radius: number, seconds: number) zona borrosa en el mapa (Televisores)
+	"MapDug", -- S->C: (holes: { Vector3 }) los hoyos terminados hoy (no se cava dos veces en el mismo sitio)
 	-- Refugio y tienda
 	"Buy", -- C->S: (kind: "upgrade"|"part"|"item"|"crack"|"repair", id)
 	"OpenShop", -- S->C
 	"OpenMap", -- S->C
 	"OpenAlbum", -- S->C: abrir el álbum de fragmentos (mesa de Sol)
 	"AddMarker", -- C->S: (x, z)
-	"RemoveMarker", -- C->S: (index)
-	"Markers", -- S->C: (markers: {{x, z}})
+	"RemoveMarker", -- C->S: (index) una marca propia
+	"Markers", -- S->C: (markers: {{ x, z, owner: userId, n: índice en la lista de su dueño }}) las de todos
 	"OpenNote", -- S->C: ({ day, delivered, warm }) la nota de Sol de hoy (tono según lo entregado)
 	"SolNote", -- S->C: (k: number) la nota que deja Sol al entregarle el objeto número k
 	-- Ciclo

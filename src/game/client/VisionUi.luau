@@ -1,4 +1,4 @@
--- Visión de la Luna roja (ojos que miran) y carta de amor a Sol.
+-- Visión de la Luna roja (ojos que miran: client/Eye.luau) y carta de amor a Sol.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -8,10 +8,17 @@ local Visions = require(ReplicatedStorage.Shared.Story.Visions)
 local Ui = require(ReplicatedStorage.Common.Ui)
 local Theme = require(ReplicatedStorage.Common.Theme)
 local Sfx = require(ReplicatedStorage.Common.Sfx)
+local Eye = require(script.Parent.Eye)
 
 local VisionUi = {}
 
 local LINES = Visions.moon
+local RED = Color3.fromRGB(14, 0, 2)
+local MOON_IRIS = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 0, 0)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 120, 60)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 0, 0)),
+})
 
 local function sound(parent: Instance, name: string, volume: number, speed: number, looped: boolean): Sound
 	local s = Sfx.make(name, parent, { volume = volume, speed = speed, looped = looped })
@@ -28,82 +35,49 @@ local function runVision()
 	playing = true
 	local gui = Ui.screen("VisionUi", true)
 	gui.DisplayOrder = 220
-	local bg = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(14, 0, 2), BackgroundTransparency = 1, Active = true }, gui)
+	local bg = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = RED, BackgroundTransparency = 1, Active = true }, gui)
 	TweenService:Create(bg, TweenInfo.new(1.5), { BackgroundTransparency = 0 }):Play()
 	local drone = sound(gui, "amb.drone", 0.5, 0.6, true)
 	local cry = sound(gui, "cry.moon", 0.5, 0.8, true)
 
+	-- Los ojos, cerrados, por toda la pantalla (los grandes atrás)
 	local eyes = {}
 	local rng = Random.new()
-	for i = 1, rng:NextInteger(26, 36) do
-		local w = rng:NextInteger(70, 190)
-		local root = Ui.new("Frame", {
-			Size = UDim2.fromOffset(w, w * 0.5),
-			Position = UDim2.fromScale(rng:NextNumber(0.03, 0.97), rng:NextNumber(0.05, 0.95)),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = Color3.fromRGB(235, 225, 215),
-			BorderSizePixel = 0,
-			Rotation = rng:NextInteger(-12, 12),
-			ClipsDescendants = true,
-			ZIndex = 2,
-		}, bg)
-		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, root)
-		local scale = Ui.new("UIScale", { Scale = 0 }, root) -- 0 = cerrado
-		local iris = Ui.new("Frame", {
-			Size = UDim2.fromScale(0.42, 0.84),
-			Position = UDim2.fromScale(0.5, 0.5),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = Color3.fromRGB(200, 40, 40),
-			BorderSizePixel = 0,
-			ZIndex = 3,
-		}, root)
-		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, iris)
-		Ui.new("UIAspectRatioConstraint", {}, iris)
-		Ui.new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 120, 60), Color3.fromRGB(90, 0, 0)), Rotation = 45 }, iris)
-		local pupil = Ui.new("Frame", {
-			Size = UDim2.fromScale(0.4, 0.6),
-			Position = UDim2.fromScale(0.5, 0.5),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BorderSizePixel = 0,
-			ZIndex = 4,
-		}, iris)
-		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, pupil)
-		table.insert(eyes, { root = root, scale = scale, iris = iris, w = w, open = false, nextBlink = 0, target = Vector2.zero })
+	for _ = 1, rng:NextInteger(24, 32) do
+		local e = Eye.new(bg, rng:NextInteger(70, 190), { lid = RED, iris = MOON_IRIS, ring = Color3.fromRGB(60, 0, 0), veins = 6 })
+		e.root.Position = UDim2.fromScale(rng:NextNumber(0.04, 0.96), rng:NextNumber(0.06, 0.94))
+		e.root.ZIndex = 2 + math.floor((190 - e.w) / 20) -- los chicos delante; el texto (20) encima de todos
+		table.insert(eyes, e)
 	end
 
-	local look = nil -- nil: sigue el puntero; Vector2: mira ahí
+	-- Te siguen con la mirada (al ratón; si no hay, miran a sacudidas); `center` = todos al centro
+	local center = false
 	local conn = RunService.RenderStepped:Connect(function()
-		local m = if look then look else UserInputService:GetMouseLocation()
-		local t = os.clock()
+		local m = if center then bg.AbsoluteSize / 2 elseif UserInputService.MouseEnabled then UserInputService:GetMouseLocation() else nil
 		for _, e in eyes do
-			if e.open then
-				local c = e.root.AbsolutePosition + e.root.AbsoluteSize / 2
-				local d = m - c
-				local mag = math.max(d.Magnitude, 1)
-				local r = math.min(0.28, mag / 600) -- desplazamiento relativo del iris
-				e.iris.Position = UDim2.fromScale(0.5 + d.X / mag * r, 0.5 + d.Y / mag * r * 0.8)
-				if t > e.nextBlink and look == nil then
-					e.nextBlink = t + rng:NextNumber(2, 7)
-					task.spawn(function()
-						TweenService:Create(e.scale, TweenInfo.new(0.07), { Scale = 0.12 }):Play()
-						task.wait(0.1)
-						if e.open then
-							TweenService:Create(e.scale, TweenInfo.new(0.1), { Scale = 1 }):Play()
-						end
-					end)
-				end
+			if m then
+				local d = m - (e.root.AbsolutePosition + e.root.AbsoluteSize / 2)
+				e.look = Vector2.new(math.clamp(d.X / 300, -1, 1), math.clamp(d.Y / 220, -1, 1))
+			else
+				e.look = nil
 			end
 		end
 	end)
 
-	-- los ojos se abren uno a uno durante unos 8s
+	-- Se abren uno a uno durante unos 7 s y luego parpadea cada uno a su ritmo
+	local blinking = true
 	task.spawn(function()
 		task.wait(1.5)
 		for _, e in eyes do
-			e.open = true
-			e.nextBlink = os.clock() + rng:NextNumber(1, 5)
-			TweenService:Create(e.scale, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			e:open(1, 0.45, Enum.EasingStyle.Back)
+			task.spawn(function()
+				while blinking do
+					task.wait(rng:NextNumber(2, 7))
+					if blinking then
+						e:blink()
+					end
+				end
+			end)
 			task.wait(7 / #eyes)
 		end
 	end)
@@ -130,6 +104,9 @@ local function runVision()
 		ZIndex = 30,
 	}, bg, function()
 		conn:Disconnect()
+		for _, e in eyes do
+			e:destroy()
+		end
 		drone:Destroy()
 		cry:Destroy()
 		gui:Destroy()
@@ -146,12 +123,16 @@ local function runVision()
 			task.wait(0.5)
 		end
 	end
-	-- todos miran al centro y cierran
-	look = bg.AbsoluteSize / 2
+	-- todos miran al centro y se cierran, de afuera hacia adentro
+	center, blinking = true, false
 	task.wait(1.2)
+	local mid = bg.AbsoluteSize / 2
+	table.sort(eyes, function(x, y)
+		return (x.root.AbsolutePosition - mid).Magnitude > (y.root.AbsolutePosition - mid).Magnitude
+	end)
 	for _, e in eyes do
-		e.open = false
-		TweenService:Create(e.scale, TweenInfo.new(0.6), { Scale = 0 }):Play()
+		e:open(0, 0.5)
+		task.wait(0.6 / #eyes)
 	end
 	task.wait(1)
 	TweenService:Create(text, TweenInfo.new(1.2), { TextTransparency = 1 }):Play()

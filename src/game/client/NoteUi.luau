@@ -83,7 +83,7 @@ function NoteUi.start()
 		BackgroundColor3 = C.pink,
 		Modal = true,
 	}, scroll, close)
-	Ui.button("✕", {
+	Ui.button("X", {
 		Size = UDim2.fromOffset(40, 34),
 		Position = UDim2.new(1, -10, 0, 12),
 		AnchorPoint = Vector2.new(1, 0),
@@ -94,6 +94,7 @@ function NoteUi.start()
 	Ui.modal(frame)
 
 	local function show(headText: string, text: string)
+		Ui.fontsReady()
 		heading.Text = headText
 		label.Text = text
 		scroll.CanvasPosition = Vector2.zero

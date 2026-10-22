@@ -69,7 +69,7 @@ function FinalUi.start()
 	Ui.fit(lobby)
 	-- Es el final: B no lo cierra
 	Ui.modal(bg, { silent = true, onBack = function() end })
-	local music = Sfx.loop("mus.final", SoundService, { volume = 0 })
+	local music = Sfx.loop("mus.nocturne", SoundService, { volume = 0 })
 
 	Remotes.Final.OnClientEvent:Connect(function(data)
 		if type(data) ~= "table" then
@@ -86,6 +86,8 @@ function FinalUi.start()
 		bg.Visible = true
 		bg.BackgroundTransparency = 1
 		TweenService:Create(bg, TweenInfo.new(1.5), { BackgroundTransparency = 0 }):Play()
+		music:Stop() -- el nocturno empieza desde el principio
+		music:Play()
 		TweenService:Create(music, TweenInfo.new(3), { Volume = 0.45 }):Play()
 		task.spawn(function()
 			task.wait(1.6)

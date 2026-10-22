@@ -56,6 +56,7 @@ function EventCardUi.start()
 		if not copy then
 			return
 		end
+		Ui.fontsReady() -- la carta se mide con su fuente de verdad, no con la de respaldo
 		token += 1
 		local mine = token
 		kind.Text = if data.kind == "night" then Lines.eventCard.night else Lines.eventCard.day

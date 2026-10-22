@@ -20,6 +20,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Collection = require(ServerScriptService.Common.Collection)
 local NpcFigure = require(ReplicatedStorage.Shared.Appearances.NpcFigure)
+local MapIcons = require(ReplicatedStorage.Shared.MapIcons)
 local Sfx = require(ReplicatedStorage.Common.Sfx)
 local Theme = require(ReplicatedStorage.Common.Theme)
 local TerrainGen = require(script.Parent.TerrainGen)
@@ -115,6 +116,9 @@ end
 function Npcs.figure(id: string, cf: CFrame, o, style: string?): (Model, Part, Part)
 	local m, torso, head = NpcFigure.create(id, cf, o)
 	m:SetAttribute("Style", style or "otro")
+	if MapIcons.KINDS[id] then
+		MapIcons.add(m, id) -- el Cartero y la Oculista salen en el mapa (Los Otros no)
+	end
 	m.Parent = folder
 	sway[m] = { base = torso.CFrame }
 	return m, torso, head

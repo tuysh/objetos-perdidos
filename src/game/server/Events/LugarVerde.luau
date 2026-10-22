@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Copy = require(ReplicatedStorage.Shared.Story.EventCopy)
 local EventProps = require(ReplicatedStorage.Shared.Appearances.EventProps)
+local MapIcons = require(ReplicatedStorage.Shared.MapIcons)
 local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local Event = {}
@@ -36,6 +37,7 @@ function Event.start(ctx)
 	anchor.Anchored, anchor.CanCollide, anchor.Transparency = true, false, 1
 	anchor.Position = Vector3.new(pos.X, TerrainGen.groundAt(pos.X, pos.Z) + 1, pos.Z)
 	anchor.Parent = model
+	MapIcons.add(anchor, "green")
 	Sfx.loop("son.breath", anchor, { volume = 0.7, speed = 0.7, min = 6, max = 45 })
 	table.clear(diggers)
 	used = false

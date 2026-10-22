@@ -130,7 +130,7 @@ function Vhs.start()
 		return Ui.new("TextLabel", props, gui)
 	end
 	local play = osd({
-		Text = "▶ PLAY",
+		Text = "PLAY",
 		Size = UDim2.fromOffset(160, 30),
 		Position = UDim2.fromOffset(24, 20),
 		TextXAlignment = Enum.TextXAlignment.Left,

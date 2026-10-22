@@ -36,6 +36,7 @@ El diseño completo (loop, eventos, dificultad y finales) está en [`docs/diseno
 | Que Eco traiga un objeto suelto | `R` | Y | Toca el globo |
 | Pedir a Eco que olfatee | `F` | B | Toca el globo |
 | Colección / álbum | `C` | ↑ en la cruceta | Botón |
+| Mapa (y marcar en él) | `M` (clic para marcar) | ↓ en la cruceta (stick + A para marcar) | Toca el minimapa |
 | Votar | `1` `2` `3` | ← / → en la cruceta | Toca la opción |
 | Cerrar un panel | `X` / Retroceso | B | X |
 | Pestañas de un panel | Clic | LB / RB | Toca |
@@ -96,7 +97,7 @@ src/
                                                  por cuarto y viaje al juego)
     client/      → StarterPlayerScripts.Client   QueueUi, ModsUi
 tools/           gen_audio.py: genera los sonidos del juego
-assets/audio/    los 6 atlas de sonido (.ogg) listos para subir a Roblox
+assets/audio/    los 7 atlas de sonido y las 6 piezas de música (.ogg), listos para subir a Roblox
 docs/            diseño de juego (diseno-loop.md), lore (lore.md), dirección de arte (direccion-arte.md) y
                  arquitectura (arquitectura.md)
 ```
@@ -105,12 +106,12 @@ Cada place mapea su propia carpeta a `ReplicatedStorage.Shared` y `ServerScriptS
 
 ### Audio
 
-Todos los sonidos (159: voces de cada personaje, llantos, risas, pasos, interfaz, ambientes y música) se generan por código con `python3 tools/gen_audio.py`, sin problemas de licencia, en **6 atlas**. Roblox no carga archivos locales, así que hay que:
+Los efectos (voces de cada personaje, llantos, risas, pasos, interfaz y ambientes) se generan por código con `python3 tools/gen_audio.py` en **7 atlas**. La música son 5 grabaciones en dominio público o CC0 (Satie, Chopin, una cajita de música y gramófonos de 1913–1915) que el mismo generador descarga de Wikimedia Commons y vuelve dreamcore, más la *Gymnopédie* tocada aquí en caja de música desde su partitura. Roblox no carga archivos locales, así que hay que:
 
-1. Subir los 6 `.ogg` de `assets/audio/` en el Creator Hub de Roblox.
-2. Pegar cada ID como `"rbxassetid://<id>"` en `src/common/shared/Sounds.luau`.
+1. Subir los 13 `.ogg` de `assets/audio/` en el Creator Hub de Roblox.
+2. Pegar el número de cada uno en `src/common/shared/Sounds.luau`.
 
-Mientras un atlas no tenga ID, sus sonidos no suenan (los ambientes de siempre usan un respaldo de Roblox). Los detalles están en [`assets/audio/README.md`](assets/audio/README.md).
+Mientras un archivo no tenga ID, sus sonidos no suenan (los ambientes de siempre usan un respaldo de Roblox). Los detalles y los créditos de la música están en [`assets/audio/README.md`](assets/audio/README.md).
 
 ### Guardado
 

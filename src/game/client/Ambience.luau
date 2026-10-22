@@ -1,9 +1,12 @@
 -- Ambiente sonoro en capas (docs/direccion-arte.md, sección 7):
---   música     de día la caja de música dreamcore; al atardecer se desafina; de noche, nada
+--   música     de día, piezas sueltas (la Gymnopédie en caja de música, Chopin, la caja de música
+--              del día) con silencio entre una
+--              y otra; al atardecer la Gnossienne; de noche, nada
 --   ambientes  viento (más fuerte en altura), dron (más grave de noche), zumbido de los
 --              fluorescentes del refugio, campanitas de día, grillos raros de noche, la fogata
 --              cerca del fuego, la lluvia con el evento Lluvia
---   sucesos    de noche, voces que orbitan y la Luna que llora (más cerca con la Luna roja);
+--   sucesos    de noche, voces que orbitan y la Luna que llora (más cerca con la Luna roja) y,
+--              muy de vez en cuando, un gramófono lejano (una nana de 1915 o un vals de 1913);
 --              de día, risas de niño a lo lejos; quieto más de 6 s afuera, unos pasos detrás
 -- Fuera del campo (alcantarilla, habitación) se apaga todo.
 local Players = game:GetService("Players")
@@ -15,6 +18,10 @@ local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local player = Players.LocalPlayer
 local Ambience = {}
+
+local MUSIC_VOLUME = 0.3
+local DAY_PIECES = { "mus.campo", "mus.day", "mus.nocturne" }
+local GRAMOPHONE = { "mus.cradle", "mus.waltz" }
 
 local group, music, eq
 
@@ -82,9 +89,40 @@ function Ambience.start()
 	local chimes = loop("amb.day")
 	local crickets = loop("amb.night")
 	local rain = loop("amb.rain")
-	local day = loop("mus.day", nil, { group = music })
-	local dusk = loop("mus.dusk", nil, { group = music })
+	local windSpeed = wind.PlaybackSpeed -- la del sonido (el de la biblioteca va más grave)
 	local gust = 0
+
+	-- Música de día: una pieza, un silencio largo, otra (sin repetir hasta que suenen todas)
+	local function calmDay(): boolean
+		return not isNight() and workspace:GetAttribute("Dusk") ~= true
+	end
+	task.spawn(function()
+		local bag = {}
+		task.wait(12)
+		while true do
+			if calmDay() then
+				if #bag == 0 then
+					bag = table.clone(DAY_PIECES)
+					for i = #bag, 2, -1 do
+						local j = math.random(i)
+						bag[i], bag[j] = bag[j], bag[i]
+					end
+				end
+				local played = Sfx.piece(table.remove(bag) :: string, MUSIC_VOLUME, calmDay, music, 90)
+				task.wait(if played then math.random(40, 100) else 15)
+			else
+				task.wait(2)
+			end
+		end
+	end)
+	-- Al atardecer, la Gnossienne; se apaga cuando llega la noche
+	workspace:GetAttributeChangedSignal("Dusk"):Connect(function()
+		if workspace:GetAttribute("Dusk") == true then
+			task.spawn(Sfx.piece, "mus.gnossienne", MUSIC_VOLUME + 0.05, function()
+				return workspace:GetAttribute("Dusk") == true
+			end, music)
+		end
+	end)
 
 	-- La fogata suena cerca del fuego (la luz del fuego la pone server/World)
 	local fire = nil
@@ -133,7 +171,10 @@ function Ambience.start()
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root and inField((root :: BasePart).Position) then
 				red = workspace:GetAttribute("RedMoon") == true
-				if isNight() then
+				if isNight() and not red and math.random() < 0.2 then
+					-- un gramófono que nadie ve; si caminas hacia él, se oye más
+					far(GRAMOPHONE[math.random(#GRAMOPHONE)], math.random(70, 120), { volume = 1.2, min = 25, max = 240, looped = false, group = group })
+				elseif isNight() then
 					far("cry.moon", if red then math.random(25, 60) else math.random(50, 120), { volume = if red then 1.4 else 1, min = 20, max = 260 })
 				elseif math.random() < 0.6 then
 					far("laugh.child", math.random(60, 120), { volume = 0.9, min = 25, max = 220 })
@@ -162,7 +203,7 @@ function Ambience.start()
 		local high = math.clamp(pos.Y / 60, 0, 1)
 		local inRefuge = Config.isInRefuge(pos)
 		wind.Volume = (0.12 + 0.25 * high) * (0.75 + 0.25 * math.sin(t * 0.3) + 0.15 * math.sin(t * 0.83)) * (1 + gust) * (if inRefuge then 0.3 else 1)
-		wind.PlaybackSpeed = 1 + gust * 0.08
+		wind.PlaybackSpeed = windSpeed * (1 + gust * 0.08)
 
 		-- Voces: solo de noche, orbitan; una voz cercana y luego silencio
 		vAngle += dt * 0.06
@@ -184,10 +225,6 @@ function Ambience.start()
 		if fire then
 			fire.Volume = 0.6
 		end
-		-- Música: la caja de música de día; al atardecer la desafinada; de noche se calla
-		day.Volume += ((if not night and not dusk_ then 0.28 else 0) - day.Volume) * math.min(1, dt * 0.8)
-		dusk.Volume += ((if dusk_ and not night then 0.32 else 0) - dusk.Volume) * math.min(1, dt * 0.8)
-
 		-- Quieto más de 6 s afuera: unos pasos detrás. Luego nada.
 		if root and root.AssemblyLinearVelocity.Magnitude < 0.5 and not inRefuge then
 			still += dt

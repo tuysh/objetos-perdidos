@@ -1,10 +1,8 @@
 -- Interfaz de la cola del lobby: tarjeta con la cuenta atrás del cuarto y avisos breves de la
--- puerta. También pone la nana del lobby y la pantalla que se ve durante el viaje al juego (en
+-- puerta. También pone la música del lobby y la pantalla que se ve durante el viaje al juego (en
 -- vez de la de Roblox: TeleportService:SetTeleportGui).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 local TeleportService = game:GetService("TeleportService")
-local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Story = require(ReplicatedStorage.Shared.Story)
@@ -108,9 +106,17 @@ function QueueUi.start()
 	Remotes.Notice.OnClientEvent:Connect(onNotice)
 	pcall(TeleportService.SetTeleportGui, TeleportService, travelGui())
 
-	-- La nana del lobby, bajita
-	local music = Sfx.loop("mus.lobby", SoundService, { volume = 0 })
-	TweenService:Create(music, TweenInfo.new(4), { Volume = 0.3 }):Play()
+	-- La cajita de música y la nana, por turnos y bajitas, con un respiro entre una y otra
+	task.spawn(function()
+		local always = function()
+			return true
+		end
+		while true do
+			local a = Sfx.piece("mus.musicbox", 0.35, always, nil, 88)
+			local b = Sfx.piece("mus.lobby", 0.3, always, nil, 70)
+			task.wait(if a or b then math.random(8, 16) else 30)
+		end
+	end)
 end
 
 return QueueUi

@@ -97,6 +97,8 @@ Todo es procedural y se calcula **en cada cliente** (`Common.Animator`) escribie
 
 Reglas: los pasos suenan cuando el pie toca el suelo (el sonido depende del suelo: pasto, madera, alfombra, azulejo). Lo que está lejos (>250 studs) no se anima.
 
+**Ojos en pantalla** (`client/Eye.luau`): el ojo del amanecer y los de la visión de la Luna roja. Párpados curvos en forma de almendra (dos círculos que se cruzan), mirada a sacudidas como un ojo de verdad (salta y se queda quieto, con un temblor chiquito), parpadeo rápido y pupila que se dilata con rebote. Nada aparece ni se va de golpe: fundidos, aperturas con `Sine`/`Back` y cierres lentos. La pantalla de carga (la nube con ojos) se anima en cada fotograma: entra con rebote, flota, mira, parpadea aplastándose y al irse cierra los ojos.
+
 ---
 
 ## 6. Luz por fase
@@ -104,7 +106,7 @@ Reglas: los pasos suenan cuando el pie toca el suelo (el sonido depende del suel
 | Fase | Luz | Efectos |
 | :-- | :-- | :-- |
 | Día | demasiado brillante, pastel, neblina rosada | bloom, rayos de sol suaves, desenfoque de lejos |
-| Atardecer | rosa y naranja, sombras largas | la música se desafina |
+| Atardecer | rosa y naranja, sombras largas | suena la *Gnossienne* lenta |
 | Noche | azul casi negro, solo la Luna, la fogata y los fluorescentes | desenfoque más fuerte de lejos |
 | Luna roja | tinte rojo, la Luna gotea | — |
 
@@ -118,9 +120,11 @@ Siempre encima: el filtro VHS (`client/Vhs.luau`).
 
 Caja de música desafinada, pads lo-fi con la cinta que se estira (wow/flutter), campanitas de vidrio, voces de juguete que balbucean, ruido de VHS. Para el miedo: graves saturados, llantos de bebé filtrados y risas de niño frías y lejanas.
 
+**Música:** Satie en caja de música, piano de Satie y Chopin *slowed + reverb* (más lento, más grave, la cinta que se estira, sin agudos), una cajita de música y, para lo liminal, gramófonos de 1913–1915 que suenan en otro cuarto. Son grabaciones en dominio público o CC0 (créditos en `assets/audio/README.md`). La música no es un bucle eterno: de día suenan piezas sueltas con silencios largos entre ellas (`Sfx.piece`).
+
 ### Atlas
 
-Todo el audio sale de `tools/gen_audio.py` (solo la stdlib de Python + `ffmpeg`) en **6 archivos** (atlas), para que se puedan subir aunque la cuenta no esté verificada (Roblox deja subir 10 audios al mes sin verificar):
+Todo el audio sale de `tools/gen_audio.py` (solo la stdlib de Python + `ffmpeg`): los efectos en **7 atlas** y la música en un archivo por pieza (`mus_*`):
 
 | Atlas | Qué tiene |
 | :-- | :-- |
@@ -128,10 +132,12 @@ Todo el audio sale de `tools/gen_audio.py` (solo la stdlib de Python + `ffmpeg`)
 | `voces` | balbuceo de cada personaje (Cartero, Oculista, Otros, Visitante, Eco), **llantos** (bebé, la Luna, sollozo) y **risas** (niño lejano, Eco, risa rota) |
 | `mundo` | pasos (pasto, madera, tela, azulejo), saltar, caer, cavar, sacar algo, recoger, mochila llena, minas, puertas, teléfono, alarma, interruptor, vela, venda, estática |
 | `criatura` | el hijo (gruñido, grito, respiración, llanto, risa, pasos, mandíbula, balbuceo) y el Ahogado |
-| `ambiente` | viento, dron, zumbido, voces, la nana vieja, lluvia, fogata, alcantarilla, noche, día |
-| `musica` | día, atardecer, lobby, finales |
+| `ambiente` | dron, zumbido, alcantarilla, noche, día (sin ruido largo: el viento, la lluvia y la fogata son de la biblioteca de Roblox, ver `assets/audio/README.md`) |
+| `lejanos` | gente que tararea lejos (sin palabras) |
+| `musica` | la caja de música del día y la nana del lobby (hechas aquí) |
+| `mus_*` | Gymnopédie en caja de música (hecha aquí desde la partitura), Gnossienne, Nocturno, cajita de música, vals de 1913, nana de 1915 |
 
-El generador escribe `src/common/shared/SoundAtlas.luau` con dónde empieza y termina cada sonido. Tú solo pegas los 6 IDs en `src/common/shared/Sounds.luau`. Todo se reproduce con `Common.Sfx` (`Sfx.play`, `Sfx.at`, `Sfx.loop`, `Sfx.make`). Mientras un atlas no tenga ID, sus sonidos no suenan (salvo los ambientes viejos, que tienen respaldo).
+El generador escribe `src/common/shared/SoundAtlas.luau` con dónde empieza y termina cada sonido. Tú solo pegas los 13 IDs (el número basta) en `src/common/shared/Sounds.luau`. Todo se reproduce con `Common.Sfx` (`Sfx.play`, `Sfx.at`, `Sfx.loop`, `Sfx.make`). Mientras un atlas no tenga ID, sus sonidos no suenan (salvo los ambientes viejos, que tienen respaldo).
 
 ### Qué suena
 
@@ -146,6 +152,7 @@ El generador escribe `src/common/shared/SoundAtlas.luau` con dónde empieza y te
 | El campo de día | risas de niño lejos, campanitas |
 | La noche | la Luna llora (más cerca con la Luna roja), crujidos |
 | Ciclo | campanada al atardecer, golpe grave al anochecer, acorde al amanecer |
+| Música | de día, la Gymnopédie en caja de música, el Nocturno o la caja de música del día, con silencios entre una y otra; al atardecer, la Gnossienne; de noche no hay música, salvo un gramófono lejano muy de vez en cuando; en la Habitación amarilla y el Pasillo, un vals de 1913; en el lobby, la cajita de música y la nana; en los finales, el Nocturno |
 
 ---
 
@@ -155,7 +162,8 @@ El generador escribe `src/common/shared/SoundAtlas.luau` con dónde empieza y te
 
 - Todo se arma con `Common.Ui` (botones, paneles, pestañas, filas, avisos) y el tema. Los botones ya traen sonido, estados (normal, encima, apretado, seleccionado con mando, desactivado) y el marco de selección propio.
 - Los paneles son **modales**: al abrirse se elige solo el primer botón (con mando), se apagan los prompts del mundo, se libera el ratón y **B / Retroceso cierra**.
-- HUD mínimo de tarjetas de papel: fase y reloj arriba al centro; dinero, mochila y cosas de Sol arriba a la izquierda; vida, grietas y racha arriba a la derecha; la barra de herramientas abajo al centro.
+- HUD mínimo de tarjetas de papel: fase y reloj arriba al centro; dinero, mochila y cosas de Sol arriba a la izquierda; vida, grietas y racha arriba a la derecha y, debajo, el minimapa redondo; la barra de herramientas abajo al centro.
+- **El mapa** (`client/MapUi.luau`): el minimapa gira con la cámara y deja en el borde, como flechas, el refugio, al equipo, tus marcas y los bultos; con la Estática, la Noche Ciega o fuera del campo dice «sin señal». El mapa grande dibuja el campo en casillas A–H × 1–8 con el equipo (casilla y distancia de cada quien), las marcas de todos con el color de su dueño, los hoyos ya cavados hoy, los destellos que viste, los bultos y los lugares del día. Las marcas también se ven en el mundo como banderitas con la distancia. Un lugar nuevo en el mapa: `MapIcons.add(parte, clave)` en el servidor y su símbolo en `shared/MapIcons.luau`.
 - Prompts propios (`Common.PromptUi`): un globo con la tecla o el botón del mando que corresponde.
 
 ### Controles
@@ -170,6 +178,7 @@ El generador escribe `src/common/shared/SoundAtlas.luau` con dónde empieza y te
 | Usar herramienta (cavar, vela, venda) | clic o E | RT | botón |
 | Cambiar herramienta | 1 · 2 · 3 | LB / RB | tocar la ranura |
 | Colección / álbum | C | ↑ (cruceta) | botón |
+| Mapa | M | ↓ (cruceta) | tocar el minimapa |
 | Votar | 1 · 2 · 3 | ← / → (cruceta) | tocar |
 | Ver a otro (esperando) | Q / E | LB / RB | botón |
 | **En un panel:** moverse | ratón | cruceta o stick | tocar |
@@ -177,7 +186,7 @@ El generador escribe `src/common/shared/SoundAtlas.luau` con dónde empieza y te
 | **En un panel:** cerrar | X / Retroceso | **B** | X |
 | **En un panel:** pestañas | clic | LB / RB | tocar |
 | Pasar el diálogo | E / Enter / clic | A | tocar |
-| Mapa: marcar / borrar | clic | A (con el cursor del stick) | tocar |
+| Mapa: marcar / borrar la tuya | clic | A (con el cursor del stick) | tocar |
 
 Reglas de consola: nada necesita cursor; B siempre cierra; los paneles eligen solo su primer botón; fuera de los menús nunca se roba el stick; los glifos siguen al último dispositivo que se tocó; todo dentro de la zona segura de la tele.
 
@@ -206,6 +215,9 @@ Queda de Roblox, a propósito: el botón del menú (no se puede quitar) y el cur
 
 - **Un panel nuevo:** `Ui.panel(gui, título, tamaño)` y un `UIListLayout` en el cuerpo. Ya es modal y se cierra con B.
 - **Un botón:** `Ui.button(texto, props, padre, alHacerClic)`. No cambies su fuente ni le quites el sonido.
+- **Un icono:** `Ui.icon(tipo, tamaño, color, padre)` (destello, rombo, punto, corazón, casa, flecha, bolsa, cerrar). Nunca símbolos de texto (✦ ♥ ⌂ ✕ ▲ ✉…): no están en las fuentes del tema y en consola salen como `[]`. En los textos, solo letras, números y puntuación (— “ ” … • ·).
+- **Una lista con mando:** las filas de `Ui.row` sin botón se eligen con la cruceta (así se recorre y se desplaza) y el stick derecho desplaza la lista de cualquier panel abierto.
+- **Texto que crece solo** (AutomaticSize) en algo que aparece de golpe: llama `Ui.fontsReady()` antes de mostrarlo, o se mide con la fuente de respaldo y se sale.
 - **Un sonido nuevo:** agrégalo a `tools/gen_audio.py` (en su atlas), corre el generador y vuelve a subir ese atlas.
 - **Un personaje nuevo:** su apariencia en `shared/Appearances`, con un esqueleto de `Common.Rig` y el atributo `Rig`; su animación, en `Common.Animator`.
 - **Un prompt:** `KeyboardKeyCode` E, R o F; el botón del mando se pone solo (X, Y, B).

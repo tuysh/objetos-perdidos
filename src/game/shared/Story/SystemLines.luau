@@ -77,9 +77,37 @@ SystemLines.noteClose = "Doblarla"
 -- client/MapUi.luau: el tablero del mapa del refugio.
 SystemLines.mapUi = {
 	title = "Mapa",
-	hint = "Clic: marcar · clic en una marca: borrarla",
+	hint = "Clic: marcar · clic en tu marca: borrarla",
 	hintPad = "Stick: mover · A: marcar o borrar",
-	hintTouch = "Toca: marcar · toca una marca: borrarla",
+	hintTouch = "Toca: marcar · toca tu marca: borrarla",
+	full = "Ya no te caben más marcas. Borra alguna.",
+	team = "Equipo",
+	alone = "Nadie más. Tus marcas se quedan aquí.",
+	you = "Tú",
+	where = "%s · %d m", -- casilla y distancia
+	here = "%s · aquí",
+	down = "caído",
+	away = "en otra parte",
+	legend = "Qué es qué",
+	keys = {
+		refuge = "el refugio",
+		marks = "tus marcas y las de los demás",
+		flashes = "destellos que viste",
+		dug = "ya cavado hoy",
+		things = "bultos y cosas tiradas",
+	},
+	refuge = "Refugio",
+	static = "sin señal",
+	places = {
+		Cartero = "Cartero",
+		Oculista = "Oculista",
+		nest = "El Nido",
+		sewer = "Alcantarilla",
+		door = "Una puerta rara",
+		tv = "Noticiero",
+		green = "Pasto verde",
+		pool = "Piscina",
+	},
 }
 
 -- client/Hotbar.luau: el botón redondo de las pantallas táctiles, según lo que tengas en la mano.
@@ -132,9 +160,9 @@ SystemLines.hud = {
 	sol = "Sol %d/%d",
 	solShort = "Sol",
 	detector = "Detector",
-	carrying = "Llevas: %s → mesa de Sol",
-	carryPart = "Llevas: %s → al refugio",
-	carryBundle = "Llevas un bulto → al refugio",
+	carrying = "Llevas: %s · a la mesa de Sol",
+	carryPart = "Llevas: %s · al refugio",
+	carryBundle = "Llevas un bulto · al refugio",
 	pot = "Bote %s",
 	streak = "Racha %d",
 	digging = "Cavando… (%d/%d)",

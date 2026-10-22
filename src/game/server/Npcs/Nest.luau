@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogues = require(ReplicatedStorage.Shared.Story.NpcDialogues)
 local ItemsLook = require(ReplicatedStorage.Shared.Appearances.Items)
+local MapIcons = require(ReplicatedStorage.Shared.MapIcons)
 
 local Nest = {}
 
@@ -46,6 +47,7 @@ local function build()
 	local nest = Instance.new("Model")
 	nest.Name = "Nido"
 	nest.Parent = workspace
+	MapIcons.add(nest, "nest")
 	local root = Color3.fromRGB(14, 11, 10)
 	for i = 1, 36 do
 		local a = i / 36 * math.pi * 2 + math.random() * 0.2

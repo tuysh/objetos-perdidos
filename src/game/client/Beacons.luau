@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Sfx = require(ReplicatedStorage.Common.Sfx)
 local Theme = require(ReplicatedStorage.Common.Theme)
+local Ui = require(ReplicatedStorage.Common.Ui)
 
 local Beacons = {}
 
@@ -21,6 +22,20 @@ folder.Parent = workspace
 
 local COLOR = Color3.fromRGB(255, 235, 170)
 local markers = {} -- [key] = Part
+
+-- Un destello dibujado (Ui.icon) que ocupa todo su BillboardGui y crece con él
+local function sparkle(gui: BillboardGui, color: Color3, transparency: number): Frame
+	local star = Ui.icon("sparkle", 48, color, gui)
+	star.Size, star.Position = UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5)
+	Ui.tint(star, color, transparency)
+	return star
+end
+
+local function fadeTo(star: Frame, transparency: number, info: TweenInfo)
+	for _, piece in star:GetChildren() do
+		TweenService:Create(piece, info, { BackgroundTransparency = transparency }):Play()
+	end
+end
 
 local function anchorAt(pos: Vector3): Part
 	local anchor = Instance.new("Part")
@@ -44,31 +59,21 @@ local function flash(pos: Vector3, style)
 	gui.Size = UDim2.fromOffset(48, 48)
 	gui.MaxDistance = 2000
 	gui.Parent = anchor
-	local star = Instance.new("TextLabel")
-	star.BackgroundTransparency = 1
-	star.Size = UDim2.fromScale(1, 1)
-	star.Text = "✦"
-	star.TextScaled = true
-	star.TextColor3 = if bright then COLOR else Color3.fromRGB(200, 190, 210)
-	star.FontFace = Theme.font.bodyBold
-	star.TextTransparency = 1
-	star.Parent = gui
+	local star = sparkle(gui, if bright then COLOR else Color3.fromRGB(200, 190, 210), 1)
 
 	local peak = if bright then 84 else 56
-	local fadeIn = TweenService:Create(star, TweenInfo.new(0.25), { TextTransparency = if bright then 0 else 0.35 })
 	local growIn = TweenService:Create(gui, TweenInfo.new(0.25), { Size = UDim2.fromOffset(peak, peak) })
-	local fadeOut = TweenService:Create(star, TweenInfo.new(if style.long then 1.8 else 0.9), { TextTransparency = 1 })
 	local shrink = TweenService:Create(gui, TweenInfo.new(if style.long then 1.8 else 0.9), { Size = UDim2.fromOffset(20, 20) })
 	if style.sound then
 		-- una nota de la nana, desde donde brilla
 		Sfx.at(anchor, "beacon", { volume = 1.2, min = 60, max = 1200 })
 	end
 	task.spawn(function()
-		fadeIn:Play()
+		fadeTo(star, if bright then 0 else 0.35, TweenInfo.new(0.25))
 		growIn:Play()
-		fadeIn.Completed:Wait()
+		growIn.Completed:Wait()
 		task.wait(hold)
-		fadeOut:Play()
+		fadeTo(star, 1, TweenInfo.new(if style.long then 1.8 else 0.9))
 		shrink:Play()
 		shrink.Completed:Wait()
 		task.wait(2)
@@ -91,14 +96,8 @@ local function setMarker(key: string, pos: Vector3?, label: string?)
 	gui.Size = UDim2.fromOffset(120, 54)
 	gui.MaxDistance = 1500
 	gui.Parent = anchor
-	local star = Instance.new("TextLabel")
-	star.BackgroundTransparency = 1
-	star.Size = UDim2.new(1, 0, 0, 30)
-	star.Text = "✧"
-	star.TextScaled = true
-	star.TextColor3 = Color3.fromRGB(220, 180, 255)
-	star.FontFace = Theme.font.bodyBold
-	star.Parent = gui
+	local star = Ui.icon("sparkle", 30, Color3.fromRGB(220, 180, 255), gui)
+	star.Position = UDim2.new(0.5, 0, 0, 15)
 	local text = Instance.new("TextLabel")
 	text.BackgroundTransparency = 1
 	text.Position, text.Size = UDim2.fromOffset(0, 30), UDim2.new(1, 0, 0, 20)
@@ -109,7 +108,7 @@ local function setMarker(key: string, pos: Vector3?, label: string?)
 	text.FontFace = Theme.font.title
 	text.Parent = gui
 	-- late despacio para que se note entre las estrellas
-	TweenService:Create(star, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { TextTransparency = 0.5 }):Play()
+	fadeTo(star, 0.5, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true))
 	markers[key] = anchor
 end
 

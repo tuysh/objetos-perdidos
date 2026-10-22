@@ -6,12 +6,14 @@
 --   Sfx.at(where, name, opts)     3D en una BasePart, un Attachment o un Vector3; se borra solo
 --   Sfx.loop(name, parent, opts)  en bucle y ya sonando; devuelve el Sound (cámbiale Volume/PlaybackSpeed)
 --   Sfx.make(name, parent, opts)  el Sound sin tocar, para quien lo controla
+--   Sfx.piece(name, volume, keep, group, cap)  una pieza de música entera, con fundidos (espera)
 -- opts: volume, speed (× la velocidad base), vary (± fracción al azar de la velocidad),
 --       min / max (distancias del RollOff), group (SoundGroup), looped
 -- make y loop siempre devuelven un Sound (mudo si el atlas no tiene ID): nunca hay que revisar nil.
 -- Funciona en el servidor (Sounds dentro de partes) y en el cliente.
 local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Atlas = require(script.Parent.SoundAtlas)
 local Ids = require(script.Parent.Sounds)
@@ -33,8 +35,6 @@ export type Options = {
 local FALLBACK = {
 	["amb.hum"] = { id = "rbxasset://sounds/electronicpingshort.wav", speed = 0.2, pitch = 0.5, distort = 0.4 },
 	["amb.drone"] = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", speed = 0.12, pitch = 0.5, distort = 0.6, echo = 0.8 },
-	["amb.lullaby"] = { id = "rbxasset://sounds/electronicpingshort.wav", speed = 0.45, echo = 0.45 },
-	["amb.wind"] = { id = "rbxasset://sounds/swoosh.wav", speed = 0.55, pitch = 0.7, echo = 0.3 },
 	["son.growl"] = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", speed = 0.18, pitch = 0.5, distort = 0.9 },
 	["drowned.growl"] = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", speed = 0.15, pitch = 0.5, distort = 0.9 },
 	["heartbeat"] = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", speed = 0.8 },
@@ -42,6 +42,16 @@ local FALLBACK = {
 	["alarm"] = { id = "rbxasset://sounds/electronicpingshort.wav", speed = 0.5 },
 	["phone.ring"] = { id = "rbxasset://sounds/electronicpingshort.wav", speed = 1.6 },
 	["ui.fragment"] = { id = "rbxasset://sounds/electronicpingshort.wav", speed = 0.22, reverb = 9 },
+}
+
+-- Efectos de la biblioteca de Roblox (Pro Sound Effects y Roblox): tienen licencia para cualquier
+-- experiencia y no se suben. Son para el ruido largo: el viento, la lluvia y el fuego hechos con
+-- ruido los tumbaba el filtro de copyright (hay "brown noise" y "rain sounds" registrados).
+-- gain = dB para igualarlos a nuestros atlas (vienen mucho más bajos); speed < 1 = más grave.
+local LIBRARY = {
+	["amb.wind"] = { id = 9114228774, gain = 11, speed = 0.85, length = 36 }, -- Eerie Wind Constant 1
+	["amb.rain"] = { id = 1516791621, gain = 13, speed = 0.9, length = 59.4 }, -- Rain Effect
+	["amb.fire"] = { id = 9112780193, gain = 15, speed = 0.95, length = 36 }, -- Fireplace Constant Burning Flame 1
 }
 
 -- Variantes: "step.grass" → { "step.grass.1", "step.grass.2", … }
@@ -74,14 +84,26 @@ end
 function Sfx.has(name: string): boolean
 	local key = resolve(name)
 	local entry = key and Atlas[key]
-	return (entry ~= nil and (Ids[entry[1]] or "") ~= "") or FALLBACK[name] ~= nil
+	return (entry ~= nil and (Ids[entry[1]] or "") ~= "") or LIBRARY[name] ~= nil or FALLBACK[name] ~= nil
 end
 
 -- Configura `sound` para tocar `name`. Devuelve su duración (s), o nil si no hay con qué sonar.
 function Sfx.apply(sound: Sound, name: string): number?
+	local lib = LIBRARY[name]
+	if lib then
+		sound.SoundId = "rbxassetid://" .. lib.id
+		sound.PlaybackSpeed = lib.speed
+		sound.Looped = true
+		-- un compresor que no comprime (Ratio 1) sirve de ganancia: Volume solo llega a ×10
+		effect("CompressorSoundEffect", { Ratio = 1, Threshold = 0, GainMakeup = lib.gain }, sound)
+		return lib.length
+	end
 	local key = resolve(name)
 	local entry = key and Atlas[key]
 	local id = entry and Ids[entry[1]]
+	if id and string.match(id, "^%d+$") then
+		id = "rbxassetid://" .. id -- en Sounds.luau basta con el número
+	end
 	if entry and id and id ~= "" then
 		sound.SoundId = id
 		sound.PlaybackRegionsEnabled = true
@@ -140,6 +162,28 @@ function Sfx.loop(name: string, parent: Instance?, opts: Options?): Sound
 	local sound = Sfx.make(name, parent or SoundService, o)
 	sound:Play()
 	return sound
+end
+
+-- Una pieza de música en 2D: entra y sale con fundido de 3 s y suena una vez (un bucle, `cap`
+-- segundos). Se corta antes si `keep()` deja de dar true. Espera a que termine; false = no
+-- había con qué sonar.
+function Sfx.piece(name: string, volume: number, keep: () -> boolean, group: SoundGroup?, cap: number?): boolean
+	local sound, length = Sfx.make(name, SoundService, { volume = 0, group = group })
+	if not length then
+		sound:Destroy()
+		return false
+	end
+	local fade = TweenInfo.new(3)
+	sound:Play()
+	TweenService:Create(sound, fade, { Volume = volume }):Play()
+	local stop = os.clock() + (if sound.Looped then cap or length else math.min(length, cap or length)) - 3
+	while os.clock() < stop and keep() do
+		task.wait(0.25)
+	end
+	TweenService:Create(sound, fade, { Volume = 0 }):Play()
+	task.wait(3)
+	sound:Destroy()
+	return true
 end
 
 local function oneShot(sound: Sound, length: number?)

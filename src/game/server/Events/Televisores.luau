@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Copy = require(ReplicatedStorage.Shared.Story.EventCopy)
 local EventProps = require(ReplicatedStorage.Shared.Appearances.EventProps)
+local MapIcons = require(ReplicatedStorage.Shared.MapIcons)
 
 local Event = {}
 
@@ -48,7 +49,8 @@ function Event.start(ctx)
 		end
 		local pos = Vector3.new(x, TerrainGen.groundAt(x, z), z)
 		local cf = CFrame.lookAt(pos, Vector3.new(0, pos.Y, 0))
-		local _, ticker = EventProps.newsTv(cf, folder :: Folder)
+		local screen, ticker = EventProps.newsTv(cf, folder :: Folder)
+		MapIcons.add(screen, "tv")
 		table.insert(tvs, { pos = pos, ticker = ticker })
 	end
 	running = true

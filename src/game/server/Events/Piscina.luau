@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Copy = require(ReplicatedStorage.Shared.Story.EventCopy)
 local EventProps = require(ReplicatedStorage.Shared.Appearances.EventProps)
+local MapIcons = require(ReplicatedStorage.Shared.MapIcons)
 
 local Event = {}
 
@@ -39,6 +40,7 @@ function Event.start(ctx)
 	folder.Parent = workspace
 	local w, shine = EventProps.poolWater(cf * CFrame.new(0, 0.2, 0), Vector3.new(13, 1.4, 9), folder :: Folder)
 	water = w
+	MapIcons.add(w, "pool")
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Sacar lo que brilla"
 	prompt.HoldDuration = 2.5 -- bajo el agua: te cuesta salud

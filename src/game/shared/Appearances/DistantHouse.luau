@@ -24,6 +24,7 @@ local SKY_DOOR = Color3.fromRGB(150, 196, 240)
 local GLASS = Color3.fromRGB(176, 200, 222)
 local BRICK = Color3.fromRGB(196, 120, 120)
 local WOOD = Color3.fromRGB(226, 214, 196)
+local MOUND = Color3.fromRGB(165, 222, 170) -- el pasto de las colinas del horizonte
 
 local BODY = Vector3.new(24, 14, 20) -- cuerpo de la casa
 local ROOF_PITCH = math.rad(45) -- techo empinado, de cuento
@@ -43,6 +44,10 @@ function DistantHouseLook.build(scale: number): (Model, Refs)
 	end
 	local front = -BODY.Z / 2 -- z de la fachada
 	local halfW = BODY.X / 2
+
+	-- Montículo bajo toda la planta (cerca incluida): en una ladera, el lado de abajo no queda
+	-- en el aire (client/DistantHouse la apoya en el punto más bajo de la planta)
+	mk(Vector3.new(38, 24, 35), CFrame.new(0, -12, -5.5), MOUND)
 
 	-- Cuerpo, zócalo y cornisa
 	mk(BODY, CFrame.new(0, BODY.Y / 2, 0), WHITE)

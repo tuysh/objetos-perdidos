@@ -231,7 +231,14 @@ function RefugeLook.mapBoard(cf: CFrame, parent: Instance): BasePart
 	mark("- - - - -", 0.33, 0.42, 14, INK, -25)
 	mark("- - - - -", 0.67, 0.4, 14, INK, 20)
 	mark(Copy.mapUnknown, 0.82, 0.1, 18, INK, 8)
-	mark("⌂", 0.92, 0.12, 22, INK)
+	-- la casa lejana en la esquina, dibujada (el símbolo ⌂ no está en las fuentes de consola)
+	for _, piece in { { 15, 15, -4, 45 }, { 18, 12, 5, 0 } } do
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position, f.Size = UDim2.new(0.92, 0, 0.12, piece[3]), UDim2.fromOffset(piece[1], piece[2])
+		f.Rotation, f.BackgroundColor3, f.BorderSizePixel = piece[4], INK, 0
+		f.Parent = gui
+	end
 
 	-- Chinchetas en las esquinas del papel e hilo rojo entre dos de ellas
 	local pins = {}

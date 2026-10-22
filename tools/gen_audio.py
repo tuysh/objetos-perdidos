@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Genera todo el audio del juego en 6 atlas (docs/direccion-arte.md, sección 7).
+"""Genera todo el audio del juego (docs/direccion-arte.md, sección 7): 6 atlas de sonidos hechos
+aquí y una pista por cada pieza de música descargada (dominio público o CC0, ver TRACKS).
 
 Solo usa la stdlib de Python y ffmpeg (la reverberación por convolución y el OGG final).
 Cada sonido es una función que devuelve muestras mono a 44.1 kHz. Se procesa (reverberación y
@@ -8,14 +9,16 @@ dos veces seguidas y su región es la del medio: aunque el decodificador se corr
 milisegundos, el bucle nunca pisa silencio.
 
 Escribe:
-  assets/audio/<atlas>.ogg              los 6 archivos que se suben a Roblox
+  assets/audio/<atlas>.ogg              los atlas y las pistas mus_*.ogg, para subir a Roblox
   src/common/shared/SoundAtlas.luau     dónde empieza y termina cada sonido (lo lee Common.Sfx)
 
 Uso:
   python3 tools/gen_audio.py              todo, con todos los núcleos
   python3 tools/gen_audio.py --work DIR   deja en DIR los intermedios y un espectrograma por atlas
+  python3 tools/gen_audio.py --cache DIR  dónde guardar la música descargada (~/.cache/objetos-perdidos-audio)
 """
 import argparse
+import hashlib
 import math
 import os
 import random
@@ -23,6 +26,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.parse
+import urllib.request
 import wave
 import zlib
 from array import array
@@ -33,7 +38,7 @@ TAU = 2 * math.pi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "audio")
 LUA = os.path.join(ROOT, "src", "common", "shared", "SoundAtlas.luau")
-ATLASES = ["interfaz", "voces", "mundo", "criatura", "ambiente", "musica"]
+ATLASES = ["interfaz", "voces", "mundo", "criatura", "ambiente", "lejanos", "musica", "mus_campo"]
 GAP = 0.12  # silencio entre sonidos dentro de un atlas
 # Salas de la reverberación: duración de la cola (s) y qué tan rápido se apagan los agudos
 ROOMS = {"small": (0.45, 0.35), "room": (1.1, 0.4), "hall": (2.4, 0.5), "dream": (4.5, 0.6)}
@@ -1185,34 +1190,19 @@ def runner_screech(v, rng):
 # Atlas: ambiente (todos en bucle)
 # ------------------------------------------------------------------------------------------
 
-@snd("ambiente", "amb.wind", loop=True)
-def amb_wind(v, rng):
-    n = 16 * SR
-    out = [0.0] * n
-    y = ph = 0.0
-    r = rng.random
-    sin = math.sin
-    for i in range(n):
-        t = i / SR
-        g = 0.5 + 0.3 * sin(TAU * 0.07 * t) + 0.2 * sin(TAU * 0.19 * t + 1.3)
-        y += (0.02 + 0.10 * g) * ((2 * r() - 1) - y)
-        ph += TAU * (900 + 300 * g) / SR
-        out[i] = (0.3 + 0.7 * g) * y + 0.03 * g * sin(ph)
-    return loopable(out, 1.0, power=True)
-
-
+# Sin ruido largo en este atlas: el viento, la lluvia y el fuego hechos con ruido los tumbaba el
+# filtro de copyright de Roblox (hay "brown noise" y "rain sounds" registrados). Esos tres salen
+# de la biblioteca con licencia de Roblox (Common.Sfx, LIBRARY). Lo que queda cambió de tonos y de
+# semilla respecto a la versión moderada, para no parecerse a ella.
 @snd("ambiente", "amb.drone", loop=True)
 def amb_drone(v, rng):
     n = n_of(12.3)
     out = [0.0] * n
-    lp = 0.0
-    r = rng.random
     sin = math.sin
     for i in range(n):
         t = i / SR
-        tones = 0.6 * sin(TAU * 55.0 * t) + 0.5 * sin(TAU * 55.5 * t) + 0.3 * sin(TAU * 82.5 * t)
-        lp += 0.01 * ((2 * r() - 1) - lp)
-        out[i] = (0.7 + 0.3 * sin(TAU * t / 12.0)) * tones + 0.15 * lp
+        tones = 0.6 * sin(TAU * 49.0 * t) + 0.5 * sin(TAU * 49.4 * t) + 0.3 * sin(TAU * 73.5 * t)
+        out[i] = (0.7 + 0.3 * sin(TAU * t / 12.0)) * tones
     return loopable(out, 0.3)
 
 
@@ -1220,69 +1210,31 @@ def amb_drone(v, rng):
 def amb_hum(v, rng):
     n = n_of(6.2)
     amps = (1.0, 0.5, 0.3, 0.2, 0.1)
-    out = [sum(a * math.sin(TAU * 120 * (k + 1) * i / SR) for k, a in enumerate(amps)) + 0.02 * (2 * rng.random() - 1) for i in range(n)]
+    out = [sum(a * math.sin(TAU * 100 * (k + 1) * i / SR) for k, a in enumerate(amps)) for i in range(n)]
     return loopable(out, 0.2)
 
 
-@snd("ambiente", "amb.voices", loop=True, room="hall", wet=0.3)
+@snd("lejanos", "amb.voices", loop=True, room="hall", wet=0.4)
 def amb_voices(v, rng):
+    # Gente que tararea lejos, detrás de una pared: notas largas con la boca cerrada, sin
+    # sílabas (un murmullo con vocales sonaba a palabras y Roblox lo moderó)
     total = n_of(12.5)
     mix = [0.0] * total
-    for gain in (1.0, 0.8, 0.6, 0.5):
-        f0 = rng.uniform(95, 210)
-        t = rng.uniform(0.05, 0.4)
-        while t < 12.3:
-            d = rng.uniform(0.12, 0.35)
-            s = syllable(rng, f0 * rng.uniform(0.94, 1.06), rng.choice("aeiou"), d, breath=0.1, fscale=1.0)
-            add(mix, scale(s, gain), n_of(t))
-            t += d + rng.uniform(0.05, 0.4)
-    mix = mix[:total]
-    return loopable(lp1(mix, 2500), 0.5, power=True)
-
-
-MELODY = [76, 74, 72, 74, 76, 76, 76, 0, 74, 74, 74, 0, 76, 79, 79, 0]
-
-
-@snd("ambiente", "amb.lullaby", loop=True, room="room", wet=0.2)
-def amb_lullaby(v, rng):
-    # La nana vieja: 32 tiempos de 0.5 s, la segunda vuelta 0.4 semitonos más baja
-    out = [0.0] * (16 * SR)
-    for rep, detune in ((0, 1.0), (1, 2 ** (-0.4 / 12))):
-        for j, m in enumerate(MELODY):
-            if m:
-                add_circ(out, tine(midi(m) * detune, 1.5, 1.0, rng.uniform(-0.002, 0.002)), n_of((rep * 16 + j) * 0.5))
-    return out
-
-
-@snd("ambiente", "amb.rain", loop=True)
-def amb_rain(v, rng):
-    n = n_of(10.5)
-    bed = biquad(biquad(noise(n, rng), "hp", 400), "lp", 7000)
-    out = scale(bed, 0.5)
-    for _ in range(320):
-        add(out, burst(rng, 0.006, "hp", rng.uniform(2500, 6000), 0.7, 0.0015, rng.uniform(0.2, 1.0)), rng.randrange(0, n - 400))
-    add(out, scale(lp1(noise(n, rng), 200), 0.6))
-    return loopable(out[:n], 0.5, power=True)
-
-
-@snd("ambiente", "amb.fire", loop=True)
-def amb_fire(v, rng):
-    n = n_of(8.0)
-    am = lp1(noise(n, rng), 1.2)
-    roar = shape(lp1(noise(n, rng), 250), [0.6 + 6 * abs(a) for a in am])
-    out = [0.0] * n
-    add_circ(out, scale(roar, 0.6), 0)
-    t = 0.0
-    while t < 8.0:
-        add_circ(out, burst(rng, 0.012, "bp", rng.uniform(2000, 5000), 1.2, rng.uniform(0.001, 0.006), rng.uniform(0.1, 1.0)), n_of(t))
-        if rng.random() < 0.25:
-            add_circ(out, burst(rng, 0.05, "bp", 400, 2.0, 0.015, rng.uniform(0.3, 0.7)), n_of(t))
-        t += rng.expovariate(9.0)
-    return out
+    for gain, base in ((1.0, 52), (0.7, 57), (0.5, 48)):
+        t = rng.uniform(0.1, 1.5)
+        while t < 11.5:
+            d = rng.uniform(0.9, 2.2)
+            f0 = midi(base + rng.choice((0, 2, 3, 5, 7)))
+            src = glottal(n_of(d), lambda u, f=f0, dd=d: f * (1 + 0.012 * math.sin(TAU * 5 * u * dd)), rng, 0.06)
+            hum = lp1(formants(src, "u", 0.9), 900)
+            add(mix, scale(shape(hum, env_sin(len(hum), 1.0)), gain), n_of(t))
+            t += d + rng.uniform(0.4, 1.6)
+    return loopable(mix[:total], 0.5, power=True)
 
 
 @snd("ambiente", "amb.sewer", loop=True, room="hall", wet=0.35)
 def amb_sewer(v, rng):
+    rng = random.Random("amb.sewer/2")
     n = n_of(10.0)
     out = [0.0] * n
     for _ in range(12):
@@ -1291,18 +1243,19 @@ def amb_sewer(v, rng):
         t = n_of(rng.uniform(0, 10))
         for delay, g in ((0.0, 1.0), (0.23, 0.35), (0.47, 0.15)):
             add_circ(out, drip, t + n_of(delay), g * rng.uniform(0.5, 1.0))
-    am = lp1(noise(n, rng), 0.5)
-    bed = shape(lp1(noise(n, rng), 180), [0.5 + 4 * abs(a) for a in am])
-    add_circ(out, scale(loopable(bed + bed[: n_of(0.5)], 0.5, power=True), 0.5), 0)
+    # un tubo que resuena lejos (10 s = vueltas enteras de cada tono)
+    rumble = [0.18 * math.sin(TAU * 41 * i / SR) * (0.6 + 0.4 * math.sin(TAU * 0.3 * i / SR)) + 0.08 * math.sin(TAU * 62 * i / SR) for i in range(n)]
+    add_circ(out, rumble, 0)
     return out
 
 
 @snd("ambiente", "amb.night", loop=True, room="hall", wet=0.25)
 def amb_night(v, rng):
     # Grillos de sueño: tres a destiempo, uno demasiado lento y grave
+    rng = random.Random("amb.night/2")
     n = n_of(12.0)
     out = [0.0] * n
-    for f, every, pulses, amp in ((4300, (0.6, 0.9), 3, 0.5), (3900, (0.8, 1.1), 3, 0.4), (2100, (1.6, 2.4), 2, 0.3)):
+    for f, every, pulses, amp in ((4100, (0.6, 0.9), 3, 0.5), (3700, (0.8, 1.1), 3, 0.4), (1900, (1.6, 2.4), 2, 0.3)):
         t = rng.uniform(0, 0.5)
         while t < 12.0:
             for p in range(pulses):
@@ -1310,23 +1263,22 @@ def amb_night(v, rng):
                 tone = [math.sin(TAU * f * i / SR) * math.sin(math.pi * i / m) for i in range(m)]
                 add_circ(out, tone, n_of(t + p * 0.04), amp)
             t += rng.uniform(*every)
-    hum = [0.05 * math.sin(TAU * 60 * i / SR) for i in range(n)]  # 60 Hz × 12 s: vueltas enteras
+    hum = [0.05 * math.sin(TAU * 50 * i / SR) for i in range(n)]  # 50 Hz × 12 s: vueltas enteras
     add_circ(out, hum, 0)
     return out
 
 
 @snd("ambiente", "amb.day", loop=True, room="hall", wet=0.3)
 def amb_day(v, rng):
-    # Campanitas de viento en pentatónica y una brisa suave
+    # Campanitas de viento en pentatónica
+    rng = random.Random("amb.day/2")
     n = n_of(12.0)
     out = [0.0] * n
-    notes = (84, 86, 88, 91, 93, 96)
+    notes = (86, 88, 91, 93, 95, 98)
     t = 0.0
     while t < 12.0:
         add_circ(out, glass(midi(rng.choice(notes)), 1.6, rng.uniform(0.2, 0.6)), n_of(t))
         t += rng.expovariate(1.2)
-    breeze = lp1(noise(n + n_of(0.8), rng), 500)
-    add_circ(out, scale(loopable(breeze, 0.8, power=True), 0.6), 0)
     return out
 
 
@@ -1387,17 +1339,6 @@ def mus_day(v, rng):
     return song(rng, 72, 32, chords, melody, detune=0.002, wow=(12 / (32 * 60 / 72), 0.0012))
 
 
-@snd("musica", "mus.dusk", loop=True, room="dream", wet=0.45, post="lowpass=f=4500", peak=0.8)
-def mus_dusk(v, rng):
-    # Lo mismo, desafinado: Dm9 · Bbmaj7 · Gm7 · A7sus4→A7, 66 bpm
-    chords = [(0, 8, [50, 53, 57, 60, 64]), (8, 8, [46, 50, 53, 57]), (16, 8, [43, 50, 53, 58]), (24, 4, [45, 50, 52, 55]), (28, 4, [45, 49, 52, 55])]
-    melody = [(0, 74), (1.5, 77), (3, 76), (4, 72), (6, 69),
-              (8, 70), (9.5, 74), (11, 72), (12, 69), (14, 65),
-              (16, 67), (17.5, 70), (19, 74), (20, 72), (22, 70),
-              (24, 69), (26, 72), (27, 73), (28, 76), (30, 73)]
-    return song(rng, 66, 32, chords, melody, detune=0.012, wow=(10 / (32 * 60 / 66), 0.003), tine_amp=0.45)
-
-
 @snd("musica", "mus.lobby", loop=True, room="dream", wet=0.4, post="lowpass=f=6000", peak=0.75)
 def mus_lobby(v, rng):
     # Nana en 3/4: C · Am · F · G, 63 bpm, 12 compases
@@ -1412,20 +1353,183 @@ def mus_lobby(v, rng):
     return song(rng, 63, 36, chords, melody, detune=0.003, wow=(12 / (36 * 60 / 63), 0.001), tine_amp=0.55, pad_amp=0.25)
 
 
-@snd("musica", "mus.final", loop=True, room="dream", wet=0.45, post="lowpass=f=5000", peak=0.8)
-def mus_final(v, rng):
-    # Arpegios de piano: Am · F · C · G, 60 bpm, 8 compases
-    n = n_of(32.0)
-    out = [0.0] * n
-    chords = ([57, 60, 64, 69], [53, 57, 60, 65], [48, 55, 60, 64], [43, 50, 55, 59])
-    for bar in range(8):
-        notes = chords[(bar // 2) % 4]
-        for k in range(8):
-            m = notes[[0, 1, 2, 3, 2, 1, 2, 3][k]] + (12 if k in (3, 7) else 0)
-            add_circ(out, piano(midi(m), 2.2, 0.35, rng), n_of(bar * 4 + k * 0.5))
-        add_circ(out, piano(midi(notes[0] - 12), 3.5, 0.45, rng), n_of(bar * 4))
-    add_circ(out, crackle(rng, n, 4.0, 0.03), 0)
-    return out
+@snd("mus_campo", "mus.campo", room="dream", wet=0.4, post="lowpass=f=6500", peak=0.8)
+def mus_campo(notes, rng):
+    # La Gymnopédie n.º 1 (de la partitura, ver SCORES) en una caja de música que se queda sin
+    # cuerda: la melodía en púas, los acordes más suaves, el bajo en un piano lejano; lenta, un
+    # poco desafinada y con la cinta gastada. `notes` = midi_notes() de la partitura.
+    beat = 60 / 54
+    out = [0.0] * n_of(max(st + d for st, d, *_ in notes) * beat + 5)
+    size = {}  # cuántas notas de la mano derecha empiezan juntas y duran lo mismo (3 = acorde)
+    for st, d, m, vel, track in notes:
+        size[(st, d, track)] = size.get((st, d, track), 0) + 1
+    cache = {}  # acordes y bajo se repiten: cada nota se sintetiza una vez
+
+    def once(kind, m):
+        if (kind, m) not in cache:
+            cache[(kind, m)] = piano(midi(m), 3.2, 1.0) if kind == "bass" else tine(midi(m), 2.2, 1.0)
+        return cache[(kind, m)]
+
+    for st, d, m, vel, track in notes:
+        at = max(0, n_of(st * beat + rng.uniform(-0.012, 0.012)))
+        if track == max(t for *_, t in notes):  # la pista de abajo: el bajo
+            add(out, once("bass", m), at, 0.45 * vel)
+        elif size[(st, d, track)] >= 3:
+            add(out, once("chord", m), at, 0.22 * vel)
+        else:
+            add(out, tine(midi(m), 3.0, 0.8 * vel, rng.uniform(-0.004, 0.004)), at)
+    add_circ(out, crackle(rng, len(out), 4.0, 0.025), 0)
+    return tape_wow(out, 0.23, 0.0018)
+
+
+# ------------------------------------------------------------------------------------------
+# Música descargada: grabaciones en dominio público o CC0 de Wikimedia Commons (créditos en
+# assets/audio/README.md). Cada pista va en su propio archivo, en estéreo, y pasa por un
+# tratamiento que la vuelve del sueño:
+#   dream  ralentizada y más grave (slowed + reverb), la cinta que se estira, sin agudos, siseo
+#   old    un gramófono en otro cuarto: solo los medios, más lenta y con mucha sala
+# Se descargan una vez a --cache y se comprueba su SHA-1 (el que publica Commons).
+# ------------------------------------------------------------------------------------------
+
+COMMONS = "https://upload.wikimedia.org/wikipedia/commons/"
+STYLES = {
+    "dream": dict(room="dream", wet=0.3, hp=60, lp=6500, wow=0.05, hiss=0.0035, lufs=-20),
+    "old": dict(room="hall", wet=0.55, hp=300, lp=2600, wow=0.02, hiss=0.0, lufs=-22),
+}
+# cut = tramo del original (s); speed < 1 = más lenta y más grave; loop = se repite sin costura
+TRACKS = [
+    dict(name="mus.gnossienne", style="dream", speed=0.88, cut=(0.0, 104.0), lp=4200, wow=0.09,
+         path="9/91/Satie_-_Gnossienne_1.ogg",
+         sha1="0c33bce5b2f7887939b07dfb21137b82bd7b4d81"),
+    dict(name="mus.nocturne", style="dream", speed=0.92, cut=(1.5, 236.0),
+         path="c/cd/Chopin_Nocturne_in_Em%2C_Op._posth._72.ogg",
+         sha1="d9a06db3d557b242bce9f11aa9fd0f65148bfe4a"),
+    dict(name="mus.musicbox", style="dream", speed=0.9, cut=(0.0, 42.0), loop=True,
+         path="c/cf/Lullaby_wound_up_clock_guten_abend_gute_nacht.ogg",
+         sha1="502f7642ca2c4d1d73f250cc87e45eed9bf2550b"),
+    dict(name="mus.waltz", style="old", speed=0.94, cut=(2.0, 150.0), loop=True,
+         path="6/69/Mondnacht_auf_der_Alster.flac",
+         sha1="dab2d6ed075802d856849927e60b974d23ab7378"),
+    dict(name="mus.cradle", style="old", speed=0.96, cut=(3.0, 108.0),
+         path="8/87/Brahms_-_Schumann-Heink_-_Wiegenlied_%28Berceuse%29_%281915%29.ogg",
+         sha1="9d18cb4395ffa3d0fc561de2dd84e64eb2af148e"),
+]
+
+
+# Partituras (MIDI) que tocamos aquí con nuestros timbres: un sonido @snd con el mismo nombre
+# recibe sus notas. Para lo muy famoso: una grabación así la detecta el filtro de copyright de
+# Roblox aunque esté en dominio público (le pasó a la Gymnopédie).
+SCORES = [
+    dict(name="mus.campo", url="https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_1/gymnopedie_1.mid",
+         sha1="075c4b47d106e312f97d54f5c052cc4808b72f4b"),  # Mutopia, dominio público
+]
+
+
+def midi_notes(path):
+    """Notas de un MIDI: [(inicio y duración en negras, nota, fuerza 0..1, pista)], por inicio."""
+    with open(path, "rb") as f:
+        data = f.read()
+
+    def var(i):
+        v = 0
+        while True:
+            b = data[i]
+            i += 1
+            v = (v << 7) | (b & 0x7F)
+            if b < 0x80:
+                return v, i
+
+    ntracks, division = int.from_bytes(data[10:12], "big"), int.from_bytes(data[12:14], "big")
+    notes, i = [], 14
+    for track in range(ntracks):
+        end = i + 8 + int.from_bytes(data[i + 4:i + 8], "big")
+        i, t, status, held = i + 8, 0, 0, {}
+        while i < end:
+            dt, i = var(i)
+            t += dt
+            if data[i] == 0xFF:  # meta
+                length, i = var(i + 2)
+                i += length
+                continue
+            if data[i] in (0xF0, 0xF7):  # sysex
+                length, i = var(i + 1)
+                i += length
+                continue
+            if data[i] & 0x80:
+                status = data[i]
+                i += 1
+            kind = status & 0xF0
+            if kind in (0x80, 0x90):
+                m, vel = data[i], data[i + 1]
+                if kind == 0x90 and vel > 0:
+                    held[m] = (t, vel)
+                elif m in held:
+                    start, v = held.pop(m)
+                    notes.append((start / division, (t - start) / division, m, v / 127, track))
+            i += 1 if kind in (0xC0, 0xD0) else 2
+        i = end
+    return sorted(notes)
+
+
+def track_atlas(track):
+    return track["name"].replace(".", "_")  # mus.waltz → mus_waltz.ogg
+
+
+def fetch(track, cache):
+    """El original, descargado una vez y verificado."""
+    url = track.get("url") or COMMONS + track["path"]
+    path = os.path.join(cache, urllib.parse.unquote(os.path.basename(url)))
+    if not os.path.exists(path):
+        print(f"descargando {os.path.basename(path)}")
+        req = urllib.request.Request(url, headers={"User-Agent": "objetos-perdidos-gen-audio/1.0"})
+        with urllib.request.urlopen(req, timeout=120) as r, open(path + ".part", "wb") as f:
+            shutil.copyfileobj(r, f)
+        os.replace(path + ".part", path)
+    with open(path, "rb") as f:
+        digest = hashlib.sha1(f.read()).hexdigest()
+    if digest != track["sha1"]:
+        os.remove(path)
+        sys.exit(f"{os.path.basename(path)}: el SHA-1 no coincide ({digest}); se borró, vuelve a correr el generador")
+    return path
+
+
+def render_track(track, src, work):
+    """Recorta, trata y normaliza una pista; escribe assets/audio/<atlas>.ogg. Devuelve su duración."""
+    st = {**STYLES[track["style"]], **{k: v for k, v in track.items() if k in STYLES["dream"]}}
+    a, b = track["cut"]
+    speed = track["speed"]
+    dur = (b - a) / speed
+    loop = track.get("loop", False)
+    w = st["wet"]
+    g = (f"[0:a]atrim=start={a}:end={b},asetpts=PTS-STARTPTS,aformat=sample_fmts=fltp:channel_layouts=stereo,"
+         f"aresample={SR},asetrate={SR * speed:.0f},aresample={SR},"
+         f"highpass=f={st['hp']},lowpass=f={st['lp']},vibrato=f=0.35:d={st['wow']},vibrato=f=5.5:d=0.01[m];"
+         f"[m]{'anull' if loop else 'apad=pad_dur=3'}[p];"
+         f"[p][1:a]afir=dry={1 - w * 0.5:.3f}:wet={w * 2.5:.3f}:gtype=none:irnorm=-1[r];")
+    if st["hiss"] > 0:
+        g += (f"anoisesrc=d={dur + 3:.2f}:c=pink:a={st['hiss']}:r={SR}:seed=7,lowpass=f=5000,aformat=channel_layouts=stereo[n];"
+              "[r][n]amix=inputs=2:normalize=0:duration=first[r];")
+    g += f"[r]loudnorm=I={st['lufs']}:TP=-2:LRA=14,aresample={SR}"
+    if loop:
+        # El final se funde con el principio: repetido, no tiene costura
+        x = 2.5
+        g += (f",atrim=end={dur:.3f},asplit[h][t];[h]atrim=start={x},asetpts=PTS-STARTPTS[h2];"
+              f"[t]atrim=end={x}[t2];[h2][t2]acrossfade=d={x}:c1=qsin:c2=qsin")
+    else:
+        g += f",atrim=end={dur + 2:.3f},afade=t=in:d=1.5,afade=t=out:st={dur - 3:.3f}:d=5"
+    ir = os.path.join(work, f"ir_{st['room']}_st.raw")
+    ogg = os.path.join(OUT, f"{track_atlas(track)}.ogg")
+    ffmpeg(["-i", src, "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", ir, "-filter_complex", g,
+            "-ac", "2", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "4", *BITEXACT, ogg])
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", ogg],
+                         capture_output=True, text=True, check=True)
+    length = float(out.stdout.strip())
+    print(f"{track_atlas(track):15s} {length:7.1f} s  {os.path.getsize(ogg) / 1024:7.0f} KB  {ogg}")
+    return track["name"], track_atlas(track), length, loop
+
+
+def render_track_star(args):
+    return render_track(*args)
 
 
 # ------------------------------------------------------------------------------------------
@@ -1477,12 +1581,14 @@ def ffmpeg(args):
 
 
 RAW = ["-f", "f32le", "-ar", str(SR), "-ac", "1"]
+# Mismo audio = mismos bytes (si no, el OGG lleva un número de serie al azar y git lo ve cambiado)
+BITEXACT = ["-fflags", "+bitexact", "-flags:a", "+bitexact", "-map_metadata", "-1"]
 
 
-def render(index, work):
+def render(index, work, notes=None):
     job = SOUNDS[index]
     rng = random.Random(zlib.crc32(job["name"].encode()))
-    buf = normalize(job["fn"](job["arg"], rng), 0.9)
+    buf = normalize(job["fn"](job["arg"] if notes is None else notes, rng), 0.9)
     loop = job["loop"]
     length = len(buf)
     tag = job["name"].replace(".", "_")
@@ -1522,6 +1628,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--work", help="carpeta para los intermedios (por defecto, una temporal que se borra)")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--cache", default=os.path.expanduser("~/.cache/objetos-perdidos-audio"),
+                        help="dónde se guardan las grabaciones descargadas")
     args = parser.parse_args()
     if not shutil.which("ffmpeg"):
         sys.exit("Falta ffmpeg: hace la reverberación y el OGG.")
@@ -1532,6 +1640,14 @@ def main():
     rng = random.Random(4096)
     for room, (secs, damp) in ROOMS.items():
         write_raw(os.path.join(work, f"ir_{room}.raw"), make_ir(secs, damp, rng))
+        # estéreo (para la música descargada): una cola distinta por oído. Con su propio azar,
+        # para que las de los atlas no cambien
+        st_rng = random.Random(room)
+        left, right = make_ir(secs, damp, st_rng), make_ir(secs, damp, st_rng)
+        write_raw(os.path.join(work, f"ir_{room}_st.raw"), [x for pair in zip(left, right) for x in pair])
+    os.makedirs(args.cache, exist_ok=True)
+    sources = [fetch(t, args.cache) for t in TRACKS]
+    scores = {sc["name"]: midi_notes(fetch(sc, args.cache)) for sc in SCORES}
 
     names = [s["name"] for s in SOUNDS]
     dup = {n for n in names if names.count(n) > 1}
@@ -1539,9 +1655,11 @@ def main():
         sys.exit(f"Nombres repetidos: {sorted(dup)}")
 
     # Los más largos primero: así los núcleos terminan parejos
-    order = sorted(range(len(SOUNDS)), key=lambda i: SOUNDS[i]["atlas"] not in ("musica", "ambiente"))
+    order = sorted(range(len(SOUNDS)), key=lambda i: SOUNDS[i]["atlas"] not in ("mus_campo", "musica", "ambiente"))
     with ProcessPoolExecutor(max_workers=args.jobs) as ex:
-        results = {name: (path, n) for name, path, n in ex.map(render_star, [(i, work) for i in order])}
+        tracks = ex.map(render_track_star, [(t, src, work) for t, src in zip(TRACKS, sources)])
+        results = {name: (path, n) for name, path, n in ex.map(render_star, [(i, work, scores.get(SOUNDS[i]["name"])) for i in order])}
+        tracks = list(tracks)
 
     regions = {}
     for atlas in ATLASES:
@@ -1563,9 +1681,12 @@ def main():
         wav = os.path.join(work, f"{atlas}.wav")
         write_wav(wav, data)
         ogg = os.path.join(OUT, f"{atlas}.ogg")
-        ffmpeg(["-i", wav, "-c:a", "libvorbis", "-q:a", "5", ogg])
+        ffmpeg(["-i", wav, "-c:a", "libvorbis", "-q:a", "5", *BITEXACT, ogg])
         ffmpeg(["-i", wav, "-lavfi", "showspectrumpic=s=2400x500:legend=0", os.path.join(work, f"spec_{atlas}.png")])
         print(f"{atlas:9s} {len(data) / SR:7.1f} s  {os.path.getsize(ogg) / 1024:7.0f} KB  {ogg}")
+
+    for name, atlas, length, loop in tracks:
+        regions[name] = (atlas, 0.0, length, loop)
 
     lines = [
         "-- GENERADO por tools/gen_audio.py. No lo edites a mano: cambia el generador y vuelve a correrlo.",

@@ -342,6 +342,7 @@ local function onDig(player: Player)
 		return
 	end
 	table.insert(dugToday, state.pos)
+	Remotes.MapDug:FireAllClients(dugToday)
 	resolve(player, state.pos)
 	leaveHole(state)
 	digState[player] = nil -- hoyo terminado
@@ -484,6 +485,7 @@ local function regenerateDay()
 	table.clear(glints)
 	table.clear(commonSpots)
 	table.clear(dugToday)
+	Remotes.MapDug:FireAllClients(dugToday)
 	local rng = Run.rng("spots", day) -- semilla del día: el mismo mapa de hoyos en todos los servidores
 	for _ = 1, Config.COMMON_SPOTS_PER_DAY do
 		table.insert(commonSpots, { pos = randomPos(rng), tier = spotTier(rng), consumed = false })
@@ -691,6 +693,11 @@ function Digging.start()
 
 	Remotes.Dig.OnServerEvent:Connect(onDig) -- sin argumentos: se ignoran los extras
 
+	Players.PlayerAdded:Connect(function(player)
+		task.delay(2, function()
+			Remotes.MapDug:FireClient(player, dugToday) -- el mapa de quien llega tarde
+		end)
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastDig[player] = nil
 		lastIntensity[player] = nil

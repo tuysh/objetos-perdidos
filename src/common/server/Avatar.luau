@@ -346,6 +346,7 @@ function Avatar.paint(character: Model, userId: number)
 		slipper = SLIPPERS[rng:NextInteger(1, #SLIPPERS)],
 	}
 	local style = STYLES[rng:NextInteger(1, #STYLES)]
+	character:SetAttribute("Tint", pj) -- su color en el mapa (client/MapUi)
 	for _, d in character:GetDescendants() do
 		if d:IsA("BasePart") then
 			local key = d:GetAttribute("Paint")

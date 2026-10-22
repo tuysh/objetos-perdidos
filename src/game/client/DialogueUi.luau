@@ -91,7 +91,8 @@ local function start_()
 	}, box)
 	local hint = Ui.new("Frame", { Size = UDim2.fromOffset(60, 26), Position = UDim2.new(1, -14, 1, -10), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1 }, box)
 	Ui.glyph(Enum.KeyCode.E, Enum.KeyCode.ButtonA, { Size = UDim2.fromOffset(0, 24) }, hint)
-	local arrow = Ui.label({ Text = "▼", Size = UDim2.fromOffset(20, 20), Position = UDim2.new(1, 0, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), TextColor3 = C.rose }, hint)
+	local arrow = Ui.icon("diamond", 13, C.rose, hint)
+	arrow.Position = UDim2.new(1, -7, 0.5, 0)
 
 	local optionsFrame = Ui.new("Frame", {
 		Size = UDim2.new(0.6, 0, 0, 0),
@@ -298,7 +299,7 @@ local function start_()
 		if not current then
 			return
 		end
-		arrow.Position = UDim2.new(1, 0, 0.5, math.sin(os.clock() * 6) * 3)
+		arrow.Position = UDim2.new(1, -7, 0.5, math.sin(os.clock() * 6) * 3)
 		local npcs = workspace:FindFirstChild("Npcs")
 		local model = npcs and npcs:FindFirstChild(current.npc)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")

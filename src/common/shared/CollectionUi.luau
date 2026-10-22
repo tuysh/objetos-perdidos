@@ -217,7 +217,8 @@ function CollectionUi.start()
 	}, gui)
 	Ui.new("UISizeConstraint", { MaxSize = Vector2.new(460, 76), MinSize = Vector2.new(240, 76) }, toast)
 	Ui.fit(toast)
-	local star = Ui.label({ Text = "✦", Size = UDim2.fromOffset(40, 40), Position = UDim2.new(0, 12, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), TextColor3 = C.butter, FontFace = Theme.font.bodyBold }, toast)
+	local star = Ui.icon("sparkle", 34, C.butter, toast)
+	star.Position = UDim2.new(0, 32, 0.5, 0)
 	local title = Ui.label({
 		Size = UDim2.new(1, -72, 0, 26),
 		Position = UDim2.fromOffset(60, 8),
@@ -238,7 +239,7 @@ function CollectionUi.start()
 		local mine = shown
 		title.Text, desc.Text = text, sub
 		toast.BackgroundColor3 = if fragment then C.lavender else C.paper
-		star.TextColor3 = if fragment then C.plum else C.warn
+		Ui.tint(star, if fragment then C.plum else C.warn)
 		toast.Visible = true
 		toast.Position = UDim2.new(0.5, 0, 0, -120)
 		Sfx.play(if fragment then "ui.fragment" else "ui.achievement", { volume = if fragment then 0.8 else 0.6 })

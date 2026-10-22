@@ -137,9 +137,14 @@ local function clockText(): string
 end
 
 -- Línea de la tarjeta de la izquierda: un iconito y su texto.
+-- `icon`: un carácter ("$") o un icono de Ui.icon ("bag")
 local function statLine(parent: Instance, order: number, icon: string, iconColor: Color3): TextLabel
 	local row = Ui.new("Frame", { Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, LayoutOrder = order }, parent)
-	Ui.label({ Text = icon, Size = UDim2.fromOffset(20, 22), TextColor3 = iconColor, FontFace = Theme.font.bodyBold }, row)
+	if #icon == 1 then
+		Ui.label({ Text = icon, Size = UDim2.fromOffset(20, 22), TextColor3 = iconColor, FontFace = Theme.font.bodyBold }, row)
+	else
+		Ui.icon(icon, 17, iconColor, row).Position = UDim2.fromOffset(10, 11)
+	end
 	return Ui.label({
 		Size = UDim2.new(1, -26, 1, 0),
 		Position = UDim2.fromOffset(26, 0),
@@ -216,9 +221,24 @@ local function refresh()
 	local hp = if humanoid and humanoid.MaxHealth > 0 then math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1) else 0
 	ui.hpFill.Size = UDim2.fromScale(hp, 1)
 	ui.hpFill.BackgroundColor3 = if hp < 0.3 then C.danger else C.rose
-	ui.heart.TextColor3 = if hp < 0.3 and os.clock() % 0.6 < 0.3 then C.danger else C.rose
+	Ui.tint(ui.heart, if hp < 0.3 and os.clock() % 0.6 < 0.3 then C.danger else C.rose)
+	-- grietas: un rombo lleno por cada una, apagado por las que faltan
 	local g, gmax = attr("Grietas"), math.max(1, attr("GrietasMax"))
-	ui.cracks.Text = string.rep("◆", g) .. string.rep("◇", math.max(0, gmax - g))
+	if ui.cracksKey ~= g .. "/" .. gmax then
+		ui.cracksKey = g .. "/" .. gmax
+		for _, c in ui.cracks:GetChildren() do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		for i = 1, gmax do
+			local d = Ui.icon("diamond", 14, C.rose, ui.cracks)
+			d.LayoutOrder = i
+			if i > g then
+				Ui.tint(d, C.inkSoft, 0.65)
+			end
+		end
+	end
 	ui.streak.Text = string.format(T.streak, attr("Streak"))
 
 	ui.detector.Visible = intensity > 0
@@ -252,7 +272,7 @@ local function build(gui: ScreenGui)
 	Ui.new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, stats)
 	Ui.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, stats)
 	ui.money = statLine(stats, 1, "$", C.warn)
-	ui.bag = statLine(stats, 2, "▣", C.inkSoft)
+	ui.bag = statLine(stats, 2, "bag", C.inkSoft)
 	local solRow = Ui.new("Frame", { Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, LayoutOrder = 3 }, stats)
 	Ui.label({ Text = T.solShort, Size = UDim2.fromOffset(36, 22), TextXAlignment = Enum.TextXAlignment.Left, FontFace = Theme.font.title, TextColor3 = C.warn }, solRow)
 	ui.solDots = {}
@@ -277,13 +297,15 @@ local function build(gui: ScreenGui)
 	-- Vida, grietas y racha
 	local vitals = Ui.card({ Size = UDim2.fromOffset(210, 62), Position = UDim2.new(1, -10, 0, 10), AnchorPoint = Vector2.new(1, 0) }, gui)
 	Ui.fit(vitals)
-	ui.heart = Ui.label({ Text = "♥", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(8, 5), TextColor3 = C.rose, FontFace = Theme.font.bodyBold }, vitals)
+	ui.heart = Ui.icon("heart", 22, C.rose, vitals)
+	ui.heart.Position = UDim2.fromOffset(21, 18)
 	local bar = Ui.new("Frame", { Size = UDim2.new(1, -52, 0, 14), Position = UDim2.fromOffset(40, 11), BackgroundColor3 = C.paperDim }, vitals)
 	Ui.new("UICorner", { CornerRadius = UDim.new(1, 0) }, bar)
 	Ui.new("UIStroke", { Color = C.ink, Thickness = 1.5 }, bar)
 	ui.hpFill = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.rose, BorderSizePixel = 0 }, bar)
 	Ui.new("UICorner", { CornerRadius = UDim.new(1, 0) }, ui.hpFill)
-	ui.cracks = Ui.label({ Size = UDim2.new(0.5, -8, 0, 22), Position = UDim2.fromOffset(10, 34), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.rose, FontFace = Theme.font.bodyBold }, vitals)
+	ui.cracks = Ui.new("Frame", { Size = UDim2.new(0.5, -8, 0, 22), Position = UDim2.fromOffset(10, 34), BackgroundTransparency = 1 }, vitals)
+	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 3), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, ui.cracks)
 	ui.streak = Ui.label({ Size = UDim2.new(0.5, -8, 0, 18), Position = UDim2.new(0.5, 0, 0, 36), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.inkSoft, FontFace = Theme.font.bodyBold }, vitals)
 
 	-- Avisos y detector, sobre la barra de herramientas
