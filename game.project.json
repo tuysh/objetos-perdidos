@@ -23,6 +23,11 @@
         "$path": "src/game/server"
       }
     },
+    "StarterGui": {
+      "$properties": {
+        "VirtualCursorMode": "Enabled"
+      }
+    },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {

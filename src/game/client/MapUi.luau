@@ -313,12 +313,14 @@ local function mark(uv: Vector2)
 		if m.owner == player.UserId and ((uvOf(m.x, m.z) - uv) * map.AbsoluteSize).Magnitude <= 14 then
 			Remotes.RemoveMarker:FireServer(m.n)
 			Sfx.play("ui.back", { volume = 0.4 })
+			Input.rumble(0.18, 0.06, false)
 			return
 		end
 	end
 	if uv.X >= 0 and uv.X <= 1 and uv.Y >= 0 and uv.Y <= 1 then
 		Remotes.AddMarker:FireServer((uv.X - 0.5) * SIZE, (uv.Y - 0.5) * SIZE)
 		Sfx.play("ui.tick", { volume = 0.5 })
+		Input.rumble(0.25, 0.08, false)
 	end
 end
 
@@ -333,25 +335,47 @@ end
 local function updateHint()
 	local mode = Input.mode()
 	hint.Text = if mode == "gamepad" then T.hintPad elseif mode == "touch" then T.hintTouch else T.hint
-	cursor.Visible = mode == "gamepad"
+	cursor.Visible = mode == "gamepad" and not Ui.isCursorActive()
 end
 
 -- Con el mapa abierto y mando: el stick mueve el cursor (no al personaje) y A marca.
+-- Si el jugador activó el cursor del botón de Vista, el stick lo mueve libremente y A marca donde apunta.
+local stickRight = Vector2.zero
 local function bindPad(on: boolean)
 	if not on then
 		ContextActionService:UnbindAction("MapCursor")
 		stick = Vector2.zero
+		stickRight = Vector2.zero
 		return
 	end
 	ContextActionService:BindActionAtPriority("MapCursor", function(_, state, input)
+		if Ui.isCursorActive() then
+			stick = Vector2.zero
+			stickRight = Vector2.zero
+			if input.KeyCode == Enum.KeyCode.ButtonA and state == Enum.UserInputState.Begin then
+				local cpos = Ui.cursorPosition()
+				if cpos and map.AbsoluteSize.X > 0 and map.AbsoluteSize.Y > 0 then
+					local rel = cpos - map.AbsolutePosition
+					local uv = Vector2.new(rel.X / map.AbsoluteSize.X, rel.Y / map.AbsoluteSize.Y)
+					if uv.X >= 0 and uv.X <= 1 and uv.Y >= 0 and uv.Y <= 1 then
+						mark(uv)
+						return Enum.ContextActionResult.Sink
+					end
+				end
+			end
+			return Enum.ContextActionResult.Pass
+		end
 		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
 			local p = input.Position
-			stick = if state == Enum.UserInputState.End then Vector2.zero else Vector2.new(p.X, -p.Y)
+			stick = if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then Vector2.zero else Vector2.new(p.X, -p.Y)
+		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			local p = input.Position
+			stickRight = if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then Vector2.zero else Vector2.new(p.X, -p.Y)
 		elseif input.KeyCode == Enum.KeyCode.ButtonA and state == Enum.UserInputState.Begin then
 			mark(cursorUV)
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, 3000, Enum.KeyCode.Thumbstick1, Enum.KeyCode.ButtonA)
+	end, false, 3000, Enum.KeyCode.Thumbstick1, Enum.KeyCode.Thumbstick2, Enum.KeyCode.ButtonA)
 end
 
 local function buildPanel(gui: ScreenGui)
@@ -368,7 +392,7 @@ local function buildPanel(gui: ScreenGui)
 	Ui.new("UIAspectRatioConstraint", { AspectRatio = 1 }, map)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0, 12) }, map)
 	Ui.new("UIStroke", { Color = C.ink, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, map)
-	local ground = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, map)
+	local ground = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Interactable = false }, map)
 	task.spawn(drawGround, ground)
 	-- casillas A–H × 1–8, como papel de mapa
 	for k = 0, GRID - 1 do
@@ -380,12 +404,13 @@ local function buildPanel(gui: ScreenGui)
 					BackgroundColor3 = C.paper,
 					BackgroundTransparency = 0.55,
 					BorderSizePixel = 0,
+					Interactable = false,
 					ZIndex = 2,
 				}, map)
 			end
 		end
-		Ui.label({ Text = string.char(65 + k), Size = UDim2.new(1 / GRID, 0, 0, 16), Position = UDim2.new(k / GRID, 0, 0, 3), TextTransparency = 0.35, FontFace = Theme.font.bodyBold, ZIndex = 2 }, map)
-		Ui.label({ Text = tostring(k + 1), Size = UDim2.new(0, 16, 1 / GRID, 0), Position = UDim2.new(0, 4, k / GRID, 0), TextTransparency = 0.35, FontFace = Theme.font.bodyBold, ZIndex = 2 }, map)
+		Ui.label({ Text = string.char(65 + k), Size = UDim2.new(1 / GRID, 0, 0, 16), Position = UDim2.new(k / GRID, 0, 0, 3), TextTransparency = 0.35, FontFace = Theme.font.bodyBold, Interactable = false, ZIndex = 2 }, map)
+		Ui.label({ Text = tostring(k + 1), Size = UDim2.new(0, 16, 1 / GRID, 0), Position = UDim2.new(0, 4, k / GRID, 0), TextTransparency = 0.35, FontFace = Theme.font.bodyBold, Interactable = false, ZIndex = 2 }, map)
 	end
 	local refuge = Ui.new("Frame", {
 		Size = UDim2.fromScale(Config.REFUGE_RADIUS * 2 / SIZE, Config.REFUGE_RADIUS * 2 / SIZE),
@@ -393,6 +418,7 @@ local function buildPanel(gui: ScreenGui)
 		Position = at(Config.REFUGE_CENTER.X, Config.REFUGE_CENTER.Z),
 		BackgroundColor3 = C.pink,
 		BackgroundTransparency = 0.2,
+		Interactable = false,
 		ZIndex = 2,
 	}, map)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, refuge)
@@ -400,12 +426,12 @@ local function buildPanel(gui: ScreenGui)
 	local house = icon("house", C.paper, 18, refuge, 3)
 	house.Position = UDim2.fromScale(0.5, 0.5)
 	caption(T.refuge, house)
-	layer = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3 }, map)
-	people = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6 }, map)
+	layer = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Interactable = false, ZIndex = 3 }, map)
+	people = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Interactable = false, ZIndex = 6 }, map)
 	selfArrow = icon("arrow", C.sky, 20, people, 7)
 	map.InputBegan:Connect(onClick)
 	-- Cursor del mando: una mira de tinta
-	cursor = Ui.new("Frame", { Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, ZIndex = 8, Visible = false }, map)
+	cursor = Ui.new("Frame", { Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Interactable = false, ZIndex = 8, Visible = false }, map)
 	for _, bar in { UDim2.fromOffset(26, 3), UDim2.fromOffset(3, 26) } do
 		Ui.new("Frame", { Size = bar, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = C.ink, BorderSizePixel = 0, ZIndex = 8 }, cursor)
 	end
@@ -461,29 +487,29 @@ local function buildMini(gui: ScreenGui)
 	mini = Ui.new("Frame", {
 		Name = "Minimap",
 		Size = UDim2.fromOffset(MINI, MINI),
-		Position = UDim2.new(1, -14, 0, 136),
+		Position = if Input.tenFoot() then UDim2.new(1, -24, 0, 160) else UDim2.new(1, -14, 0, 136),
 		AnchorPoint = Vector2.new(1, 0),
 		BackgroundColor3 = C.paper,
 		BackgroundTransparency = 0.12,
 	}, gui)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, mini)
 	Ui.new("UIStroke", { Color = C.ink, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, mini)
-	local ring = Ui.new("Frame", { Size = UDim2.fromScale(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1 }, mini)
+	local ring = Ui.new("Frame", { Size = UDim2.fromScale(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Interactable = false }, mini)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ring)
 	Ui.new("UIStroke", { Color = C.inkSoft, Thickness = 1, Transparency = 0.6 }, ring)
 	Ui.fit(mini)
-	miniIcons = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, mini)
+	miniIcons = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Interactable = false }, mini)
 	local me = icon("arrow", C.sky, 16, mini, 6)
 	me.Position = UDim2.fromScale(0.5, 0.5)
 	-- Sin señal: rayas de estática que saltan
-	miniStatic = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 7 }, mini)
+	miniStatic = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Interactable = false, ZIndex = 7 }, mini)
 	for _ = 1, 7 do
 		Ui.new("Frame", { Size = UDim2.new(0.8, 0, 0, 3), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.inkSoft, BackgroundTransparency = 0.4, BorderSizePixel = 0, ZIndex = 7 }, miniStatic)
 	end
 	Ui.label({ Name = "Text", Text = T.static, Size = UDim2.new(0.8, 0, 0, 20), Position = UDim2.fromScale(0.5, 0.72), AnchorPoint = Vector2.new(0.5, 0.5), FontFace = Theme.font.type, TextColor3 = C.inkSoft, ZIndex = 8 }, miniStatic)
-	-- Tocarlo abre el mapa
-	local open = Ui.new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Selectable = false, ZIndex = 9 }, mini)
-	open.Activated:Connect(function()
+	-- Tocarlo (o darle con el cursor del mando) abre el mapa
+	local open = Ui.new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Selectable = true, SelectionImageObject = Ui.SELECTION, ZIndex = 9 }, mini)
+	Ui.bindClick(open, function()
 		panel.Visible = true
 	end)
 	Ui.glyph(Enum.KeyCode.M, Enum.KeyCode.DPadDown, { Size = UDim2.fromOffset(0, 24), Position = UDim2.new(0, 2, 1, -2), AnchorPoint = Vector2.new(0, 1), ZIndex = 9 }, mini)
@@ -763,8 +789,10 @@ function MapUi.start()
 			redraw()
 		end
 		drawPeople()
-		if stick.Magnitude > 0.15 then
-			cursorUV += stick * CURSOR_SPEED * dt
+		cursor.Visible = Input.mode() == "gamepad" and not Ui.isCursorActive()
+		local move = if stick.Magnitude >= stickRight.Magnitude then stick else stickRight
+		if move.Magnitude > 0.15 then
+			cursorUV += move * CURSOR_SPEED * dt
 			cursorUV = Vector2.new(math.clamp(cursorUV.X, 0, 1), math.clamp(cursorUV.Y, 0, 1))
 		end
 		cursor.Position = UDim2.fromScale(cursorUV.X, cursorUV.Y)

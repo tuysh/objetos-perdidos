@@ -4,11 +4,15 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Ui = require(ReplicatedStorage.Common.Ui)
 
 local Input = {}
 local last = 0
 
 local function dig()
+	if Ui.isModalOpen() then
+		return
+	end
 	if os.clock() - last >= 0.2 then
 		last = os.clock()
 		Remotes.Dig:FireServer()

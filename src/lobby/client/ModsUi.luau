@@ -80,6 +80,7 @@ function ModsUi.start()
 	end)
 	Remotes.OpenMods.OnClientEvent:Connect(function()
 		refresh()
+		list.CanvasPosition = Vector2.zero
 		panel.Visible = true
 	end)
 end

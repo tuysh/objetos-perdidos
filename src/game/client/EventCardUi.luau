@@ -19,6 +19,7 @@ local IN = UDim2.new(1, -16, 0, 150)
 function EventCardUi.start()
 	local gui = Ui.screen("EventCardUi")
 	gui.DisplayOrder = 110
+	gui.Interactable = false
 	local card = Ui.card({
 		Size = UDim2.fromOffset(350, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,

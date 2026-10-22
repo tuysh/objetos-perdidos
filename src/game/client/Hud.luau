@@ -17,6 +17,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local EventCopy = require(ReplicatedStorage.Shared.Story.EventCopy)
 local Theme = require(ReplicatedStorage.Common.Theme)
+local Input = require(ReplicatedStorage.Common.Input)
 local Ui = require(ReplicatedStorage.Common.Ui)
 local Sfx = require(ReplicatedStorage.Common.Sfx)
 
@@ -88,22 +89,28 @@ local function onDigResult(kind, data)
 	end
 	data = if typeof(data) == "table" then data else {}
 	if kind == "progress" then
+		Input.rumble(0.22, 0.06, false)
 		Hud.toast(string.format(T.digging, tonumber(data.hits) or 0, tonumber(data.need) or Config.DIG_HITS), C.sky)
 	elseif kind == "empty" then
+		Input.rumble(0.14, 0.05, false)
 		Hud.toast(T.empty, C.paperDim)
 	elseif kind == "dug" then
+		Input.rumble(0.14, 0.05, false)
 		Hud.toast(T.dug, C.paperDim)
 	elseif kind == "common" then
 		local t = tostring(data.tier or "common")
+		Input.rumble(if t == "rare" then 0.42 else 0.3, 0.11, t == "rare")
 		Hud.toast(string.format(T.found, tostring(data.name or "?"), Ui.money(tonumber(data.value) or 0)), TIER_COLOR[t] or TIER_COLOR.common)
 	elseif kind == "lost" then
 		Sfx.play("ui.lost", { volume = 0.7 })
+		Input.rumble(0.65, 0.25, true)
 		Hud.toast(string.format(T.lost, tostring(data.name or "?")), TIER_COLOR.lost)
 		if data.desc then
 			Hud.toast(tostring(data.desc), C.butter)
 		end
 	elseif kind == "bagfull" then
 		Sfx.play("bag.full", { volume = 0.6 })
+		Input.rumble(0.45, 0.14, true)
 		Hud.toast(T.bagfull, C.danger)
 	end
 end
@@ -248,8 +255,9 @@ local function refresh()
 end
 
 local function build(gui: ScreenGui)
+	local ten = Input.tenFoot()
 	-- Fase y reloj
-	local phase = Ui.card({ Size = UDim2.fromOffset(330, 58), Position = UDim2.new(0.5, 0, 0, 8), AnchorPoint = Vector2.new(0.5, 0) }, gui)
+	local phase = Ui.card({ Size = UDim2.fromOffset(330, 58), Position = UDim2.new(0.5, 0, 0, if ten then 14 else 8), AnchorPoint = Vector2.new(0.5, 0) }, gui)
 	ui.phase = phase
 	Ui.fit(phase)
 	local sun = Ui.new("Frame", { Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0, 14, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = C.butter }, phase)
@@ -267,7 +275,7 @@ local function build(gui: ScreenGui)
 	ui.info = Ui.label({ Size = UDim2.new(1, -16, 1, -6), Position = UDim2.fromOffset(8, 3), FontFace = Theme.font.bodyBold }, infoCard)
 
 	-- Lo tuyo
-	local stats = Ui.card({ Size = UDim2.fromOffset(250, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(10, 10) }, gui)
+	local stats = Ui.card({ Size = UDim2.fromOffset(250, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = if ten then UDim2.fromOffset(24, 16) else UDim2.fromOffset(10, 10) }, gui)
 	Ui.fit(stats)
 	Ui.new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, stats)
 	Ui.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, stats)
@@ -295,7 +303,7 @@ local function build(gui: ScreenGui)
 	}, stats)
 
 	-- Vida, grietas y racha
-	local vitals = Ui.card({ Size = UDim2.fromOffset(210, 62), Position = UDim2.new(1, -10, 0, 10), AnchorPoint = Vector2.new(1, 0) }, gui)
+	local vitals = Ui.card({ Size = UDim2.fromOffset(210, 62), Position = if ten then UDim2.new(1, -24, 0, 16) else UDim2.new(1, -10, 0, 10), AnchorPoint = Vector2.new(1, 0) }, gui)
 	Ui.fit(vitals)
 	ui.heart = Ui.icon("heart", 22, C.rose, vitals)
 	ui.heart.Position = UDim2.fromOffset(21, 18)
@@ -309,10 +317,10 @@ local function build(gui: ScreenGui)
 	ui.streak = Ui.label({ Size = UDim2.new(0.5, -8, 0, 18), Position = UDim2.new(0.5, 0, 0, 36), TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.inkSoft, FontFace = Theme.font.bodyBold }, vitals)
 
 	-- Avisos y detector, sobre la barra de herramientas
-	toasts = Ui.new("Frame", { Size = UDim2.fromOffset(420, 220), Position = UDim2.new(0.5, 0, 1, -128), AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 1 }, gui)
+	toasts = Ui.new("Frame", { Size = UDim2.fromOffset(420, 220), Position = UDim2.new(0.5, 0, 1, if ten then -160 else -128), AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 1, Interactable = false }, gui)
 	Ui.fit(toasts)
 	Ui.new("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, toasts)
-	local detector = Ui.card({ Size = UDim2.fromOffset(240, 30), Position = UDim2.new(0.5, 0, 1, -96), AnchorPoint = Vector2.new(0.5, 1), Visible = false }, gui)
+	local detector = Ui.card({ Size = UDim2.fromOffset(240, 30), Position = UDim2.new(0.5, 0, 1, if ten then -114 else -96), AnchorPoint = Vector2.new(0.5, 1), Visible = false }, gui)
 	Ui.fit(detector)
 	ui.detector = detector
 	Ui.label({ Text = T.detector, Size = UDim2.fromOffset(80, 30), Position = UDim2.fromOffset(10, 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = Theme.font.bodyBold }, detector)
@@ -328,8 +336,9 @@ function Hud.start()
 
 	local overlay = Ui.screen("HudOverlay", true)
 	overlay.DisplayOrder = -1
-	cracks = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = false }, overlay)
-	burn = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 150, 60), BackgroundTransparency = 0.82, BorderSizePixel = 0, Active = false, Visible = false }, overlay)
+	overlay.Interactable = false
+	cracks = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = false, Interactable = false }, overlay)
+	burn = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 150, 60), BackgroundTransparency = 0.82, BorderSizePixel = 0, Active = false, Interactable = false, Visible = false }, overlay)
 	Ui.label({ Text = T.burning, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 0.2, 0), TextColor3 = C.paper, FontFace = Theme.font.title, TextStrokeTransparency = 0.3, TextStrokeColor3 = C.ink }, burn)
 
 	Remotes.Notify.OnClientEvent:Connect(function(text)
@@ -343,16 +352,25 @@ function Hud.start()
 		intensity = if typeof(value) == "number" and value == value then math.clamp(value, 0, 1) else 0
 		tier = if type(t) == "string" and TIER_COLOR[t] then t else nil
 	end)
+	local prevGrietas = attr("Grietas")
 	player:GetAttributeChangedSignal("Grietas"):Connect(function()
-		drawCracks(attr("Grietas"))
+		local g = attr("Grietas")
+		if g > prevGrietas then
+			Input.rumble(0.6, 0.22, true)
+		end
+		prevGrietas = g
+		drawCracks(g)
 	end)
-	drawCracks(attr("Grietas"))
+	drawCracks(prevGrietas)
 
 	-- Pitido del detector: más rápido y agudo cuanto más cerca (más grave con algo de Sol cerca)
 	task.spawn(function()
 		while true do
 			if intensity > 0 then
 				Sfx.play("detector", { volume = 0.35, speed = (if tier == "lost" then 0.75 else 0.95) + intensity * 0.6 })
+				if intensity >= 0.35 then
+					Input.rumble(intensity * 0.22, 0.04, tier == "lost")
+				end
 				task.wait(1.2 - intensity)
 			else
 				task.wait(0.2)

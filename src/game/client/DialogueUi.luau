@@ -176,6 +176,7 @@ local function start_()
 
 	local function showOptions()
 		hint.Visible = false
+		local btns = {}
 		for i, opt in current.options do
 			local b = Ui.button(opt.label, {
 				Name = "Option" .. i,
@@ -188,12 +189,26 @@ local function start_()
 			if NUMBERS[i] then
 				Ui.hint(b, NUMBERS[i], nil)
 			end
+			btns[i] = b
+		end
+		for i, b in btns do
+			b.NextSelectionUp = btns[i - 1]
+			b.NextSelectionDown = btns[i + 1]
 		end
 		optionsFrame.Visible = #current.options > 0
-		if Input.mode() == "gamepad" then
+		if Input.mode() == "gamepad" and not Ui.isCursorActive() then
 			GuiService.SelectedObject = optionsFrame:FindFirstChild("Option1")
 		end
 	end
+
+	Input.Changed.Event:Connect(function(mode)
+		if mode == "gamepad" and optionsFrame.Visible and not Ui.isCursorActive() then
+			local sel = GuiService.SelectedObject
+			if not sel or not sel:IsDescendantOf(optionsFrame) then
+				GuiService.SelectedObject = optionsFrame:FindFirstChild("Option1")
+			end
+		end
+	end)
 
 	-- Escribe la línea letra por letra; cada dos letras, una sílaba de la voz del que habla
 	function DialogueUi.type(line: string)
@@ -246,7 +261,25 @@ local function start_()
 		-- la seleccionada (la maneja la selección del mando). 1-4 eligen.
 		ContextActionService:BindActionAtPriority("DialogueNext", function(_, state, input)
 			if optionsFrame.Visible then
-				return if input.KeyCode == Enum.KeyCode.ButtonA then Enum.ContextActionResult.Pass else Enum.ContextActionResult.Sink
+				if input.KeyCode == Enum.KeyCode.ButtonA then
+					if Ui.isCursorActive() then
+						return Enum.ContextActionResult.Pass
+					end
+					local sel = GuiService.SelectedObject
+					if sel and sel:IsDescendantOf(optionsFrame) then
+						return Enum.ContextActionResult.Pass
+					end
+					if state == Enum.UserInputState.Begin then
+						local first = optionsFrame:FindFirstChild("Option1")
+						if first and first:IsA("GuiObject") then
+							GuiService.SelectedObject = first
+						else
+							choose(1)
+						end
+					end
+					return Enum.ContextActionResult.Sink
+				end
+				return Enum.ContextActionResult.Sink
 			end
 			if state == Enum.UserInputState.Begin then
 				next_()
@@ -265,7 +298,7 @@ local function start_()
 		DialogueUi.type(data.lines[1])
 	end
 
-	box.Activated:Connect(next_)
+	Ui.bindClick(box, next_)
 
 	Remotes.Dialogue.OnClientEvent:Connect(function(data)
 		if data == nil then

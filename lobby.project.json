@@ -23,6 +23,11 @@
         "$path": "src/lobby/server"
       }
     },
+    "StarterGui": {
+      "$properties": {
+        "VirtualCursorMode": "Enabled"
+      }
+    },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {

@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Input = require(ReplicatedStorage.Common.Input)
 local Ui = require(ReplicatedStorage.Common.Ui)
 local Sfx = require(ReplicatedStorage.Common.Sfx)
 
@@ -23,6 +24,7 @@ end
 function CreatureFx.start()
 	local gui = Ui.screen("CreatureFx", true)
 	gui.DisplayOrder = 40
+	gui.Interactable = false
 	local edges = {}
 	for _, v in { { 0, 0, 0.35, 1, 0 }, { 0.65, 0, 0.35, 1, 180 }, { 0, 0, 1, 0.35, 90 }, { 0, 0.65, 1, 0.35, 270 } } do
 		local f = Ui.new("Frame", {
@@ -70,7 +72,7 @@ function CreatureFx.start()
 	local breath = Sfx.loop("son.breath", SoundService, { volume = 0 })
 
 	local list, nextScan = {}, 0
-	local baseFov, shown, flashedNight, lastStatic = nil, 0, -1, 0
+	local baseFov, shown, flashedNight, lastStatic, nextBeat = nil, 0, -1, 0, 0
 
 	RunService:BindToRenderStep("CreatureFx", Enum.RenderPriority.Camera.Value + 1, function(dt)
 		local now = os.clock()
@@ -135,11 +137,17 @@ function CreatureFx.start()
 			player:SetAttribute("StaticCreature", st)
 		end
 
+		if s > 0.18 and now >= nextBeat then
+			nextBeat = now + math.clamp(0.85 - 0.52 * s, 0.28, 0.85)
+			Input.rumble(math.clamp(s * 0.55, 0.12, 0.6), 0.08, s > 0.5)
+		end
+
 		local nightId = if workspace:GetAttribute("Phase") == "Night" then (workspace:GetAttribute("DayNumber") or 0) else -1
 		if d < 45 and nightId ~= -1 and flashedNight ~= nightId then
 			flashedNight = nightId
 			face.Visible = true
 			Sfx.play("static", { volume = 0.6 })
+			Input.rumble(0.75, 0.22, true)
 			task.delay(0.2, function()
 				face.Visible = false
 			end)

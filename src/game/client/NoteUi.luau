@@ -1,6 +1,7 @@
 -- Notas de Sol: la del día (al leerla en la mesa) y la que deja Sol al entregarle un objeto
 -- (el fragmento "nota_N", con su sonido único de fragmento lo da CollectionUi).
--- Una hoja de papel un poco torcida, pegada con cinta, con letra a mano. Se cierra con B / ✕.
+-- Una hoja de papel un poco torcida, pegada con cinta, con letra a mano. Se cierra con B / A / ✕.
+local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local SolNotes = require(ReplicatedStorage.Shared.Story.SolNotes)
@@ -53,10 +54,11 @@ function NoteUi.start()
 		Position = UDim2.fromOffset(52, 56),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ScrollBarThickness = 5,
+		ScrollBarThickness = 6,
 		ScrollBarImageColor3 = C.rose,
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.new(),
+		Active = true,
 		Selectable = false,
 	}, frame)
 	Ui.new("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
@@ -76,14 +78,15 @@ function NoteUi.start()
 	local function close()
 		frame.Visible = false
 	end
-	Ui.button(Lines.noteClose, {
+	local foldBtn = Ui.button(Lines.noteClose, {
 		Name = "Close",
 		Size = UDim2.new(0, 150, 0, 44),
 		LayoutOrder = 2,
 		BackgroundColor3 = C.pink,
 		Modal = true,
 	}, scroll, close)
-	Ui.button("X", {
+	Ui.hint(foldBtn, Enum.KeyCode.Return, Enum.KeyCode.ButtonA)
+	local xBtn = Ui.button("X", {
 		Size = UDim2.fromOffset(40, 34),
 		Position = UDim2.new(1, -10, 0, 12),
 		AnchorPoint = Vector2.new(1, 0),
@@ -91,7 +94,27 @@ function NoteUi.start()
 		SelectionOrder = 100,
 		ZIndex = 6,
 	}, frame, close)
-	Ui.modal(frame)
+	Ui.hint(xBtn, Enum.KeyCode.Escape, Enum.KeyCode.ButtonB)
+	-- `select = false`: empieza arriba del todo y en mando se baja con cualquiera de los dos sticks
+	-- o la cruceta sin saltar de golpe al botón del final.
+	Ui.modal(frame, { select = false, onBack = close })
+	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if frame.Visible then
+			ContextActionService:BindActionAtPriority("NoteFold", function(_, state, input)
+				if state ~= Enum.UserInputState.Begin then
+					return Enum.ContextActionResult.Pass
+				end
+				if input.KeyCode == Enum.KeyCode.ButtonA and Ui.isCursorActive() then
+					return Enum.ContextActionResult.Pass
+				end
+				Sfx.play("ui.click", { volume = 0.28 })
+				close()
+				return Enum.ContextActionResult.Sink
+			end, false, 3100, Enum.KeyCode.ButtonA, Enum.KeyCode.Return)
+		else
+			ContextActionService:UnbindAction("NoteFold")
+		end
+	end)
 
 	local function show(headText: string, text: string)
 		Ui.fontsReady()

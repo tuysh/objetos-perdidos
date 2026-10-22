@@ -25,9 +25,10 @@ local SLOT = 66
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
 local USE_LABEL = Lines.hotbar.use
 
-type Slot = { kind: string, frame: Frame, count: TextLabel, model: Model, stroke: UIStroke }
+type Slot = { kind: string, frame: Frame, count: TextLabel, model: Model, stroke: UIStroke, rt: GuiObject }
 local slots: { Slot } = {}
 local useButton: TextButton
+local rtHeld = false
 
 local function humanoid(): Humanoid?
 	local character = player.Character
@@ -79,6 +80,12 @@ local function use()
 	local tool = equipped()
 	if not tool then
 		equip("Pala", false)
+		task.defer(function()
+			local t = equipped()
+			if t then
+				t:Activate()
+			end
+		end)
 		return
 	end
 	tool:Activate()
@@ -136,15 +143,17 @@ local function makeSlot(parent: Instance, i: number, kind: string): Slot
 		ZIndex = 3,
 	}, frame)
 	Ui.glyph(KEYS[i], nil, { Size = UDim2.fromOffset(0, 20), Position = UDim2.fromOffset(-6, -6), ZIndex = 4 }, frame)
-	local hit = Ui.new("TextButton", { Text = "", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5, Selectable = false }, frame)
-	hit.Activated:Connect(function()
+	local rt = Ui.glyph(nil, Enum.KeyCode.ButtonR2, { Size = UDim2.fromOffset(0, 20), Position = UDim2.new(1, 6, 0, -6), AnchorPoint = Vector2.new(1, 0), ZIndex = 4 }, frame)
+	local hit = Ui.new("TextButton", { Text = "", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5, Selectable = true, SelectionImageObject = Ui.SELECTION }, frame)
+	Ui.bindClick(hit, function()
 		equip(kind, Input.mode() ~= "touch")
 	end)
-	return { kind = kind, frame = frame, count = count, model = model, stroke = stroke }
+	return { kind = kind, frame = frame, count = count, model = model, stroke = stroke, rt = rt }
 end
 
 local function refresh()
 	local current = equipped()
+	local isPad = Input.mode() == "gamepad"
 	for _, s in slots do
 		local have = toolFor(s.kind) ~= nil
 		local on = current ~= nil and isKind(current, s.kind)
@@ -154,6 +163,7 @@ local function refresh()
 		s.stroke.Color = if on then C.rose else C.ink
 		s.stroke.Thickness = if on then 3 else 2
 		s.frame.BackgroundTransparency = if have then 0 else 0.35
+		s.rt.Visible = isPad and on
 	end
 	if useButton then
 		local tool = current
@@ -196,7 +206,7 @@ function Hotbar.start()
 	gui.DisplayOrder = 5
 	local bar = Ui.new("Frame", {
 		Size = UDim2.fromOffset(3 * SLOT + 2 * 10, SLOT),
-		Position = UDim2.new(0.5, 0, 1, -14),
+		Position = UDim2.new(0.5, 0, 1, if Input.tenFoot() then -20 else -14),
 		AnchorPoint = Vector2.new(0.5, 1),
 		BackgroundTransparency = 1,
 	}, gui)
@@ -240,14 +250,34 @@ function Hotbar.start()
 		if state ~= Enum.UserInputState.Begin or Ui.isModalOpen() or not humanoid() then
 			return Enum.ContextActionResult.Pass
 		end
+		Input.rumble(0.12, 0.035, false)
 		cycle(if input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1)
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1)
 	ContextActionService:BindAction("HotbarUse", function(_, state)
+		if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			rtHeld = false
+			return Enum.ContextActionResult.Pass
+		end
 		if state ~= Enum.UserInputState.Begin or Ui.isModalOpen() or not humanoid() then
 			return Enum.ContextActionResult.Pass
 		end
+		rtHeld = true
 		use()
+		task.spawn(function()
+			while rtHeld do
+				task.wait(0.42)
+				if not rtHeld or Ui.isModalOpen() or not humanoid() then
+					break
+				end
+				local t = equipped()
+				if t and t.Name == "Pala" then
+					t:Activate()
+				else
+					break
+				end
+			end
+		end)
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.ButtonR2)
 

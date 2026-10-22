@@ -1064,6 +1064,11 @@ function NubeConOjos.start(opts)
 		end
 
 		for _, cloud in clouds do
+			local toCloud = cloud.baseCF.Position - targetPos
+			local dist = toCloud.Magnitude
+			if dist > 220 and look:Dot(toCloud / dist) < -0.35 then
+				continue
+			end
 			if CONFIG.Bamboleo and not still then
 				cloud.bobT += dt
 			end
@@ -1071,7 +1076,7 @@ function NubeConOjos.start(opts)
 			local cloudCF = cloud.baseCF
 				* CFrame.new(0, math.sin(cloud.bobT * 0.45) * 0.6 * SC, 0)
 				* CFrame.Angles(0, math.sin(cloud.bobT * 0.13) * 0.06, 0)
-			local far = (targetPos - cloudCF.Position).Magnitude > CONFIG.RangoMirada
+			local far = dist > CONFIG.RangoMirada
 			local cframes = cloud.cframes
 
 			local i = 0

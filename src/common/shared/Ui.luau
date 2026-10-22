@@ -4,17 +4,21 @@
 --
 -- Paneles modales: un panel visible (Ui.panel, o cualquier marco registrado con Ui.modal) entra
 -- en la pila. Mientras haya uno: B / Retroceso cierra el de arriba, LB / RB cambian sus pestañas,
--- el stick derecho desplaza su lista, con mando se elige solo su primer botón, el ratón queda
--- libre y los prompts del mundo se apagan.
+-- los sticks y la cruceta desplazan su lista (también donde no hay botones), con mando se elige
+-- la primera fila de su cuerpo, el ratón queda libre y los prompts del mundo se apagan.
+-- Con el botón de Vista (ButtonSelect) en Xbox se activa el cursor libre (VirtualCursorMode o el
+-- cursor propio de respaldo), que además desplaza cualquier lista al acercarse a sus bordes.
 -- Lo que no es un panel pero tampoco quiere prompts (el diálogo) usa Ui.blockPrompts.
 -- Solo para el cliente.
 local ContentProvider = game:GetService("ContentProvider")
 local ContextActionService = game:GetService("ContextActionService")
+local GamepadService = game:GetService("GamepadService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local Input = require(script.Parent.Input)
@@ -28,6 +32,9 @@ local C = Theme.color
 Ui.PANEL = C.paper
 Ui.ROW = C.paperDim
 Ui.ACCENT = C.rose
+
+-- Registro débil de acciones de botones para que también el cursor propio pueda activarlos con A.
+local clickOf: { [GuiObject]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
 
 function Ui.new(className: string, props: { [string]: any }, parent: Instance?)
 	local inst = Instance.new(className)
@@ -110,6 +117,7 @@ function Ui.glyph(key: Enum.KeyCode?, pad: Enum.KeyCode?, props: { [string]: any
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = C.paper,
 		BorderSizePixel = 0,
+		Interactable = false,
 	}, nil)
 	if props then
 		for k, v in props do
@@ -156,7 +164,7 @@ end
 -- kind: "sparkle" (destello) · "diamond" · "dot" · "heart" · "house" · "arrow" (apunta arriba)
 -- · "bag" · "close". Centrado en su Position (AnchorPoint 0.5), de `size` px.
 function Ui.icon(kind: string, size: number, color: Color3, parent: Instance?): Frame
-	local root = Ui.new("Frame", { Name = "Icon", Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1 })
+	local root = Ui.new("Frame", { Name = "Icon", Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Interactable = false })
 	-- una pieza, en fracciones del icono; `round` = radio de las esquinas (0.5 = círculo)
 	local function piece(w: number, h: number, x: number, y: number, rot: number?, round: number?): Frame
 		local f = Ui.new("Frame", {
@@ -236,6 +244,12 @@ local function press(scale: UIScale, to: number)
 	TweenService:Create(scale, TweenInfo.new(0.09, Enum.EasingStyle.Quad), { Scale = to }):Play()
 end
 
+-- Registra la acción de un GuiButton personalizado para que también funcione con el cursor propio.
+function Ui.bindClick(button: GuiButton, onClick: () -> ())
+	clickOf[button] = onClick
+	button.Activated:Connect(onClick)
+end
+
 -- Botón gordito con contorno de tinta. props sobreescribe (Size, Position, BackgroundColor3…).
 -- Suena al pasar por encima, al elegirlo con el mando y al hacer clic.
 function Ui.button(text: string, props: { [string]: any }, parent: Instance?, onClick: () -> ())
@@ -248,6 +262,8 @@ function Ui.button(text: string, props: { [string]: any }, parent: Instance?, on
 	end
 	props.TextScaled = if props.TextScaled == nil then true else props.TextScaled
 	props.AutoButtonColor = false
+	props.Active = if props.Active == nil then true else props.Active
+	props.Selectable = if props.Selectable == nil then true else props.Selectable
 	props.SelectionImageObject = SELECTION
 	local button = Ui.new("TextButton", props, parent)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0, 10) }, button)
@@ -281,16 +297,20 @@ function Ui.button(text: string, props: { [string]: any }, parent: Instance?, on
 		press(scale, 1)
 	end)
 	button.SelectionGained:Connect(function()
-		press(scale, 1.06)
+		press(scale, 1.05)
 		Sfx.play("ui.select", { volume = 0.3, vary = 0.04 })
+		Input.rumble(0.08, 0.025, false)
 	end)
 	button.SelectionLost:Connect(function()
 		press(scale, 1)
 	end)
-	button.Activated:Connect(function()
+	local function fire()
 		Sfx.play("ui.click", { volume = 0.45, vary = 0.04 })
+		Input.rumble(0.18, 0.045, false)
 		onClick()
-	end)
+	end
+	clickOf[button] = fire
+	button.Activated:Connect(fire)
 	return button
 end
 
@@ -306,7 +326,7 @@ function Ui.hint(button: GuiObject, key: Enum.KeyCode?, pad: Enum.KeyCode?)
 end
 
 ---------------------------------------------------------------------------------------------
--- Modales
+-- Modales, Desplazamiento y Cursor de Mando (Botón de Vista)
 ---------------------------------------------------------------------------------------------
 
 export type ModalOptions = {
@@ -320,6 +340,15 @@ local modalOpts: { [GuiObject]: ModalOptions } = setmetatable({}, { __mode = "k"
 local tabsOf: { [GuiObject]: { ids: { string }, current: string, onSelect: (string) -> () } } = setmetatable({}, { __mode = "k" }) :: any
 local blocks = {} -- [clave] = true
 
+-- Estado del cursor propio de respaldo (cuando se pulsa el botón de Vista y el motor no usa el suyo)
+local customCursorOn = false
+local cursorGui: ScreenGui? = nil
+local cursorFrame: Frame? = nil
+local cursorRing: UIStroke? = nil
+local cursorStick = Vector2.zero
+local cursorPos = Vector2.new(640, 360)
+local hoveredBtn: GuiButton? = nil
+
 -- Apaga (on = true) los prompts del mundo mientras `key` lo pida.
 function Ui.blockPrompts(key: string, on: boolean)
 	blocks[key] = if on then true else nil
@@ -330,21 +359,171 @@ function Ui.isModalOpen(): boolean
 	return #stack > 0
 end
 
-local function selectIn(frame: GuiObject)
-	local opts = modalOpts[frame]
-	if Input.mode() ~= "gamepad" or not frame.Visible or not frame.Parent or (opts and opts.select == false) then
+-- true si está activo el cursor del botón de Vista (el nativo de Roblox o el propio de respaldo).
+function Ui.isCursorActive(): boolean
+	return Input.gamepadCursor() or customCursorOn
+end
+
+-- Posición del cursor del mando en coordenadas de GuiObject.AbsolutePosition (nil si no está activo).
+function Ui.cursorPosition(): Vector2?
+	if customCursorOn then
+		return cursorPos
+	elseif Input.gamepadCursor() then
+		local inset = GuiService:GetGuiInset()
+		return UserInputService:GetMouseLocation() - inset
+	end
+	return nil
+end
+
+-- La lista desplazable más grande dentro de `frame`
+local function scrollerIn(frame: GuiObject): ScrollingFrame?
+	local best, area = nil, 0
+	for _, d in frame:GetDescendants() do
+		if d:IsA("ScrollingFrame") and d.Visible then
+			local a = d.AbsoluteSize.X * d.AbsoluteSize.Y
+			if a > area then
+				best, area = d, a
+			end
+		end
+	end
+	return best
+end
+
+local function orderUnder(item: GuiObject, root: Instance): number?
+	local cur: Instance? = item
+	while cur and cur.Parent and cur.Parent ~= root do
+		cur = cur.Parent
+	end
+	if cur and cur:IsA("GuiObject") then
+		return cur.LayoutOrder
+	end
+	return nil
+end
+
+-- Elementos seleccionables visibles dentro de `root`, ordenados de arriba a abajo y de izq. a der.
+local function selectablesIn(root: Instance): { GuiObject }
+	local items = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("GuiObject") and d.Visible and d.Selectable and d.Name ~= "Close" and not string.match(d.Name, "^tab_") then
+			-- Verificar que ningún ancestro hasta root esté oculto
+			local p = d.Parent
+			local vis = true
+			while p and p ~= root and p:IsA("GuiObject") do
+				if not p.Visible then
+					vis = false
+					break
+				end
+				p = p.Parent
+			end
+			if vis then
+				table.insert(items, d)
+			end
+		end
+	end
+	table.sort(items, function(a, b)
+		local oa, ob = orderUnder(a, root), orderUnder(b, root)
+		if oa and ob and oa ~= ob then
+			return oa < ob
+		end
+		local dy = a.AbsolutePosition.Y - b.AbsolutePosition.Y
+		if math.abs(dy) > 6 then
+			return dy < 0
+		end
+		return a.AbsolutePosition.X < b.AbsolutePosition.X
+	end)
+	return items
+end
+
+-- Encadena NextSelectionUp / NextSelectionDown entre los elementos de una lista para que con mando
+-- siempre se pueda bajar y subir fila por fila aunque haya encabezados o filas sin botón de acción.
+function Ui.chainList(container: Instance)
+	local items = selectablesIn(container)
+	for i, item in items do
+		item.NextSelectionUp = items[i - 1]
+		item.NextSelectionDown = items[i + 1]
+	end
+	if #items > 0 then
+		for _, d in container:GetDescendants() do
+			if d:IsA("GuiObject") and string.match(d.Name, "^tab_") then
+				d.NextSelectionDown = items[1]
+			end
+		end
+	end
+end
+
+-- Desplaza el ScrollingFrame ancestro para que `item` quede bien visible dentro de la ventana.
+local function scrollIntoView(item: GuiObject)
+	local scroller = item:FindFirstAncestorWhichIsA("ScrollingFrame")
+	if not scroller then
 		return
 	end
+	local winTop = scroller.AbsolutePosition.Y
+	local winH = scroller.AbsoluteWindowSize.Y
+	if winH <= 0 then
+		return
+	end
+	local itemTop = item.AbsolutePosition.Y
+	local itemH = item.AbsoluteSize.Y
+	local margin = math.min(36, winH * 0.2)
+	local curY = scroller.CanvasPosition.Y
+	local maxY = math.max(0, scroller.AbsoluteCanvasSize.Y - winH)
+	if itemTop < winTop + margin then
+		local delta = (winTop + margin) - itemTop
+		scroller.CanvasPosition = Vector2.new(scroller.CanvasPosition.X, math.clamp(curY - delta, 0, maxY))
+	elseif itemTop + itemH > winTop + winH - margin then
+		local delta = (itemTop + itemH) - (winTop + winH - margin)
+		scroller.CanvasPosition = Vector2.new(scroller.CanvasPosition.X, math.clamp(curY + delta, 0, maxY))
+	end
+end
+
+GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
+	local sel = GuiService.SelectedObject
+	if sel and sel:IsA("GuiObject") then
+		scrollIntoView(sel)
+	end
+end)
+
+local function selectIn(frame: GuiObject)
+	local opts = modalOpts[frame]
+	if Input.mode() ~= "gamepad" or Ui.isCursorActive() or not frame.Visible or not frame.Parent or (opts and opts.select == false) then
+		return
+	end
+	local scroller = scrollerIn(frame)
+	if scroller then
+		Ui.chainList(scroller)
+	end
 	local current = GuiService.SelectedObject
-	if current and current:IsDescendantOf(frame) then
+	if current and current:IsDescendantOf(frame) and current.Visible and current.Selectable then
+		return
+	end
+	-- Preferir el primer elemento dentro de la lista (no el botón X ni la pestaña de la esquina)
+	if scroller then
+		local items = selectablesIn(scroller)
+		if #items > 0 then
+			GuiService.SelectedObject = items[1]
+			return
+		end
+	end
+	local items = selectablesIn(frame)
+	if #items > 0 then
+		GuiService.SelectedObject = items[1]
 		return
 	end
 	pcall(GuiService.Select, GuiService, frame)
 end
 
+local setCustomCursor: (boolean) -> ()
+
 local function onBack(_, state: Enum.UserInputState)
+	if state ~= Enum.UserInputState.Begin then
+		return Enum.ContextActionResult.Pass
+	end
 	local frame = stack[#stack]
-	if state ~= Enum.UserInputState.Begin or not frame then
+	if not frame then
+		if customCursorOn then
+			setCustomCursor(false)
+			return Enum.ContextActionResult.Sink
+		end
 		return Enum.ContextActionResult.Pass
 	end
 	local opts = modalOpts[frame]
@@ -356,38 +535,16 @@ local function onBack(_, state: Enum.UserInputState)
 	return Enum.ContextActionResult.Sink
 end
 
--- Stick derecho: desplaza la lista del panel de arriba (los logros, la nota de Sol: donde no
--- hay botones que elegir con la cruceta)
-local scrollStick = 0
-local function onScroll(_, state: Enum.UserInputState, input: InputObject)
-	scrollStick = if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then 0 else input.Position.Y
+-- Desplazamiento con stick derecho (siempre), y con stick izquierdo o cruceta cuando el panel es de
+-- lectura (sin lista de botones) o cuando se empuja en el tope/fondo de la lista.
+local rightStickY = 0
+local leftStickY = 0
+local dpadScrollY = 0
+
+local function onScrollRight(_, state: Enum.UserInputState, input: InputObject)
+	rightStickY = if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then 0 else input.Position.Y
 	return Enum.ContextActionResult.Sink
 end
-
--- La lista desplazable más grande dentro de `frame`
-local function scrollerIn(frame: GuiObject): ScrollingFrame?
-	local best, area = nil, 0
-	for _, d in frame:GetDescendants() do
-		if d:IsA("ScrollingFrame") and d.Visible and d.AbsoluteCanvasSize.Y > d.AbsoluteWindowSize.Y + 1 then
-			local a = d.AbsoluteSize.X * d.AbsoluteSize.Y
-			if a > area then
-				best, area = d, a
-			end
-		end
-	end
-	return best
-end
-
-RunService.RenderStepped:Connect(function(dt)
-	if math.abs(scrollStick) < 0.2 or #stack == 0 then
-		return
-	end
-	local s = scrollerIn(stack[#stack])
-	if s then
-		local maxY = math.max(0, s.AbsoluteCanvasSize.Y - s.AbsoluteWindowSize.Y)
-		s.CanvasPosition = Vector2.new(s.CanvasPosition.X, math.clamp(s.CanvasPosition.Y - scrollStick * 900 * dt, 0, maxY))
-	end
-end)
 
 local function onTab(_, state: Enum.UserInputState, input: InputObject)
 	local frame = stack[#stack]
@@ -398,9 +555,268 @@ local function onTab(_, state: Enum.UserInputState, input: InputObject)
 	local i = table.find(t.ids, t.current) or 1
 	i = (i - 1 + (if input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1)) % #t.ids + 1
 	Sfx.play("ui.tab", { volume = 0.4 })
+	Input.rumble(0.12, 0.035, false)
 	t.onSelect(t.ids[i])
 	return Enum.ContextActionResult.Sink
 end
+
+---------------------------------------------------------------------------------------------
+-- Cursor propio de respaldo para el botón de Vista (ButtonSelect)
+---------------------------------------------------------------------------------------------
+
+local function ensureCursorGui()
+	if cursorGui then
+		return
+	end
+	local gui = Ui.screen("GamepadCursor")
+	gui.DisplayOrder = 999
+	gui.Interactable = false
+	local root = Ui.new("Frame", {
+		Name = "Cursor",
+		Size = UDim2.fromOffset(28, 28),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(cursorPos.X, cursorPos.Y),
+		BackgroundColor3 = C.paper,
+		BackgroundTransparency = 0.15,
+		Visible = false,
+		Interactable = false,
+	}, gui)
+	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, root)
+	cursorRing = Ui.new("UIStroke", { Color = C.ink, Thickness = 2.5 }, root)
+	local dot = Ui.new("Frame", {
+		Size = UDim2.fromOffset(8, 8),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundColor3 = C.rose,
+		BorderSizePixel = 0,
+	}, root)
+	Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, dot)
+	cursorGui = gui
+	cursorFrame = root
+end
+
+local function buttonAtCursor(pos: Vector2): GuiButton?
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then
+		return nil
+	end
+	local topModal = stack[#stack]
+	local objs = playerGui:GetGuiObjectsAtPosition(pos.X, pos.Y)
+	for _, obj in objs do
+		if obj:IsA("GuiButton") and obj.Visible and obj.Active then
+			if not topModal or obj:IsDescendantOf(topModal) then
+				return obj
+			end
+		end
+	end
+	return nil
+end
+
+setCustomCursor = function(on: boolean)
+	if customCursorOn == on then
+		return
+	end
+	customCursorOn = on
+	Ui.blockPrompts("cursor", on)
+	ensureCursorGui()
+	if cursorFrame then
+		cursorFrame.Visible = on
+	end
+	if on then
+		local cam = workspace.CurrentCamera
+		local vp = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+		local sel = GuiService.SelectedObject
+		if sel and sel:IsA("GuiObject") then
+			cursorPos = sel.AbsolutePosition + sel.AbsoluteSize * 0.5
+		else
+			cursorPos = vp * 0.5
+		end
+		GuiService.SelectedObject = nil
+		pcall(function()
+			GuiService.AutoSelectGuiEnabled = false
+		end)
+		ContextActionService:BindActionAtPriority("UiVirtualCursor", function(_, state, input)
+			if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+				local p = input.Position
+				cursorStick = if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel
+					then Vector2.zero
+					else Vector2.new(p.X, -p.Y)
+				return Enum.ContextActionResult.Sink
+			elseif input.KeyCode == Enum.KeyCode.ButtonA then
+				if state == Enum.UserInputState.Begin and hoveredBtn then
+					local fn = clickOf[hoveredBtn]
+					if fn then
+						fn()
+					end
+					return Enum.ContextActionResult.Sink
+				end
+				return if hoveredBtn then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
+			elseif input.KeyCode == Enum.KeyCode.ButtonB then
+				if state == Enum.UserInputState.Begin then
+					if #stack > 0 then
+						onBack(nil, state)
+						if #stack == 0 then
+							setCustomCursor(false)
+						end
+					else
+						setCustomCursor(false)
+					end
+				end
+				return Enum.ContextActionResult.Sink
+			end
+			return Enum.ContextActionResult.Pass
+		end, false, 3500, Enum.KeyCode.Thumbstick1, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB)
+	else
+		cursorStick = Vector2.zero
+		hoveredBtn = nil
+		ContextActionService:UnbindAction("UiVirtualCursor")
+		if #stack > 0 then
+			task.defer(selectIn, stack[#stack])
+		end
+	end
+end
+
+-- Si se activa el cursor nativo de Roblox (VirtualCursorMode = Enabled), limpiar la selección de caja
+-- para que no queden dos indicadores a la vez; al apagarlo con un modal abierto, devolver el foco.
+pcall(function()
+	GamepadService:GetPropertyChangedSignal("GamepadCursorEnabled"):Connect(function()
+		if GamepadService.GamepadCursorEnabled then
+			if customCursorOn then
+				setCustomCursor(false)
+			end
+			GuiService.SelectedObject = nil
+		elseif #stack > 0 then
+			task.defer(selectIn, stack[#stack])
+		end
+	end)
+end)
+
+-- Botón de Vista (ButtonSelect): si el motor no encendió su VirtualCursor (por ejemplo en sesiones
+-- donde VirtualCursorMode no esté activo), conmutamos nuestro cursor propio.
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.ButtonSelect and Input.mode() == "gamepad" then
+		task.defer(function()
+			if not Input.gamepadCursor() then
+				setCustomCursor(not customCursorOn)
+			end
+		end)
+	elseif input.KeyCode == Enum.KeyCode.Thumbstick1 then
+		leftStickY = input.Position.Y
+	elseif input.KeyCode == Enum.KeyCode.DPadUp then
+		dpadScrollY = 1
+	elseif input.KeyCode == Enum.KeyCode.DPadDown then
+		dpadScrollY = -1
+	end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+		leftStickY = if input.Position.Magnitude < 0.2 then 0 else input.Position.Y
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+		leftStickY = 0
+	elseif input.KeyCode == Enum.KeyCode.DPadUp and dpadScrollY > 0 then
+		dpadScrollY = 0
+	elseif input.KeyCode == Enum.KeyCode.DPadDown and dpadScrollY < 0 then
+		dpadScrollY = 0
+	end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	-- 1. Movimiento del cursor propio de respaldo
+	if customCursorOn and cursorFrame then
+		local cam = workspace.CurrentCamera
+		local vp = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+		if cursorStick.Magnitude > 0.14 then
+			local speed = if hoveredBtn then 420 else 680
+			cursorPos = Vector2.new(
+				math.clamp(cursorPos.X + cursorStick.X * speed * dt, 8, vp.X - 8),
+				math.clamp(cursorPos.Y + cursorStick.Y * speed * dt, 8, vp.Y - 8)
+			)
+		end
+		cursorFrame.Position = UDim2.fromOffset(cursorPos.X, cursorPos.Y)
+		local hit = buttonAtCursor(cursorPos)
+		if hit ~= hoveredBtn then
+			hoveredBtn = hit
+			if cursorRing then
+				cursorRing.Color = if hit then C.rose else C.ink
+				cursorRing.Thickness = if hit then 3.2 else 2.5
+			end
+			if hit then
+				Sfx.play("ui.hover", { volume = 0.25, vary = 0.05 })
+				Input.rumble(0.06, 0.02, false)
+			end
+		end
+	end
+
+	-- 2. Desplazamiento de listas (ScrollingFrame) en paneles abiertos
+	if #stack == 0 then
+		return
+	end
+	local topModal = stack[#stack]
+	local s = scrollerIn(topModal)
+	if not s then
+		return
+	end
+	local maxY = math.max(0, s.AbsoluteCanvasSize.Y - s.AbsoluteWindowSize.Y)
+	if maxY <= 1 then
+		return
+	end
+
+	local scrollVel = 0
+	-- El stick derecho siempre desplaza cualquier lista abierta
+	if math.abs(rightStickY) >= 0.2 then
+		scrollVel = rightStickY
+	end
+
+	if Ui.isCursorActive() then
+		-- Con cursor activo (nativo o propio): la cruceta arriba/abajo o acercar el cursor al borde
+		-- superior/inferior de la lista la desplaza suavemente aunque no haya botones.
+		if dpadScrollY ~= 0 then
+			scrollVel = dpadScrollY * 0.85
+		elseif scrollVel == 0 then
+			local pos = if customCursorOn
+				then cursorPos
+				else (UserInputService:GetMouseLocation() - GuiService:GetGuiInset())
+			local top = s.AbsolutePosition.Y
+			local h = s.AbsoluteWindowSize.Y
+			local left = s.AbsolutePosition.X
+			local w = s.AbsoluteWindowSize.X
+			if pos.X >= left - 24 and pos.X <= left + w + 24 and pos.Y >= top - 16 and pos.Y <= top + h + 16 then
+				local zone = math.max(44, h * 0.2)
+				if pos.Y < top + zone and leftStickY > 0.15 then
+					scrollVel = math.clamp((top + zone - pos.Y) / zone, 0.25, 1)
+				elseif pos.Y > top + h - zone and leftStickY < -0.15 then
+					scrollVel = -math.clamp((pos.Y - (top + h - zone)) / zone, 0.25, 1)
+				end
+			end
+		end
+	elseif Input.mode() == "gamepad" and scrollVel == 0 then
+		-- Sin cursor: en paneles de lectura (sin lista de filas, como Notas de Sol o la Carta) o en
+		-- los extremos de una lista, el stick izquierdo y la cruceta desplazan directamente.
+		local items = selectablesIn(s)
+		local dir = if math.abs(leftStickY) >= 0.25 then leftStickY else dpadScrollY * 0.85
+		if math.abs(dir) > 0.1 then
+			if #items <= 1 then
+				scrollVel = dir
+			else
+				local sel = GuiService.SelectedObject
+				if not sel or not sel:IsDescendantOf(topModal) then
+					scrollVel = dir
+				elseif dir > 0 and sel == items[1] then
+					scrollVel = dir * 0.7
+				elseif dir < 0 and sel == items[#items] then
+					scrollVel = dir * 0.7
+				end
+			end
+		end
+	end
+
+	if math.abs(scrollVel) > 0.05 then
+		s.CanvasPosition = Vector2.new(s.CanvasPosition.X, math.clamp(s.CanvasPosition.Y - scrollVel * 900 * dt, 0, maxY))
+	end
+end)
 
 local function sync()
 	local open = #stack > 0
@@ -408,12 +824,18 @@ local function sync()
 	if open then
 		ContextActionService:BindActionAtPriority("UiBack", onBack, false, 3000, Enum.KeyCode.ButtonB, Enum.KeyCode.Backspace)
 		ContextActionService:BindActionAtPriority("UiTabs", onTab, false, 3000, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1)
-		ContextActionService:BindActionAtPriority("UiScroll", onScroll, false, 3000, Enum.KeyCode.Thumbstick2)
+		ContextActionService:BindActionAtPriority("UiScroll", onScrollRight, false, 3000, Enum.KeyCode.Thumbstick2)
 	else
 		ContextActionService:UnbindAction("UiBack")
 		ContextActionService:UnbindAction("UiTabs")
 		ContextActionService:UnbindAction("UiScroll")
-		scrollStick = 0
+		rightStickY = 0
+		if customCursorOn then
+			setCustomCursor(false)
+		end
+		if Input.gamepadCursor() then
+			pcall(GamepadService.DisableGamepadCursor, GamepadService)
+		end
 	end
 end
 
@@ -421,6 +843,13 @@ local function openModal(frame: GuiObject)
 	if table.find(stack, frame) then
 		return
 	end
+	pcall(function()
+		frame.SelectionGroup = true
+		frame.SelectionBehaviorUp = Enum.SelectionBehavior.Stop
+		frame.SelectionBehaviorDown = Enum.SelectionBehavior.Stop
+		frame.SelectionBehaviorLeft = Enum.SelectionBehavior.Stop
+		frame.SelectionBehaviorRight = Enum.SelectionBehavior.Stop
+	end)
 	table.insert(stack, frame)
 	sync()
 	local opts = modalOpts[frame]
@@ -476,30 +905,42 @@ end
 
 -- Con mando, al cambiar de dispositivo con un panel abierto, elegir su primer botón.
 Input.Changed.Event:Connect(function(mode)
-	if mode == "gamepad" and #stack > 0 then
+	if mode ~= "gamepad" and customCursorOn then
+		setCustomCursor(false)
+	elseif mode == "gamepad" and #stack > 0 then
 		selectIn(stack[#stack])
 	end
 end)
 
 -- Con mando, elige el primer botón de `root` (lo que aparece después de abrir un modal).
 function Ui.selectFirst(root: GuiObject)
-	if Input.mode() == "gamepad" then
-		pcall(GuiService.Select, GuiService, root)
+	if Input.mode() == "gamepad" and not Ui.isCursorActive() then
+		selectIn(root)
 	end
 end
 
 -- Rehace el contenido de `root` sin perder la selección del mando: vuelve a elegir el botón
--- con el mismo Name (dale nombres únicos a los botones que se rehacen).
+-- con el mismo Name (dale nombres únicos a los botones que se rehacen) y reencadena la lista.
 function Ui.keepSelection(root: Instance, rebuild: () -> ())
 	local selected = GuiService.SelectedObject
 	local name = selected and selected:IsDescendantOf(root) and selected.Name
 	rebuild()
-	if name and Input.mode() == "gamepad" then
-		local again = root:FindFirstChild(name, true)
-		if again and again:IsA("GuiObject") and again.Selectable and again.Visible then
-			GuiService.SelectedObject = again
-		else
-			pcall(GuiService.Select, GuiService, root)
+	if root:IsA("GuiObject") then
+		local scroller = scrollerIn(root)
+		if scroller then
+			Ui.chainList(scroller)
+		end
+	end
+	if Input.mode() == "gamepad" and not Ui.isCursorActive() then
+		if name then
+			local again = root:FindFirstChild(name, true)
+			if again and again:IsA("GuiObject") and again.Selectable and again.Visible then
+				GuiService.SelectedObject = again
+				return
+			end
+		end
+		if root:IsA("GuiObject") and root.Visible then
+			selectIn(root)
 		end
 	end
 end
@@ -584,6 +1025,7 @@ function Ui.panel(gui: ScreenGui, title: string, maxSize: Vector2?, opts: ModalO
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.new(),
+		Active = true,
 		Selectable = false,
 	}, frame)
 	Ui.new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8) }, body)
@@ -603,20 +1045,38 @@ export type RowOptions = {
 }
 
 -- Fila de lista (tienda, colección, modificadores): título, descripción y un botón opcional.
-function Ui.row(parent: Instance, o: RowOptions): Frame
+-- Sin botón de acción, la fila misma es un TextButton seleccionable con el marco rosa: así tanto
+-- la cruceta/stick como el cursor del botón de Vista pueden recorrer y desplazar toda la lista.
+function Ui.row(parent: Instance, o: RowOptions): GuiObject
 	local h = o.height or 58
-	local row = Ui.new("Frame", {
-		Name = "Row",
+	local order = o.order or 0
+	local hasBtn = o.button ~= nil
+	local row = Ui.new(if hasBtn then "Frame" else "TextButton", {
+		Name = "Row_" .. tostring(order),
 		Size = UDim2.new(1, 0, 0, h),
-		LayoutOrder = o.order or 0,
+		LayoutOrder = order,
 		BackgroundColor3 = if o.dim then C.paperDim else Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
-		-- sin botón, la fila misma se elige con la cruceta: así se recorre (y se desplaza) la
-		-- lista con mando aunque no haya nada que apretar
-		Selectable = o.button == nil,
+		Active = true,
+		Selectable = not hasBtn,
+		SelectionImageObject = if not hasBtn then SELECTION else nil,
+		Text = if not hasBtn then "" else nil,
+		AutoButtonColor = if not hasBtn then false else nil,
 	}, parent)
+	local stroke = Ui.new("UIStroke", { Color = C.inkSoft, Thickness = 1.5, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, row)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0, 10) }, row)
-	Ui.new("UIStroke", { Color = C.inkSoft, Thickness = 1.5, Transparency = 0.45 }, row)
+	if not hasBtn then
+		row.SelectionGained:Connect(function()
+			stroke.Color = C.rose
+			stroke.Transparency = 0
+			Sfx.play("ui.select", { volume = 0.22, vary = 0.04 })
+			Input.rumble(0.05, 0.02, false)
+		end)
+		row.SelectionLost:Connect(function()
+			stroke.Color = C.inkSoft
+			stroke.Transparency = 0.45
+		end)
+	end
 	local w = if o.button then -132 else -16
 	local titleLabel = Ui.label({
 		Text = o.title,
@@ -643,7 +1103,7 @@ function Ui.row(parent: Instance, o: RowOptions): Frame
 	end
 	if o.button then
 		Ui.button(o.button.text, {
-			Name = o.button.name or "Action",
+			Name = o.button.name or ("Action_" .. tostring(order)),
 			Size = UDim2.new(0, 112, 0, math.min(40, h - 14)),
 			Position = UDim2.new(1, -10, 0.5, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -653,10 +1113,29 @@ function Ui.row(parent: Instance, o: RowOptions): Frame
 	return row
 end
 
--- Pestañas como separadores de carpeta. LB / RB las cambian mientras `panel` esté arriba.
+-- Pestañas como separadores de carpeta. LB / RB las cambian mientras `panel` esté arriba (con
+-- sus glifos a los lados en mando).
 function Ui.tabs(parent: Instance, panel: GuiObject, items: { { id: string, label: string } }, current: string, onSelect: (string) -> (), order: number?): Frame
-	local bar = Ui.new("Frame", { Name = "Tabs", Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, LayoutOrder = order or 0 }, parent)
+	local wrap = Ui.new("Frame", { Name = "Tabs", Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, LayoutOrder = order or 0 }, parent)
+	local isPad = Input.mode() == "gamepad"
+	local padInset = if isPad then 34 else 0
+	local bar = Ui.new("Frame", {
+		Name = "TabButtons",
+		Size = UDim2.new(1, -padInset * 2, 1, 0),
+		Position = UDim2.fromOffset(padInset, 0),
+		BackgroundTransparency = 1,
+	}, wrap)
 	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center }, bar)
+	Ui.glyph(nil, Enum.KeyCode.ButtonL1, { Size = UDim2.fromOffset(0, 24), Position = UDim2.new(0, 0, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5) }, wrap)
+	Ui.glyph(nil, Enum.KeyCode.ButtonR1, { Size = UDim2.fromOffset(0, 24), Position = UDim2.new(1, 0, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5) }, wrap)
+	local conn = Input.Changed.Event:Connect(function(m)
+		local inset = if m == "gamepad" then 34 else 0
+		bar.Size = UDim2.new(1, -inset * 2, 1, 0)
+		bar.Position = UDim2.fromOffset(inset, 0)
+	end)
+	wrap.Destroying:Connect(function()
+		conn:Disconnect()
+	end)
 	local ids = {}
 	for i, t in items do
 		table.insert(ids, t.id)
@@ -664,13 +1143,14 @@ function Ui.tabs(parent: Instance, panel: GuiObject, items: { { id: string, labe
 			Name = "tab_" .. t.id,
 			Size = UDim2.new(1 / #items, -6, 1, -4),
 			LayoutOrder = i,
+			SelectionOrder = 50,
 			BackgroundColor3 = if t.id == current then C.rose else C.lavender,
 		}, bar, function()
 			onSelect(t.id)
 		end)
 	end
 	tabsOf[panel] = { ids = ids, current = current, onSelect = onSelect }
-	return bar
+	return wrap
 end
 
 function Ui.money(n: number): string

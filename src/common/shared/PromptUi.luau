@@ -30,12 +30,14 @@ local function adopt(prompt: ProximityPrompt)
 end
 
 local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType, parent: Instance): () -> ()
+	local ten = Input.tenFoot()
+	local mult = if ten then 1.2 else 1
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Prompt"
 	bb.AlwaysOnTop = true
 	bb.ResetOnSpawn = false
 	bb.LightInfluence = 0
-	bb.Size = UDim2.fromOffset(WIDTH, HEIGHT)
+	bb.Size = UDim2.fromOffset(math.round(WIDTH * mult), math.round(HEIGHT * mult))
 	bb.SizeOffset = Vector2.new(prompt.UIOffset.X / WIDTH, prompt.UIOffset.Y / HEIGHT)
 	bb.Adornee = prompt.Parent
 	bb.Active = true
@@ -99,13 +101,14 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 		bar.Visible = prompt.HoldDuration > 0
 	end
 	local function glyph()
+		local mode = Input.mode()
 		local t, img
-		if inputType == Enum.ProximityPromptInputType.Gamepad then
+		if mode == "gamepad" or (mode ~= "keyboard" and mode ~= "touch" and inputType == Enum.ProximityPromptInputType.Gamepad) then
 			t, img = Input.glyph(nil, prompt.GamepadKeyCode)
 			if not t and not img then
 				t = "X"
 			end
-		elseif inputType == Enum.ProximityPromptInputType.Keyboard then
+		elseif mode == "keyboard" or inputType == Enum.ProximityPromptInputType.Keyboard then
 			t = Input.glyph(prompt.KeyboardKeyCode, nil) or prompt.KeyboardKeyCode.Name
 		else
 			t = "•" -- táctil: se toca la tarjeta
@@ -123,6 +126,7 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	local holding: Tween? = nil
 	table.insert(conns, prompt:GetPropertyChangedSignal("ActionText"):Connect(texts))
 	table.insert(conns, prompt:GetPropertyChangedSignal("ObjectText"):Connect(texts))
+	table.insert(conns, Input.Changed.Event:Connect(glyph))
 	table.insert(conns, prompt.PromptButtonHoldBegan:Connect(function()
 		fill.Size = UDim2.fromScale(0, 1)
 		local tween = TweenService:Create(fill, TweenInfo.new(prompt.HoldDuration, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1, 1) })
@@ -137,8 +141,9 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	end))
 	table.insert(conns, prompt.Triggered:Connect(function()
 		Sfx.play("ui.click", { volume = 0.3, vary = 0.05 })
-		scale.Scale = 1.15
-		TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		Input.rumble(0.16, 0.05, false)
+		scale.Scale = 1.15 * mult
+		TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = mult }):Play()
 	end))
 	-- Tocar o hacer clic en la tarjeta = mantener la tecla
 	if prompt.ClickablePrompt then
@@ -158,7 +163,7 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	end
 
 	bb.Parent = parent
-	TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = mult }):Play()
 	Sfx.play("ui.prompt", { volume = 0.18, vary = 0.08 })
 
 	return function()

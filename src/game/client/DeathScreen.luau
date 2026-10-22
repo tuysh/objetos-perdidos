@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Theme = require(ReplicatedStorage.Common.Theme)
+local Input = require(ReplicatedStorage.Common.Input)
 local Ui = require(ReplicatedStorage.Common.Ui)
 local Sfx = require(ReplicatedStorage.Common.Sfx)
 
@@ -18,6 +19,7 @@ local TITLES = Lines.deathTitles
 function DeathScreen.start()
 	local gui = Ui.screen("DeathScreen", true)
 	gui.DisplayOrder = 150
+	gui.Interactable = false
 	local bg = Ui.new("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.fromRGB(8, 4, 10),
@@ -79,6 +81,7 @@ function DeathScreen.start()
 		bg.BackgroundTransparency = 0
 		bg.Visible = true
 		Sfx.play("ui.death", { volume = 0.8 })
+		Input.rumble(0.85, 0.35, true)
 		drone.Volume = 0.5
 		local fade = TweenInfo.new(0.6)
 		for _, l in { title, sub, list } do

@@ -2,6 +2,7 @@
 -- apaga la tabla de jugadores, la mochila, la barra de vida y los emotes; quita "Reiniciar"
 -- del menú (la muerte la decide el juego); pone el marco de selección del mando propio y viste
 -- el chat y sus burbujas con el tema. Los nombres sobre las cabezas los dibuja NameTags.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
@@ -71,7 +72,13 @@ function Shell.start()
 	task.spawn(setCore, "ResetButtonCallback", false)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	pcall(function()
+		GuiService.SelectionImageObject = Ui.SELECTION
+	end)
+	pcall(function()
 		(playerGui :: any).SelectionImageObject = Ui.SELECTION
+	end)
+	pcall(function()
+		(StarterGui :: any).VirtualCursorMode = Enum.VirtualCursorMode.Enabled
 	end)
 	task.spawn(styleChat)
 end

@@ -94,24 +94,40 @@ local function runVision()
 		TextTransparency = 1,
 	}, bg)
 	Ui.new("UITextSizeConstraint", { MaxTextSize = 34, MinTextSize = 14 }, text)
-	local close = Ui.button(Visions.wake, {
-		Size = UDim2.fromOffset(170, 48),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		AnchorPoint = Vector2.new(0.5, 1),
-		BackgroundColor3 = Color3.fromRGB(120, 16, 30),
-		Modal = true,
-		Visible = false,
-		ZIndex = 30,
-	}, bg, function()
+	local close
+	local function endVision()
+		if not playing then
+			return
+		end
+		playing = false
 		conn:Disconnect()
 		for _, e in eyes do
 			e:destroy()
 		end
 		drone:Destroy()
 		cry:Destroy()
+		bg.Visible = false
 		gui:Destroy()
-		playing = false
-	end)
+	end
+	close = Ui.button(Visions.wake, {
+		Size = UDim2.fromOffset(170, 48),
+		Position = UDim2.new(0.5, 0, 1, -32),
+		AnchorPoint = Vector2.new(0.5, 1),
+		BackgroundColor3 = Color3.fromRGB(120, 16, 30),
+		Modal = true,
+		Visible = false,
+		ZIndex = 30,
+	}, bg, endVision)
+	Ui.fit(close)
+	Ui.hint(close, Enum.KeyCode.Return, Enum.KeyCode.ButtonA)
+	Ui.modal(bg, {
+		select = false,
+		onBack = function()
+			if close.Visible then
+				endVision()
+			end
+		end,
+	})
 
 	task.wait(2)
 	for i, line in LINES do
@@ -165,6 +181,7 @@ function VisionUi.start()
 			AutomaticSize = Enum.AutomaticSize.Y,
 		}, body)
 		Remotes.Letter.OnClientEvent:Connect(function()
+			Ui.fontsReady()
 			body.CanvasPosition = Vector2.zero
 			Sfx.play("ui.page", { volume = 0.5 })
 			frame.Visible = true

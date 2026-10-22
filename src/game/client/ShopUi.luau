@@ -140,6 +140,7 @@ function ShopUi.refresh()
 		order = 0
 		Ui.tabs(list, panel, TABS, tab, function(id)
 			tab = id
+			list.CanvasPosition = Vector2.zero
 			ShopUi.refresh()
 		end, nextOrder())
 		header(string.format(T.sellMult, sellMult()) .. "    ·    " .. Ui.money(attr("Money")))
@@ -160,6 +161,7 @@ function ShopUi.start()
 
 	Remotes.OpenShop.OnClientEvent:Connect(function()
 		ShopUi.refresh()
+		list.CanvasPosition = Vector2.zero
 		panel.Visible = true
 	end)
 	player.AttributeChanged:Connect(function(name)

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Theme = require(ReplicatedStorage.Common.Theme)
+local Input = require(ReplicatedStorage.Common.Input)
 local Ui = require(ReplicatedStorage.Common.Ui)
 
 local SpectateUi = {}
@@ -20,7 +21,7 @@ function SpectateUi.start()
 	gui.DisplayOrder = 100
 	local frame = Ui.card({
 		Size = UDim2.fromOffset(440, 104),
-		Position = UDim2.new(0.5, 0, 1, -18),
+		Position = UDim2.new(0.5, 0, 1, if Input.tenFoot() then -24 else -18),
 		AnchorPoint = Vector2.new(0.5, 1),
 		BackgroundColor3 = C.night,
 		Visible = false,
@@ -67,6 +68,7 @@ function SpectateUi.start()
 		step(1)
 	end)
 	Ui.hint(nextButton, Enum.KeyCode.E, Enum.KeyCode.ButtonR1)
+	Ui.glyph(Enum.KeyCode.Q, Enum.KeyCode.ButtonL1, { Size = UDim2.fromOffset(0, 22), Position = UDim2.new(0, -8, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), ZIndex = 5 }, nextButton)
 
 	local function update()
 		local mode = player:GetAttribute("Spectating")
@@ -75,7 +77,11 @@ function SpectateUi.start()
 			text.Text = if mode == "out" then Lines.spectate.out else Lines.spectate.night
 			follow()
 			ContextActionService:BindActionAtPriority("SpectateNext", function(_, state, input)
+				if Ui.isModalOpen() then
+					return Enum.ContextActionResult.Pass
+				end
 				if state == Enum.UserInputState.Begin then
+					Input.rumble(0.12, 0.035, false)
 					step(if input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1)
 				end
 				return Enum.ContextActionResult.Sink

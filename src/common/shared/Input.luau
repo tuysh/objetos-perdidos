@@ -1,7 +1,9 @@
 -- Entrada (docs/direccion-arte.md, sección 8): qué dispositivo se usó por última vez, el glifo
--- de una tecla o un botón del mando, y qué botón del mando le toca a cada tecla de un prompt.
--- Solo para el cliente.
+-- de una tecla o un botón del mando, qué botón del mando le toca a cada tecla de un prompt y la
+-- vibración del mando (HapticService). Solo para el cliente.
+local GamepadService = game:GetService("GamepadService")
 local GuiService = game:GetService("GuiService")
+local HapticService = game:GetService("HapticService")
 local UserInputService = game:GetService("UserInputService")
 
 local Input = {}
@@ -32,7 +34,9 @@ local PAD_NAMES = {
 	[Enum.KeyCode.DPadDown] = "Abajo",
 	[Enum.KeyCode.DPadLeft] = "Izq.",
 	[Enum.KeyCode.DPadRight] = "Der.",
-	[Enum.KeyCode.ButtonSelect] = "View",
+	[Enum.KeyCode.ButtonSelect] = "Vista",
+	[Enum.KeyCode.Thumbstick1] = "Stick",
+	[Enum.KeyCode.Thumbstick2] = "Stick der.",
 }
 local KEY_NAMES = {
 	[Enum.KeyCode.Return] = "Enter",
@@ -56,15 +60,27 @@ local function fromInputType(t: Enum.UserInputType): Mode?
 end
 
 local mode: Mode = fromInputType(UserInputService:GetLastInputType())
-	or (if UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled
+	or (if GuiService:IsTenFootInterface() or (UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled)
 		then "gamepad"
 		elseif UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch"
 		else "keyboard")
+
+local rumbleToken = { [Enum.VibrationMotor.Small] = 0, [Enum.VibrationMotor.Large] = 0 }
+
+local function stopRumble()
+	for motor in rumbleToken do
+		rumbleToken[motor] += 1
+		pcall(HapticService.SetMotor, HapticService, Enum.UserInputType.Gamepad1, motor, 0)
+	end
+end
 
 UserInputService.LastInputTypeChanged:Connect(function(t)
 	local m = fromInputType(t)
 	if m and m ~= mode then
 		mode = m
+		if m ~= "gamepad" then
+			stopRumble()
+		end
 		Input.Changed:Fire(m)
 	end
 end)
@@ -73,9 +89,36 @@ function Input.mode(): Mode
 	return mode
 end
 
--- Xbox o una tele: letra más grande.
+-- Xbox o una tele: letra más grande y márgenes de zona segura.
 function Input.tenFoot(): boolean
 	return GuiService:IsTenFootInterface()
+end
+
+-- true si el cursor virtual nativo de Roblox (botón de Vista) está encendido.
+function Input.gamepadCursor(): boolean
+	local ok, on = pcall(function()
+		return GamepadService.GamepadCursorEnabled
+	end)
+	return ok and on == true
+end
+
+-- Vibración breve del mando (solo si se está jugando con mando). `large = true` usa el motor grave.
+function Input.rumble(intensity: number, duration: number?, large: boolean?)
+	if mode ~= "gamepad" then
+		return
+	end
+	local motor = if large then Enum.VibrationMotor.Large else Enum.VibrationMotor.Small
+	local power = math.clamp(intensity, 0, 1)
+	rumbleToken[motor] += 1
+	local my = rumbleToken[motor]
+	pcall(HapticService.SetMotor, HapticService, Enum.UserInputType.Gamepad1, motor, power)
+	if power > 0 then
+		task.delay(duration or 0.08, function()
+			if rumbleToken[motor] == my then
+				pcall(HapticService.SetMotor, HapticService, Enum.UserInputType.Gamepad1, motor, 0)
+			end
+		end)
+	end
 end
 
 -- Glifo para el dispositivo actual: (texto, imagen). Con mando, la imagen oficial del botón

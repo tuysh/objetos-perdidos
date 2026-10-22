@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Theme = require(ReplicatedStorage.Common.Theme)
+local Input = require(ReplicatedStorage.Common.Input)
 local Ui = require(ReplicatedStorage.Common.Ui)
 local Sfx = require(ReplicatedStorage.Common.Sfx)
 
@@ -45,6 +46,7 @@ function VoteUi.start()
 		end
 		Remotes.VoteCast:FireServer(current.id, opt.id)
 		Sfx.play("ui.vote", { volume = 0.6 })
+		Input.rumble(0.2, 0.06, false)
 		status.Text = Lines.vote.voted
 		for k, o in current.options do
 			o.button.BackgroundTransparency = if k == i then 0 else 0.6
@@ -91,13 +93,25 @@ function VoteUi.start()
 			scale.Scale = s * 0.9
 			TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = s }):Play()
 		end
-		local keys = table.clone(KEYS)
-		for _, p in PADS do
-			table.insert(keys, p)
+		local keys = {}
+		for i = 1, #current.options do
+			if KEYS[i] then
+				table.insert(keys, KEYS[i])
+			end
+			if PADS[i] then
+				table.insert(keys, PADS[i])
+			end
 		end
 		ContextActionService:BindActionAtPriority("VoteKeys", function(_, state, input)
+			if Ui.isModalOpen() then
+				return Enum.ContextActionResult.Pass
+			end
+			local idx = table.find(KEYS, input.KeyCode) or table.find(PADS, input.KeyCode) or 0
+			if idx < 1 or not current or idx > #current.options then
+				return Enum.ContextActionResult.Pass
+			end
 			if state == Enum.UserInputState.Begin then
-				cast(table.find(KEYS, input.KeyCode) or table.find(PADS, input.KeyCode) or 0)
+				cast(idx)
 			end
 			return Enum.ContextActionResult.Sink
 		end, false, 2500, table.unpack(keys))

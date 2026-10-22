@@ -8,6 +8,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CollectionRemotes = require(ReplicatedStorage.Common.CollectionRemotes)
 local RunnerLook = require(ReplicatedStorage.Shared.Appearances.Runner)
 local Ground = require(ReplicatedStorage.Shared.Ground)
+local Input = require(ReplicatedStorage.Common.Input)
 local Sfx = require(ReplicatedStorage.Common.Sfx)
 
 local player = Players.LocalPlayer
@@ -97,6 +98,7 @@ local function run()
 		if not shook and frac >= startDist / total then
 			shook = true
 			shakeUntil = os.clock() + 0.3
+			Input.rumble(0.7, 0.28, true)
 		end
 	end)
 	task.wait(duration + 0.2)

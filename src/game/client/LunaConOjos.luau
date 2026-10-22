@@ -1433,6 +1433,9 @@ function LunaConOjos.start(opts)
 
 	local allParts, allCF = {}, {}
 	RunService.RenderStepped:Connect(function(dt)
+		if model.Parent == nil then
+			return
+		end
 		dt = math.min(dt, 0.05)
 		local t = os.clock()
 		local camera = Workspace.CurrentCamera
@@ -1648,6 +1651,10 @@ function LunaConOjos.start(opts)
 			CONFIG.Posicion = pos
 		end,
 		setVisible = function(visible: boolean)
+			if visible and model.Parent == nil then
+				lastMesh = -1
+				colorsDirty = true
+			end
 			model.Parent = if visible then homeParent else nil
 		end,
 	}

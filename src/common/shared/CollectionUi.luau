@@ -10,13 +10,14 @@ local Catalog = require(script.Parent.Catalog)
 local Fragments = require(script.Parent.Fragments)
 local Remotes = require(script.Parent.CollectionRemotes)
 local Theme = require(script.Parent.Theme)
+local Input = require(script.Parent.Input)
 local Ui = require(script.Parent.Ui)
 local Sfx = require(script.Parent.Sfx)
 
 local CollectionUi = {}
 
 local C = Theme.color
-local TOAST_Y = 90 -- bajo la tarjeta de la fase
+local TOAST_Y = if Input.tenFoot() then 112 else 90 -- bajo la tarjeta de la fase
 
 local TABS = {
 	{ id = "fragments", label = "Álbum" },
@@ -166,6 +167,7 @@ function CollectionUi.refresh()
 		order = 0
 		Ui.tabs(list, panel, TABS, tab, function(id)
 			tab = id
+			list.CanvasPosition = Vector2.zero
 			CollectionUi.refresh()
 		end, nextOrder())
 		if tab == "fragments" then
@@ -243,6 +245,7 @@ function CollectionUi.start()
 		toast.Visible = true
 		toast.Position = UDim2.new(0.5, 0, 0, -120)
 		Sfx.play(if fragment then "ui.fragment" else "ui.achievement", { volume = if fragment then 0.8 else 0.6 })
+		Input.rumble(if fragment then 0.45 else 0.3, 0.16, fragment)
 		TweenService:Create(toast, TweenInfo.new(0.6, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, TOAST_Y) }):Play()
 		task.spawn(function()
 			for _ = 1, 6 do
@@ -312,10 +315,10 @@ function CollectionUi.start()
 	local button = Ui.button("Colección", {
 		Name = "OpenCollection",
 		Size = UDim2.fromOffset(130, 38),
-		Position = UDim2.new(1, -10, 0, 82),
+		Position = if Input.tenFoot() then UDim2.new(1, -24, 0, 102) else UDim2.new(1, -10, 0, 82),
 		AnchorPoint = Vector2.new(1, 0),
 		BackgroundColor3 = C.lavender,
-		Selectable = false,
+		Selectable = true,
 	}, gui, toggle)
 	Ui.fit(button)
 	Ui.glyph(Enum.KeyCode.C, Enum.KeyCode.DPadUp, { Size = UDim2.fromOffset(0, 24), Position = UDim2.new(0, -8, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5) }, button)

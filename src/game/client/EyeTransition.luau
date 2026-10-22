@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CollectionRemotes = require(ReplicatedStorage.Common.CollectionRemotes)
 local Lines = require(ReplicatedStorage.Shared.Story.SystemLines)
 local Theme = require(ReplicatedStorage.Common.Theme)
+local Input = require(ReplicatedStorage.Common.Input)
 local Ui = require(ReplicatedStorage.Common.Ui)
 local Sfx = require(ReplicatedStorage.Common.Sfx)
 local Eye = require(script.Parent.Eye)
@@ -35,6 +36,7 @@ local function show()
 		IgnoreGuiInset = true,
 		ScreenInsets = Enum.ScreenInsets.None,
 		ResetOnSpawn = false,
+		Interactable = false,
 	}, Players.LocalPlayer:WaitForChild("PlayerGui"))
 	local bg = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLACK, BackgroundTransparency = 1, BorderSizePixel = 0, Active = false, Interactable = false }, gui)
 	local holder = Ui.new("Frame", { Size = UDim2.fromOffset(W, W / 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), BackgroundTransparency = 1 }, bg)
@@ -96,6 +98,7 @@ local function show()
 		end
 		task.wait(0.35)
 		eye:dilate(1.9, 0.14) -- la pupila, de golpe
+		Input.rumble(0.65, 0.25, true)
 		shakeUntil = os.clock() + 0.3
 		task.wait(0.7)
 		eye:blink()

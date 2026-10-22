@@ -4,6 +4,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Input = require(ReplicatedStorage.Common.Input)
 local Ui = require(ReplicatedStorage.Common.Ui)
 local Theme = require(ReplicatedStorage.Common.Theme)
 
@@ -34,13 +35,17 @@ function Vhs.start()
 	gui.DisplayOrder = 100
 	gui.IgnoreGuiInset = true
 	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.Interactable = false
 
-	-- Líneas: una cada ~3 px de alto de pantalla, posición en Scale (sin huecos al cambiar de tamaño)
+	-- Líneas: una cada ~3 px de alto de pantalla (en consola/TV menos densas para ahorrar lotes de UI)
 	local lines = overlay("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
 	local lineCount = 0
 	local function buildLines()
 		local camera = workspace.CurrentCamera
-		local n = math.clamp(math.floor((camera and camera.ViewportSize.Y or 750) / 3), 60, 400)
+		local ten = Input.tenFoot()
+		local step = if ten then 6 else 3
+		local maxLines = if ten then 140 else 300
+		local n = math.clamp(math.floor((camera and camera.ViewportSize.Y or 750) / step), 60, maxLines)
 		if n == lineCount then
 			return
 		end
@@ -147,15 +152,19 @@ function Vhs.start()
 	local bandStart = nil
 	local tearEnds = 0
 	local lastStatic = 0
+	local nextNoise = 0
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
 		local dayStatic = if workspace:GetAttribute("DayEvent") == "Estatica" then 0.22 else 0 -- evento Estática
 		local s = math.clamp(math.max(tonumber(player:GetAttribute("Static")) or 0, tonumber(player:GetAttribute("StaticCreature")) or 0, dayStatic), 0, 1)
 
-		noise.BackgroundTransparency = 0.94 - 0.39 * s + math.random() * (0.04 + 0.2 * s)
-		if s > 0 then
-			local g = math.random() * 0.5 * s
-			noise.BackgroundColor3 = Color3.new(g, g, g)
+		if s > 0 or now >= nextNoise then
+			nextNoise = now + 0.07
+			noise.BackgroundTransparency = 0.94 - 0.39 * s + math.random() * (0.04 + 0.2 * s)
+			if s > 0 then
+				local g = math.random() * 0.5 * s
+				noise.BackgroundColor3 = Color3.new(g, g, g)
+			end
 		end
 
 		if s ~= lastStatic then
