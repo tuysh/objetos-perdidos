@@ -18,23 +18,23 @@ import { type DayPhase, writeWorld } from 'game/shared/WorldState';
 type Look = DayPhase | 'Dusk';
 type TweenProps<T extends Instance> = Partial<ExtractMembers<T, Tweenable>>;
 
-// Día dreamcore: pastel, sobresaturado, demasiado brillante. Atardecer: rosa y naranja. Noche: azul casi negro.
+// Día dreamcore: pastel, sobresaturado, brillante pero legible (nunca quemado). Atardecer: rosa y naranja. Noche: azul casi negro.
 const LIGHTING: Record<Look, TweenProps<Lighting>> = {
   Day: {
-    Brightness: 2.5,
-    Ambient: Color3.fromRGB(150, 135, 150),
-    OutdoorAmbient: Color3.fromRGB(200, 185, 205),
+    Brightness: 1.5,
+    Ambient: Color3.fromRGB(95, 85, 95),
+    OutdoorAmbient: Color3.fromRGB(130, 120, 135),
     ColorShift_Top: Color3.fromRGB(255, 225, 235),
-    EnvironmentDiffuseScale: 0.6,
-    EnvironmentSpecularScale: 0.4,
+    EnvironmentDiffuseScale: 0.3,
+    EnvironmentSpecularScale: 0,
   },
   Dusk: {
-    Brightness: 1.4,
-    Ambient: Color3.fromRGB(120, 90, 110),
-    OutdoorAmbient: Color3.fromRGB(190, 130, 150),
+    Brightness: 1,
+    Ambient: Color3.fromRGB(85, 65, 80),
+    OutdoorAmbient: Color3.fromRGB(130, 90, 105),
     ColorShift_Top: Color3.fromRGB(255, 160, 140),
-    EnvironmentDiffuseScale: 0.4,
-    EnvironmentSpecularScale: 0.3,
+    EnvironmentDiffuseScale: 0.2,
+    EnvironmentSpecularScale: 0,
   },
   Night: {
     Brightness: 0,
@@ -42,21 +42,21 @@ const LIGHTING: Record<Look, TweenProps<Lighting>> = {
     OutdoorAmbient: Color3.fromRGB(8, 12, 34),
     ColorShift_Top: Color3.fromRGB(0, 0, 0),
     EnvironmentDiffuseScale: 0.1,
-    EnvironmentSpecularScale: 0.1,
+    EnvironmentSpecularScale: 0,
   },
 };
 const ATMOSPHERE: Record<Look, TweenProps<Atmosphere>> = {
   Day: {
     Density: 0.32,
     Haze: 1.6,
-    Glare: 0.4,
+    Glare: 0.1,
     Color: Color3.fromRGB(255, 220, 235),
     Decay: Color3.fromRGB(190, 220, 255),
   },
   Dusk: {
     Density: 0.38,
     Haze: 2.4,
-    Glare: 0.8,
+    Glare: 0.3,
     Color: Color3.fromRGB(255, 170, 160),
     Decay: Color3.fromRGB(150, 110, 170),
   },
@@ -72,7 +72,7 @@ const GRADE: Record<Look, TweenProps<ColorCorrectionEffect>> = {
   Day: {
     Saturation: 0.3,
     Contrast: 0.05,
-    Brightness: 0.03,
+    Brightness: 0,
     TintColor: Color3.fromRGB(255, 245, 250),
   },
   Dusk: {
@@ -110,8 +110,8 @@ const FOCUS: Record<Look, TweenProps<DepthOfFieldEffect>> = {
   },
 };
 const RAYS: Record<Look, TweenProps<SunRaysEffect>> = {
-  Day: { Intensity: 0.07, Spread: 0.7 },
-  Dusk: { Intensity: 0.12, Spread: 0.9 },
+  Day: { Intensity: 0.04, Spread: 0.7 },
+  Dusk: { Intensity: 0.07, Spread: 0.9 },
   Night: { Intensity: 0, Spread: 0.5 },
 };
 
@@ -165,9 +165,9 @@ class DayNightCycle {
     this.atmosphere.Parent = Lighting;
     this.grade = addToLighting(new Instance('ColorCorrectionEffect'), 'DreamGrade', GRADE.Day);
     addToLighting(new Instance('BloomEffect'), 'DreamBloom', {
-      Intensity: 0.6,
-      Size: 40,
-      Threshold: 1.6,
+      Intensity: 0.25,
+      Size: 24,
+      Threshold: 2.2,
     });
     this.focus = addToLighting(new Instance('DepthOfFieldEffect'), 'DreamFocus', FOCUS.Day);
     this.sunRays = addToLighting(new Instance('SunRaysEffect'), 'DreamRays', RAYS.Day);

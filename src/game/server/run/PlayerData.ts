@@ -257,7 +257,7 @@ class PlayerRunData {
     if (!lamp) {
       lamp = new Instance('PointLight');
       lamp.Name = 'Lamp';
-      lamp.Brightness = 2;
+      lamp.Brightness = 1.2;
       lamp.Shadows = true;
       lamp.Parent = root;
     }

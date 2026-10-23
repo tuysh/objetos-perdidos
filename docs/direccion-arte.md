@@ -105,7 +105,7 @@ Reglas: los pasos suenan cuando el pie toca el suelo (el sonido depende del suel
 
 | Fase      | Luz                                                          | Efectos                                         |
 | :-------- | :----------------------------------------------------------- | :---------------------------------------------- |
-| Día       | demasiado brillante, pastel, neblina rosada                  | bloom, rayos de sol suaves, desenfoque de lejos |
+| Día       | brillante pero legible (nunca quemado), pastel, neblina rosada                  | bloom, rayos de sol suaves, desenfoque de lejos |
 | Atardecer | rosa y naranja, sombras largas                               | suena la _Gnossienne_ lenta                     |
 | Noche     | azul casi negro, solo la Luna, la fogata y los fluorescentes | desenfoque más fuerte de lejos                  |
 | Luna roja | tinte rojo, la Luna gotea                                    | —                                               |

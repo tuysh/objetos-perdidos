@@ -73,7 +73,8 @@
         "GlobalShadows": true,
         "Outlines": false,
         "Technology": "Future",
-        "ClockTime": 0
+        "ClockTime": 0,
+        "EnvironmentSpecularScale": 0
       }
     },
     "SoundService": {
