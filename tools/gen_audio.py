@@ -10,7 +10,7 @@ milisegundos, el bucle nunca pisa silencio.
 
 Escribe:
   assets/audio/<atlas>.ogg              los atlas y las pistas mus_*.ogg, para subir a Roblox
-  src/common/shared/SoundAtlas.luau     dónde empieza y termina cada sonido (lo lee Common.Sfx)
+  src/common/shared/SoundAtlas.ts       dónde empieza y termina cada sonido (lo lee common/shared/Sfx.ts)
 
 Uso:
   python3 tools/gen_audio.py              todo, con todos los núcleos
@@ -37,7 +37,7 @@ SR = 44100
 TAU = 2 * math.pi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "audio")
-LUA = os.path.join(ROOT, "src", "common", "shared", "SoundAtlas.luau")
+ATLAS_TS = os.path.join(ROOT, "src", "common", "shared", "SoundAtlas.ts")
 ATLASES = ["interfaz", "voces", "mundo", "criatura", "ambiente", "lejanos", "musica", "mus_campo"]
 GAP = 0.12  # silencio entre sonidos dentro de un atlas
 # Salas de la reverberación: duración de la cola (s) y qué tan rápido se apagan los agudos
@@ -1533,7 +1533,7 @@ def render_track_star(args):
 
 
 # ------------------------------------------------------------------------------------------
-# Proceso: reverberación y filtros con ffmpeg, atlas, OGG y SoundAtlas.luau
+# Proceso: reverberación y filtros con ffmpeg, atlas, OGG y SoundAtlas.ts
 # ------------------------------------------------------------------------------------------
 
 def write_raw(path, buf):
@@ -1689,17 +1689,19 @@ def main():
         regions[name] = (atlas, 0.0, length, loop)
 
     lines = [
-        "-- GENERADO por tools/gen_audio.py. No lo edites a mano: cambia el generador y vuelve a correrlo.",
-        "-- [nombre] = { atlas, inicio (s), fin (s), bucle? }",
-        "return {",
+        "// GENERADO por tools/gen_audio.py. No lo edites a mano: cambia el generador y vuelve a correrlo.",
+        "// [nombre] = [archivo, inicio (s), fin (s), ¿en bucle?]",
+        "export type SoundRegion = [file: string, start: number, finish: number, looped?: boolean];",
+        "",
+        "export const SoundAtlas: Record<string, SoundRegion> = {",
     ]
     for name in sorted(regions):
         atlas, a, b, loop = regions[name]
-        lines.append(f'\t["{name}"] = {{ "{atlas}", {a:.4f}, {b:.4f}{", true" if loop else ""} }},')
-    lines.append("}")
-    with open(LUA, "w") as f:
+        lines.append(f'\t"{name}": ["{atlas}", {a:.4f}, {b:.4f}{", true" if loop else ""}],')
+    lines.append("};")
+    with open(ATLAS_TS, "w") as f:
         f.write("\n".join(lines) + "\n")
-    print(f"{len(regions)} sonidos en {LUA}")
+    print(f"{len(regions)} sonidos en {ATLAS_TS}")
     if not args.work:
         shutil.rmtree(work)
 

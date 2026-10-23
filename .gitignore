@@ -1,4 +1,4 @@
-# Places generados (rojo build)
+# Places generados (npm run build)
 /objetos-perdidos.rbxlx
 /game.rbxlx
 /lobby.rbxlx
@@ -8,3 +8,8 @@
 /*.rbxl.lock
 
 sourcemap.json
+
+# roblox-ts: dependencias, Luau compilado y runtime copiado (los genera `npm run compile`)
+/node_modules
+/out
+/include

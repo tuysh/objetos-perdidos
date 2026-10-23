@@ -8,7 +8,7 @@ Cómo se ve, cómo se mueve, cómo suena y cómo se controla *Cazadores de Objet
 
 ## 1. Pilares
 
-1. **Low-poly de verdad.** Todo son caras planas: triángulos, prismas de pocos lados, sólidos facetados (`Common.LowPoly`). Nada de esferas lisas, cilindros lisos, texturas ni el pasto de vóxeles.
+1. **Low-poly de verdad.** Todo son caras planas: triángulos, prismas de pocos lados, sólidos facetados (`common/shared/LowPoly`). Nada de esferas lisas, cilindros lisos, texturas ni el pasto de vóxeles.
 2. **Dreamcore.** Pastel sobresaturado de día, azul casi negro de noche. Objetos fuera de lugar, letreros que casi tienen sentido, luz demasiado blanda.
 3. **Lo tierno rebota, lo raro tiembla, lo malo se mueve mal.** Así se anima todo (ver §5).
 4. **Todo suena.** Cada acción tiene su sonido; nada usa sonidos de Roblox cuando hay uno propio.
@@ -18,7 +18,7 @@ Cómo se ve, cómo se mueve, cómo suena y cómo se controla *Cazadores de Objet
 
 ## 2. Paleta
 
-Los colores viven en `src/common/shared/Theme.luau` (`Theme.color`). No escribas `Color3` sueltos en la interfaz: usa el tema.
+Los colores viven en `src/common/shared/Theme.ts` (`Colors`). No escribas `Color3` sueltos en la interfaz: usa el tema.
 
 | Nombre | RGB | Uso |
 | :-- | :-- | :-- |
@@ -42,14 +42,14 @@ El campo: verde menta intenso en los valles (122, 200, 132) que sube a verde lim
 
 ## 3. Tipografía
 
-Las fuentes están en `Theme.font`. **Prohibidas:** Gotham, Builder Sans, Fredoka One y Source Sans: son las de la interfaz de Roblox y de mil simuladores.
+Las fuentes están en `Fonts` (`src/common/shared/Theme.ts`). **Prohibidas:** Gotham, Builder Sans, Fredoka One y Source Sans: son las de la interfaz de Roblox y de mil simuladores.
 
 | Rol | Fuente | Dónde |
 | :-- | :-- | :-- |
 | `title` | Josefin Sans Bold | títulos, nombres, NOCHE N |
 | `body` / `bodyBold` | Nunito | todo lo que se lee (se lee bien en la tele) |
 | `hand` | Patrick Hand | Sol, Eco, notas, la carta |
-| `type` | Special Elite (máquina de escribir) | avisos del sistema, muerte, letreros liminales |
+| `typewriter` | Special Elite (máquina de escribir) | avisos del sistema, muerte, letreros liminales |
 | `pixel` | Press Start 2P | la cinta VHS, contadores |
 
 Tamaños mínimos: 16 px en pantalla de PC; en consola todo sube ×1.25 (`GuiService:IsTenFootInterface()`).
@@ -67,7 +67,7 @@ Tamaños mínimos: 16 px en pantalla de PC; en consola todo sube ×1.25 (`GuiSer
 
 | Quién | Silueta | Detalles que lo cuentan |
 | :-- | :-- | :-- |
-| **El soñador** (jugador) | chibi en pijama, 5 studs | pijama pastel con estrellas, pantuflas de conejo, cabello y color propios por jugador (`Common.Avatar`) |
+| **El soñador** (jugador) | chibi en pijama, 5 studs | pijama pastel con estrellas, pantuflas de conejo, cabello y color propios por jugador (`common/server/Avatar`) |
 | **El hijo de Sol y la Luna** | 11 studs, jorobado, brazos que arrastran | máscara de porcelana con rayos de sol demasiado chica, mandíbula colgando con dientes de leche, babero rosa roto, medialunas en la espalda, lágrimas negras |
 | **Eco** | bajito, pálido, cabeza grande | sin boca, rubor, una costura en el cuello ("le prestaron la forma"); las deformidades de la alcantarilla |
 | **El Cartero** | anciano encorvado | abrigo azul gris, gorra, bigote blanco, bolsa |
@@ -77,15 +77,15 @@ Tamaños mínimos: 16 px en pantalla de PC; en consola todo sube ×1.25 (`GuiSer
 
 ### El lugar
 
-- **Terreno facetado** (`server/TerrainGen.luau` + `shared/Ground.luau`): triángulos de 16 studs con los vértices movidos al azar, colores por altura. El anillo de colinas del horizonte, los pilares y la colina de la casa los dibuja el cliente (`client/FarRing.luau`).
-- **Escenografía** (`client/Scenery.luau`): tulipanes, margaritas, matas de pasto, árboles de algodón de azúcar. Pocos y repartidos: el campo tiene que sentirse vacío.
-- **Lo que no debería estar ahí** (`server/Liminal.luau`): marcos de puerta, escaleras al aire, la piscina vacía, televisores, letreros. Siguen siendo la marca del juego.
+- **Terreno facetado** (`server/world/TerrainGen.ts` + `shared/Ground.ts`): triángulos de 16 studs con los vértices movidos al azar, colores por altura. El anillo de colinas del horizonte, los pilares y la colina de la casa los dibuja el cliente (`client/world/FarRing.ts`).
+- **Escenografía** (`client/world/Scenery.ts`): tulipanes, margaritas, matas de pasto, árboles de algodón de azúcar. Pocos y repartidos: el campo tiene que sentirse vacío.
+- **Lo que no debería estar ahí** (`server/world/Liminal.ts`): marcos de puerta, escaleras al aire, la piscina vacía, televisores, letreros. Siguen siendo la marca del juego.
 
 ---
 
 ## 5. Animación
 
-Todo es procedural y se calcula **en cada cliente** (`Common.Animator`) escribiendo `Motor6D.Transform`; el servidor solo mueve la raíz. Los modelos animables llevan el atributo `Rig` y un esqueleto de `Motor6D` (`Common.Rig`).
+Todo es procedural y se calcula **en cada cliente** (`common/client/animation/Animator.ts`) escribiendo `Motor6D.Transform`; el servidor solo mueve la raíz. Los modelos animables llevan el atributo `Rig` y un esqueleto de `Motor6D` (`common/shared/Rig.ts`).
 
 | Rig | Caminar | Quieto | Especial |
 | :-- | :-- | :-- | :-- |
@@ -97,7 +97,7 @@ Todo es procedural y se calcula **en cada cliente** (`Common.Animator`) escribie
 
 Reglas: los pasos suenan cuando el pie toca el suelo (el sonido depende del suelo: pasto, madera, alfombra, azulejo). Lo que está lejos (>250 studs) no se anima.
 
-**Ojos en pantalla** (`client/Eye.luau`): el ojo del amanecer y los de la visión de la Luna roja. Párpados curvos en forma de almendra (dos círculos que se cruzan), mirada a sacudidas como un ojo de verdad (salta y se queda quieto, con un temblor chiquito), parpadeo rápido y pupila que se dilata con rebote. Nada aparece ni se va de golpe: fundidos, aperturas con `Sine`/`Back` y cierres lentos. La pantalla de carga (la nube con ojos) se anima en cada fotograma: entra con rebote, flota, mira, parpadea aplastándose y al irse cierra los ojos.
+**Ojos en pantalla** (`client/fx/Eye.ts`): el ojo del amanecer y los de la visión de la Luna roja. Párpados curvos en forma de almendra (dos círculos que se cruzan), mirada a sacudidas como un ojo de verdad (salta y se queda quieto, con un temblor chiquito), parpadeo rápido y pupila que se dilata con rebote. Nada aparece ni se va de golpe: fundidos, aperturas con `Sine`/`Back` y cierres lentos. La pantalla de carga (la nube con ojos) se anima en cada fotograma: entra con rebote, flota, mira, parpadea aplastándose y al irse cierra los ojos.
 
 ---
 
@@ -110,7 +110,7 @@ Reglas: los pasos suenan cuando el pie toca el suelo (el sonido depende del suel
 | Noche | azul casi negro, solo la Luna, la fogata y los fluorescentes | desenfoque más fuerte de lejos |
 | Luna roja | tinte rojo, la Luna gotea | — |
 
-Siempre encima: el filtro VHS (`client/Vhs.luau`).
+Siempre encima: el filtro VHS (`client/fx/Vhs.ts`).
 
 ---
 
@@ -137,7 +137,7 @@ Todo el audio sale de `tools/gen_audio.py` (solo la stdlib de Python + `ffmpeg`)
 | `musica` | la caja de música del día y la nana del lobby (hechas aquí) |
 | `mus_*` | Gymnopédie en caja de música (hecha aquí desde la partitura), Gnossienne, Nocturno, cajita de música, vals de 1913, nana de 1915 |
 
-El generador escribe `src/common/shared/SoundAtlas.luau` con dónde empieza y termina cada sonido. Tú solo pegas los 13 IDs (el número basta) en `src/common/shared/Sounds.luau`. Todo se reproduce con `Common.Sfx` (`Sfx.play`, `Sfx.at`, `Sfx.loop`, `Sfx.make`). Mientras un atlas no tenga ID, sus sonidos no suenan (salvo los ambientes viejos, que tienen respaldo).
+El generador escribe `src/common/shared/SoundAtlas.ts` con dónde empieza y termina cada sonido. Tú solo pegas los 13 IDs (el número basta) en `src/common/shared/Sounds.ts`. Todo se reproduce con `common/shared/Sfx` (`Sfx.play`, `Sfx.at`, `Sfx.loop`, `Sfx.make`, `Sfx.piece`). Mientras un atlas no tenga ID, sus sonidos no suenan (los ambientes de viento, lluvia y fuego vienen de la biblioteca de Roblox).
 
 ### Qué suena
 
@@ -160,11 +160,11 @@ El generador escribe `src/common/shared/SoundAtlas.luau` con dónde empieza y te
 
 **Concepto:** un sistema operativo de un sueño de 1999 hecho con papelería de niño. Ventanas de papel crema con una barra de título rosa→lavanda, contorno de tinta, sombra corrida y esquinas redondas. Botones gorditos que se hunden al apretarlos. Pestañas como separadores de carpeta.
 
-- Todo se arma con `Common.Ui` (botones, paneles, pestañas, filas, avisos) y el tema. Los botones ya traen sonido, estados (normal, encima, apretado, seleccionado con mando, desactivado) y el marco de selección propio.
+- Todo se arma con `common/client/ui` (botones, paneles, pestañas, filas, avisos) y el tema. Los botones ya traen sonido, estados (normal, encima, apretado, seleccionado con mando, desactivado) y el marco de selección propio.
 - Los paneles son **modales**: al abrirse se elige solo el primer botón (con mando), se apagan los prompts del mundo, se libera el ratón y **B / Retroceso cierra**.
 - HUD mínimo de tarjetas de papel: fase y reloj arriba al centro; dinero, mochila y cosas de Sol arriba a la izquierda; vida, grietas y racha arriba a la derecha y, debajo, el minimapa redondo; la barra de herramientas abajo al centro.
-- **El mapa** (`client/MapUi.luau`): el minimapa gira con la cámara y deja en el borde, como flechas, el refugio, al equipo, tus marcas y los bultos; con la Estática, la Noche Ciega o fuera del campo dice «sin señal». El mapa grande dibuja el campo en casillas A–H × 1–8 con el equipo (casilla y distancia de cada quien), las marcas de todos con el color de su dueño, los hoyos ya cavados hoy, los destellos que viste, los bultos y los lugares del día. Las marcas también se ven en el mundo como banderitas con la distancia. Un lugar nuevo en el mapa: `MapIcons.add(parte, clave)` en el servidor y su símbolo en `shared/MapIcons.luau`.
-- Prompts propios (`Common.PromptUi`): un globo con la tecla o el botón del mando que corresponde.
+- **El mapa** (`client/menus/map/MapUi.ts`): el minimapa gira con la cámara y deja en el borde, como flechas, el refugio, al equipo, tus marcas y los bultos; con la Estática, la Noche Ciega o fuera del campo dice «sin señal». El mapa grande dibuja el campo en casillas A–H × 1–8 con el equipo (casilla y distancia de cada quien), las marcas de todos con el color de su dueño, los hoyos ya cavados hoy, los destellos que viste, los bultos y los lugares del día. Las marcas también se ven en el mundo como banderitas con la distancia. Un lugar nuevo en el mapa: `MapIcons.add(parte, clave)` en el servidor y su símbolo en `shared/MapIcons.ts`.
+- Prompts propios (`common/client/PromptUi.ts`): un globo con la tecla o el botón del mando que corresponde.
 
 ### Controles
 
@@ -196,18 +196,18 @@ Reglas de consola: nada necesita cursor; B siempre cierra; los paneles eligen so
 
 | Antes | Ahora |
 | :-- | :-- |
-| Avatar de Roblox y sus animaciones | el soñador low-poly y animación propia (`Common.Avatar`, `Common.Animator`); se apaga con `Avatar.ENABLED` |
+| Avatar de Roblox y sus animaciones | el soñador low-poly y animación propia (`common/server/Avatar.ts`, `common/client/animation/Animator.ts`); se apaga con `Avatar.ENABLED` |
 | Pasos de plástico y el "oof" | pasos propios según el suelo, sin sonido de muerte de Roblox |
-| Tabla de jugadores, mochila, barra de vida, emotes, reiniciar | apagados; HUD y barra de herramientas propios (`Common.Shell`, `client/Hotbar.luau`) |
-| Nombres de Roblox sobre las cabezas | etiquetas propias que se ven de cerca (`Common.NameTags`) |
-| Globo negro de los ProximityPrompt | `Common.PromptUi` |
+| Tabla de jugadores, mochila, barra de vida, emotes, reiniciar | apagados; HUD y barra de herramientas propios (`common/client/Shell.ts`, `client/hud/Hotbar.ts`) |
+| Nombres de Roblox sobre las cabezas | etiquetas propias que se ven de cerca (`common/client/NameTags.ts`) |
+| Globo negro de los ProximityPrompt | `common/client/PromptUi.ts` |
 | Gotham / Fredoka One | Josefin Sans, Nunito, Patrick Hand, Special Elite |
 | Pasto de vóxeles | terreno facetado |
-| Pantalla de carga y de viaje de Roblox | propias (`src/common/first/Loading.client.luau`, `TeleportGui` en el lobby) |
+| Pantalla de carga y de viaje de Roblox | propias (`src/common/first/Loading.client.ts`, `TeleportGui` en el lobby) |
 | Chat gris | chat y burbujas con los colores y fuentes del tema |
 | Personaje que se despedaza al morir | se desploma |
 
-Queda de Roblox, a propósito: el botón del menú (no se puede quitar) y el cursor del ratón.
+Queda de Roblox, a propósito: el botón del menú (no se puede quitar) y el cursor del ratón / VirtualCursor del mando.
 
 ---
 
@@ -217,7 +217,7 @@ Queda de Roblox, a propósito: el botón del menú (no se puede quitar) y el cur
 - **Un botón:** `Ui.button(texto, props, padre, alHacerClic)`. No cambies su fuente ni le quites el sonido.
 - **Un icono:** `Ui.icon(tipo, tamaño, color, padre)` (destello, rombo, punto, corazón, casa, flecha, bolsa, cerrar). Nunca símbolos de texto (✦ ♥ ⌂ ✕ ▲ ✉…): no están en las fuentes del tema y en consola salen como `[]`. En los textos, solo letras, números y puntuación (— “ ” … • ·).
 - **Una lista con mando:** las filas de `Ui.row` sin botón se eligen con la cruceta (así se recorre y se desplaza) y el stick derecho desplaza la lista de cualquier panel abierto.
-- **Texto que crece solo** (AutomaticSize) en algo que aparece de golpe: llama `Ui.fontsReady()` antes de mostrarlo, o se mide con la fuente de respaldo y se sale.
+- **Texto que crece solo** (AutomaticSize) en algo que aparece de golpe: llama `Ui.waitForFonts()` antes de mostrarlo, o se mide con la fuente de respaldo y se sale.
 - **Un sonido nuevo:** agrégalo a `tools/gen_audio.py` (en su atlas), corre el generador y vuelve a subir ese atlas.
-- **Un personaje nuevo:** su apariencia en `shared/Appearances`, con un esqueleto de `Common.Rig` y el atributo `Rig`; su animación, en `Common.Animator`.
+- **Un personaje nuevo:** su apariencia en `shared/appearances`, con un esqueleto de `common/shared/Rig` y el atributo `Rig`; su animación, en `common/client/animation`.
 - **Un prompt:** `KeyboardKeyCode` E, R o F; el botón del mando se pone solo (X, Y, B).

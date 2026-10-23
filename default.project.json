@@ -1,0 +1,34 @@
+{
+	"name": "objetos-perdidos-compilador",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedFirst": {
+			"Loading": { "$path": "out/common/first/Loading.client.luau" }
+		},
+		"ReplicatedStorage": {
+			"rbxts_include": {
+				"$path": "include",
+				"node_modules": { "$className": "Folder", "@rbxts": { "$path": "node_modules/@rbxts" } }
+			},
+			"Common": { "$path": "out/common/shared" },
+			"Game": { "$path": "out/game/shared" },
+			"Lobby": { "$path": "out/lobby/shared" }
+		},
+		"ServerScriptService": {
+			"Common": { "$path": "out/common/server" },
+			"Game": { "$path": "out/game/server" },
+			"Lobby": { "$path": "out/lobby/server" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Common": { "$path": "out/common/client" },
+				"Game": { "$path": "out/game/client" },
+				"Lobby": { "$path": "out/lobby/client" },
+				"RbxCharacterSounds": { "$path": "out/common/character/RbxCharacterSounds.client.luau" }
+			},
+			"StarterCharacterScripts": {
+				"Animate": { "$path": "out/common/character/Animate.client.luau" }
+			}
+		}
+	}
+}

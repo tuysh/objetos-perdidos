@@ -1,83 +1,95 @@
 {
-  "name": "objetos-perdidos-juego",
-  "tree": {
-    "$className": "DataModel",
-    "ReplicatedFirst": {
-      "Loading": {
-        "$path": "src/common/first/Loading.client.luau"
-      }
-    },
-    "ReplicatedStorage": {
-      "Common": {
-        "$path": "src/common/shared"
-      },
-      "Shared": {
-        "$path": "src/game/shared"
-      }
-    },
-    "ServerScriptService": {
-      "Common": {
-        "$path": "src/common/server"
-      },
-      "Server": {
-        "$path": "src/game/server"
-      }
-    },
-    "StarterGui": {
-      "$properties": {
-        "VirtualCursorMode": "Enabled"
-      }
-    },
-    "StarterPlayer": {
-      "StarterPlayerScripts": {
-        "Client": {
-          "$path": "src/game/client"
-        },
-        "RbxCharacterSounds": {
-          "$path": "src/common/character/RbxCharacterSounds.client.luau"
-        }
-      },
-      "StarterCharacterScripts": {
-        "Animate": {
-          "$path": "src/common/character/Animate.client.luau"
-        }
-      },
-      "$properties": {
-        "CameraMaxZoomDistance": 14,
-        "CharacterWalkSpeed": 16,
-        "NameDisplayDistance": 0,
-        "HealthDisplayDistance": 0
-      }
-    },
-    "Workspace": {
-      "$properties": {
-        "FilteringEnabled": true
-      }
-    },
-    "Lighting": {
-      "$properties": {
-        "Ambient": [
-          0,
-          0,
-          0
-        ],
-        "Brightness": 2,
-        "GlobalShadows": true,
-        "Outlines": false,
-        "Technology": "Future",
-        "ExposureCompensation": 0.2
-      }
-    },
-    "SoundService": {
-      "$properties": {
-        "RespectFilteringEnabled": true,
-        "AmbientReverb": "Hallway"
-      }
-    },
-    "Players": {
-      "$properties": {
-        "CharacterAutoLoads": false
-      }
-    }
-  }
+	"name": "objetos-perdidos-juego",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedFirst": {
+			"Loading": {
+				"$path": "out/common/first/Loading.client.luau"
+			}
+		},
+		"ReplicatedStorage": {
+			"rbxts_include": {
+				"$path": "include",
+				"node_modules": {
+					"$className": "Folder",
+					"@rbxts": {
+						"$path": "node_modules/@rbxts"
+					}
+				}
+			},
+			"Common": {
+				"$path": "out/common/shared"
+			},
+			"Game": {
+				"$path": "out/game/shared"
+			}
+		},
+		"ServerScriptService": {
+			"Common": {
+				"$path": "out/common/server"
+			},
+			"Game": {
+				"$path": "out/game/server"
+			}
+		},
+		"StarterGui": {
+			"$properties": {
+				"VirtualCursorMode": "Enabled"
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Common": {
+					"$path": "out/common/client"
+				},
+				"Game": {
+					"$path": "out/game/client"
+				},
+				"RbxCharacterSounds": {
+					"$path": "out/common/character/RbxCharacterSounds.client.luau"
+				}
+			},
+			"StarterCharacterScripts": {
+				"Animate": {
+					"$path": "out/common/character/Animate.client.luau"
+				}
+			},
+			"$properties": {
+				"CameraMaxZoomDistance": 14,
+				"CharacterWalkSpeed": 16,
+				"NameDisplayDistance": 0,
+				"HealthDisplayDistance": 0
+			}
+		},
+		"Workspace": {
+			"$properties": {
+				"FilteringEnabled": true
+			}
+		},
+		"Lighting": {
+			"$properties": {
+				"Ambient": [
+					0,
+					0,
+					0
+				],
+				"Brightness": 2,
+				"GlobalShadows": true,
+				"Outlines": false,
+				"Technology": "Future",
+				"ExposureCompensation": 0.2
+			}
+		},
+		"SoundService": {
+			"$properties": {
+				"RespectFilteringEnabled": true,
+				"AmbientReverb": "Hallway"
+			}
+		},
+		"Players": {
+			"$properties": {
+				"CharacterAutoLoads": false
+			}
+		}
+	}
 }

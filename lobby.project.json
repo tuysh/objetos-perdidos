@@ -1,78 +1,90 @@
 {
-  "name": "objetos-perdidos-lobby",
-  "tree": {
-    "$className": "DataModel",
-    "ReplicatedFirst": {
-      "Loading": {
-        "$path": "src/common/first/Loading.client.luau"
-      }
-    },
-    "ReplicatedStorage": {
-      "Common": {
-        "$path": "src/common/shared"
-      },
-      "Shared": {
-        "$path": "src/lobby/shared"
-      }
-    },
-    "ServerScriptService": {
-      "Common": {
-        "$path": "src/common/server"
-      },
-      "Server": {
-        "$path": "src/lobby/server"
-      }
-    },
-    "StarterGui": {
-      "$properties": {
-        "VirtualCursorMode": "Enabled"
-      }
-    },
-    "StarterPlayer": {
-      "StarterPlayerScripts": {
-        "Client": {
-          "$path": "src/lobby/client"
-        },
-        "RbxCharacterSounds": {
-          "$path": "src/common/character/RbxCharacterSounds.client.luau"
-        }
-      },
-      "StarterCharacterScripts": {
-        "Animate": {
-          "$path": "src/common/character/Animate.client.luau"
-        }
-      },
-      "$properties": {
-        "CameraMaxZoomDistance": 14,
-        "CharacterWalkSpeed": 16,
-        "NameDisplayDistance": 0,
-        "HealthDisplayDistance": 0
-      }
-    },
-    "Workspace": {
-      "$properties": {
-        "FilteringEnabled": true
-      }
-    },
-    "Lighting": {
-      "$properties": {
-        "Ambient": [
-          0.35,
-          0.32,
-          0.22
-        ],
-        "Brightness": 0,
-        "GlobalShadows": true,
-        "Outlines": false,
-        "Technology": "Future",
-        "ClockTime": 0
-      }
-    },
-    "SoundService": {
-      "$properties": {
-        "RespectFilteringEnabled": true,
-        "AmbientReverb": "Hallway"
-      }
-    }
-  }
+	"name": "objetos-perdidos-lobby",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedFirst": {
+			"Loading": {
+				"$path": "out/common/first/Loading.client.luau"
+			}
+		},
+		"ReplicatedStorage": {
+			"rbxts_include": {
+				"$path": "include",
+				"node_modules": {
+					"$className": "Folder",
+					"@rbxts": {
+						"$path": "node_modules/@rbxts"
+					}
+				}
+			},
+			"Common": {
+				"$path": "out/common/shared"
+			},
+			"Lobby": {
+				"$path": "out/lobby/shared"
+			}
+		},
+		"ServerScriptService": {
+			"Common": {
+				"$path": "out/common/server"
+			},
+			"Lobby": {
+				"$path": "out/lobby/server"
+			}
+		},
+		"StarterGui": {
+			"$properties": {
+				"VirtualCursorMode": "Enabled"
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Common": {
+					"$path": "out/common/client"
+				},
+				"Lobby": {
+					"$path": "out/lobby/client"
+				},
+				"RbxCharacterSounds": {
+					"$path": "out/common/character/RbxCharacterSounds.client.luau"
+				}
+			},
+			"StarterCharacterScripts": {
+				"Animate": {
+					"$path": "out/common/character/Animate.client.luau"
+				}
+			},
+			"$properties": {
+				"CameraMaxZoomDistance": 14,
+				"CharacterWalkSpeed": 16,
+				"NameDisplayDistance": 0,
+				"HealthDisplayDistance": 0
+			}
+		},
+		"Workspace": {
+			"$properties": {
+				"FilteringEnabled": true
+			}
+		},
+		"Lighting": {
+			"$properties": {
+				"Ambient": [
+					0.35,
+					0.32,
+					0.22
+				],
+				"Brightness": 0,
+				"GlobalShadows": true,
+				"Outlines": false,
+				"Technology": "Future",
+				"ClockTime": 0
+			}
+		},
+		"SoundService": {
+			"$properties": {
+				"RespectFilteringEnabled": true,
+				"AmbientReverb": "Hallway"
+			}
+		}
+	}
 }

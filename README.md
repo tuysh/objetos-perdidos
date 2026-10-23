@@ -45,7 +45,7 @@ Con mando nada necesita cursor: los paneles eligen solo su primer botón y B sie
 
 ## Desarrollo
 
-Proyecto [Rojo](https://rojo.space) 7.7.1. Casi todo es código: el terreno, los modelos, la UI y los efectos se crean desde scripts con `Instance.new`, sin modelos importados. El estilo (low-poly + dreamcore, paleta, fuentes, animación, sonido, mando) está en [`docs/direccion-arte.md`](docs/direccion-arte.md).
+Proyecto escrito en **TypeScript con [roblox-ts](https://roblox-ts.com/) 3.0.0** y empaquetado con [Rojo](https://rojo.space) 7.7.1. Casi todo es código: el terreno, los modelos, la UI y los efectos se crean desde scripts con `new Instance(...)`, sin modelos importados. El estilo (low-poly + dreamcore, paleta, fuentes, animación, sonido, mando) está en [`docs/direccion-arte.md`](docs/direccion-arte.md).
 
 La experiencia tiene **dos places**, cada uno con su archivo de proyecto:
 
@@ -55,8 +55,10 @@ La experiencia tiene **dos places**, cada uno con su archivo de proyecto:
 | Juego | `game.project.json` | El juego completo. |
 
 ```bash
-rojo build lobby.project.json -o lobby.rbxlx   # construye el lobby
-rojo build game.project.json -o game.rbxlx     # construye el juego
+npm ci                                         # instala roblox-ts y dependencias
+npm run build                                  # compila TypeScript (out/) y construye game.rbxlx y lobby.rbxlx
+npm run watch                                  # recompila en vivo al guardar archivos .ts
+npm run check                                  # comprueba que no haya ciclos de imports en out/
 
 rojo serve lobby.project.json                  # sincroniza el lobby con Studio (puerto 34872)
 rojo serve game.project.json --port 34873      # sincroniza el juego a la vez, en otro puerto
@@ -64,58 +66,60 @@ rojo serve game.project.json --port 34873      # sincroniza el juego a la vez, e
 
 Abre el `.rbxlx` en Roblox Studio, conecta el plugin de Rojo (con el puerto que corresponda) y pulsa Play.
 
-**Para que los cuartos del lobby funcionen** hay que publicar los dos places dentro de la **misma experiencia** y pegar sus IDs en `src/common/shared/Places.luau`. El viaje entre places no funciona en Studio; ahí los cuartos solo muestran un aviso.
-
-La Luna y las nubes usan **EditableMesh / EditableImage**. En la experiencia publicada (y en Studio si quieres verlas) activa *Game Settings → Security → Allow Mesh / Image APIs*. Sin eso, `LunaConOjos` / `NubeConOjos` avisan en Output y el resto del juego sigue.
+**Para que los cuartos del lobby funcionen** hay que publicar los dos places dentro de la **misma experiencia** y pegar sus IDs en `src/common/shared/Places.ts`. El viaje entre places no funciona en Studio; ahí los cuartos solo muestran un aviso.
 
 ### Estructura
 
 ```
 src/
   common/        código que usan los dos places
-    shared/      → ReplicatedStorage.Common      Catalog, Fragments (los 27), Daily (semilla del día), Places, Net,
-                                                 CollectionRemotes, CollectionUi (álbum y colección), Boot,
-                                                 Theme (colores y fuentes), Ui (paneles, botones, mando), Input (glifos),
-                                                 PromptUi, Shell (quita la UI de Roblox), NameTags, Sfx + Sounds +
-                                                 SoundAtlas (audio), LowPoly, Rig + Animator (esqueletos y animación)
-    server/      → ServerScriptService.Common    Avatar (el personaje propio), Collection (lo que se guarda),
-                                                 Records (tabla diaria), TemplateCleanup
-    first/       → ReplicatedFirst               Loading: la pantalla de carga
+    shared/      → ReplicatedStorage.Common       Catalog, Fragments (los 27), Daily (semilla del día), Places, Net,
+                                                  CollectionRemotes, Theme (colores y fuentes), Sfx + Sounds +
+                                                  SoundAtlas (audio), LowPoly, Rig (esqueletos), Signal
+    client/      → StarterPlayerScripts.Common    ui/ (paneles, botones, mando), CollectionUi (álbum y colección),
+                                                  Input (glifos), PromptUi, Shell (quita la UI de Roblox), NameTags, Animator
+    server/      → ServerScriptService.Common     Avatar (el personaje propio), Collection (lo que se guarda),
+                                                  Records (tabla diaria), TemplateCleanup
+    first/       → ReplicatedFirst                Loading: la pantalla de carga
     character/   → anulan Animate y los sonidos de personaje de Roblox
   game/          el juego
-    shared/      → ReplicatedStorage.Shared      Config, Remotes, Ground (alturas del terreno), Story/ (textos),
-                                                 Appearances/ (modelos low-poly: criaturas, Eco, NPCs, campamento, objetos, pala)
-    server/      → ServerScriptService.Server    Run (la partida), DayNight, Deck + Events/ (el mazo), Nights (condiciones
-                                                 y amanecer), Digging (piedad), World (refugio por partes), Shop, Death,
-                                                 Creature (el hijo), Npcs/, Sewer, Liminal, Endings, Vote, Metrics…
-    client/      → StarterPlayerScripts.Client   Hud, Hotbar, DialogueUi, Speech, DawnUi, EventCardUi, ShopUi, MapUi, VoteUi,
-                                                 FinalUi, SpectateUi, Ambience, efectos, VHS; FarRing / Scenery (lo lejano);
-                                                 LunaConOjos / NubeConOjos (meshes) + Moon / Clouds
+    shared/      → ReplicatedStorage.Game         Config, Remotes, WorldState (atributos replicados), Ground (alturas del
+                                                  terreno), MapIcons, story/ (textos), appearances/ (modelos low-poly)
+    server/      → ServerScriptService.Game       main.server.ts; run/ (Run, PlayerData, Death, Bundle, Endings, Vote, Metrics);
+                                                  cycle/ (DayNight, Nights, RedMoonPillar, Deck + events/);
+                                                  world/ (TerrainGen, World + refuge/, Markers, Mines, Liminal);
+                                                  economy/ (Shop, Consumables, Digging + digging/);
+                                                  creatures/ (Creature, Son, Companion, Eco, EcoBillboards, Sewer);
+                                                  npcs/ (Dialogue, NpcKit, Cartero, Oculista, Visitor, Others, Nest, Npcs)
+    client/      → StarterPlayerScripts.Game      main.client.ts; hud/ (Hud, Hotbar, DigInput, EventCardUi, DawnUi, Alarm,
+                                                  SolMessages, Speech); menus/ (ShopUi, NoteUi, Album, DialogueUi, VoteUi,
+                                                  FinalUi, DeathScreen, SpectateUi, VisionUi, map/); world/ (Moon, Clouds,
+                                                  NightSky, FarRing, Scenery, DistantHouse, Border, Beacons, Runner, Ambience);
+                                                  fx/ (Eye, EyeTransition, Hallucination, Vhs, Glitches, SewerFx, CreatureFx)
   lobby/         la casa de los cuartos
-    shared/      → ReplicatedStorage.Shared      Config, Remotes, Story, Appearances/ (muebles y temas low-poly)
-    server/      → ServerScriptService.Server    Room (la casa), Boards (récords de hoy y modificadores), Queue (una cola
-                                                 por cuarto y viaje al juego)
-    client/      → StarterPlayerScripts.Client   QueueUi, ModsUi
-tools/           gen_audio.py: genera los sonidos del juego
+    shared/      → ReplicatedStorage.Lobby        Config, Remotes, Story, appearances/ (Furniture y Themes low-poly)
+    server/      → ServerScriptService.Lobby      main.server.ts, Room (la casa), Boards (récords y modificadores), Queue
+    client/      → StarterPlayerScripts.Lobby     main.client.ts, QueueUi, ModsUi
+tools/           gen_audio.py (genera los sonidos y SoundAtlas.ts), check-imports.mjs (detector de ciclos de imports)
 assets/audio/    los 7 atlas de sonido y las 6 piezas de música (.ogg), listos para subir a Roblox
 docs/            diseño de juego (diseno-loop.md), lore (lore.md), dirección de arte (direccion-arte.md) y
                  arquitectura (arquitectura.md)
 ```
 
-Cada place mapea su propia carpeta a `ReplicatedStorage.Shared` y `ServerScriptService.Server`, así que el código de un place nunca ve el del otro. Lo compartido vive solo en `Common`.
+Cada place mapea su propia carpeta (`Game` o `Lobby`) en `ReplicatedStorage`, `ServerScriptService` y `StarterPlayerScripts`, así que el código de un place nunca ve el del otro. Lo compartido vive solo en `Common`.
 
 ### Audio
 
 Los efectos (voces de cada personaje, llantos, risas, pasos, interfaz y ambientes) se generan por código con `python3 tools/gen_audio.py` en **7 atlas**. La música son 5 grabaciones en dominio público o CC0 (Satie, Chopin, una cajita de música y gramófonos de 1913–1915) que el mismo generador descarga de Wikimedia Commons y vuelve dreamcore, más la *Gymnopédie* tocada aquí en caja de música desde su partitura. Roblox no carga archivos locales, así que hay que:
 
 1. Subir los 13 `.ogg` de `assets/audio/` en el Creator Hub de Roblox.
-2. Pegar el número de cada uno en `src/common/shared/Sounds.luau`.
+2. Pegar el número de cada uno en `src/common/shared/Sounds.ts`.
 
-Mientras un archivo no tenga ID, sus sonidos no suenan (los ambientes de siempre usan un respaldo de Roblox). Los detalles y los créditos de la música están en [`assets/audio/README.md`](assets/audio/README.md).
+Mientras un archivo no tenga ID, sus sonidos no suenan (los ambientes de siempre usan la biblioteca con licencia de Roblox). Los detalles y los créditos de la música están en [`assets/audio/README.md`](assets/audio/README.md).
 
 ### Guardado
 
-La partida no se guarda. Entre partidas se guardan récords, logros, coleccionables, fragmentos, cosméticos, las peticiones del visitante y algunos contadores, en el DataStore `Catalog.COLLECTION_DATASTORE` (`src/common/server/Collection.luau`; al guardar se une con lo que había, nunca se pierde nada). La tabla diaria usa un OrderedDataStore por fecha (`src/common/server/Records.luau`). Los dos places lo comparten porque están en la misma experiencia. Para probarlo en Studio activa *Game Settings → Security → Enable Studio Access to API Services*.
+La partida no se guarda. Entre partidas se guardan récords, logros, coleccionables, fragmentos, cosméticos, las peticiones del visitante y algunos contadores, en el DataStore `Catalog.COLLECTION_DATASTORE` (`src/common/server/Collection.ts`; al guardar se une con lo que había, nunca se pierde nada). La tabla diaria usa un OrderedDataStore por fecha (`src/common/server/Records.ts`). Los dos places lo comparten porque están en la misma experiencia. Para probarlo en Studio activa *Game Settings → Security → Enable Studio Access to API Services*.
 
 ### Probar eventos en Studio
 
