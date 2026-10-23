@@ -137,3 +137,22 @@ Espacio liminal / dreamcore, incómodo y sin sentido pero jugable. **Todo lo vis
 - Mensajes en español, `tipo: descripción` (≤ ~70 caracteres) y un cuerpo breve en viñetas.
 - Los `.ogg` van por Git LFS (`.gitattributes`); nada de binarios grandes fuera de LFS.
 - Sin `git push` salvo que el usuario lo pida.
+
+---
+
+## 8. Skills: recetas para tareas frecuentes
+
+En `.claude/skills/<nombre>/SKILL.md` hay guías paso a paso, ya verificadas contra el código, para no empezar desde cero. Claude Code las carga solo cuando la tarea coincide. **Cualquier otro agente (Gemini, Codex, Cursor…) debe leer el `SKILL.md` que corresponda antes de empezar la tarea.**
+
+| Skill | Cuándo leerla |
+|---|---|
+| `sistema-servidor` | Agregar un sistema nuevo del servidor (clase + `start()`, `main.server.ts`, señales, `Run.restarted`, sin ciclos) |
+| `remote-y-estado` | Agregar un RemoteEvent tipado con validación, o estado replicado con `WorldState` |
+| `carta-del-mazo` | Agregar una carta o evento al mazo (`events/`, `registry.ts`, `Config`, `EventCopy`, `_G.forceEvent`) |
+| `pantalla-cliente` | Agregar UI o un módulo de cliente (`Ui`, `Theme`, mando, prompts, `waitForFonts`) |
+| `apariencia-y-animacion` | Crear o cambiar un modelo low-poly, un rig o una animación |
+| `sonido-nuevo` | Agregar o cambiar un sonido (`gen_audio.py`, `Sfx`, moderación de Roblox) |
+| `texto-e-historia` | Escribir texto jugable (dónde va cada texto, reglas del lore) |
+| `probar-y-entregar` | Formatear, compilar, revisar ciclos, probar en Studio y pedir el commit |
+
+Si una skill dice algo distinto de lo que hace el código, manda el código: corrige la skill en tu worktree como parte de tu tarea.
