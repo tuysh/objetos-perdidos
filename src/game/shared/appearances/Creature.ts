@@ -173,7 +173,9 @@ export function create(position: Vector3, silent: boolean): Model {
         0.2,
         props(skin, look),
       );
-      if (silent) return;
+      if (silent) {
+        return;
+      }
       // Babero rosa, roto abajo, con un solecito
       const bibOutline = [
         new Vector2(-0.75, 0.45),

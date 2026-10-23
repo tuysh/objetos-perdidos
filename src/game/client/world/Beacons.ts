@@ -115,7 +115,9 @@ export function startBeacons() {
       existing.Destroy();
       markers.delete(marker.key);
     }
-    if (!marker.position) return;
+    if (!marker.position) {
+      return;
+    }
 
     const anchor = createAnchorAt(
       marker.position.add(new Vector3(0, 4, 0)),

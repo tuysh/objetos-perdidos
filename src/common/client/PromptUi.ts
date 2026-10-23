@@ -30,8 +30,9 @@ const HEIGHT = 70;
 function adopt(prompt: ProximityPrompt) {
   prompt.Style = Enum.ProximityPromptStyle.Custom;
   const button = GAMEPAD_BUTTON_FOR_KEY.get(prompt.KeyboardKeyCode);
-  if (button && prompt.GamepadKeyCode === Enum.KeyCode.ButtonX)
+  if (button && prompt.GamepadKeyCode === Enum.KeyCode.ButtonX) {
     prompt.GamepadKeyCode = button;
+  }
 }
 
 // Dibuja la tarjeta de un prompt visible. Devuelve cómo quitarla.
@@ -277,14 +278,18 @@ function showCard(
     };
     connections.push(
       cardButton.InputBegan.Connect((input) => {
-        if (!isPress(input)) return;
+        if (!isPress(input)) {
+          return;
+        }
         holding = true;
         prompt.InputHoldBegin();
       }),
     );
     connections.push(
       cardButton.InputEnded.Connect((input) => {
-        if (!holding || !isPress(input)) return;
+        if (!holding || !isPress(input)) {
+          return;
+        }
         holding = false;
         prompt.InputHoldEnd();
       }),
@@ -305,7 +310,9 @@ function showCard(
   });
 
   return () => {
-    for (const connection of connections) connection.Disconnect();
+    for (const connection of connections) {
+      connection.Disconnect();
+    }
     modeConnection.disconnect();
     const shrink = TweenService.Create(scale, new TweenInfo(0.1), {
       Scale: 0,
@@ -323,18 +330,26 @@ export function startPromptUi() {
   folder.Parent = Players.LocalPlayer.WaitForChild('PlayerGui');
 
   Workspace.DescendantAdded.Connect((descendant) => {
-    if (descendant.IsA('ProximityPrompt')) adopt(descendant);
+    if (descendant.IsA('ProximityPrompt')) {
+      adopt(descendant);
+    }
   });
   for (const descendant of Workspace.GetDescendants()) {
-    if (descendant.IsA('ProximityPrompt')) adopt(descendant);
+    if (descendant.IsA('ProximityPrompt')) {
+      adopt(descendant);
+    }
   }
 
   ProximityPromptService.PromptShown.Connect((prompt, inputType) => {
-    if (prompt.Style !== Enum.ProximityPromptStyle.Custom) return;
+    if (prompt.Style !== Enum.ProximityPromptStyle.Custom) {
+      return;
+    }
     const hide = showCard(prompt, inputType, folder);
     let hidden = false;
     const finish = () => {
-      if (hidden) return;
+      if (hidden) {
+        return;
+      }
       hidden = true;
       hide();
     };

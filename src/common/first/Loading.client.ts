@@ -264,11 +264,12 @@ const animation = RunService.RenderStepped.Connect((dt) => {
   }
   // parpadeo: se aplasta y vuelve en 0.18 s; cerrando, se queda en una rayita
   const blink = (now - blinkStartedAt) / 0.18;
-  const openness = closing
-    ? 0.12
-    : blink < 1
-      ? 0.12 + 0.88 * math.abs(math.cos(blink * math.pi))
-      : 1;
+  let openness = 1;
+  if (closing) {
+    openness = 0.12;
+  } else if (blink < 1) {
+    openness = 0.12 + 0.88 * math.abs(math.cos(blink * math.pi));
+  }
   for (const eye of eyes) {
     eye.frame.Size = UDim2.fromOffset(18, 26 * openness);
     eye.frame.Position = new UDim2(eye.x, look.X * 7, 0.5, look.Y * 4);
@@ -294,8 +295,9 @@ task.spawn(() => {
       Enum.EasingDirection.In,
     ).Completed.Wait();
     let nextLine = line.Text;
-    while (nextLine === line.Text)
+    while (nextLine === line.Text) {
       nextLine = LINES[math.random(0, LINES.size() - 1)];
+    }
     line.Text = nextLine;
     tween(line, 0.45, {
       TextTransparency: 0,
@@ -304,10 +306,13 @@ task.spawn(() => {
   }
 });
 
-if (!game.IsLoaded()) game.Loaded.Wait();
+if (!game.IsLoaded()) {
+  game.Loaded.Wait();
+}
 const loadedAt = os.clock();
-while (!player.Character && os.clock() - loadedAt < MAX_WAIT_FOR_CHARACTER)
+while (!player.Character && os.clock() - loadedAt < MAX_WAIT_FOR_CHARACTER) {
   task.wait(0.2);
+}
 task.wait(math.max(0.3, MIN_SECONDS - (os.clock() - startedAt)));
 // Salida: cierra los ojos, sube un poco y todo se desvanece
 closing = true;

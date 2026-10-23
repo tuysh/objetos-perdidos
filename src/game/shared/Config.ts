@@ -17,7 +17,9 @@ function byNight<T>(
   after: T,
 ): T {
   for (const [upToNight, value] of rows) {
-    if (night <= upToNight) return value;
+    if (night <= upToNight) {
+      return value;
+    }
   }
   return after;
 }
@@ -52,7 +54,9 @@ export const NIGHT_CLOCK: [
 export const CALL_TIME = 3 + 17 / 60; // 3:17
 
 export function nightLength(night: number): number {
-  if (night <= 1) return NIGHT1_LENGTH;
+  if (night <= 1) {
+    return NIGHT1_LENGTH;
+  }
   return math.min(NIGHT_MAX, NIGHT_BASE + NIGHT_PER_NIGHT * night);
 }
 
@@ -263,13 +267,17 @@ export interface SonStats {
 // El hijo: velocidad · detección (studs) · segundos hasta perder interés.
 export function sonStats(night: number): SonStats {
   let speed: number;
-  if (night <= 1) speed = 13;
-  else if (night <= 5)
+  if (night <= 1) {
+    speed = 13;
+  } else if (night <= 5) {
     speed = 14 + (night - 2) * 0.5; // 14, 14.5, 15, 15.5
-  else if (night <= 7) speed = 16;
-  else if (night <= 19)
+  } else if (night <= 7) {
+    speed = 16;
+  } else if (night <= 19) {
     speed = 16 + (night - 7) * 0.5; // 16.5 … 22
-  else speed = math.min(SON_SPEED_MAX, 22 + 0.25 * (night - 20));
+  } else {
+    speed = math.min(SON_SPEED_MAX, 22 + 0.25 * (night - 20));
+  }
   const detect = byNight(
     night,
     [
@@ -438,7 +446,9 @@ export function beaconStats(night: number): BeaconStats {
 
 // Multiplicador de venta de la noche: ×1.00 la Noche 1, +0.05 por noche, ×2.00 desde la 20.
 export function sellMult(night: number): number {
-  if (night >= 20) return 2;
+  if (night >= 20) {
+    return 2;
+  }
   return 1 + 0.05 * (math.max(night, 1) - 1);
 }
 

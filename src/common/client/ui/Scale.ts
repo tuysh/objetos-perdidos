@@ -30,7 +30,9 @@ export function fitToScreen(frame: GuiObject): UIScale {
 
 function refit() {
   const scale = screenScale();
-  for (const uiScale of fitted) uiScale.Scale = scale;
+  for (const uiScale of fitted) {
+    uiScale.Scale = scale;
+  }
 }
 
 let viewportConnection: RBXScriptConnection | undefined;

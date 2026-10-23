@@ -14,6 +14,7 @@ const BROADCAST_DELAY_ON_JOIN = 2; // cuando ya tiene su PlayerData y su interfa
 function isMapCoordinate(value: unknown): value is number {
   return (
     typeIs(value, 'number') &&
+    // biome-ignore lint/suspicious/noSelfCompare: check for NaN
     value === value &&
     value >= -HALF_MAP &&
     value <= HALF_MAP
@@ -44,7 +45,9 @@ class MapMarkers {
 
   private add(player: Player, x: unknown, z: unknown) {
     const profile = PlayerData.get(player);
-    if (!profile || !isMapCoordinate(x) || !isMapCoordinate(z)) return;
+    if (!profile || !isMapCoordinate(x) || !isMapCoordinate(z)) {
+      return;
+    }
     if (profile.markers.size() >= Config.MAX_MARKERS) {
       Remotes.Notify.fireClient(player, SystemLines.mapUi.full);
       return;
@@ -59,9 +62,12 @@ class MapMarkers {
   // `index` es el MapMarker.index que le mandamos (desde 0).
   private remove(player: Player, index: unknown) {
     const profile = PlayerData.get(player);
-    if (!profile || !typeIs(index, 'number') || index !== math.floor(index))
+    if (!profile || !typeIs(index, 'number') || index !== math.floor(index)) {
       return;
-    if (index < 0 || index >= profile.markers.size()) return;
+    }
+    if (index < 0 || index >= profile.markers.size()) {
+      return;
+    }
     profile.markers.remove(index);
     this.broadcast();
   }
@@ -71,9 +77,11 @@ class MapMarkers {
     const markers: MapMarker[] = [];
     for (const player of Players.GetPlayers()) {
       const profile = player !== leaving ? PlayerData.get(player) : undefined;
-      if (!profile) continue;
+      if (!profile) {
+        continue;
+      }
       profile.markers.forEach((marker, index) => {
-        return markers.push({
+        markers.push({
           x: marker.x,
           z: marker.z,
           ownerId: player.UserId,

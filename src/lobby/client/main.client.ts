@@ -11,7 +11,9 @@ import { startQueueUi } from './QueueUi';
 function startSafely(name: string, start: () => void) {
   task.spawn(() => {
     const [ok, problem] = pcall(start);
-    if (!ok) warn(`[main] ${name} falló al arrancar: ${problem}`);
+    if (!ok) {
+      warn(`[main] ${name} falló al arrancar: ${problem}`);
+    }
   });
 }
 

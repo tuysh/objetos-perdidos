@@ -21,7 +21,9 @@ export function make<T extends keyof CreatableInstances>(
   for (const [key, value] of pairs(props)) {
     (instance as unknown as Record<string, unknown>)[key as string] = value;
   }
-  if (parent) instance.Parent = parent;
+  if (parent) {
+    instance.Parent = parent;
+  }
   return instance;
 }
 
@@ -183,7 +185,9 @@ export function icon(
       },
       root,
     );
-    if (roundness !== undefined) round(frame, 0, roundness);
+    if (roundness !== undefined) {
+      round(frame, 0, roundness);
+    }
     return frame;
   };
   if (kind === 'sparkle') {
@@ -231,11 +235,14 @@ export function tintIcon(
   transparency?: number,
 ) {
   for (const frame of target.GetChildren()) {
-    if (!frame.IsA('Frame')) continue;
+    if (!frame.IsA('Frame')) {
+      continue;
+    }
     const stroke = frame.FindFirstChildOfClass('UIStroke');
     frame.BackgroundColor3 = color;
-    if (transparency !== undefined)
+    if (transparency !== undefined) {
       frame.BackgroundTransparency = stroke ? 1 : transparency;
+    }
     if (stroke) {
       stroke.Color = color;
       stroke.Transparency = transparency ?? 0;
@@ -619,6 +626,8 @@ export function listHeader(
 // Borra lo que haya dentro de una lista (sin tocar su UIListLayout ni su UIPadding).
 export function clearList(list: Instance) {
   for (const child of list.GetChildren()) {
-    if (child.IsA('GuiObject')) child.Destroy();
+    if (child.IsA('GuiObject')) {
+      child.Destroy();
+    }
   }
 }

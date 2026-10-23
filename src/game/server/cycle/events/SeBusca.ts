@@ -66,7 +66,9 @@ class WantedPostersCard implements DeckEvent {
 
   // El poste se queda; el papel (con su prompt) se va.
   private tear(player: Player, paper: BasePart) {
-    if (!paper.Parent) return; // ya lo arrancó otro
+    if (!paper.Parent) {
+      return; // ya lo arrancó otro
+    }
     paper.Destroy();
     this.postersLeft -= 1;
     const { each, allBonus } = Config.EVENT.SeBusca;

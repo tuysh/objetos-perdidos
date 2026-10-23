@@ -17,7 +17,9 @@ interface RoomQueue {
 
 function isInZone(player: Player, zone: BasePart): boolean {
   const root = player.Character?.FindFirstChild('HumanoidRootPart');
-  if (!root || !root.IsA('BasePart')) return false;
+  if (!root || !root.IsA('BasePart')) {
+    return false;
+  }
   const rel = zone.CFrame.PointToObjectSpace(root.Position);
   const half = zone.Size.div(2);
   return (
@@ -30,7 +32,9 @@ function isInZone(player: Player, zone: BasePart): boolean {
 function partyOf(queue: RoomQueue): Player[] {
   const group: Player[] = [];
   const limit = math.min(queue.members.size(), queue.room.size);
-  for (let i = 0; i < limit; i++) group.push(queue.members[i]);
+  for (let i = 0; i < limit; i++) {
+    group.push(queue.members[i]);
+  }
   return group;
 }
 
@@ -42,8 +46,12 @@ function notice(players: Player[], text: string) {
 
 // Por qué no se puede viajar ahora, o undefined si sí se puede.
 function blockedReason(): string | undefined {
-  if (RunService.IsStudio()) return Story.doorStudio;
-  if (Places.GAME === 0) return Story.doorNotConfigured;
+  if (RunService.IsStudio()) {
+    return Story.doorStudio;
+  }
+  if (Places.GAME === 0) {
+    return Story.doorNotConfigured;
+  }
   return undefined;
 }
 
@@ -112,7 +120,9 @@ class LobbyQueue {
   }
 
   private launch(group: Player[]) {
-    if (group.size() === 0) return;
+    if (group.size() === 0) {
+      return;
+    }
     const reason = blockedReason();
     if (reason !== undefined) {
       notice(group, reason);
@@ -145,7 +155,9 @@ class LobbyQueue {
   // Estado de la cola para un jugador: la del cuarto donde está, o vacío si no está en ninguno.
   private stateFor(player: Player): QueueState {
     for (const queue of this.queues) {
-      if (!queue.members.includes(player)) continue;
+      if (!queue.members.includes(player)) {
+        continue;
+      }
       const group = partyOf(queue);
       const inGroup = group.includes(player);
       return {

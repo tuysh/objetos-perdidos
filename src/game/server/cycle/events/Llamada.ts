@@ -40,12 +40,13 @@ class PhoneCallCard implements DeckEvent {
 
   private ring() {
     const phone = World.phone();
-    if (phone)
+    if (phone) {
       this.ringing = Sfx.loop('phone.ring', phone, {
         volume: 1.4,
         minDistance: 10,
         maxDistance: 160,
       });
+    }
     Remotes.Notify.fireAll(EventCopy.lines.phoneRing);
     const vote = EventCopy.votes.phone;
     Vote.ask(vote.question, vote.options, phone?.Position, 'hang', (choice) => {
@@ -59,17 +60,19 @@ class PhoneCallCard implements DeckEvent {
     if (choice === 'stay') {
       Remotes.Notify.fireAll(EventCopy.lines.phoneStay);
       Run.addMeter(TRUTH_STAY);
-      for (const player of Players.GetPlayers())
+      for (const player of Players.GetPlayers()) {
         Digging.flash(player, {
           perfect: true,
         });
+      }
       Remotes.Notify.fireAll(EventCopy.lines.phoneComing);
       Creature.breach(Config.EVENT.Llamada.breach);
     } else {
       Remotes.Notify.fireAll(EventCopy.lines.phoneHang);
       Run.addMeter(-VICTIM_HANG_UP);
-      for (const player of Players.GetPlayers())
+      for (const player of Players.GetPlayers()) {
         Visitor.fulfill(player, 'HangUp');
+      }
     }
   }
 

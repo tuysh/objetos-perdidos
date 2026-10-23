@@ -26,8 +26,9 @@ const DEFAULTS: PartProps = {
 
 function applyProps(instance: Instance, props: object) {
   for (const [key, value] of pairs(props)) {
-    if (key !== 'Parent')
+    if (key !== 'Parent') {
       (instance as unknown as Record<string, unknown>)[key as string] = value;
+    }
   }
 }
 
@@ -39,7 +40,9 @@ function makePart(
   const part = new Instance(className);
   applyProps(part, DEFAULTS);
   applyProps(part, props);
-  if (extra) applyProps(part, extra);
+  if (extra) {
+    applyProps(part, extra);
+  }
   part.Parent = extra?.Parent ?? props.Parent; // al final: más barato
   return part;
 }
@@ -80,14 +83,17 @@ function wedges(
   ac = c.sub(a);
   bc = c.sub(b);
   const normal = ac.Cross(ab);
-  if (normal.Magnitude < 1e-6) return;
+  if (normal.Magnitude < 1e-6) {
+    return;
+  }
   const right = normal.Unit;
   const vertical = bc.Cross(right).Unit;
   const back = bc.Unit;
   const height = math.abs(ab.Dot(vertical));
   let shift = Vector3.zero;
-  if (up)
+  if (up) {
     shift = (right.Dot(up) >= 0 ? right.mul(-1) : right).mul(thickness / 2);
+  }
 
   makePart('WedgePart', props, {
     Size: new Vector3(thickness, height, math.abs(ab.Dot(back))),
@@ -412,7 +418,9 @@ export function prism(
   props: PartProps,
 ) {
   let center = Vector2.zero;
-  for (const p of points) center = center.add(p);
+  for (const p of points) {
+    center = center.add(p);
+  }
   center = center.div(points.size());
   const count = points.size();
   const at = (p: Vector2, z: number) => {
@@ -489,8 +497,9 @@ export function frustum(
       ],
     ] as const) {
       const center = cf.mul(new Vector3(0, y, 0));
-      for (let i = 0; i < sides; i++)
+      for (let i = 0; i < sides; i++) {
         triangle(center, ringPoints[i], ringPoints[(i + 1) % sides], props);
+      }
     }
   }
 }
@@ -655,7 +664,9 @@ export function cloudPoints(width: number, height: number): Vector2[] {
     const angle = (i / 12) * 2 * math.pi;
     const bump = 1 + 0.18 * math.abs(math.sin(angle * 3));
     let y = ((math.sin(angle) * height) / 2) * bump;
-    if (y < 0) y *= 0.45;
+    if (y < 0) {
+      y *= 0.45;
+    }
     points.push(new Vector2(((math.cos(angle) * width) / 2) * bump, y));
   }
   return points;

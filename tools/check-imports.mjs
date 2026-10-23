@@ -16,7 +16,9 @@ function folderMappings() {
   const mappings = [];
   function walk(node, instancePath) {
     for (const [name, child] of Object.entries(node)) {
-      if (name.startsWith('$') || typeof child !== 'object') continue;
+      if (name.startsWith('$') || typeof child !== 'object') {
+        continue;
+      }
       const childPath = [
         ...instancePath,
         name,
@@ -37,7 +39,9 @@ function folderMappings() {
 function luauFiles(directory) {
   return readdirSync(directory).flatMap((name) => {
     const path = join(directory, name);
-    if (statSync(path).isDirectory()) return luauFiles(path);
+    if (statSync(path).isDirectory()) {
+      return luauFiles(path);
+    }
     return path.endsWith('.luau')
       ? [
           path,
@@ -54,12 +58,15 @@ function instancePathOf(file, mappings) {
     .replace(/(\.server|\.client)?\.luau$/, '')
     .replace(/\/init$/, '');
   for (const { folder, instancePath } of mappings) {
-    if (withoutExtension === folder) return instancePath;
-    if (withoutExtension.startsWith(folder + '/'))
+    if (withoutExtension === folder) {
+      return instancePath;
+    }
+    if (withoutExtension.startsWith(folder + '/')) {
       return [
         ...instancePath,
         ...withoutExtension.slice(folder.length + 1).split('/'),
       ];
+    }
   }
   return undefined;
 }
@@ -78,22 +85,23 @@ function importedPaths(source, ownPath) {
     });
     let basePath;
     const service = base.match(/^game:GetService\("(\w+)"\)$/);
-    if (service)
+    if (service) {
       basePath = [
         service[1],
       ];
-    else if (base.startsWith('script')) {
+    } else if (base.startsWith('script')) {
       // `script` es el módulo (en un init.luau, la carpeta misma); cada .Parent sube un nivel.
       const ups = (base.match(/\.Parent/g) ?? []).length;
       basePath = ownPath.slice(0, ownPath.length - ups);
     }
-    if (basePath)
+    if (basePath) {
       imports.push(
         [
           ...basePath,
           ...names,
         ].join('.'),
       );
+    }
   }
   return imports;
 }
@@ -102,7 +110,9 @@ const mappings = folderMappings();
 const modules = new Map(); // ruta de instancias → { file, imports }
 for (const file of luauFiles(OUT)) {
   const ownPath = instancePathOf(file, mappings);
-  if (!ownPath) continue;
+  if (!ownPath) {
+    continue;
+  }
   const source = readFileSync(file, 'utf8');
   modules.set(ownPath.join('.'), {
     file: relative(ROOT, file),
@@ -114,7 +124,9 @@ for (const file of luauFiles(OUT)) {
 const cycles = [];
 const state = new Map(); // ruta → "visiting" | "done"
 function visit(path, stack) {
-  if (state.get(path) === 'done') return;
+  if (state.get(path) === 'done') {
+    return;
+  }
   if (state.get(path) === 'visiting') {
     cycles.push([
       ...stack.slice(stack.indexOf(path)),
@@ -124,20 +136,23 @@ function visit(path, stack) {
   }
   state.set(path, 'visiting');
   for (const target of modules.get(path).imports) {
-    if (modules.has(target))
+    if (modules.has(target)) {
       visit(target, [
         ...stack,
         path,
       ]);
+    }
   }
   state.set(path, 'done');
 }
-for (const path of modules.keys()) visit(path, []);
+for (const path of modules.keys()) {
+  visit(path, []);
+}
 
 if (cycles.length === 0) {
   console.log(`Sin ciclos de imports (${modules.size} módulos).`);
 } else {
-  for (const cycle of cycles)
+  for (const cycle of cycles) {
     console.log(
       'Ciclo: ' +
         cycle
@@ -146,5 +161,6 @@ if (cycles.length === 0) {
           })
           .join('\n    -> '),
     );
+  }
   process.exit(1);
 }

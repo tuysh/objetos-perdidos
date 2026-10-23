@@ -59,7 +59,9 @@ class SonNest {
   }
 
   open() {
-    if (this.opened || !this.center) return;
+    if (this.opened || !this.center) {
+      return;
+    }
     this.opened = true;
     this.secondsInside.clear();
     this.spawnLoot(this.center);
@@ -283,7 +285,9 @@ class SonNest {
   }
 
   private tick(dt: number) {
-    if (!this.breathSound || !this.center) return;
+    if (!this.breathSound || !this.center) {
+      return;
+    }
     const cfg = Config.EVENT.Nido;
     let longestInside = 0;
     let closestDistance = math.huge;

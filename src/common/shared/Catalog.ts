@@ -371,7 +371,9 @@ function indexById<
   },
 >(list: T[]): Map<string, T> {
   const byId = new Map<string, T>();
-  for (const entry of list) byId.set(entry.id, entry);
+  for (const entry of list) {
+    byId.set(entry.id, entry);
+  }
   return byId;
 }
 

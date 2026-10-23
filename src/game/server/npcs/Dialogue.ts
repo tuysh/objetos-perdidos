@@ -82,19 +82,27 @@ class DialogueBoxes {
   // Cierra la caja a todos los que hablaban con `npcId` (se fue, o se lo llevaron).
   closeFor(npcId: string) {
     for (const player of Players.GetPlayers()) {
-      if (this.offers.get(player)?.npcId === npcId) this.close(player);
+      if (this.offers.get(player)?.npcId === npcId) {
+        this.close(player);
+      }
     }
   }
 
   // El jugador usó el prompt de "Hablar" de `npcId`.
   talk(player: Player, npcId: string) {
-    if (this.isTooSoon(player)) return;
+    if (this.isTooSoon(player)) {
+      return;
+    }
     this.definitions.get(npcId)?.talk?.(player);
   }
 
   private onChoice(player: Player, npcId: unknown, optionId: unknown) {
-    if (!typeIs(npcId, 'string') || !typeIs(optionId, 'string')) return;
-    if (this.isTooSoon(player)) return;
+    if (!typeIs(npcId, 'string') || !typeIs(optionId, 'string')) {
+      return;
+    }
+    if (this.isTooSoon(player)) {
+      return;
+    }
     const offer = this.offers.get(player);
     const definition = this.definitions.get(npcId);
     if (
@@ -102,8 +110,9 @@ class DialogueBoxes {
       offer.npcId !== npcId ||
       !offer.optionIds.has(optionId) ||
       !definition
-    )
+    ) {
       return;
+    }
     if (!this.isInReach(player, definition)) {
       this.close(player);
       return;
@@ -115,7 +124,9 @@ class DialogueBoxes {
   private isTooSoon(player: Player): boolean {
     const now = os.clock();
     const last = this.lastActionAt.get(player);
-    if (last !== undefined && now - last < ACTION_COOLDOWN) return true;
+    if (last !== undefined && now - last < ACTION_COOLDOWN) {
+      return true;
+    }
     this.lastActionAt.set(player, now);
     return false;
   }
@@ -127,7 +138,9 @@ class DialogueBoxes {
     const root = character?.FindFirstChild('HumanoidRootPart') as
       | BasePart
       | undefined;
-    if (!humanoid || !root || humanoid.Health <= 0) return false;
+    if (!humanoid || !root || humanoid.Health <= 0) {
+      return false;
+    }
     const where = definition.position?.();
     return (
       where === undefined || root.Position.sub(where).Magnitude <= TALK_RANGE

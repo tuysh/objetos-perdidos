@@ -75,12 +75,13 @@ export class PlayerAnimation extends RigAnimation {
       this.airTime = 0;
       this.fallSpeed = 0;
     } else {
-      if (this.wasGrounded && velocity.Y > 6 && !dead)
+      if (this.wasGrounded && velocity.Y > 6 && !dead) {
         Sfx.at(root, 'jump', {
           volume: 0.25,
           vary: 0.08,
           maxDistance: 40,
         });
+      }
       this.airTime += dt;
       this.fallSpeed = math.min(this.fallSpeed, velocity.Y);
     }
@@ -93,7 +94,9 @@ export class PlayerAnimation extends RigAnimation {
       9,
       dt,
     );
-    if (grounded) this.phase += ((dt * speed) / this.stride) * TAU;
+    if (grounded) {
+      this.phase += ((dt * speed) / this.stride) * TAU;
+    }
     const move = this.move;
     const air = this.air;
     const swing = math.sin(this.phase);

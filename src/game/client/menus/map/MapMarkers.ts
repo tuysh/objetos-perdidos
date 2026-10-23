@@ -85,7 +85,9 @@ export function toggleMarkerAtUv(
   localUserId: number,
 ) {
   for (const marker of markers) {
-    if (marker.ownerId !== localUserId) continue;
+    if (marker.ownerId !== localUserId) {
+      continue;
+    }
     const deltaPixels = uvOf(marker.x, marker.z).sub(uv).mul(mapPixelSize);
     if (deltaPixels.Magnitude <= 14) {
       Remotes.RemoveMarker.fireServer(marker.index);

@@ -64,7 +64,9 @@ function rollFoundTier(player: Player): FoundTier {
   const odds = Config.DIG_TABLE;
   const rare = odds.rare + rareBonus(player);
   const roll = math.random() * (odds.common + odds.uncommon + rare);
-  if (roll < odds.common) return 'common';
+  if (roll < odds.common) {
+    return 'common';
+  }
   return roll < odds.common + odds.uncommon ? 'uncommon' : 'rare';
 }
 
@@ -137,8 +139,9 @@ class DiggingSystem {
         key === 'lost' &&
         !this.lostItemSpot.current &&
         Run.freeLost().size() > 0
-      )
+      ) {
         this.lostItemSpot.pickNew();
+      }
     });
 
     Remotes.Dig.onServer((player) => {
@@ -168,7 +171,9 @@ class DiggingSystem {
   // Da al jugador un objeto perdido nuevo (de los libres). Devuelve su id, o undefined si no queda.
   grantLost(player: Player, at: Vector3, source: string): string | undefined {
     const free = Run.freeLost();
-    if (free.size() === 0) return undefined;
+    if (free.size() === 0) {
+      return undefined;
+    }
     const id = free[math.random(0, free.size() - 1)];
     Run.setLost(id, 'carried');
     Run.onLostFound();
@@ -233,11 +238,15 @@ class DiggingSystem {
 
   // Los eventos agregan cosas al día ya generado (Estática: más brillos; Lluvia: más sueltos).
   addGlints(count: number) {
-    for (let i = 0; i < count; i++) this.spots.addGlint(randomFieldPoint());
+    for (let i = 0; i < count; i++) {
+      this.spots.addGlint(randomFieldPoint());
+    }
   }
 
   addLoose(count: number) {
-    for (let i = 0; i < count; i++) LooseItems.makeLoose(randomFieldPoint());
+    for (let i = 0; i < count; i++) {
+      LooseItems.makeLoose(randomFieldPoint());
+    }
   }
 
   addSpecial(
@@ -286,8 +295,9 @@ class DiggingSystem {
     shovel.Parent = StarterPack;
     for (const player of Players.GetPlayers()) {
       const backpack = player.FindFirstChildOfClass('Backpack');
-      if (backpack && !backpack.FindFirstChild(SHOVEL_NAME))
+      if (backpack && !backpack.FindFirstChild(SHOVEL_NAME)) {
         shovel.Clone().Parent = backpack;
+      }
     }
   }
 
@@ -298,8 +308,9 @@ class DiggingSystem {
     Remotes.MapDug.fireAll(this.dugToday);
     const rng = Run.rng('spots', day); // semilla del día: el mismo mapa de hoyos en todos los servidores
     this.spots.regenerate(rng);
-    for (let i = 0; i < Config.LOOSE_ITEMS_PER_DAY; i++)
+    for (let i = 0; i < Config.LOOSE_ITEMS_PER_DAY; i++) {
       LooseItems.makeLoose(randomFieldPoint(rng));
+    }
     if (day === 1) {
       // El gancho: un punto brillante que se ve desde el refugio y un objeto suelto cerca
       // para que Eco lo traiga con R la primera vez.
@@ -307,7 +318,9 @@ class DiggingSystem {
       this.spots.addGlint(center.add(new Vector3(14, 0, 62)));
       LooseItems.makeLoose(center.add(new Vector3(-30, 0, 46)), 'common');
     }
-    if (!this.lostItemSpot.current) this.lostItemSpot.pickNew();
+    if (!this.lostItemSpot.current) {
+      this.lostItemSpot.pickNew();
+    }
   }
 
   // --- Cavar ---------------------------------------------------------------------------
@@ -320,8 +333,9 @@ class DiggingSystem {
       !character ||
       !root ||
       Config.isInRefuge(root.Position)
-    )
+    ) {
       return;
+    }
     if (!character.FindFirstChild(SHOVEL_NAME)) {
       Remotes.Notify.fireClient(player, Lines.dig.equip);
       return;
@@ -331,10 +345,14 @@ class DiggingSystem {
       Config.DIG_COOLDOWN *
       (1 - Config.SHOVEL_SPEEDUP) ** PlayerData.level(player, 'Shovel');
     const lastDig = this.lastDigAt.get(player);
-    if (lastDig !== undefined && now - lastDig < cooldown) return;
+    if (lastDig !== undefined && now - lastDig < cooldown) {
+      return;
+    }
     this.lastDigAt.set(player, now);
     const ground = groundInFront(root);
-    if (!ground || Config.isInRefuge(ground.Position)) return;
+    if (!ground || Config.isInRefuge(ground.Position)) {
+      return;
+    }
     writeCharacter(character, 'DigAt', Workspace.GetServerTimeNow()); // cada cliente anima el golpe y lo hace sonar
     if (this.alreadyDug(ground.Position) && !this.specialAt(ground.Position)) {
       Remotes.DigResult.fireClient(player, {
@@ -404,8 +422,9 @@ class DiggingSystem {
     if (
       math.random() < Run.pityHole(detectorMult) &&
       this.grantLost(player, at, 'hoyo')
-    )
+    ) {
       return;
+    }
 
     const hiddenSpot = this.spots.nearestHidden(at, Config.DIG_RADIUS);
     let tier: FoundTier | undefined;
@@ -415,8 +434,9 @@ class DiggingSystem {
     } else {
       tier = rollHoleTier(player);
       // Run.holeDug() solo cuenta los hoyos que salieron vacíos
-      if (tier === undefined && Run.holeDug() <= Config.FIRST_HOLES_SAFE)
+      if (tier === undefined && Run.holeDug() <= Config.FIRST_HOLES_SAFE) {
         tier = 'common';
+      }
     }
     if (tier === undefined) {
       Remotes.DigResult.fireClient(player, {
@@ -438,7 +458,9 @@ class DiggingSystem {
   // Golpes que hacen falta aquí (la pala del cobertizo cava en 1; un lugar especial pide los suyos).
   private hitsNeeded(position: Vector3): number {
     const special = this.specialAt(position);
-    if (special) return special.hits;
+    if (special) {
+      return special.hits;
+    }
     return Run.dayFlags.shedShovel ? 1 : Config.DIG_HITS;
   }
 
@@ -450,8 +472,9 @@ class DiggingSystem {
 
   private specialAt(position: Vector3): SpecialSpot | undefined {
     for (const [, special] of this.specials) {
-      if (flatDistance(special.position, position) <= special.radius)
+      if (flatDistance(special.position, position) <= special.radius) {
         return special;
+      }
     }
     return undefined;
   }

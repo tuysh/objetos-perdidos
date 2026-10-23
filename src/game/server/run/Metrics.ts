@@ -32,18 +32,23 @@ class PlaytestMetrics {
 
   // Un evento para cada jugador del servidor.
   log(name: string, value?: number) {
-    for (const player of Players.GetPlayers()) logFor(player, name, value);
+    for (const player of Players.GetPlayers()) {
+      logFor(player, name, value);
+    }
   }
 
   start() {
     Players.PlayerAdded.Connect((player) => {
       return this.joinedAt.set(player, os.clock());
     });
-    for (const player of Players.GetPlayers())
+    for (const player of Players.GetPlayers()) {
       this.joinedAt.set(player, os.clock());
+    }
 
     Shop.sold.connect((player) => {
-      if (this.soldOnce.has(player)) return;
+      if (this.soldOnce.has(player)) {
+        return;
+      }
       this.soldOnce.add(player);
       logFor(player, 'primera_venta_s', this.secondsSinceJoin(player));
     });
@@ -63,8 +68,9 @@ class PlaytestMetrics {
     Nights.survived.connect((night) => {
       this.log('noche_sobrevivida', night);
       this.log('piedad_dias_secos', Run.pityDays());
-      for (const player of Players.GetPlayers())
+      for (const player of Players.GetPlayers()) {
         logFor(player, 'fragmentos', Collection.count(player, 'fragments'));
+      }
     });
     Endings.ended.connect((kind) => {
       return this.log(`final_${kind}`, DayNight.getDay());
@@ -73,7 +79,9 @@ class PlaytestMetrics {
     DayNight.nightStarted.connect(() => {
       for (const player of Players.GetPlayers()) {
         const profile = PlayerData.get(player);
-        if (profile) logFor(player, 'dinero_sin_gastar', profile.money);
+        if (profile) {
+          logFor(player, 'dinero_sin_gastar', profile.money);
+        }
       }
     });
     Players.PlayerRemoving.Connect((player) => {

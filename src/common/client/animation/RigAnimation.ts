@@ -45,19 +45,31 @@ const groundRay = new RaycastParams();
 groundRay.FilterType = Enum.RaycastFilterType.Exclude;
 
 function footstepSound(hit: RaycastResult | undefined): string {
-  if (!hit) return 'step.grass';
+  if (!hit) {
+    return 'step.grass';
+  }
   const field = Workspace.FindFirstChild('Ground');
-  if (field && hit.Instance.IsDescendantOf(field)) return 'step.grass';
+  if (field && hit.Instance.IsDescendantOf(field)) {
+    return 'step.grass';
+  }
   const material = hit.Material.Name;
   if (
     material === 'Wood' ||
     material === 'WoodPlanks' ||
     material === 'Cardboard'
-  )
+  ) {
     return 'step.wood';
-  if (material === 'Fabric' || material === 'Carpet' || material === 'Leather')
+  }
+  if (
+    material === 'Fabric' ||
+    material === 'Carpet' ||
+    material === 'Leather'
+  ) {
     return 'step.fabric';
-  if (TILE_MATERIALS.has(material)) return 'step.tile';
+  }
+  if (TILE_MATERIALS.has(material)) {
+    return 'step.tile';
+  }
   return 'step.grass';
 }
 
@@ -88,17 +100,25 @@ export abstract class RigAnimation {
   update(now: number, distance: number, nearDistance: number) {
     const position = this.root.Position;
     let dt = now - this.lastTime;
-    if (distance > nearDistance && dt < 1 / 30) return; // lejos: a medio ritmo
+    if (distance > nearDistance && dt < 1 / 30) {
+      return; // lejos: a medio ritmo
+    }
     this.lastTime = now;
     dt = math.min(dt, 0.1);
-    if (dt <= 0) return;
+    if (dt <= 0) {
+      return;
+    }
     let velocity = position.sub(this.lastPosition).div(dt);
     this.lastPosition = position;
-    if (velocity.Magnitude > 150) velocity = Vector3.zero; // teletransporte: no es velocidad
+    if (velocity.Magnitude > 150) {
+      velocity = Vector3.zero; // teletransporte: no es velocidad
+    }
     this.velocity = this.velocity.Lerp(velocity, 1 - math.exp(-dt * 12));
     this.isNearCamera = distance < nearDistance;
     // Las articulaciones pueden llegar después que el modelo: se buscan otra vez al principio
-    if (now - this.bornAt < 6 && now - this.scannedAt > 1) this.scanJoints();
+    if (now - this.bornAt < 6 && now - this.scannedAt > 1) {
+      this.scanJoints();
+    }
     this.step(dt, now);
   }
 
@@ -114,13 +134,17 @@ export abstract class RigAnimation {
 
   protected setJoint(name: string, transform: CFrame) {
     const motor = this.joints.get(name);
-    if (motor && motor.Parent) motor.Transform = transform;
+    if (motor && motor.Parent) {
+      motor.Transform = transform;
+    }
   }
 
   // true cuando cambia de pie (dos veces por ciclo): ahí suena la pisada.
   protected footTouchedGround(): boolean {
     const quarter = math.floor((this.phase + math.pi / 2) / math.pi);
-    if (quarter === this.footQuarter) return false;
+    if (quarter === this.footQuarter) {
+      return false;
+    }
     this.footQuarter = quarter;
     return true;
   }
@@ -158,8 +182,9 @@ export abstract class RigAnimation {
   private scanJoints() {
     this.joints.clear();
     for (const descendant of this.model.GetDescendants()) {
-      if (descendant.IsA('Motor6D'))
+      if (descendant.IsA('Motor6D')) {
         this.joints.set(descendant.Name, descendant);
+      }
     }
     this.scannedAt = os.clock();
   }

@@ -218,10 +218,15 @@ function carveMaze(): CellOpenings[] {
       continue;
     }
     const [ni, nj, di, dj] = neighbors[math.random(0, neighbors.size() - 1)];
-    if (di === 1) cells[cellKey(ci, cj)].east = true;
-    else if (di === -1) cells[cellKey(ni, nj)].east = true;
-    else if (dj === 1) cells[cellKey(ci, cj)].south = true;
-    else cells[cellKey(ni, nj)].south = true;
+    if (di === 1) {
+      cells[cellKey(ci, cj)].east = true;
+    } else if (di === -1) {
+      cells[cellKey(ni, nj)].east = true;
+    } else if (dj === 1) {
+      cells[cellKey(ci, cj)].south = true;
+    } else {
+      cells[cellKey(ni, nj)].south = true;
+    }
 
     visited.add(cellKey(ni, nj));
     stack.push([
@@ -248,26 +253,30 @@ function openNeighbors(
       number,
     ]
   > = [];
-  if (cells[cellKey(i, j)].east)
+  if (cells[cellKey(i, j)].east) {
     result.push([
       i + 1,
       j,
     ]);
-  if (cells[cellKey(i, j)].south)
+  }
+  if (cells[cellKey(i, j)].south) {
     result.push([
       i,
       j + 1,
     ]);
-  if (i > 1 && cells[cellKey(i - 1, j)].east)
+  }
+  if (i > 1 && cells[cellKey(i - 1, j)].east) {
     result.push([
       i - 1,
       j,
     ]);
-  if (j > 1 && cells[cellKey(i, j - 1)].south)
+  }
+  if (j > 1 && cells[cellKey(i, j - 1)].south) {
     result.push([
       i,
       j - 1,
     ]);
+  }
   return result;
 }
 
@@ -340,7 +349,9 @@ class SewerMaze {
       speaker: SystemLines.sewer.heartSpeaker,
       choose: (player, optionId) => {
         const session = this.sessions.get(player);
-        if (!session?.offer) return;
+        if (!session?.offer) {
+          return;
+        }
         for (const option of session.offer) {
           if (option.id === optionId) {
             this.giveReward(player, session, optionId as Config.UpgradeId);
@@ -485,13 +496,16 @@ class SewerMaze {
   }
 
   enter(player: Player, id: number) {
-    if (!this.entrance || this.entrance.id !== id) return;
+    if (!this.entrance || this.entrance.id !== id) {
+      return;
+    }
     if (
       this.sessions.has(player) ||
       this.usedAppearance.get(player) === id ||
       !livingRoot(player)
-    )
+    ) {
       return;
+    }
 
     this.usedAppearance.set(player, id);
     this.sessions.set(player, {
@@ -520,11 +534,17 @@ class SewerMaze {
   take(player: Player) {
     const session = this.sessions.get(player);
     const root = livingRoot(player);
-    if (!session || session.state !== 'in' || !root) return;
-    if (root.Position.sub(this.goalPosition).Magnitude > 12) return;
+    if (!session || session.state !== 'in' || !root) {
+      return;
+    }
+    if (root.Position.sub(this.goalPosition).Magnitude > 12) {
+      return;
+    }
 
     const profile = PlayerData.get(player);
-    if (!profile) return;
+    if (!profile) {
+      return;
+    }
 
     const upgradeIds: Config.UpgradeId[] = [];
     for (const id of Config.UPGRADE_ORDER) {
@@ -575,8 +595,12 @@ class SewerMaze {
   climb(player: Player) {
     const session = this.sessions.get(player);
     const root = livingRoot(player);
-    if (!session || !root || session.state === 'caught') return;
-    if (root.Position.sub(this.exitPosition).Magnitude > 12) return;
+    if (!session || !root || session.state === 'caught') {
+      return;
+    }
+    if (root.Position.sub(this.exitPosition).Magnitude > 12) {
+      return;
+    }
 
     const destination = this.surfaceCFrame(session);
     if (session.state === 'in' || session.state === 'choosing') {
@@ -597,10 +621,10 @@ class SewerMaze {
     // Escapaste con lo que late.
     Run.fragment('lo_que_late');
     Run.addMeter(TRUTH_ESCAPED);
-    const bonusMap = (Run.nightFlags.beaconErrorBonus ??= new Map<
-      number,
-      number
-    >());
+    if (!Run.nightFlags.beaconErrorBonus) {
+      Run.nightFlags.beaconErrorBonus = new Map<number, number>();
+    }
+    const bonusMap = Run.nightFlags.beaconErrorBonus;
     bonusMap.set(
       player.UserId,
       (bonusMap.get(player.UserId) ?? 0) + Config.EVENT.Alcantarilla.beaconErr,
@@ -613,7 +637,9 @@ class SewerMaze {
     upgradeId?: Config.UpgradeId,
   ) {
     const profile = PlayerData.get(player);
-    if (!profile || session.state !== 'choosing') return;
+    if (!profile || session.state !== 'choosing') {
+      return;
+    }
 
     let rewardName: string;
     const def =
@@ -651,7 +677,9 @@ class SewerMaze {
 
   private endSession(player: Player, update?: SewerUpdate) {
     const session = this.sessions.get(player);
-    if (!session) return;
+    if (!session) {
+      return;
+    }
     session.chaser?.Destroy();
     session.chaser = undefined;
     this.sessions.delete(player);

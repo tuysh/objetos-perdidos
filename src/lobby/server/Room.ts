@@ -67,8 +67,9 @@ class LobbyRoom {
     p.BottomSurface = Enum.SurfaceType.Smooth;
     p.Material = Enum.Material.SmoothPlastic;
     for (const [key, value] of pairs(props)) {
-      if (key !== 'Parent')
+      if (key !== 'Parent') {
         (p as unknown as Record<string, unknown>)[key as string] = value;
+      }
     }
     p.Parent = props.Parent ?? parent;
     return p;

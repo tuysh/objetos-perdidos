@@ -30,7 +30,9 @@ export interface Glint extends Spot {
 function hiddenSpotTier(rng: Random): FoundTier {
   const odds = Config.DIG_TABLE;
   const roll = rng.NextNumber() * (odds.common + odds.uncommon + odds.rare);
-  if (roll < odds.common) return 'common';
+  if (roll < odds.common) {
+    return 'common';
+  }
   return roll < odds.common + odds.uncommon ? 'uncommon' : 'rare';
 }
 
@@ -42,7 +44,9 @@ function nearestUnconsumed<T extends Spot>(
   let best: T | undefined;
   let bestDistance = within;
   for (const spot of spots) {
-    if (spot.consumed) continue;
+    if (spot.consumed) {
+      continue;
+    }
     const distance = flatDistance(spot.position, position);
     if (distance <= bestDistance) {
       best = spot;
@@ -101,8 +105,9 @@ export class DaySpots {
         consumed: false,
       });
     }
-    for (let i = 0; i < Config.GLINTS_PER_DAY; i++)
+    for (let i = 0; i < Config.GLINTS_PER_DAY; i++) {
       this.addGlint(randomFieldPoint(rng));
+    }
   }
 
   addGlint(position: Vector3) {

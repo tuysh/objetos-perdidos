@@ -51,18 +51,23 @@ class TerrainGenerator {
 
   // Tiñe el suelo en un círculo (el pasto negro del nido). `strength` 0..1 en el centro.
   paint(center: Vector3, radius: number, color: Color3, strength = 1) {
-    if (!this.ground) return;
+    if (!this.ground) {
+      return;
+    }
     for (const part of this.ground.GetChildren()) {
-      if (!part.IsA('BasePart')) continue;
+      if (!part.IsA('BasePart')) {
+        continue;
+      }
       const distance = new Vector2(
         part.Position.X - center.X,
         part.Position.Z - center.Z,
       ).Magnitude;
-      if (distance < radius)
+      if (distance < radius) {
         part.Color = part.Color.Lerp(
           color,
           strength * (1 - (distance / radius) ** 2),
         );
+      }
     }
   }
 
@@ -72,7 +77,9 @@ class TerrainGenerator {
     const vertices: Vector3[][] = [];
     for (let i = 0; i <= cells; i++) {
       const column: Vector3[] = [];
-      for (let j = 0; j <= cells; j++) column.push(Ground.vertex(i, j));
+      for (let j = 0; j <= cells; j++) {
+        column.push(Ground.vertex(i, j));
+      }
       vertices.push(column);
     }
     const folder = new Instance('Folder');

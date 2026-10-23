@@ -102,7 +102,7 @@ export function panel(
     },
     bar,
     () => {
-      return (frame.Visible = false);
+      frame.Visible = false;
     },
   );
   glyph(

@@ -109,7 +109,9 @@ class CarteroNpc {
 
   // Aparece el día de su carta.
   spawn() {
-    if (this.model || isTaken(ID)) return;
+    if (this.model || isTaken(ID)) {
+      return;
+    }
     this.doneToday.clear();
     this.letterGiven = false;
     const cf = standingFacingRefuge(Config.NPC_CARTERO_POS);
@@ -177,14 +179,18 @@ class CarteroNpc {
       Remotes.Notify.fireClient(player, COPY.late);
     }
     Dialogue.closeFor(ID);
-    if (this.model && !isTaken(ID)) this.model.Destroy();
+    if (this.model && !isTaken(ID)) {
+      this.model.Destroy();
+    }
     this.model = undefined;
     this.booth?.Destroy();
     this.booth = undefined;
   }
 
   private talk(player: Player) {
-    if (isTaken(ID) || !this.model) return;
+    if (isTaken(ID) || !this.model) {
+      return;
+    }
     let lines: string[];
     let options: ChoiceOption[];
     if (this.envelopes.has(player)) {
@@ -241,7 +247,9 @@ class CarteroNpc {
   // El sobre va a un marco de puerta del campo: ahí aparece un buzón que solo usa su dueño.
   private giveEnvelope(player: Player) {
     const doors = Liminal.doorFrames();
-    if (doors.size() === 0) return;
+    if (doors.size() === 0) {
+      return;
+    }
     const door = doors[math.random(0, doors.size() - 1)];
     const drop = ItemsLook.build(
       'Sobre',
@@ -270,7 +278,9 @@ class CarteroNpc {
     prompt.MaxActivationDistance = 9;
     prompt.Parent = hitbox;
     prompt.Triggered.Connect((who) => {
-      if (who !== player || !this.envelopes.has(player)) return;
+      if (who !== player || !this.envelopes.has(player)) {
+        return;
+      }
       const [low, high] = Config.EVENT.Cartero.reward;
       const reward = math.random(low, high);
       PlayerData.addMoney(player, reward);
@@ -290,7 +300,9 @@ class CarteroNpc {
 
   private clearEnvelope(player: Player) {
     const drop = this.envelopes.get(player);
-    if (!drop) return;
+    if (!drop) {
+      return;
+    }
     drop.Destroy();
     this.envelopes.delete(player);
     Remotes.Marker.fireClient(player, {
@@ -305,7 +317,9 @@ class CarteroNpc {
     Collection.award(player, 'cartero');
     // El Cartero vio dónde enterraron algo: un destello perfecto
     task.delay(BEACON_DELAY, () => {
-      if (!player.Parent) return;
+      if (!player.Parent) {
+        return;
+      }
       Digging.flash(player, {
         perfect: true,
       });
@@ -318,9 +332,13 @@ class CarteroNpc {
   private scheduleFarewell(player: Player) {
     let done = false;
     const farewell = () => {
-      if (done) return;
+      if (done) {
+        return;
+      }
       done = true;
-      if (player.Parent) Remotes.Letter.fireClient(player);
+      if (player.Parent) {
+        Remotes.Letter.fireClient(player);
+      }
       task.delay(TAKEN_DELAY, () => {
         return this.leaveWithSon();
       });
@@ -331,7 +349,9 @@ class CarteroNpc {
 
   private leaveWithSon() {
     const model = this.model;
-    if (!model) return;
+    if (!model) {
+      return;
+    }
     this.model = undefined;
     takeNpc(ID, model, this.leftover, NpcDialogues.notifies.takenCartero);
   }

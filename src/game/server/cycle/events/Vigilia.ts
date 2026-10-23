@@ -81,7 +81,9 @@ class VigilCard implements DeckEvent {
 
   // Se llama al amanecer, después de cobrar la noche: si llegaron todas encendidas, el fragmento.
   stop() {
-    if (this.allLit()) Run.fragment('vigilia');
+    if (this.allLit()) {
+      Run.fragment('vigilia');
+    }
     this.sonConnection?.disconnect();
     this.sonConnection = undefined;
     this.folder?.Destroy();
@@ -90,11 +92,15 @@ class VigilCard implements DeckEvent {
   }
 
   private relight(player: Player, candle: VigilCandle) {
-    if (candle.lit) return;
+    if (candle.lit) {
+      return;
+    }
     candle.setLit(true);
     this.publishFlags();
     Remotes.Notify.fireClient(player, EventCopy.lines.candleLit);
-    if (this.allLit()) Remotes.Notify.fireAll(EventCopy.lines.candlesAll);
+    if (this.allLit()) {
+      Remotes.Notify.fireAll(EventCopy.lines.candlesAll);
+    }
   }
 
   private snuffNear(sonPosition: Vector3) {

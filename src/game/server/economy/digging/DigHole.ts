@@ -31,7 +31,9 @@ export class DigHole {
 
   // Lo deja en el suelo un rato y se olvida de él.
   leave() {
-    if (this.model) Debris.AddItem(this.model, HOLE_LIFETIME);
+    if (this.model) {
+      Debris.AddItem(this.model, HOLE_LIFETIME);
+    }
     this.model = undefined;
   }
 }

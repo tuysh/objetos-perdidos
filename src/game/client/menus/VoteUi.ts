@@ -129,7 +129,9 @@ export function startVoteUi() {
 
   const castVote = (optionIndex: number) => {
     const option = currentVote?.options[optionIndex];
-    if (!currentVote || !option) return;
+    if (!currentVote || !option) {
+      return;
+    }
 
     Remotes.VoteCast.fireServer(currentVote.id, option.id);
     Sfx.play('ui.vote', {
@@ -150,7 +152,9 @@ export function startVoteUi() {
     const currentToken = token;
 
     for (const child of buttonsContainer.GetChildren()) {
-      if (child.IsA('TextButton')) child.Destroy();
+      if (child.IsA('TextButton')) {
+        child.Destroy();
+      }
     }
 
     if (!ballot || ballot.options.size() === 0) {
@@ -206,8 +210,12 @@ export function startVoteUi() {
 
     const boundKeys: Enum.KeyCode[] = [];
     for (let i = 0; i < currentVote.options.size(); i++) {
-      if (VOTE_KEYS[i] !== undefined) boundKeys.push(VOTE_KEYS[i]);
-      if (VOTE_PADS[i] !== undefined) boundKeys.push(VOTE_PADS[i]);
+      if (VOTE_KEYS[i] !== undefined) {
+        boundKeys.push(VOTE_KEYS[i]);
+      }
+      if (VOTE_PADS[i] !== undefined) {
+        boundKeys.push(VOTE_PADS[i]);
+      }
     }
 
     ContextActionService.BindActionAtPriority(
@@ -235,7 +243,9 @@ export function startVoteUi() {
     const seconds = ballot.seconds > 0 ? ballot.seconds : 10;
     task.spawn(() => {
       for (let t = seconds; t >= 0; t--) {
-        if (token !== currentToken) return;
+        if (token !== currentToken) {
+          return;
+        }
         timerLabel.Text = SystemLines.vote.seconds(t);
         if (t <= 3 && t > 0) {
           Sfx.play('ui.tick', {

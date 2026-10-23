@@ -65,10 +65,14 @@ function painted(container: Instance, paintKey: string, build: () => void) {
   const before = new Set(container.GetChildren());
   build();
   for (const child of container.GetChildren()) {
-    if (before.has(child)) continue;
+    if (before.has(child)) {
+      continue;
+    }
     child.SetAttribute('Paint', paintKey);
     const fixed = FIXED_COLORS[paintKey];
-    if (fixed && child.IsA('BasePart')) child.Color = fixed;
+    if (fixed && child.IsA('BasePart')) {
+      child.Color = fixed;
+    }
   }
 }
 
@@ -317,8 +321,9 @@ function buildDreamer(): Model {
         for (const sx of [
           -1,
           1,
-        ])
+        ]) {
           gem(h.mul(new CFrame(sx * 1.05, 0.05, 0.25)), 0.42, props);
+        }
       },
       bun: (props) => {
         return gem(h.mul(new CFrame(0, 1.05, 0.2)), 0.48, props);
@@ -336,7 +341,9 @@ function buildDreamer(): Model {
       const before = new Set(c.GetChildren());
       buildStyle(look(c, Enum.Material.Fabric));
       for (const part of c.GetChildren()) {
-        if (before.has(part) || !part.IsA('BasePart')) continue;
+        if (before.has(part) || !part.IsA('BasePart')) {
+          continue;
+        }
         part.SetAttribute('Paint', 'hair');
         part.SetAttribute('HairStyle', styleName);
         part.Transparency = 1;
@@ -347,11 +354,12 @@ function buildDreamer(): Model {
       for (const sx of [
         -1,
         1,
-      ])
+      ]) {
         LowPoly.part(look(c), {
           Size: new Vector3(0.17, 0.27, 0.06),
           CFrame: h.mul(new CFrame(sx * 0.2, 0.0, front - 0.02)),
         });
+      }
       LowPoly.part(look(c), {
         Size: new Vector3(0.13, 0.035, 0.04),
         CFrame: h.mul(new CFrame(0, -0.27, front - 0.01)),
@@ -532,11 +540,12 @@ function buildDreamer(): Model {
         for (const ex of [
           -0.14,
           0.14,
-        ])
+        ]) {
           LowPoly.part(look(c), {
             Size: new Vector3(0.06, 0.28, 0.02),
             CFrame: f.mul(new CFrame(ex, 0.36, -0.255)).mul(earAngle(ex)),
           });
+        }
         LowPoly.part(look(c), {
           Size: new Vector3(0.08, 0.06, 0.04),
           CFrame: f.mul(new CFrame(0, 0.05, -0.5)),
@@ -546,11 +555,12 @@ function buildDreamer(): Model {
         for (const ex of [
           -0.12,
           0.12,
-        ])
+        ]) {
           LowPoly.part(look(c), {
             Size: new Vector3(0.05, 0.07, 0.02),
             CFrame: f.mul(new CFrame(ex, 0.11, -0.495)),
           });
+        }
       });
     });
   }
@@ -586,18 +596,24 @@ function paintDreamer(character: Model, userId: number) {
   const style = pick(HAIR_STYLES);
   character.SetAttribute('Tint', pajamas); // su color en el mapa
   for (const descendant of character.GetDescendants()) {
-    if (!descendant.IsA('BasePart')) continue;
+    if (!descendant.IsA('BasePart')) {
+      continue;
+    }
     const paintKey = descendant.GetAttribute('Paint');
-    if (typeIs(paintKey, 'string') && colors[paintKey])
+    if (typeIs(paintKey, 'string') && colors[paintKey]) {
       descendant.Color = colors[paintKey];
+    }
     const hairStyle = descendant.GetAttribute('HairStyle');
-    if (hairStyle !== undefined)
+    if (hairStyle !== undefined) {
       descendant.Transparency = hairStyle === style ? 0 : 1;
+    }
   }
 }
 
 export function startAvatar() {
-  if (!AVATAR_ENABLED) return;
+  if (!AVATAR_ENABLED) {
+    return;
+  }
   const [ok, template] = pcall(buildDreamer);
   if (!ok) {
     warn(
@@ -612,8 +628,12 @@ export function startAvatar() {
     player.CharacterAdded.Connect((character) => {
       return paintDreamer(character, player.UserId);
     });
-    if (player.Character) paintDreamer(player.Character, player.UserId);
+    if (player.Character) {
+      paintDreamer(player.Character, player.UserId);
+    }
   };
   Players.PlayerAdded.Connect(hook);
-  for (const player of Players.GetPlayers()) hook(player);
+  for (const player of Players.GetPlayers()) {
+    hook(player);
+  }
 }

@@ -56,7 +56,9 @@ function outfitColors(player: Player): [
 
 function deflate(clothes: Model) {
   for (let step = 1; step <= DEFLATE_STEPS; step++) {
-    if (!clothes.Parent) return;
+    if (!clothes.Parent) {
+      return;
+    }
     clothes.ScaleTo(math.max(DEFLATE_MIN_SCALE, 1 - step * DEFLATE_PER_STEP));
     task.wait(DEFLATE_INTERVAL);
   }
@@ -65,11 +67,15 @@ function deflate(clothes: Model) {
 // Sube un nivel gratis de una mejora al azar que no esté al máximo. Devuelve su nombre.
 function giftUpgrade(player: Player): string | undefined {
   const profile = PlayerData.get(player);
-  if (!profile) return undefined;
+  if (!profile) {
+    return undefined;
+  }
   const options = Config.UPGRADE_ORDER.filter((id) => {
     return profile.upgrades[id] < Config.UPGRADES[id].costs.size();
   });
-  if (options.size() === 0) return undefined;
+  if (options.size() === 0) {
+    return undefined;
+  }
   const id = options[math.random(0, options.size() - 1)];
   profile.upgrades[id] += 1;
   PlayerData.sync(player);
@@ -86,7 +92,9 @@ class PreviousBodyCard implements DeckEvent {
 
   start(context: EventContext) {
     const owner = previousRunner();
-    if (!owner) return;
+    if (!owner) {
+      return;
+    }
     const half = Config.MAP_SIZE / 2 - FIELD_MARGIN;
     let x = context.rng.NextInteger(-half, half);
     let z = context.rng.NextInteger(-half, half);
@@ -123,7 +131,9 @@ class PreviousBodyCard implements DeckEvent {
       distance: 8,
     });
     prompt.Triggered.Connect((player) => {
-      if (!prompt.Parent) return; // ya la tocó otro
+      if (!prompt.Parent) {
+        return; // ya la tocó otro
+      }
       prompt.Destroy();
       this.touch(player, owner, clothes);
     });

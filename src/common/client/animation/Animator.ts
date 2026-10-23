@@ -47,8 +47,9 @@ function watchCharacter(player: Player, character: Model) {
     !humanoid.IsA('Humanoid') ||
     !root.IsA('BasePart') ||
     !character.Parent
-  )
+  ) {
     return;
+  }
   register(
     character,
     new PlayerAnimation(
@@ -64,7 +65,9 @@ function watchPlayer(player: Player) {
   player.CharacterAdded.Connect((character) => {
     return watchCharacter(player, character);
   });
-  if (player.Character) task.spawn(watchCharacter, player, player.Character);
+  if (player.Character) {
+    task.spawn(watchCharacter, player, player.Character);
+  }
 }
 
 function rootOf(model: Model): BasePart | undefined {
@@ -73,10 +76,14 @@ function rootOf(model: Model): BasePart | undefined {
 }
 
 function maybeAnimate(instance: Instance) {
-  if (!instance.IsA('Model') || animations.has(instance)) return;
+  if (!instance.IsA('Model') || animations.has(instance)) {
+    return;
+  }
   const kind = instance.GetAttribute('Rig') as RigKind | undefined;
   const RigClass = kind !== undefined ? RIG_CLASSES[kind] : undefined;
-  if (!RigClass) return;
+  if (!RigClass) {
+    return;
+  }
   const root = rootOf(instance);
   if (root) {
     register(instance, new RigClass(instance, root));
@@ -85,16 +92,21 @@ function maybeAnimate(instance: Instance) {
   // La raíz puede llegar después que el modelo: se reintenta una vez
   task.delay(0.5, () => {
     const lateRoot = rootOf(instance);
-    if (instance.Parent && lateRoot && !animations.has(instance))
+    if (instance.Parent && lateRoot && !animations.has(instance)) {
       register(instance, new RigClass(instance, lateRoot));
+    }
   });
 }
 
 export function startAnimator() {
   Players.PlayerAdded.Connect(watchPlayer);
-  for (const player of Players.GetPlayers()) watchPlayer(player);
+  for (const player of Players.GetPlayers()) {
+    watchPlayer(player);
+  }
   Workspace.DescendantAdded.Connect(maybeAnimate);
-  for (const descendant of Workspace.GetDescendants()) maybeAnimate(descendant);
+  for (const descendant of Workspace.GetDescendants()) {
+    maybeAnimate(descendant);
+  }
 
   RunService.PreSimulation.Connect(() => {
     const now = os.clock();
@@ -105,8 +117,11 @@ export function startAnimator() {
         continue;
       }
       const distance = animation.root.Position.sub(eye).Magnitude;
-      if (distance > FAR) animation.skip(now);
-      else animation.update(now, distance, NEAR);
+      if (distance > FAR) {
+        animation.skip(now);
+      } else {
+        animation.update(now, distance, NEAR);
+      }
     }
   });
 }

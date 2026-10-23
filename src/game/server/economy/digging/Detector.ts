@@ -34,7 +34,9 @@ export class Detector {
     task.spawn(() => {
       while (true) {
         task.wait(TICK_SECONDS);
-        for (const player of Players.GetPlayers()) this.tick(player);
+        for (const player of Players.GetPlayers()) {
+          this.tick(player);
+        }
       }
     });
   }
@@ -82,11 +84,19 @@ export class Detector {
         tier = candidate;
       }
     };
-    for (const spot of this.spots.hidden)
-      if (!spot.consumed) consider(spot.position, spot.tier);
-    for (const glint of this.spots.glints)
-      if (!glint.consumed) consider(glint.position, 'common');
-    if (this.lostSpot.current) consider(this.lostSpot.current, 'lost');
+    for (const spot of this.spots.hidden) {
+      if (!spot.consumed) {
+        consider(spot.position, spot.tier);
+      }
+    }
+    for (const glint of this.spots.glints) {
+      if (!glint.consumed) {
+        consider(glint.position, 'common');
+      }
+    }
+    if (this.lostSpot.current) {
+      consider(this.lostSpot.current, 'lost');
+    }
     return {
       intensity: math.clamp(1 - best / range, 0, 1),
       tier: level >= 2 ? tier : undefined, // desde el nivel 2 distingue rareza

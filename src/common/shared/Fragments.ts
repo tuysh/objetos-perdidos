@@ -228,7 +228,9 @@ export const FRAGMENTS: Fragment[] = [
 ];
 
 export const fragmentById = new Map<string, Fragment>();
-for (const fragment of FRAGMENTS) fragmentById.set(fragment.id, fragment);
+for (const fragment of FRAGMENTS) {
+  fragmentById.set(fragment.id, fragment);
+}
 
 // Nota de Sol que corresponde a la entrega número `delivery` (1..8).
 export function solNoteFragmentId(delivery: number): string {

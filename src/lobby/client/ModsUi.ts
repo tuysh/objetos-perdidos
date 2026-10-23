@@ -67,10 +67,15 @@ export function startModsUi() {
                 color: on ? Colors.pink : Colors.mint,
                 name: `mod_${modifier.id}`,
                 onClick: () => {
-                  if (on) chosen.delete(modifier.id);
-                  else chosen.add(modifier.id);
+                  if (on) {
+                    chosen.delete(modifier.id);
+                  } else {
+                    chosen.add(modifier.id);
+                  }
                   const ids: string[] = [];
-                  for (const id of chosen) ids.push(id);
+                  for (const id of chosen) {
+                    ids.push(id);
+                  }
                   Remotes.SetMods.fireServer(ids);
                   refresh();
                 },
@@ -86,12 +91,16 @@ export function startModsUi() {
     for (const id of ids) {
       chosen.add(id);
     }
-    if (panel.Visible) refresh();
+    if (panel.Visible) {
+      refresh();
+    }
   });
 
   CollectionRemotes.Snapshot.onClient((snapshot) => {
     achievements = snapshot.achievements;
-    if (panel.Visible) refresh();
+    if (panel.Visible) {
+      refresh();
+    }
   });
 
   Remotes.OpenMods.onClient(() => {

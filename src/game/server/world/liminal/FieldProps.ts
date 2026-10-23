@@ -92,7 +92,7 @@ export function chair(model: Model, at: CFrame) {
     for (const sz of [
       -0.8,
       0.8,
-    ])
+    ]) {
       part(
         model,
         at,
@@ -100,6 +100,7 @@ export function chair(model: Model, at: CFrame) {
         new Vector3(0.2, 1.5, 0.2),
         color,
       );
+    }
   }
 }
 
@@ -186,13 +187,15 @@ export function pool(model: Model, at: CFrame) {
   for (const z of [
     -5.5,
     5.5,
-  ])
+  ]) {
     part(model, at, new Vector3(0, 0.75, z), new Vector3(15, 1.5, 1), tile);
+  }
   for (const x of [
     -7.25,
     7.25,
-  ])
+  ]) {
     part(model, at, new Vector3(x, 0.75, 0), new Vector3(1.5, 1.5, 10), tile);
+  }
   const water = part(
     model,
     at,
@@ -233,7 +236,7 @@ export function pool(model: Model, at: CFrame) {
     for (const sz of [
       -0.8,
       0.8,
-    ])
+    ]) {
       part(
         model,
         chairAt,
@@ -241,6 +244,7 @@ export function pool(model: Model, at: CFrame) {
         new Vector3(0.2, 4, 0.2),
         white,
       );
+    }
   }
   part(
     model,

@@ -38,8 +38,9 @@ export function livingBody(player: Player): LivingBody | undefined {
     | BasePart
     | undefined;
   const humanoid = character?.FindFirstChildOfClass('Humanoid');
-  if (!character || !root || !humanoid || humanoid.Health <= 0)
+  if (!character || !root || !humanoid || humanoid.Health <= 0) {
     return undefined;
+  }
   return {
     character,
     root,

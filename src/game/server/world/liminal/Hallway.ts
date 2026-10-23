@@ -354,10 +354,14 @@ export function prepareHallway(
     'run',
   ];
   for (const kind of assignments) {
-    if (available.size() === 0) break;
+    if (available.size() === 0) {
+      break;
+    }
     const index = math.random(0, available.size() - 1);
     const picked = available.remove(index);
-    if (picked) picked.kind = kind;
+    if (picked) {
+      picked.kind = kind;
+    }
   }
 
   if (!stampTaken) {
@@ -383,7 +387,9 @@ export function prepareHallway(
 
     let takenNow = false;
     addPrompt(stamp, PROMPT_TEXT.take, 0, (player) => {
-      if (takenNow) return;
+      if (takenNow) {
+        return;
+      }
       takenNow = true;
       onStampTaken();
       stamp.Destroy();

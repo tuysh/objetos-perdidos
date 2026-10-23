@@ -45,8 +45,12 @@ function getAliveHumanoid(player: Player): Humanoid | undefined {
 
 // Comprueba si una instancia es la herramienta que corresponde a `kind` ("Pala", "Vela", "Venda").
 function isToolOfKind(instance: Instance, kind: string): instance is Tool {
-  if (!instance.IsA('Tool')) return false;
-  if (kind === 'Pala') return instance.Name === 'Pala';
+  if (!instance.IsA('Tool')) {
+    return false;
+  }
+  if (kind === 'Pala') {
+    return instance.Name === 'Pala';
+  }
   return instance.GetAttribute('Consumable') === kind;
 }
 
@@ -57,9 +61,13 @@ function findToolForKind(player: Player, kind: string): Tool | undefined {
     player.FindFirstChildOfClass('Backpack'),
   ];
   for (const container of containers) {
-    if (!container) continue;
+    if (!container) {
+      continue;
+    }
     for (const child of container.GetChildren()) {
-      if (isToolOfKind(child, kind)) return child;
+      if (isToolOfKind(child, kind)) {
+        return child;
+      }
     }
   }
   return undefined;
@@ -321,11 +329,13 @@ export function startHotbar() {
           ? undefined
           : (readPlayer(player, `Item_${slot.kind}`) ?? 0);
       slot.count.Text = itemCount !== undefined ? `×${itemCount}` : '';
-      slot.frame.BackgroundColor3 = isEquipped
-        ? Colors.butter
-        : have
-          ? Colors.paper
-          : Colors.paperDim;
+      let bgColor = Colors.paperDim;
+      if (isEquipped) {
+        bgColor = Colors.butter;
+      } else if (have) {
+        bgColor = Colors.paper;
+      }
+      slot.frame.BackgroundColor3 = bgColor;
       slot.stroke.Color = isEquipped ? Colors.rose : Colors.ink;
       slot.stroke.Thickness = isEquipped ? 3 : 2;
       slot.frame.BackgroundTransparency = have ? 0 : 0.35;
@@ -351,7 +361,9 @@ export function startHotbar() {
         ownedKinds.push(slot.kind);
       }
     }
-    if (ownedKinds.size() === 0) return;
+    if (ownedKinds.size() === 0) {
+      return;
+    }
 
     const current = getEquippedTool(player);
     let currentIndex = -1;
@@ -421,7 +433,9 @@ export function startHotbar() {
       task.spawn(() => {
         while (rtHeld) {
           task.wait(0.42);
-          if (!rtHeld || Ui.isModalOpen() || !getAliveHumanoid(player)) break;
+          if (!rtHeld || Ui.isModalOpen() || !getAliveHumanoid(player)) {
+            break;
+          }
           const current = getEquippedTool(player);
           if (current && current.Name === 'Pala') {
             current.Activate();
@@ -437,7 +451,9 @@ export function startHotbar() {
   );
 
   const watchContainer = (container?: Instance) => {
-    if (!container) return;
+    if (!container) {
+      return;
+    }
     container.ChildAdded.Connect(refresh);
     container.ChildRemoved.Connect(refresh);
   };

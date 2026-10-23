@@ -88,7 +88,9 @@ export function startDistantHouse() {
   let lastDay = -1;
   const onDayChanged = () => {
     const day = readWorld('DayNumber');
-    if (day === undefined || day === lastDay) return;
+    if (day === undefined || day === lastDay) {
+      return;
+    }
     lastDay = day;
     task.delay(30 + math.random() * 200, () => {
       if (readWorld('DayNumber') === day && readWorld('Phase') === 'Day') {
@@ -106,7 +108,9 @@ export function startDistantHouse() {
     const hrp = character?.FindFirstChild('HumanoidRootPart') as
       | BasePart
       | undefined;
-    if (!hrp) return;
+    if (!hrp) {
+      return;
+    }
 
     const playerPos = hrp.Position;
     if (

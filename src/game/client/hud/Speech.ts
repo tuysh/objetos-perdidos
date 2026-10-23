@@ -9,7 +9,9 @@ const SPACE_CODEPOINT = 32;
 
 function watchSpeechBillboard(gui: BillboardGui) {
   const label = gui.WaitForChild('Text', 5);
-  if (!label || !label.IsA('TextLabel')) return;
+  if (!label || !label.IsA('TextLabel')) {
+    return;
+  }
 
   const head = gui.Parent;
   const model = gui.FindFirstAncestorOfClass('Model');
@@ -18,7 +20,9 @@ function watchSpeechBillboard(gui: BillboardGui) {
   const playTypewriter = () => {
     token += 1;
     const currentToken = token;
-    if (!gui.Enabled || !head) return;
+    if (!gui.Enabled || !head) {
+      return;
+    }
 
     const soundParent =
       head.IsA('BasePart') || head.IsA('Attachment') ? head : undefined;
@@ -33,7 +37,9 @@ function watchSpeechBillboard(gui: BillboardGui) {
     task.spawn(() => {
       let index = 0;
       for (const [, code] of utf8.codes(text)) {
-        if (token !== currentToken) return;
+        if (token !== currentToken) {
+          return;
+        }
         index += 1;
         label.MaxVisibleGraphemes = index;
         if (

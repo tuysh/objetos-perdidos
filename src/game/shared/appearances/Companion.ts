@@ -78,7 +78,9 @@ function applyDeform(
   neck: Motor6D,
   level: number,
 ): CFrame {
-  if (level <= 0) return NECK;
+  if (level <= 0) {
+    return NECK;
+  }
   const random = new Random(level * 17);
   const skin = torso.Color.Lerp(Color3.fromRGB(120, 105, 95), 0.1 * level);
   torso.Color = skin;

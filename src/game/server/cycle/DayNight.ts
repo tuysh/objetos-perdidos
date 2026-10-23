@@ -125,8 +125,9 @@ const RAYS: Record<Look, TweenProps<SunRaysEffect>> = {
 };
 
 function setProps<T extends Instance>(instance: T, props: TweenProps<T>) {
-  for (const [key, value] of pairs(props))
+  for (const [key, value] of pairs(props)) {
     (instance as unknown as Record<string, unknown>)[key as string] = value;
+  }
 }
 
 function addToLighting<T extends PostEffect>(
@@ -239,14 +240,19 @@ class DayNightCycle {
 
   // El tiempo corre `k` veces más rápido mientras la clave esté puesta (undefined = quitar).
   setTimeScale(key: string, k?: number) {
-    if (k === undefined) this.timeScales.delete(key);
-    else this.timeScales.set(key, k);
+    if (k === undefined) {
+      this.timeScales.delete(key);
+    } else {
+      this.timeScales.set(key, k);
+    }
     this.publishEnds();
   }
 
   // El hijo madruga: la noche empieza `seconds` antes y el atardecer dura solo `duskLength`.
   shortenDay(seconds: number, duskLength: number) {
-    if (this.phase !== 'Day') return;
+    if (this.phase !== 'Day') {
+      return;
+    }
     this.length = math.max(
       this.elapsed + duskLength + 5,
       this.length - seconds,
@@ -257,7 +263,9 @@ class DayNightCycle {
 
   // El día que no termina: el día dura `multiplier` veces más y no hay noche.
   endlessDay(multiplier: number) {
-    if (this.phase !== 'Day') return;
+    if (this.phase !== 'Day') {
+      return;
+    }
     this.endless = true;
     this.length *= multiplier;
     this.duskAt = math.huge;
@@ -272,7 +280,9 @@ class DayNightCycle {
 
   private timeScale(): number {
     let scale = 1;
-    for (const [, k] of this.timeScales) scale *= k;
+    for (const [, k] of this.timeScales) {
+      scale *= k;
+    }
     return scale;
   }
 
@@ -300,7 +310,9 @@ class DayNightCycle {
         'Day',
         this.day === 0 ? Config.DAY1_LENGTH : Config.DAY_LENGTH,
       );
-      if (this.restartRequested) continue;
+      if (this.restartRequested) {
+        continue;
+      }
       if (this.endless) {
         this.endless = false;
         this.endlessDayEnded.fire();
@@ -335,8 +347,11 @@ class DayNightCycle {
       this.grade.Saturation = -0.15;
       TweenService.Create(this.grade, new TweenInfo(20), GRADE.Day).Play();
     }
-    if (name === 'Day') this.dayStarted.fire();
-    else this.nightStarted.fire();
+    if (name === 'Day') {
+      this.dayStarted.fire();
+    } else {
+      this.nightStarted.fire();
+    }
 
     const [clockFrom, clockTo] =
       name === 'Day' ? Config.DAY_CLOCK : Config.NIGHT_CLOCK;

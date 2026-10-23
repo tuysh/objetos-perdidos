@@ -134,7 +134,9 @@ export function startDeathScreen() {
     });
 
     task.delay(3.9, () => {
-      if (token !== currentToken) return;
+      if (token !== currentToken) {
+        return;
+      }
       const fadeOut = new TweenInfo(0.6);
       TweenService.Create(background, fadeOut, {
         BackgroundTransparency: 1,

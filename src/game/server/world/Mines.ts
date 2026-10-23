@@ -101,30 +101,38 @@ class MineField {
     task.spawn(() => {
       while (true) {
         task.wait(BLINK_SECONDS);
-        for (const mine of this.mines)
+        for (const mine of this.mines) {
           mine.led.Transparency = mine.led.Transparency === 0 ? 1 : 0;
+        }
       }
     });
     task.spawn(() => {
       while (true) {
         task.wait(STEP_CHECK_SECONDS);
-        for (const player of Players.GetPlayers()) this.checkSteps(player);
+        for (const player of Players.GetPlayers()) {
+          this.checkSteps(player);
+        }
       }
     });
   }
 
   // Las de ayer se van (también al volver al día 1 en una partida nueva) y se entierran las de hoy.
   private buryForToday() {
-    for (const mine of this.mines) mine.model.Destroy();
+    for (const mine of this.mines) {
+      mine.model.Destroy();
+    }
     this.mines = [];
     const day = DayNight.getDay();
-    if (day < Config.MINES_FROM_DAY) return;
+    if (day < Config.MINES_FROM_DAY) {
+      return;
+    }
     const count = math.min(
       Config.MINES_MAX,
       Config.MINES_BASE + Config.MINES_PER_DAY * (day - Config.MINES_FROM_DAY),
     );
-    for (let i = 0; i < count; i++)
+    for (let i = 0; i < count; i++) {
       this.mines.push(buildMine(randomMinePosition(), this.folder));
+    }
     Remotes.Notify.fireAll(SystemLines.mines.buried);
   }
 
@@ -134,11 +142,15 @@ class MineField {
       | BasePart
       | undefined;
     const humanoid = character?.FindFirstChildOfClass('Humanoid');
-    if (!character || !root || !humanoid || humanoid.Health <= 0) return;
+    if (!character || !root || !humanoid || humanoid.Health <= 0) {
+      return;
+    }
     const mine = this.mines.find((candidate) => {
       return isStandingOn(root, candidate);
     });
-    if (!mine) return;
+    if (!mine) {
+      return;
+    }
     DigLook.blast(mine.position, this.folder);
     Sfx.at(mine.position, 'mine.blast', {
       volume: 1.5,

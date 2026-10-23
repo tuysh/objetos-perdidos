@@ -46,13 +46,17 @@ export class Beacons {
     degrees -= Config.CONDITION_ERR_REDUCTION * Nights.conditions().size();
     degrees -= Config.PITY_FLASH_ERR_PER_DAY * Run.pityDays();
     degrees -= Run.nightFlags.beaconErrorBonus?.get(player.UserId) ?? 0; // escapó de la Alcantarilla
-    if (Run.isTruth()) degrees *= Config.TRUTH_BEACON_ERR_MULT;
+    if (Run.isTruth()) {
+      degrees *= Config.TRUTH_BEACON_ERR_MULT;
+    }
     return math.max(0, degrees);
   }
 
   flash(player: Player, options: FlashOptions = {}) {
     const root = livingRoot(player);
-    if (!root) return;
+    if (!root) {
+      return;
+    }
     const target = this.lostSpot.position();
     let position: Vector3;
     if (options.fake) {
@@ -88,17 +92,20 @@ export class Beacons {
         this.flash(player);
         if (readPlayer(player, 'OjoLuna') === true) {
           task.delay(interval / 2, () => {
-            if (stillThisNight()) this.flash(player);
+            if (stillThisNight()) {
+              this.flash(player);
+            }
           });
         }
       }
       realFlashes += 1;
       if (Nights.has('Ecos') && realFlashes % 2 === 0) {
         task.delay(interval / 3, () => {
-          for (const player of Players.GetPlayers())
+          for (const player of Players.GetPlayers()) {
             this.flash(player, {
               fake: true,
             });
+          }
         });
       }
       Remotes.Notify.fireAll(Lines.beacon);

@@ -245,7 +245,9 @@ export function startCreatureFx() {
       }
 
       const cam = Workspace.CurrentCamera;
-      if (!cam) return;
+      if (!cam) {
+        return;
+      }
 
       let listenerPos = cam.CFrame.Position;
       const root = player.Character?.FindFirstChild('HumanoidRootPart') as

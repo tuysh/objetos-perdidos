@@ -132,7 +132,9 @@ export function startGlitches() {
       const head = player.Character?.FindFirstChild('Head') as
         | BasePart
         | undefined;
-      if (!head) return;
+      if (!head) {
+        return;
+      }
       const tag = Ui.make(
         'BillboardGui',
         {

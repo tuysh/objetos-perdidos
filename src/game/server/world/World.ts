@@ -45,8 +45,9 @@ function setupCollisionGroups() {
     'Refuge',
     'Creature',
   ]) {
-    if (!PhysicsService.IsCollisionGroupRegistered(name))
+    if (!PhysicsService.IsCollisionGroupRegistered(name)) {
       PhysicsService.RegisterCollisionGroup(name);
+    }
   }
   PhysicsService.CollisionGroupSetCollidable('Refuge', 'Creature', false);
 }
@@ -117,20 +118,25 @@ export class RefugeWorld {
 
   // Shop ya cobró.
   addPart(partId: string) {
-    if (partDefinition(partId) && !this.parts.has(partId))
+    if (partDefinition(partId) && !this.parts.has(partId)) {
       this.setState(partId, 'owned');
+    }
   }
 
   repair(partId: string) {
     const state = this.parts.get(partId);
-    if (state !== 'broken' && state !== 'stolen') return;
+    if (state !== 'broken' && state !== 'stolen') {
+      return;
+    }
     this.removeStolenModel(partId);
     this.setState(partId, 'owned');
   }
 
   // El hijo rompió una parte (Creature, Noche 10+).
   breakPart(partId: string) {
-    if (this.parts.get(partId) === 'owned') this.setState(partId, 'broken');
+    if (this.parts.get(partId) === 'owned') {
+      this.setState(partId, 'broken');
+    }
   }
 
   // Partes que el hijo puede romper ahora (en su lugar). El Refuerzo no se rompe.
@@ -142,7 +148,9 @@ export class RefugeWorld {
 
   // Robo del hijo: la parte queda tirada en el campo en `position`, marcada en el mapa.
   steal(partId: string, position: Vector3): boolean {
-    if (this.parts.get(partId) !== 'owned') return false;
+    if (this.parts.get(partId) !== 'owned') {
+      return false;
+    }
     const partName = Config.REFUGE_PARTS[partId as Config.RefugePartId].name;
     const model = new Instance('Model');
     model.Name = `Robado_${partId}`;
@@ -162,8 +170,9 @@ export class RefugeWorld {
     prompt.RequiresLineOfSight = false;
     prompt.Parent = hit;
     prompt.Triggered.Connect((player) => {
-      if (readPlayer(player, 'CarryPart') !== undefined || !model.Parent)
+      if (readPlayer(player, 'CarryPart') !== undefined || !model.Parent) {
         return;
+      }
       writePlayer(player, 'CarryPart', partId); // carryTick la devuelve al llegar al refugio
       model.Destroy();
       this.stolenModels.delete(partId);
@@ -183,7 +192,9 @@ export class RefugeWorld {
   stolenParts(): string[] {
     const stolen: string[] = [];
     for (const [partId, state] of this.parts) {
-      if (state === 'stolen') stolen.push(partId);
+      if (state === 'stolen') {
+        stolen.push(partId);
+      }
     }
     return stolen;
   }
@@ -199,7 +210,9 @@ export class RefugeWorld {
 
   // Hace sonar la alarma (si está comprada). Devuelve true si sonó.
   alarm(text: string): boolean {
-    if (!this.has('Alarma')) return false;
+    if (!this.has('Alarma')) {
+      return false;
+    }
     Remotes.Alarm.fireAll(text);
     this.structure?.flashSiren();
     return true;
@@ -212,14 +225,17 @@ export class RefugeWorld {
 
   // Partida nueva: el refugio vuelve a los postes rotos.
   reset() {
-    for (const [partId] of this.stolenModels) this.removeStolenModel(partId);
+    for (const [partId] of this.stolenModels) {
+      this.removeStolenModel(partId);
+    }
     for (const partId of Config.REFUGE_PART_ORDER) {
       this.parts.delete(partId);
       writeWorld(`Part_${partId}`, undefined);
     }
     // Nadie sigue cargando una parte de la partida anterior
-    for (const player of Players.GetPlayers())
+    for (const player of Players.GetPlayers()) {
       writePlayer(player, 'CarryPart', undefined);
+    }
     this.rebuild();
     this.setLights(true);
   }
@@ -243,7 +259,9 @@ export class RefugeWorld {
     this.rebuild();
 
     Collection.loaded.connect(() => {
-      if (this.has('Paredes')) this.rebuild(); // el papel tapiz depende de lo equipado
+      if (this.has('Paredes')) {
+        this.rebuild(); // el papel tapiz depende de lo equipado
+      }
     });
     task.spawn(() => {
       while (true) {
@@ -267,11 +285,15 @@ export class RefugeWorld {
   }
 
   private rebuild() {
-    if (!this.structure) return; // antes de start
+    if (!this.structure) {
+      return; // antes de start
+    }
     this.structure.build((partId) => {
       return this.parts.get(partId);
     });
-    if (this.has('Luces')) this.setLights(this.lightsSwitch);
+    if (this.has('Luces')) {
+      this.setLights(this.lightsSwitch);
+    }
   }
 
   private removeStolenModel(partId: string) {
@@ -289,8 +311,9 @@ export class RefugeWorld {
       const root = player.Character?.FindFirstChild('HumanoidRootPart') as
         | BasePart
         | undefined;
-      if (partId === undefined || !root || !Config.isInRefuge(root.Position))
+      if (partId === undefined || !root || !Config.isInRefuge(root.Position)) {
         continue;
+      }
       writePlayer(player, 'CarryPart', undefined);
       this.repair(partId);
       Remotes.Notify.fireAll(
@@ -308,17 +331,20 @@ export class RefugeWorld {
 
     const switchKey = RefugeLook.lightSwitch(solTable.lightSwitch, folder);
     const prompt = addPrompt(switchKey, Copy.lightsOff, () => {
-      if (!this.has('Luces')) return;
+      if (!this.has('Luces')) {
+        return;
+      }
       this.setLights(!this.lightsSwitch);
       Sfx.at(switchKey, 'switch', {
         volume: 0.8,
         maxDistance: 30,
       });
-      if (this.lightsSwitch)
+      if (this.lightsSwitch) {
         Sfx.at(switchKey, 'lamp.buzz', {
           volume: 0.6,
           maxDistance: 60,
         });
+      }
     });
     this.changed.connect(() => {
       prompt.ActionText = this.lightsSwitch ? Copy.lightsOff : Copy.lightsOn;

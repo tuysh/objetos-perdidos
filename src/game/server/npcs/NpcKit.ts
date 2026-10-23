@@ -141,7 +141,9 @@ export function figure(
 ): NpcFigure.NpcFigure {
   const built = NpcFigure.create(npcId, cf, options);
   built.model.SetAttribute('Style', style);
-  if (MapIcons.KINDS[npcId] !== undefined) MapIcons.add(built.model, npcId); // el Cartero y la Oculista salen en el mapa
+  if (MapIcons.KINDS[npcId] !== undefined) {
+    MapIcons.add(built.model, npcId); // el Cartero y la Oculista salen en el mapa
+  }
   built.model.Parent = npcFolder;
   return built;
 }
@@ -170,7 +172,9 @@ export function talkPrompt(model: Model, npcId: string): ProximityPrompt {
   prompt.MaxActivationDistance = 10;
   prompt.Parent = model.PrimaryPart;
   prompt.Triggered.Connect((player) => {
-    if (model.Parent) Dialogue.talk(player, npcId);
+    if (model.Parent) {
+      Dialogue.talk(player, npcId);
+    }
   });
   return prompt;
 }
@@ -202,7 +206,9 @@ export function stepChild(
   const heightOverGround = position.Y - ground(position.X, position.Z);
   const delta = flat(goal).sub(flat(position));
   const distance = delta.Magnitude;
-  if (distance < 0.1) return 0;
+  if (distance < 0.1) {
+    return 0;
+  }
   const step = flat(position).add(
     delta.Unit.mul(math.min(distance, speed * dt)),
   );
@@ -234,9 +240,13 @@ export function forgetTakenNpcs() {
 // Lo que llevaba puesto cae al suelo, cerca de donde estaba.
 function dropLeftover(leftover: BasePart[]) {
   for (const piece of leftover) {
-    if (!piece.Parent) continue;
+    if (!piece.Parent) {
+      continue;
+    }
     for (const child of piece.GetChildren()) {
-      if (child.IsA('WeldConstraint')) child.Destroy();
+      if (child.IsA('WeldConstraint')) {
+        child.Destroy();
+      }
     }
     piece.Anchored = true;
     piece.Parent = Workspace;
@@ -264,7 +274,9 @@ export function takeNpc(
   leftover: BasePart[],
   notice: string,
 ) {
-  if (takenNpcs.has(npcId) || !model.Parent) return;
+  if (takenNpcs.has(npcId) || !model.Parent) {
+    return;
+  }
   takenNpcs.add(npcId);
   model.PrimaryPart?.FindFirstChildOfClass('ProximityPrompt')?.Destroy();
   Dialogue.closeFor(npcId);
@@ -280,16 +292,19 @@ export function takeNpc(
   const child = childModel(new Vector3(startX, ground(startX, startZ), startZ));
   sound(child.PrimaryPart!, 'son.growl', 1, true, undefined, 200).Play();
   let deadline = os.clock() + 12;
-  while (stepChild(child, npcPosition, 48, 0.05) > 3 && os.clock() < deadline)
+  while (stepChild(child, npcPosition, 48, 0.05) > 3 && os.clock() < deadline) {
     task.wait(0.05);
+  }
 
   dropLeftover(leftover);
-  if (model.PrimaryPart)
+  if (model.PrimaryPart) {
     sound(model.PrimaryPart, 'son.scream', 1, true, undefined, 220).Play();
+  }
   for (const player of Players.GetPlayers()) {
     const root = getRoot(player);
-    if (root && flatDist(root.Position, npcPosition) <= 100)
+    if (root && flatDist(root.Position, npcPosition) <= 100) {
       Collection.award(player, 'testigo');
+    }
   }
   Remotes.Notify.fireAll(notice);
 

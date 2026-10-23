@@ -81,12 +81,12 @@ function composeSolLine(rng: Random): string {
   const desperation = (day - 1) * 0.25 + (missing.size() / 8) * 0.4;
   const itemName =
     missing.size() > 0 ? pickRandom(rng, missing) : SolAmbient.fallbackItem;
-  const tier =
-    desperation > 1.1
-      ? SolAmbient.late
-      : desperation > 0.5 || found > 0
-        ? SolAmbient.mid
-        : SolAmbient.early;
+  let tier = SolAmbient.early;
+  if (desperation > 1.1) {
+    tier = SolAmbient.late;
+  } else if (desperation > 0.5 || found > 0) {
+    tier = SolAmbient.mid;
+  }
   const template = pickRandom(rng, tier);
   if (tier === SolAmbient.late) {
     return string.gsub(template, '%%s', toSpanishUpper(itemName))[0];

@@ -108,8 +108,9 @@ export const EcoLines = {
   ],
   fetchNone: 'No hay nada que traer. Nada tirado. Nada.',
   fetchBack: 'Te traje esto. Estaba tibio.',
-  fetchRest: (secondsLeft: number) =>
-    `Eco está cansado de cargar (${secondsLeft}s)`,
+  fetchRest: (secondsLeft: number) => {
+    return `Eco está cansado de cargar (${secondsLeft}s)`;
+  },
   bring: 'Te traje algo. No preguntes de dónde.',
   sniffLost: 'Aquí. Esto huele a Sol.',
   dusk: [
@@ -129,8 +130,9 @@ export const EcoLines = {
   sniffEmpty: 'No huele a nada. Nada huele a nada.',
   sniffStart: '*olfatea* ...por aquí.',
   sniffFound: 'Aquí. Huele a ayer.',
-  sniffRest: (secondsLeft: number) =>
-    `Eco necesita descansar la nariz (${secondsLeft}s)`,
+  sniffRest: (secondsLeft: number) => {
+    return `Eco necesita descansar la nariz (${secondsLeft}s)`;
+  },
 
   dayTwoNote: 'Sol dejó otra nota. No la leas en voz alta.',
   nightLeave: 'Voy a esperar en el pasillo.',

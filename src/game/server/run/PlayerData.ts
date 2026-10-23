@@ -47,7 +47,9 @@ export interface PlayerProfile {
 
 function newProfile(): PlayerProfile {
   const upgrades: Record<string, number> = {};
-  for (const id of Config.UPGRADE_ORDER) upgrades[id] = 0;
+  for (const id of Config.UPGRADE_ORDER) {
+    upgrades[id] = 0;
+  }
   return {
     money: 0,
     upgrades,
@@ -96,12 +98,16 @@ class PlayerRunData {
     });
     // El color de la lámpara y el gorro dependen de lo equipado (al cargar y al cambiarlo).
     Collection.loaded.connect((player) => {
-      if (this.profiles.has(player)) this.sync(player);
+      if (this.profiles.has(player)) {
+        this.sync(player);
+      }
     });
     CollectionRemotes.Equip.onServer((player) => {
       // diferido: Collection guarda el cambio en su propio oyente de este remote
       task.defer(() => {
-        if (this.profiles.has(player)) this.sync(player);
+        if (this.profiles.has(player)) {
+          this.sync(player);
+        }
       });
     });
   }
@@ -113,9 +119,13 @@ class PlayerRunData {
   // Nivel que cuenta (una mejora agrietada vale un nivel menos).
   level(player: Player, id: string): number {
     const profile = this.profiles.get(player);
-    if (!profile) return 0;
+    if (!profile) {
+      return 0;
+    }
     let level = profile.upgrades[id] ?? 0;
-    if (profile.cracked.has(id)) level -= 1;
+    if (profile.cracked.has(id)) {
+      level -= 1;
+    }
     return math.max(0, level);
   }
 
@@ -133,9 +143,13 @@ class PlayerRunData {
   // Publica el perfil en atributos del jugador y lo aplica al personaje. Llamarlo tras mutarlo.
   sync(player: Player) {
     const profile = this.profiles.get(player);
-    if (!profile) return;
+    if (!profile) {
+      return;
+    }
     let bagValue = 0;
-    for (const item of profile.bag) bagValue += item.value;
+    for (const item of profile.bag) {
+      bagValue += item.value;
+    }
     writePlayer(player, 'Money', profile.money);
     writePlayer(player, 'BagCount', profile.bag.size());
     writePlayer(player, 'BagCap', this.bagCap(player));
@@ -144,8 +158,9 @@ class PlayerRunData {
     writePlayer(player, 'Grietas', profile.grietas);
     writePlayer(player, 'GrietasMax', this.maxGrietas());
     writePlayer(player, 'Streak', profile.streak);
-    for (const [id, count] of pairs(profile.consumables))
+    for (const [id, count] of pairs(profile.consumables)) {
       writePlayer(player, `Item_${id}`, count);
+    }
     for (const [id, bought] of pairs(profile.upgrades)) {
       writePlayer(player, `Up_${id}`, bought);
       writePlayer(player, `Lv_${id}`, this.level(player, id));
@@ -157,7 +172,9 @@ class PlayerRunData {
   // Mete un objeto vendible en la bolsa; false si está llena.
   addToBag(player: Player, item: BagItem): boolean {
     const profile = this.profiles.get(player);
-    if (!profile || profile.bag.size() >= this.bagCap(player)) return false;
+    if (!profile || profile.bag.size() >= this.bagCap(player)) {
+      return false;
+    }
     profile.bag.push({
       id: item.id,
       name: item.name,
@@ -170,7 +187,9 @@ class PlayerRunData {
 
   addMoney(player: Player, delta: number) {
     const profile = this.profiles.get(player);
-    if (!profile) return;
+    if (!profile) {
+      return;
+    }
     profile.money = math.max(0, profile.money + math.floor(delta));
     this.sync(player);
   }
@@ -178,7 +197,9 @@ class PlayerRunData {
   // Objeto perdido que el jugador encontró y todavía no entrega a Sol.
   carry(player: Player, lostId: string) {
     const profile = this.profiles.get(player);
-    if (!profile || profile.carried.includes(lostId)) return;
+    if (!profile || profile.carried.includes(lostId)) {
+      return;
+    }
     profile.carried.push(lostId);
     this.sync(player);
   }
@@ -186,7 +207,9 @@ class PlayerRunData {
   drop(player: Player, lostId: string) {
     const profile = this.profiles.get(player);
     const index = profile ? profile.carried.indexOf(lostId) : -1;
-    if (!profile || index < 0) return;
+    if (!profile || index < 0) {
+      return;
+    }
     profile.carried.remove(index);
     this.sync(player);
   }
@@ -215,7 +238,9 @@ class PlayerRunData {
 
   // Velocidad, vida máxima (conserva la proporción de vida), gorro y lámpara.
   private applyCharacter(player: Player, character: Model | undefined) {
-    if (!character || !this.profiles.has(player)) return;
+    if (!character || !this.profiles.has(player)) {
+      return;
+    }
     const humanoid = character.FindFirstChildOfClass('Humanoid');
     if (humanoid) {
       humanoid.WalkSpeed =
@@ -226,13 +251,16 @@ class PlayerRunData {
         const ratio =
           humanoid.MaxHealth > 0 ? humanoid.Health / humanoid.MaxHealth : 1;
         humanoid.MaxHealth = maxHealth;
-        if (humanoid.Health > 0)
+        if (humanoid.Health > 0) {
           humanoid.Health = math.max(1, maxHealth * ratio);
+        }
       }
     }
     this.applyHat(player, character);
     const root = character.FindFirstChild('HumanoidRootPart');
-    if (root) this.applyLamp(player, root);
+    if (root) {
+      this.applyLamp(player, root);
+    }
   }
 
   // La lámpara es una PointLight en la raíz, del color de la lámpara equipada.
@@ -260,13 +288,19 @@ class PlayerRunData {
   // Gorro cosmético (sin ventaja): un cono low-poly (o la manta) soldado a la cabeza.
   private applyHat(player: Player, character: Model) {
     const head = character.FindFirstChild('Head');
-    if (!head || !head.IsA('BasePart')) return;
+    if (!head || !head.IsA('BasePart')) {
+      return;
+    }
     const old = character.FindFirstChild('Gorro');
     const skinId = Collection.equipped(player, 'hat');
-    if (old && old.GetAttribute('Skin') === skinId) return;
+    if (old && old.GetAttribute('Skin') === skinId) {
+      return;
+    }
     old?.Destroy();
     const skin = skinId !== undefined ? skinById.get(skinId) : undefined;
-    if (!skin) return;
+    if (!skin) {
+      return;
+    }
 
     const hat = new Instance('Model');
     hat.Name = 'Gorro';

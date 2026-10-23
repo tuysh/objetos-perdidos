@@ -78,8 +78,9 @@ export class RedMoonPillar {
       DayNight.getPhase() === 'Night'
     ) {
       for (const player of Players.GetPlayers()) {
-        if (!this.seen.has(player) && this.isInside(player))
+        if (!this.seen.has(player) && this.isInside(player)) {
           this.showVision(player);
+        }
       }
       task.wait(0.25);
     }
@@ -89,7 +90,9 @@ export class RedMoonPillar {
     const root = player.Character?.FindFirstChild('HumanoidRootPart') as
       | BasePart
       | undefined;
-    if (!root) return false;
+    if (!root) {
+      return false;
+    }
     const offset = new Vector3(
       root.Position.X - this.base.X,
       0,

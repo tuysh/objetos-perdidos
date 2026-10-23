@@ -80,7 +80,9 @@ export function ownerColor(userId: number): Color3 {
 // La raíz (HumanoidRootPart) de un jugador vivo.
 export function aliveRootOf(targetPlayer: Player): BasePart | undefined {
   const character = targetPlayer.Character;
-  if (!character) return undefined;
+  if (!character) {
+    return undefined;
+  }
   const humanoid = character.FindFirstChildOfClass('Humanoid');
   const root = character.FindFirstChild('HumanoidRootPart');
   if (root && root.IsA('BasePart') && humanoid && humanoid.Health > 0) {
@@ -205,7 +207,9 @@ export function drawBadge(
 
 // Nombre chiquito bajo un icono.
 export function addCaption(text: string, under: GuiObject) {
-  if (text === '') return;
+  if (text === '') {
+    return;
+  }
   const captionLabel = Ui.label(
     {
       Text: text,

@@ -13,8 +13,9 @@ function setCoreWhenReady(name: 'ResetButtonCallback', value: boolean) {
       pcall(() => {
         return StarterGui.SetCore(name, value);
       })[0]
-    )
+    ) {
       return;
+    }
     task.wait(0.5);
   }
 }

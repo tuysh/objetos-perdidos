@@ -24,7 +24,9 @@ function deliverAll(
   player: Player,
 ) {
   const profile = PlayerData.get(player);
-  if (!profile) return;
+  if (!profile) {
+    return;
+  }
   if (profile.carried.size() === 0) {
     Remotes.Notify.fireClient(player, Copy.deliverNothing);
     return;
@@ -35,7 +37,9 @@ function deliverAll(
     const reward = Run.returnReward();
     const deliveryNumber = Run.deliver(lostId);
     PlayerData.drop(player, lostId);
-    if (deliveryNumber === undefined) continue;
+    if (deliveryNumber === undefined) {
+      continue;
+    }
     PlayerData.addMoney(player, reward);
     const itemName = Config.getLostItem(lostId)?.name ?? lostId;
     Remotes.Notify.fireAll(
@@ -90,7 +94,9 @@ function buildNote(
   glow.Parent = note;
   DayNight.dayStarted.connect(() => {
     glow.Enabled = true;
-    if (DayNight.getDay() >= 2) Remotes.Notify.fireAll(SystemLines.newNote);
+    if (DayNight.getDay() >= 2) {
+      Remotes.Notify.fireAll(SystemLines.newNote);
+    }
   });
   DayNight.nightStarted.connect(() => {
     glow.Enabled = false;

@@ -39,11 +39,12 @@ export class DrownedAnimation extends RigAnimation {
     this.setJoint('HipR', angles(-0.6 * move * swing, 0, 0));
     this.setJoint('KneeL', angles(-0.7 * move * math.max(0, lift), 0, 0));
     this.setJoint('KneeR', angles(-0.7 * move * math.max(0, -lift), 0, 0));
-    if (move > 0.2 && this.footTouchedGround())
+    if (move > 0.2 && this.footTouchedGround()) {
       Sfx.at(this.root, 'drowned.step', {
         volume: 0.7,
         vary: 0.1,
         maxDistance: 70,
       });
+    }
   }
 }

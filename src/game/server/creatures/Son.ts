@@ -64,8 +64,14 @@ function aliveBody(player: Player):
   const character = player.Character;
   const humanoid = character?.FindFirstChildOfClass('Humanoid');
   const root = character?.FindFirstChild('HumanoidRootPart');
-  if (!character || !humanoid || !root?.IsA('BasePart') || humanoid.Health <= 0)
+  if (
+    !character ||
+    !humanoid ||
+    !root?.IsA('BasePart') ||
+    humanoid.Health <= 0
+  ) {
     return undefined;
+  }
   return {
     character,
     humanoid,
@@ -87,10 +93,16 @@ function anyoneOutside(): boolean {
 // Velocidad de esta noche con todo lo que la cambia.
 function currentSpeed(): number {
   let speed = Config.sonStats(DayNight.getDay()).speed;
-  if (Nights.has('Roja')) speed += RED_MOON_EXTRA_SPEED;
-  if (Run.isVictim()) speed *= 1 - Config.VICTIM_SON_SLOW;
+  if (Nights.has('Roja')) {
+    speed += RED_MOON_EXTRA_SPEED;
+  }
+  if (Run.isVictim()) {
+    speed *= 1 - Config.VICTIM_SON_SLOW;
+  }
   speed *= 1 - (Run.nightFlags.sonSlow ?? 0); // le creíste al visitante
-  if (os.clock() < (Run.nightFlags.redPeak ?? 0)) speed += RED_PEAK_EXTRA_SPEED;
+  if (os.clock() < (Run.nightFlags.redPeak ?? 0)) {
+    speed += RED_PEAK_EXTRA_SPEED;
+  }
   return speed;
 }
 
@@ -142,7 +154,9 @@ export class Son {
     this.humanoid.Parent = this.model;
 
     for (const descendant of this.model.GetDescendants()) {
-      if (descendant.IsA('BasePart')) descendant.CollisionGroup = 'Creature';
+      if (descendant.IsA('BasePart')) {
+        descendant.CollisionGroup = 'Creature';
+      }
     }
     this.model.Parent = Workspace;
     this.root.SetNetworkOwner(undefined);
@@ -264,8 +278,9 @@ export class Son {
     if (staring) {
       this.humanoid.WalkSpeed = 0;
       const look = flat(prey.root.Position).sub(flat(position));
-      if (look.Magnitude > 0.1)
+      if (look.Magnitude > 0.1) {
         this.root.CFrame = CFrame.lookAt(position, position.add(look));
+      }
       // al terminar de mirar: embestida
       this.burstUntil = this.stareUntil + 0.9;
       this.burstMultiplier = 1.6;
@@ -279,7 +294,9 @@ export class Son {
         baseSpeed * (now < this.burstUntil ? this.burstMultiplier : 1);
       this.humanoid.MoveTo(this.safeGoal(position, aim));
     }
-    if (canSee && distance <= HIT_DISTANCE) this.creatures.hit(prey, now);
+    if (canSee && distance <= HIT_DISTANCE) {
+      this.creatures.hit(prey, now);
+    }
   }
 
   // Nadie afuera: rodea el refugio y a veces golpea las paredes (con todo comprado, solo susto).
@@ -319,16 +336,22 @@ export class Son {
 
   // Radio que no puede cruzar ahora: el borde, o más afuera si las Luces están prendidas.
   private keepOutRadius(): number {
-    if (this.creatures.isBreaching()) return 0;
+    if (this.creatures.isBreaching()) {
+      return 0;
+    }
     return REFUGE_EDGE + (World.lightsOn() ? Config.LIGHTS_KEEP_OUT : 0);
   }
 
   // El mismo objetivo, o uno que respeta el borde del refugio.
   private safeGoal(from: Vector3, goal: Vector3): Vector3 {
     const limit = this.keepOutRadius();
-    if (limit <= 0) return goal;
+    if (limit <= 0) {
+      return goal;
+    }
     const toGoal = flat(goal).sub(flat(from));
-    if (toGoal.Magnitude < 0.1) return goal;
+    if (toGoal.Magnitude < 0.1) {
+      return goal;
+    }
     const fromCenter = flat(from).sub(REFUGE_CENTER);
     const direction = toGoal.Unit;
     // Cerca del borde y avanzando hacia dentro: rodear por la tangente.
@@ -338,7 +361,9 @@ export class Son {
       direction.Dot(fromCenter.Unit.mul(-1)) > 0
     ) {
       let tangent = new Vector3(-fromCenter.Z, 0, fromCenter.X).Unit;
-      if (tangent.Dot(direction) < 0) tangent = tangent.mul(-1);
+      if (tangent.Dot(direction) < 0) {
+        tangent = tangent.mul(-1);
+      }
       return REFUGE_CENTER.add(fromCenter.Unit.mul(limit + 1)).add(
         tangent.mul(6),
       );
@@ -361,14 +386,21 @@ export class Son {
     let closest: Prey | undefined;
     for (const player of Players.GetPlayers()) {
       const body = aliveBody(player);
-      if (!body || readPlayer(player, 'InVision') === true) continue;
-      const at = body.root.Position;
-      if (outsideMap(at) || (!breaching && Config.isInRefuge(at))) continue;
-      const distance = flat(at).sub(flat(from)).Magnitude;
-      if (distance > detect || (closest && distance >= closest.distance))
+      if (!body || readPlayer(player, 'InVision') === true) {
         continue;
+      }
+      const at = body.root.Position;
+      if (outsideMap(at) || (!breaching && Config.isInRefuge(at))) {
+        continue;
+      }
+      const distance = flat(at).sub(flat(from)).Magnitude;
+      if (distance > detect || (closest && distance >= closest.distance)) {
+        continue;
+      }
       const hit = Workspace.Raycast(eye, at.sub(eye), sight);
-      if (hit && hit.Position.sub(at).Magnitude >= 3) continue;
+      if (hit && hit.Position.sub(at).Magnitude >= 3) {
+        continue;
+      }
       closest = {
         player,
         ...body,
@@ -385,14 +417,18 @@ export class Son {
     params.FilterType = Enum.RaycastFilterType.Exclude;
     const ignore: Instance[] = this.creatures.sonModels();
     for (const player of Players.GetPlayers()) {
-      if (player.Character) ignore.push(player.Character);
+      if (player.Character) {
+        ignore.push(player.Character);
+      }
     }
     params.FilterDescendantsInstances = ignore;
     return params;
   }
 
   private setMode(mode: SonMode) {
-    if (this.mode === mode) return;
+    if (this.mode === mode) {
+      return;
+    }
     this.mode = mode;
     this.model.SetAttribute('Mode', mode);
   }

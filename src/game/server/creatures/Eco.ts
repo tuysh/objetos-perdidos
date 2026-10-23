@@ -115,7 +115,9 @@ function ownerRoot(player: Player): BasePart | undefined {
 
 // De pie sobre el suelo en `position` (fuera del mapa, a la altura dada: salas secretas).
 function standCFrame(position: Vector3): CFrame {
-  if (outsideMap(position)) return new CFrame(position);
+  if (outsideMap(position)) {
+    return new CFrame(position);
+  }
   const ground = TerrainGen.groundAt(position.X, position.Z);
   return new CFrame(
     position.X,
@@ -127,7 +129,9 @@ function standCFrame(position: Vector3): CFrame {
 // En `position`, mirando (en horizontal) hacia `target`.
 function facing(position: Vector3, target: Vector3): CFrame {
   const level = new Vector3(target.X, position.Y, target.Z);
-  if (level.sub(position).Magnitude < 0.5) return new CFrame(position);
+  if (level.sub(position).Magnitude < 0.5) {
+    return new CFrame(position);
+  }
   return CFrame.lookAt(position, level);
 }
 
@@ -164,9 +168,13 @@ export class Eco {
   // Lo pone junto al dueño (o donde le toque, si está hueco o perdido). Solo de día.
   spawn() {
     const owner = ownerRoot(this.player);
-    if (Run.hasMod('SinEco') || !owner || DayNight.getPhase() !== 'Day') return;
+    if (Run.hasMod('SinEco') || !owner || DayNight.getPhase() !== 'Day') {
+      return;
+    }
     if (this.lost) {
-      if (!this.parts) this.placeLost();
+      if (!this.parts) {
+        this.placeLost();
+      }
       return;
     }
     const ownerAway = outsideMap(owner.Position);
@@ -187,20 +195,25 @@ export class Eco {
   removeBody(delaySeconds = 0) {
     const parts = this.parts;
     this.parts = undefined;
-    if (parts)
+    if (parts) {
       task.delay(delaySeconds, () => {
         return parts.model.Destroy();
       });
+    }
   }
 
   // Lo del día ------------------------------------------------------------------------------
 
   onDayStarted(day: number) {
-    if (this.activity.kind === 'home') this.activity = FOLLOW; // un día sin noche
+    if (this.activity.kind === 'home') {
+      this.activity = FOLLOW; // un día sin noche
+    }
     this.spawn();
     if (day === 2 && !this.dead && !this.lost) {
       task.delay(4, () => {
-        if (this.parts && !this.dead) this.say(EcoLines.dayTwoNote);
+        if (this.parts && !this.dead) {
+          this.say(EcoLines.dayTwoNote);
+        }
       });
     }
   }
@@ -220,11 +233,15 @@ export class Eco {
   }
 
   onNight() {
-    if (!this.parts) return;
+    if (!this.parts) {
+      return;
+    }
     this.activity = {
       kind: 'leaving',
     };
-    if (!this.dead && !this.lost) this.say(EcoLines.nightLeave);
+    if (!this.dead && !this.lost) {
+      this.say(EcoLines.nightLeave);
+    }
     this.removeBody(3);
   }
 
@@ -234,8 +251,9 @@ export class Eco {
       this.dead ||
       DayNight.getPhase() !== 'Night' ||
       DayNight.getDay() < Config.MOON_FROM_DAY
-    )
+    ) {
       return;
+    }
     this.dead = true;
     this.removeBody();
     Collection.award(this.player, 'eco_hueco');
@@ -246,7 +264,9 @@ export class Eco {
   deform() {
     this.deformStage = math.min(this.deformStage + 1, EcoLines.deform.size());
     const parts = this.parts;
-    if (!parts || this.lost) return;
+    if (!parts || this.lost) {
+      return;
+    }
     const at = parts.root.CFrame;
     this.removeBody();
     this.build(at);
@@ -254,18 +274,26 @@ export class Eco {
   }
 
   lose() {
-    if (this.dead) return;
+    if (this.dead) {
+      return;
+    }
     this.lost = true;
-    if (DayNight.getPhase() === 'Day') this.placeLost();
+    if (DayNight.getPhase() === 'Day') {
+      this.placeLost();
+    }
   }
 
   found() {
-    if (!this.lost) return;
+    if (!this.lost) {
+      return;
+    }
     this.lost = false;
     this.markNext = true;
     const at = this.parts?.model.GetPivot();
     this.removeBody();
-    if (at) this.build(at);
+    if (at) {
+      this.build(at);
+    }
     this.say(EcoLines.found, 6);
     Run.fragment('eco_repite');
     Remotes.Notify.fireClient(this.player, EventCopy.lines.ecoFound);
@@ -273,7 +301,9 @@ export class Eco {
 
   // Terminó "Eco se pierde" sin que nadie lo encontrara: vuelve solo.
   comeBack() {
-    if (!this.lost) return;
+    if (!this.lost) {
+      return;
+    }
     this.lost = false;
     if (this.parts) {
       // todavía es de día (normalmente ya se fue al anochecer): el hueco perdido vuelve a ser Eco
@@ -284,7 +314,9 @@ export class Eco {
 
   // Mesa para tres: el objeto lo da Companion; Eco solo lo anuncia.
   announceGift() {
-    if (this.parts && !this.dead) this.say(EcoLines.bring, 6);
+    if (this.parts && !this.dead) {
+      this.say(EcoLines.bring, 6);
+    }
   }
 
   // Cada tick ------------------------------------------------------------------------------
@@ -292,7 +324,9 @@ export class Eco {
   update(chatty: boolean) {
     const parts = this.parts;
     const owner = ownerRoot(this.player);
-    if (!parts || !owner || this.activity.kind === 'leaving') return;
+    if (!parts || !owner || this.activity.kind === 'leaving') {
+      return;
+    }
     const now = os.clock();
     const position = parts.root.Position;
     const ownerPosition = owner.Position;
@@ -322,13 +356,15 @@ export class Eco {
     if (
       activity.kind === 'fetch' &&
       this.keepFetching(activity, humanoid, position, now)
-    )
+    ) {
       return;
+    }
     if (
       activity.kind === 'sniff' &&
       this.keepSniffing(activity, humanoid, position, ownerPosition, now)
-    )
+    ) {
       return;
+    }
     if (activity.kind === 'home') {
       this.pullHome(parts, humanoid, ownerPosition, now);
       return;
@@ -355,8 +391,9 @@ export class Eco {
       }
     }
     this.follow(parts, humanoid, owner, now);
-    if (now > this.nextOdd && !parts.speech.isBusy())
+    if (now > this.nextOdd && !parts.speech.isBusy()) {
       this.oddEvent(parts, owner, now);
+    }
     if (now > this.nextTalk && !parts.speech.isBusy()) {
       this.nextTalk = now + (chatty ? math.random(8, 14) : math.random(18, 35));
       this.talk();
@@ -410,8 +447,9 @@ export class Eco {
       return false;
     }
     if (flatDistance(itemPosition, position) < 4) {
-      if (Digging.pickLoose(this.player, fetch.item))
+      if (Digging.pickLoose(this.player, fetch.item)) {
         this.say(EcoLines.fetchBack);
+      }
       this.activity = FOLLOW;
       return false;
     }
@@ -559,7 +597,9 @@ export class Eco {
   // Tics: pequeñas sacudidas de la cabeza, más seguido cuanto más deforme.
   private headTic(parts: EcoParts) {
     const stage = this.shownDeformStage();
-    if (stage <= 0 || math.random() >= 0.12 * stage) return;
+    if (stage <= 0 || math.random() >= 0.12 * stage) {
+      return;
+    }
     const jolt = CFrame.Angles(
       math.rad(math.random(-12, 12)),
       math.rad(math.random(-20, 20)),
@@ -629,8 +669,9 @@ export class Eco {
       !this.parts ||
       !owner ||
       this.activity.kind !== 'follow'
-    )
+    ) {
       return;
+    }
     const rest =
       Config.COMPANION_FETCH_COOLDOWN - (os.clock() - this.lastFetch);
     if (rest > 0) {
@@ -667,8 +708,9 @@ export class Eco {
       !parts ||
       !owner ||
       this.activity.kind !== 'follow'
-    )
+    ) {
       return;
+    }
     const level = PlayerData.level(this.player, 'Companion');
     const rest = Config.SNIFF_COOLDOWN[level] - (os.clock() - this.lastSniff);
     if (rest > 0) {
@@ -729,7 +771,9 @@ export class Eco {
       hollow,
       stage,
     );
-    if (stage > 0) Collection.giveSkin(this.player, `eco_${stage}`);
+    if (stage > 0) {
+      Collection.giveSkin(this.player, `eco_${stage}`);
+    }
 
     let humanoid: Humanoid | undefined;
     if (!hollow) {
@@ -749,7 +793,10 @@ export class Eco {
       body.root.SetNetworkOwner(undefined);
     }
     // el hueco se oye de más lejos (el perdido, desde muy lejos)
-    const speechDistance = !hollow ? 80 : this.lost ? 400 : 150;
+    let speechDistance = 80;
+    if (hollow) {
+      speechDistance = this.lost ? 400 : 150;
+    }
     const parts: EcoParts = {
       model: body.model,
       root: body.root,
@@ -787,7 +834,9 @@ export class Eco {
     );
     prompt.Parent = parent;
     prompt.Triggered.Connect((who) => {
-      if (who === this.player) onTriggered();
+      if (who === this.player) {
+        onTriggered();
+      }
     });
   }
 }

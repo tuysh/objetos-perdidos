@@ -35,8 +35,9 @@ export function randomFieldPoint(rng?: Random): Vector3 {
     const x = rng ? rng.NextInteger(-half, half) : math.random(-half, half);
     const z = rng ? rng.NextInteger(-half, half) : math.random(-half, half);
     const point = new Vector3(x, 0, z);
-    if (point.sub(Config.REFUGE_CENTER).Magnitude > Config.REFUGE_RADIUS + 10)
+    if (point.sub(Config.REFUGE_CENTER).Magnitude > Config.REFUGE_RADIUS + 10) {
       return point;
+    }
   }
   return new Vector3(half, 0, half);
 }
@@ -57,7 +58,8 @@ export function isNight(): boolean {
 
 // Lo que se levanta de noche vale NIGHT_LOOT_MULT: salir paga.
 export function withNightPrice(item: Config.BagItem): Config.BagItem {
-  if (isNight())
+  if (isNight()) {
     item.value = math.floor(item.value * Config.NIGHT_LOOT_MULT + 0.5);
+  }
   return item;
 }

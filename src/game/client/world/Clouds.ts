@@ -303,7 +303,12 @@ function stepCloudEye(
 ) {
   if (now > eye.nextSaccadeAt) {
     eye.nextSaccadeAt = now + 0.4 + math.random() * 1.6;
-    const spread = far ? 0.5 : still ? 0.05 : 0.25;
+    let spread = 0.25;
+    if (far) {
+      spread = 0.5;
+    } else if (still) {
+      spread = 0.05;
+    }
     eye.targetLook = new Vector2(
       (math.random() * 2 - 1) * spread,
       (math.random() * 2 - 1) * spread,
@@ -391,7 +396,9 @@ export function startClouds() {
     const stepDt = math.min(dt, 0.05);
     const now = os.clock();
     const camera = Workspace.CurrentCamera;
-    if (!camera) return;
+    if (!camera) {
+      return;
+    }
 
     const character = player.Character;
     const root = character?.FindFirstChild('HumanoidRootPart') as

@@ -20,7 +20,9 @@ export class Bundle {
 
   value(): number {
     let total = 0;
-    for (const item of this.items) total += item.value;
+    for (const item of this.items) {
+      total += item.value;
+    }
     return total;
   }
 

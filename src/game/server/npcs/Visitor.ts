@@ -328,7 +328,9 @@ class BlanketVisitor {
   // Una petición cumplida cuenta para todos los presentes (docs/diseno-loop.md, sección 12).
   fulfill(player: Player, requestId: string) {
     const req = this.pendingByPlayer.get(player);
-    if (!req || req.id !== requestId) return;
+    if (!req || req.id !== requestId) {
+      return;
+    }
 
     for (const other of Players.GetPlayers()) {
       Collection.completeRequest(other, requestId);
@@ -360,7 +362,9 @@ class BlanketVisitor {
   }
 
   spawn() {
-    if (this.currentModel) return;
+    if (this.currentModel) {
+      return;
+    }
     this.answeredTonight.clear();
 
     const center = Config.REFUGE_CENTER;
@@ -383,7 +387,9 @@ class BlanketVisitor {
     task.spawn(() => {
       while (this.currentModel === model && model.Parent) {
         task.wait(math.random(8, 18));
-        if (this.currentModel !== model) break;
+        if (this.currentModel !== model) {
+          break;
+        }
         cry.Volume = 0.8;
         cry.PlaybackSpeed *= 0.92;
         task.wait(2.5);
@@ -394,7 +400,9 @@ class BlanketVisitor {
 
     // Final 3: con todo cumplido, la siguiente Noche Roja con el visitante presente.
     task.delay(FINAL3_CHECK_DELAY, () => {
-      if (this.currentModel !== model || !Nights.has('Roja')) return;
+      if (this.currentModel !== model || !Nights.has('Roja')) {
+        return;
+      }
       for (const player of Players.GetPlayers()) {
         if (
           hasUnlockedRequests(player) &&
@@ -414,7 +422,9 @@ class BlanketVisitor {
   }
 
   private talk(player: Player) {
-    if (!this.currentModel) return;
+    if (!this.currentModel) {
+      return;
+    }
     const extraLine = COPY.extra[math.random(0, COPY.extra.size() - 1)];
     const lines: string[] = [
       COPY.open[0],

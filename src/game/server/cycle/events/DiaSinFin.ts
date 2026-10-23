@@ -23,7 +23,9 @@ const RAY_LIFT = 1.5; // el rayo hacia el sol sale un poco arriba de la raíz
 
 // ¿Algo tapa el sol sobre este jugador?
 function inShade(body: LivingBody): boolean {
-  if (Config.isInRefuge(body.root.Position)) return true;
+  if (Config.isInRefuge(body.root.Position)) {
+    return true;
+  }
   const params = new RaycastParams();
   params.FilterType = Enum.RaycastFilterType.Exclude;
   params.FilterDescendantsInstances = [
@@ -50,15 +52,20 @@ class EndlessDayCard implements DeckEvent {
     Run.fragment('luz_quema');
     Remotes.Notify.fireAll(EventCopy.lines.burnStart);
     this.burnLoop = task.spawn(() => {
-      while (true) this.burnTick(task.wait(BURN_TICK));
+      while (true) {
+        this.burnTick(task.wait(BURN_TICK));
+      }
     });
   }
 
   stop() {
-    if (this.burnLoop) task.cancel(this.burnLoop);
+    if (this.burnLoop) {
+      task.cancel(this.burnLoop);
+    }
     this.burnLoop = undefined;
-    for (const player of Players.GetPlayers())
+    for (const player of Players.GetPlayers()) {
       writePlayer(player, 'Burning', undefined);
+    }
   }
 
   private burnTick(dt: number) {
@@ -67,7 +74,9 @@ class EndlessDayCard implements DeckEvent {
       (Run.isTruth() ? Config.TRUTH_BURN_MULT : 1);
     for (const player of Players.GetPlayers()) {
       const body = livingBody(player);
-      if (!body) continue;
+      if (!body) {
+        continue;
+      }
       const burning = !inShade(body);
       if (burning) {
         writeCharacter(body.character, 'LastHit', 'Luz');
@@ -76,7 +85,9 @@ class EndlessDayCard implements DeckEvent {
       // Burning lo muestra el HUD; el aviso sale solo al empezar a quemarse
       if ((readPlayer(player, 'Burning') === true) !== burning) {
         writePlayer(player, 'Burning', burning);
-        if (burning) Remotes.Notify.fireClient(player, EventCopy.lines.burning);
+        if (burning) {
+          Remotes.Notify.fireClient(player, EventCopy.lines.burning);
+        }
       }
     }
   }

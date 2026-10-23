@@ -219,7 +219,9 @@ export function build(scale: number): DistantHouseParts {
       -4,
       4,
     ]) {
-      if (sign > 0 && z > 0) continue;
+      if (sign > 0 && z > 0) {
+        continue;
+      }
       block(new Vector3(0.3, 4.6, 4), new CFrame(x, 7.5, z), WHITE);
       block(
         new Vector3(0.4, 3.8, 3.2),
@@ -243,8 +245,9 @@ export function build(scale: number): DistantHouseParts {
   // Cerca blanca de estacas con hueco frente al porche, camino de piedras y el globo
   const fenceZ = front - 11;
   for (let x = -17; x <= 17; x += 2) {
-    if (math.abs(x + 6) > 2)
+    if (math.abs(x + 6) > 2) {
       block(new Vector3(0.6, 3, 0.3), new CFrame(x, 1.5, fenceZ), WHITE);
+    }
   }
   for (const y of [
     1,

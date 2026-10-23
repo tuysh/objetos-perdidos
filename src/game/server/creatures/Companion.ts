@@ -38,7 +38,9 @@ class CompanionSystem {
 
   // Eco se pierde: todos los Ecos (menos los huecos) amanecen lejos.
   loseAll() {
-    for (const [, eco] of this.ecos) eco.lose();
+    for (const [, eco] of this.ecos) {
+      eco.lose();
+    }
   }
 
   found(player: Player) {
@@ -47,7 +49,9 @@ class CompanionSystem {
 
   // Al terminar el día vuelven solos (aunque nadie los haya encontrado).
   findAll() {
-    for (const [, eco] of this.ecos) eco.comeBack();
+    for (const [, eco] of this.ecos) {
+      eco.comeBack();
+    }
   }
 
   // Mesa para tres: Eco te trae algo, aunque no esté cerca (o no esté).
@@ -60,7 +64,9 @@ class CompanionSystem {
     Players.PlayerAdded.Connect((player) => {
       return this.addPlayer(player);
     });
-    for (const player of Players.GetPlayers()) this.addPlayer(player);
+    for (const player of Players.GetPlayers()) {
+      this.addPlayer(player);
+    }
     Players.PlayerRemoving.Connect((player) => {
       this.ecos.get(player)?.removeBody();
       this.ecos.delete(player);
@@ -69,7 +75,9 @@ class CompanionSystem {
     // Eco repite lo último que hiciste
     const remember = (player: Player, action: string) => {
       const eco = this.ecos.get(player);
-      if (eco) eco.lastAction = action;
+      if (eco) {
+        eco.lastAction = action;
+      }
     };
     Remotes.Dig.onServer((player) => {
       return remember(player, EcoLines.actions.Dig);
@@ -89,13 +97,19 @@ class CompanionSystem {
 
     DayNight.dayStarted.connect(() => {
       const day = DayNight.getDay();
-      for (const [, eco] of this.ecos) eco.onDayStarted(day);
+      for (const [, eco] of this.ecos) {
+        eco.onDayStarted(day);
+      }
     });
     DayNight.duskStarted.connect(() => {
-      for (const [, eco] of this.ecos) eco.onDusk();
+      for (const [, eco] of this.ecos) {
+        eco.onDusk();
+      }
     });
     DayNight.nightStarted.connect(() => {
-      for (const [, eco] of this.ecos) eco.onNight();
+      for (const [, eco] of this.ecos) {
+        eco.onNight();
+      }
     });
     Run.restarted.connect(() => {
       for (const [player, eco] of this.ecos) {
@@ -107,7 +121,9 @@ class CompanionSystem {
     task.spawn(() => {
       for (;;) {
         task.wait(TICK);
-        for (const [, eco] of this.ecos) eco.update(this.chatty);
+        for (const [, eco] of this.ecos) {
+          eco.update(this.chatty);
+        }
       }
     });
   }
@@ -119,14 +135,18 @@ class CompanionSystem {
       if (humanoid?.IsA('Humanoid')) {
         humanoid.Jumping.Connect((active) => {
           const eco = this.ecos.get(player); // puede ser otro tras una partida nueva
-          if (active && eco) eco.lastAction = EcoLines.jumped;
+          if (active && eco) {
+            eco.lastAction = EcoLines.jumped;
+          }
         });
       }
       character.WaitForChild('HumanoidRootPart', 10);
       task.wait(0.5);
       this.ecos.get(player)?.spawn();
     });
-    if (player.Character) this.ecos.get(player)?.spawn();
+    if (player.Character) {
+      this.ecos.get(player)?.spawn();
+    }
   }
 }
 

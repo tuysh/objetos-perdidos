@@ -54,7 +54,9 @@ function nextModifier(player: Player): FinalScreen['nextMod'] {
   const modifier = MODIFIERS.find((candidate) => {
     return !Collection.has(player, 'achievements', candidate.unlockedBy);
   });
-  if (!modifier) return undefined;
+  if (!modifier) {
+    return undefined;
+  }
   return {
     name: modifier.name,
     unlock:
@@ -84,8 +86,9 @@ function finishFor(player: Player, kind: FinalKind, survived: number) {
   Collection.addCounter(player, 'runsFinished', 1);
   if (profile) {
     Collection.setLastRun(player, profile.money);
-    if (profile.stats.deaths === 0 && kind !== 'gameover')
+    if (profile.stats.deaths === 0 && kind !== 'gameover') {
       Collection.award(player, 'sin_morir');
+    }
   }
   const text = Copy[kind];
   Remotes.Final.fireClient(player, {
@@ -122,7 +125,9 @@ class EndingsSystem {
     });
     // Botón de la pantalla final: cualquiera puede pedir volver al lobby
     Remotes.FinalChoice.onServer(() => {
-      if (this.ending) this.toLobby();
+      if (this.ending) {
+        this.toLobby();
+      }
     });
   }
 
@@ -135,7 +140,9 @@ class EndingsSystem {
           Players.GetPlayers(),
         );
       });
-      if (ok) return;
+      if (ok) {
+        return;
+      }
       warn('[Endings] no se pudo volver al lobby:', problem);
     }
     this.restart();
@@ -152,20 +159,25 @@ class EndingsSystem {
 
   // Final 3: la Luna roja, el refugio se apaga y la manta jala a lo oscuro a quien le creyó. Termina la partida.
   final3(player: Player, visitor: Model) {
-    if (this.ending) return;
+    if (this.ending) {
+      return;
+    }
     this.ending = true;
     World.setLights(false);
     writeWorld('RedMoon', true);
     const survived = survivedNights();
     Collection.award(player, 'final_3');
     Collection.giveSkin(player, 'manta');
-    for (const other of Players.GetPlayers())
+    for (const other of Players.GetPlayers()) {
       finishFor(other, 'final3', survived);
+    }
     task.spawn(() => {
       const root = player.Character?.FindFirstChild('HumanoidRootPart') as
         | BasePart
         | undefined;
-      if (!root || !visitor.PrimaryPart) return;
+      if (!root || !visitor.PrimaryPart) {
+        return;
+      }
       for (let step = 1; step <= 30 && visitor.Parent; step++) {
         const from = visitor.GetPivot().Position;
         visitor.PivotTo(
@@ -181,7 +193,9 @@ class EndingsSystem {
   }
 
   private onAllDelivered() {
-    if (this.ending) return;
+    if (this.ending) {
+      return;
+    }
     this.ending = true;
     if (!someoneHasLetterAndEye()) {
       this.finalWithLoopVote('final1');
@@ -218,7 +232,9 @@ class EndingsSystem {
           this.finalWithLoopVote('final2');
           return;
         }
-        if (choice === 'place') Remotes.Notify.fireAll(Copy.rejected);
+        if (choice === 'place') {
+          Remotes.Notify.fireAll(Copy.rejected);
+        }
         this.finalWithLoopVote('final1');
       },
     );
@@ -229,7 +245,9 @@ class EndingsSystem {
     const survived = survivedNights();
     for (const player of Players.GetPlayers()) {
       Collection.award(player, 'final_1');
-      if (kind === 'final2') Collection.award(player, 'final_2');
+      if (kind === 'final2') {
+        Collection.award(player, 'final_2');
+      }
       Collection.award(player, 'ocho');
       Collection.giveSkin(player, 'papel_verde');
       finishFor(player, kind, survived);
@@ -250,11 +268,14 @@ class EndingsSystem {
   }
 
   private onAllOut() {
-    if (this.ending) return;
+    if (this.ending) {
+      return;
+    }
     this.ending = true;
     const survived = survivedNights();
-    for (const player of Players.GetPlayers())
+    for (const player of Players.GetPlayers()) {
       finishFor(player, 'gameover', survived);
+    }
     this.ended.fire('gameover');
     task.delay(GAMEOVER_LOBBY_DELAY, () => {
       return this.toLobby();

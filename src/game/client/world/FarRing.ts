@@ -45,7 +45,9 @@ export function startFarRing() {
       vertices.set(i, row);
     }
     const existing = row.get(j);
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
 
     let x = startCoord + i * step;
     let z = startCoord + j * step;

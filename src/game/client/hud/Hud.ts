@@ -188,10 +188,14 @@ function readCarriedIds(player: Player): string[] {
   const [ok, decoded] = pcall(() => {
     return HttpService.JSONDecode(raw);
   });
-  if (!ok || !typeIs(decoded, 'table')) return [];
+  if (!ok || !typeIs(decoded, 'table')) {
+    return [];
+  }
   const ids: string[] = [];
   for (const [, value] of pairs(decoded as Record<number, unknown>)) {
-    if (typeIs(value, 'string')) ids.push(value);
+    if (typeIs(value, 'string')) {
+      ids.push(value);
+    }
   }
   return ids;
 }
@@ -616,7 +620,9 @@ export function startHud() {
 
     const frames: Frame[] = [];
     for (const child of ui.toasts.GetChildren()) {
-      if (child.IsA('Frame')) frames.push(child);
+      if (child.IsA('Frame')) {
+        frames.push(child);
+      }
     }
     if (frames.size() > 4) {
       frames[0].Destroy();
@@ -670,11 +676,13 @@ export function startHud() {
     const isDusk = readWorld('Dusk') === true;
 
     // Fase: el papel se oscurece de noche y se entibia al atardecer
-    ui.phase.BackgroundColor3 = isNight
-      ? Colors.night
-      : isDusk
-        ? Colors.peach
-        : Colors.paper;
+    let phaseBg = Colors.paper;
+    if (isNight) {
+      phaseBg = Colors.night;
+    } else if (isDusk) {
+      phaseBg = Colors.peach;
+    }
+    ui.phase.BackgroundColor3 = phaseBg;
     ui.title.TextColor3 = isNight ? Colors.moon : Colors.ink;
     const phaseTitle = isNight ? HUD_LINES.night(day) : HUD_LINES.day(day);
     ui.title.Text = isDusk ? `${phaseTitle}  ·  ${HUD_LINES.dusk}` : phaseTitle;
@@ -696,8 +704,12 @@ export function startHud() {
       dayEvent !== undefined ? EventCopy.cards[dayEvent] : undefined;
     const nightMods = readWorld('NightModText');
     const infoParts: string[] = [];
-    if (eventCard) infoParts.push(eventCard.name);
-    if (nightMods !== undefined && nightMods !== '') infoParts.push(nightMods);
+    if (eventCard) {
+      infoParts.push(eventCard.name);
+    }
+    if (nightMods !== undefined && nightMods !== '') {
+      infoParts.push(nightMods);
+    }
     ui.info.Text = infoParts.join('   ·   ');
     ui.infoCard.Visible = infoParts.size() > 0;
 
@@ -756,7 +768,9 @@ export function startHud() {
     if (ui.cracksKey !== cracksKey) {
       ui.cracksKey = cracksKey;
       for (const child of ui.cracks.GetChildren()) {
-        if (child.IsA('GuiObject')) child.Destroy();
+        if (child.IsA('GuiObject')) {
+          child.Destroy();
+        }
       }
       for (let i = 1; i <= grietasMax; i++) {
         const diamond = Ui.icon('diamond', 14, Colors.rose, ui.cracks);
@@ -787,6 +801,7 @@ export function startHud() {
   Remotes.DigResult.onClient(onDigResult);
   Remotes.Detector.onClient((reading) => {
     const value = reading.intensity;
+    // biome-ignore lint/suspicious/noSelfCompare: check for NaN
     detectorIntensity = value === value ? math.clamp(value, 0, 1) : 0;
     detectorTier =
       reading.tier !== undefined && reading.tier in TIER_COLOR

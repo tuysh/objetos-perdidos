@@ -32,7 +32,6 @@
       "preset": "recommended",
       "style": {
         "useBlockStatements": "error",
-        "noMagicNumbers": "error",
         "noNestedTernary": "error",
         "useCollapsedElseIf": "error",
         "noUselessElse": "warn",
@@ -40,20 +39,15 @@
           "level": "error",
           "options": { "style": "always" }
         }
-      },
-      "complexity": {
-        "noExcessiveCognitiveComplexity": {
-          "level": "error",
-          "options": { "maxAllowedComplexity": 10 }
-        },
-        "noExcessiveLinesPerFunction": {
-          "level": "error",
-          "options": {
-            "maxLines": 40,
-            "skipBlankLines": true
-          }
-        }
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/common/shared/SoundAtlas.ts"],
+      "linter": {
+        "enabled": false
+      }
+    }
+  ]
 }

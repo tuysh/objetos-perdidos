@@ -122,13 +122,18 @@ const KEY_NAMES = new Map<Enum.KeyCode, string>([
 ]);
 
 function modeOf(inputType: Enum.UserInputType): InputMode | undefined {
-  if (inputType === Enum.UserInputType.Touch) return 'touch';
-  if (inputType.Name.sub(1, 7) === 'Gamepad') return 'gamepad';
+  if (inputType === Enum.UserInputType.Touch) {
+    return 'touch';
+  }
+  if (inputType.Name.sub(1, 7) === 'Gamepad') {
+    return 'gamepad';
+  }
   if (
     inputType === Enum.UserInputType.Keyboard ||
     inputType.Name.sub(1, 5) === 'Mouse'
-  )
+  ) {
     return 'keyboard';
+  }
   return undefined;
 }
 
@@ -136,10 +141,12 @@ function guessMode(): InputMode {
   if (
     GuiService.IsTenFootInterface() ||
     (UserInputService.GamepadEnabled && !UserInputService.KeyboardEnabled)
-  )
+  ) {
     return 'gamepad';
-  if (UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled)
+  }
+  if (UserInputService.TouchEnabled && !UserInputService.KeyboardEnabled) {
     return 'touch';
+  }
   return 'keyboard';
 }
 
@@ -148,9 +155,13 @@ let mode: InputMode =
 
 UserInputService.LastInputTypeChanged.Connect((inputType) => {
   const newMode = modeOf(inputType);
-  if (newMode === undefined || newMode === mode) return;
+  if (newMode === undefined || newMode === mode) {
+    return;
+  }
   mode = newMode;
-  if (newMode !== 'gamepad') stopRumble();
+  if (newMode !== 'gamepad') {
+    stopRumble();
+  }
   InputModeChanged.fire(newMode);
 });
 
@@ -194,7 +205,9 @@ function stopRumble() {
 }
 
 export function rumble(intensity: number, duration = 0.08, large = false) {
-  if (mode !== 'gamepad') return;
+  if (mode !== 'gamepad') {
+    return;
+  }
   const motor = large ? Enum.VibrationMotor.Large : Enum.VibrationMotor.Small;
   const power = math.clamp(intensity, 0, 1);
   const token = (rumbleTokens.get(motor) ?? 0) + 1;
@@ -202,7 +215,9 @@ export function rumble(intensity: number, duration = 0.08, large = false) {
   setMotor(motor, power);
   if (power > 0) {
     task.delay(duration, () => {
-      if (rumbleTokens.get(motor) === token) setMotor(motor, 0);
+      if (rumbleTokens.get(motor) === token) {
+        setMotor(motor, 0);
+      }
     });
   }
 }
@@ -220,20 +235,22 @@ export function glyphFor(
 ): Glyph {
   if (mode === 'gamepad' && gamepadButton) {
     const image = UserInputService.GetImageForKeyCode(gamepadButton);
-    if (image !== '')
+    if (image !== '') {
       return {
         image,
       };
+    }
     return {
       text: GAMEPAD_NAMES.get(gamepadButton) ?? gamepadButton.Name,
     };
   }
   if (mode === 'keyboard' && key) {
     const name = KEY_NAMES.get(key);
-    if (name !== undefined)
+    if (name !== undefined) {
       return {
         text: name,
       };
+    }
     const typed = UserInputService.GetStringForKeyCode(key);
     return {
       text: typed !== '' ? typed.upper() : key.Name,

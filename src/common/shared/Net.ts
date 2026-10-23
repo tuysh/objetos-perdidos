@@ -15,7 +15,9 @@ function remoteOnServer(folderName: string, name: string): RemoteEvent {
     folder.Parent = ReplicatedStorage;
   }
   const existing = folder.FindFirstChild(name);
-  if (existing && existing.IsA('RemoteEvent')) return existing;
+  if (existing && existing.IsA('RemoteEvent')) {
+    return existing;
+  }
   const remote = new Instance('RemoteEvent');
   remote.Name = name;
   remote.Parent = folder;
@@ -35,11 +37,15 @@ abstract class Remote {
     private readonly folderName: string,
     private readonly name: string,
   ) {
-    if (RunService.IsServer()) this.remote = remoteOnServer(folderName, name);
+    if (RunService.IsServer()) {
+      this.remote = remoteOnServer(folderName, name);
+    }
   }
 
   protected instance(): RemoteEvent {
-    if (!this.remote) this.remote = remoteOnClient(this.folderName, this.name);
+    if (!this.remote) {
+      this.remote = remoteOnClient(this.folderName, this.name);
+    }
     return this.remote;
   }
 }

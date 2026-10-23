@@ -89,7 +89,9 @@ export class SpeechBubble {
     this.label.Text = text;
     this.gui.Enabled = true;
     task.delay(SHOW_SECONDS, () => {
-      if (this.phrase === phrase) this.gui.Enabled = false;
+      if (this.phrase === phrase) {
+        this.gui.Enabled = false;
+      }
     });
   }
 
@@ -98,7 +100,9 @@ export class SpeechBubble {
     this.say(first, 9);
     const phrase = this.phrase;
     task.delay(3, () => {
-      if (this.phrase === phrase) this.say(second);
+      if (this.phrase === phrase) {
+        this.say(second);
+      }
     });
   }
 

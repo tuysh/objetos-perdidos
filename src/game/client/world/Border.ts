@@ -87,7 +87,9 @@ export function startBorder() {
       const [len] = utf8.len(text);
       const graphemeCount = typeIs(len, 'number') ? len : text.size();
       for (let i = 1; i <= graphemeCount; i++) {
-        if (token !== myToken) return;
+        if (token !== myToken) {
+          return;
+        }
         label.MaxVisibleGraphemes = i;
         task.wait(0.04);
       }
@@ -109,7 +111,9 @@ export function startBorder() {
     const hrp = character?.FindFirstChild('HumanoidRootPart') as
       | BasePart
       | undefined;
-    if (!hrp) return;
+    if (!hrp) {
+      return;
+    }
 
     const pos = hrp.Position;
     const maxCoord = math.max(math.abs(pos.X), math.abs(pos.Z));

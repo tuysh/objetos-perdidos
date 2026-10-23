@@ -20,7 +20,9 @@ export class Signal<Args extends unknown[] = []> {
     return {
       disconnect: () => {
         const index = this.listeners.indexOf(listener);
-        if (index >= 0) this.listeners.remove(index);
+        if (index >= 0) {
+          this.listeners.remove(index);
+        }
       },
     };
   }

@@ -106,8 +106,12 @@ const ACTS: Act[] = [
 
 // Acto por objetos entregados: I (0–2), II (3–5), III (6–8).
 function actFor(delivered: number): Act {
-  if (delivered >= 6) return ACTS[2];
-  if (delivered >= 3) return ACTS[1];
+  if (delivered >= 6) {
+    return ACTS[2];
+  }
+  if (delivered >= 3) {
+    return ACTS[1];
+  }
   return ACTS[0];
 }
 
@@ -115,7 +119,9 @@ export const SolNotes = {
   // La nota del día.
   forDay: (info: NoteInfo): string => {
     const day = math.max(1, math.floor(info.day ?? 1));
-    if (day === 1) return welcome();
+    if (day === 1) {
+      return welcome();
+    }
     const act = actFor(info.delivered ?? 0);
     const note = act.notes[(day - 2) % act.notes.size()];
     return note(day) + '\n\n' + (info.warm ? act.warmSign : act.sign);

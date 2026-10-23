@@ -93,7 +93,9 @@ export function startEventCardUi() {
   let token = 0;
   Remotes.EventCard.onClient((data) => {
     const copy = EventCopy.cards[data.id];
-    if (!copy) return;
+    if (!copy) {
+      return;
+    }
 
     Ui.waitForFonts(); // la carta se mide con su fuente de verdad, no con la de respaldo
     token += 1;

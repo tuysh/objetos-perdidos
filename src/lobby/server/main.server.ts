@@ -10,7 +10,9 @@ import { Room } from './Room';
 
 function startSafely(name: string, start: () => void) {
   const [ok, problem] = pcall(start);
-  if (!ok) warn(`[main] ${name} falló al arrancar: ${problem}`);
+  if (!ok) {
+    warn(`[main] ${name} falló al arrancar: ${problem}`);
+  }
 }
 
 // Comunes a los dos places. El soñador (Avatar) va primero: tiene que estar en StarterPlayer

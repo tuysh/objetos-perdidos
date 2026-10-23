@@ -33,7 +33,9 @@ class ConsumableItems {
   // Gasta uno. true si tenía.
   take(player: Player, id: string): boolean {
     const profile = PlayerData.get(player);
-    if (!profile || (profile.consumables[id] ?? 0) <= 0) return false;
+    if (!profile || (profile.consumables[id] ?? 0) <= 0) {
+      return false;
+    }
     profile.consumables[id] -= 1;
     PlayerData.sync(player);
     this.refresh(player);
@@ -63,14 +65,18 @@ class ConsumableItems {
     light.Brightness = 1.4;
     light.Parent = flame;
     model.Parent = this.candleFolder;
-    if (seconds !== undefined) Debris.AddItem(model, seconds);
+    if (seconds !== undefined) {
+      Debris.AddItem(model, seconds);
+    }
     return model;
   }
 
   // Asegura que la mochila tenga una herramienta por consumible (con su cantidad en el nombre).
   refresh(player: Player) {
     const backpack = player.FindFirstChildOfClass('Backpack');
-    if (!backpack) return;
+    if (!backpack) {
+      return;
+    }
     const profile = PlayerData.get(player);
     for (const id of Config.CONSUMABLE_ORDER) {
       const count = profile?.consumables[id] ?? 0;
@@ -101,7 +107,9 @@ class ConsumableItems {
       });
     };
     Players.PlayerAdded.Connect(hook);
-    for (const player of Players.GetPlayers()) hook(player);
+    for (const player of Players.GetPlayers()) {
+      hook(player);
+    }
     Players.PlayerRemoving.Connect((player) => {
       return this.lastUse.delete(player);
     });
@@ -137,7 +145,9 @@ class ConsumableItems {
     }
     tool.Activated.Connect(() => {
       const player = Players.GetPlayerFromCharacter(tool.Parent);
-      if (player) this.use(player, id);
+      if (player) {
+        this.use(player, id);
+      }
     });
     return tool;
   }
@@ -145,7 +155,9 @@ class ConsumableItems {
   private use(player: Player, id: Config.ConsumableId) {
     const now = os.clock();
     const last = this.lastUse.get(player);
-    if (last !== undefined && now - last < USE_DEBOUNCE) return;
+    if (last !== undefined && now - last < USE_DEBOUNCE) {
+      return;
+    }
     this.lastUse.set(player, now);
 
     const character = player.Character;
@@ -153,14 +165,18 @@ class ConsumableItems {
     const root = character?.FindFirstChild('HumanoidRootPart') as
       | BasePart
       | undefined;
-    if (!character || !humanoid || !root || humanoid.Health <= 0) return;
+    if (!character || !humanoid || !root || humanoid.Health <= 0) {
+      return;
+    }
 
     if (id === 'Venda') {
       if (humanoid.Health >= humanoid.MaxHealth) {
         Remotes.Notify.fireClient(player, SystemLines.items.fullHealth);
         return;
       }
-      if (!this.take(player, id)) return;
+      if (!this.take(player, id)) {
+        return;
+      }
       humanoid.Health = math.min(
         humanoid.MaxHealth,
         humanoid.Health + Config.BANDAGE_HEAL,
@@ -170,7 +186,9 @@ class ConsumableItems {
         maxDistance: 30,
       });
     } else if (id === 'Vela') {
-      if (!this.take(player, id)) return;
+      if (!this.take(player, id)) {
+        return;
+      }
       // La vela va en el suelo bajo el jugador
       const params = new RaycastParams();
       params.FilterType = Enum.RaycastFilterType.Exclude;

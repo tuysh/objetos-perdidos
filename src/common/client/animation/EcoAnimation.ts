@@ -42,12 +42,13 @@ export class EcoAnimation extends RigAnimation {
       0.45 * this.talking * math.abs(math.sin(now * 9));
     this.setJoint('ArmL', angles(0, 0, -flap));
     this.setJoint('ArmR', angles(0, 0, flap));
-    if (move > 0.3 && this.footTouchedGround())
+    if (move > 0.3 && this.footTouchedGround()) {
       Sfx.at(this.root, 'eco.step', {
         volume: 0.22,
         vary: 0.1,
         maxDistance: 30,
       });
+    }
     if (move < 0.1 && now > this.nextGiggle) {
       this.nextGiggle = now + random.NextNumber(60, 140);
       Sfx.at(this.root, 'laugh.eco', {

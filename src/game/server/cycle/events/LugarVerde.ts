@@ -32,8 +32,9 @@ function pickCenter(rng: Random): Vector3 {
       0,
       rng.NextInteger(-half, half),
     );
-    if (center.sub(Config.REFUGE_CENTER).Magnitude > REFUGE_CLEARANCE)
+    if (center.sub(Config.REFUGE_CENTER).Magnitude > REFUGE_CLEARANCE) {
       return center;
+    }
   }
 }
 
@@ -92,8 +93,9 @@ class GreenPatchCard implements DeckEvent {
   // Al atardecer: quien tenía la petición NoGreen y no cavó aquí, la cumplió.
   dusk() {
     for (const player of Players.GetPlayers()) {
-      if (Visitor.pending(player) === 'NoGreen' && !this.diggers.has(player))
+      if (Visitor.pending(player) === 'NoGreen' && !this.diggers.has(player)) {
         Visitor.fulfill(player, 'NoGreen');
+      }
     }
   }
 
@@ -106,7 +108,9 @@ class GreenPatchCard implements DeckEvent {
   }
 
   private onDig(player: Player, at: Vector3, hits: number) {
-    if (flatDistance(at, this.center) > RADIUS) return;
+    if (flatDistance(at, this.center) > RADIUS) {
+      return;
+    }
     this.diggers.add(player);
     if (hits === 1) {
       Remotes.Notify.fireClient(player, EventCopy.lines.verdeDig);
@@ -123,7 +127,9 @@ class GreenPatchCard implements DeckEvent {
     const gotLost =
       Run.pityDays() >= 1 &&
       Digging.grantLost(player, at, 'verde') !== undefined;
-    if (!gotLost) Digging.giveItem(player, 'rare', at);
+    if (!gotLost) {
+      Digging.giveItem(player, 'rare', at);
+    }
     Run.fragment('pasto_verde');
     Run.addMeter(TRUTH_FIRST_HOLE);
   }

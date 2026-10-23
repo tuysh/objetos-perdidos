@@ -22,5 +22,7 @@ task.spawn(() => {
 
 // Espera (solo la primera vez) a que las fuentes del tema estén cargadas.
 export function waitForFonts() {
-  while (!loaded) task.wait(0.05);
+  while (!loaded) {
+    task.wait(0.05);
+  }
 }

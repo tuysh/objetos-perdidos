@@ -29,7 +29,9 @@ const rng = new Random();
 let stepConnection: RBXScriptConnection | undefined;
 
 function ensureStepLoop() {
-  if (stepConnection) return;
+  if (stepConnection) {
+    return;
+  }
   stepConnection = RunService.RenderStepped.Connect((dt) => {
     const now = os.clock();
     for (const eye of liveEyes) {

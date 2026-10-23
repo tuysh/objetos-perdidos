@@ -41,7 +41,9 @@ class ShedShovelCard implements DeckEvent {
   stop() {
     this.digConnection?.disconnect();
     this.digConnection = undefined;
-    for (const [handle, color] of this.originalColors) handle.Color = color;
+    for (const [handle, color] of this.originalColors) {
+      handle.Color = color;
+    }
     this.originalColors.clear();
   }
 
@@ -52,7 +54,9 @@ class ShedShovelCard implements DeckEvent {
       maxDistance: 90,
     });
     Others.stareAt(player, position);
-    if (this.firstDigDone) return;
+    if (this.firstDigDone) {
+      return;
+    }
     this.firstDigDone = true;
     Run.fragment('la_pala');
     Run.addMeter(TRUTH_FIRST_DIG);
@@ -63,13 +67,19 @@ class ShedShovelCard implements DeckEvent {
     for (const player of Players.GetPlayers()) {
       const inBackpack = shovelHandle(player.FindFirstChildOfClass('Backpack'));
       const inHand = shovelHandle(player.Character);
-      if (inBackpack) this.paint(inBackpack);
-      if (inHand) this.paint(inHand);
+      if (inBackpack) {
+        this.paint(inBackpack);
+      }
+      if (inHand) {
+        this.paint(inHand);
+      }
     }
   }
 
   private paint(handle: BasePart) {
-    if (this.originalColors.has(handle)) return;
+    if (this.originalColors.has(handle)) {
+      return;
+    }
     this.originalColors.set(handle, handle.Color);
     handle.Color = SHED_COLOR;
   }

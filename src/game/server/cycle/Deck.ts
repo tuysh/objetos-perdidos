@@ -45,11 +45,17 @@ function makeContext(id: string, kind: CardKind, night: number): EventContext {
 function runStep(context: EventContext, step: 'start' | 'stop' | 'dusk') {
   const event = DECK_EVENTS[context.id];
   const [ok, problem] = pcall(() => {
-    if (step === 'start') event.start(context);
-    else if (step === 'stop') event.stop?.(context);
-    else event.dusk?.(context);
+    if (step === 'start') {
+      event.start(context);
+    } else if (step === 'stop') {
+      event.stop?.(context);
+    } else {
+      event.dusk?.(context);
+    }
   });
-  if (!ok) warn(`[Deck] ${context.id}.${step} falló: ${problem}`);
+  if (!ok) {
+    warn(`[Deck] ${context.id}.${step} falló: ${problem}`);
+  }
 }
 
 class EventDeck {
@@ -112,7 +118,9 @@ class EventDeck {
     const card = Config.CARDS.find((candidate) => {
       return candidate.id === id;
     });
-    if (!card) return;
+    if (!card) {
+      return;
+    }
     this.stop(card.kind);
     this.begin(makeContext(id, card.kind, DayNight.getDay()));
   }
@@ -143,12 +151,17 @@ class EventDeck {
   private onDusk() {
     const night = DayNight.getDay();
     const dayCard = this.active.get('day');
-    if (dayCard) runStep(dayCard, 'dusk');
-    if (night < Config.DECK_NIGHT_CARD_FROM) return;
+    if (dayCard) {
+      runStep(dayCard, 'dusk');
+    }
+    if (night < Config.DECK_NIGHT_CARD_FROM) {
+      return;
+    }
     if (
       Run.rng('nightcard', night).NextNumber() >= Config.DECK_NIGHT_CARD_CHANCE
-    )
+    ) {
       return;
+    }
     const card = this.draw('night', night);
     if (card) {
       this.pendingNight = makeContext(card.id, 'night', night);
@@ -163,7 +176,9 @@ class EventDeck {
     this.stop('day');
     const nightCard = this.pendingNight;
     this.pendingNight = undefined;
-    if (nightCard) this.begin(nightCard);
+    if (nightCard) {
+      this.begin(nightCard);
+    }
   }
 
   private begin(context: EventContext) {
@@ -190,20 +205,30 @@ class EventDeck {
       1,
     );
     let weight = card.early + (card.late - card.early) * t;
-    if (this.yesterdayStrong && card.min >= Config.DECK_STRONG_MIN)
+    if (this.yesterdayStrong && card.min >= Config.DECK_STRONG_MIN) {
       weight *= 0.5;
-    if (card.objects && Run.pityDays() >= Config.DECK_PITY_DAYS) weight *= 2;
+    }
+    if (card.objects && Run.pityDays() >= Config.DECK_PITY_DAYS) {
+      weight *= 2;
+    }
     // Final 3 cargado: el visitante aparece más (como la Noche Roja)
-    if (card.id === 'Visitante' && final3Loaded())
+    if (card.id === 'Visitante' && final3Loaded()) {
       weight *= Config.FINAL3_RED_WEIGHT;
+    }
     return weight;
   }
 
   private isEligible(card: Config.Card, night: number): boolean {
-    if (card.min > night) return false;
-    if (card.oncePerRun && this.usedThisRun.has(card.id)) return false;
+    if (card.min > night) {
+      return false;
+    }
+    if (card.oncePerRun && this.usedThisRun.has(card.id)) {
+      return false;
+    }
     const lastDay = this.lastDrawnDay.get(card.id);
-    if (lastDay !== undefined && night - lastDay <= card.cooldown) return false;
+    if (lastDay !== undefined && night - lastDay <= card.cooldown) {
+      return false;
+    }
     const event = DECK_EVENTS[card.id];
     if (
       event.eligible &&
@@ -212,15 +237,20 @@ class EventDeck {
         kind: card.kind,
         night,
       })
-    )
+    ) {
       return false;
+    }
     return this.weightOf(card, night) > 0;
   }
 
   private refill(kind: CardKind) {
     const bag = this.bags[kind];
     bag.clear();
-    for (const card of Config.CARDS) if (card.kind === kind) bag.add(card.id);
+    for (const card of Config.CARDS) {
+      if (card.kind === kind) {
+        bag.add(card.id);
+      }
+    }
   }
 
   // Roba una carta del tipo dado para la noche `night` (siempre la de hoy). undefined si ninguna es elegible.
@@ -228,7 +258,9 @@ class EventDeck {
     const candidates = Config.CARDS.filter((card) => {
       return card.kind === kind && this.isEligible(card, night);
     });
-    if (candidates.size() === 0) return undefined;
+    if (candidates.size() === 0) {
+      return undefined;
+    }
     const bag = this.bags[kind];
     let pool = candidates.filter((card) => {
       return bag.has(card.id);
@@ -239,7 +271,9 @@ class EventDeck {
     }
 
     let total = 0;
-    for (const card of pool) total += this.weightOf(card, night);
+    for (const card of pool) {
+      total += this.weightOf(card, night);
+    }
     let roll = Run.rng(`deck_${kind}`, night).NextNumber() * total;
     let pick = pool[pool.size() - 1];
     for (const card of pool) {
@@ -252,9 +286,12 @@ class EventDeck {
 
     bag.delete(pick.id);
     this.lastDrawnDay.set(pick.id, night);
-    if (pick.oncePerRun) this.usedThisRun.add(pick.id);
-    if (kind === 'day')
+    if (pick.oncePerRun) {
+      this.usedThisRun.add(pick.id);
+    }
+    if (kind === 'day') {
       this.yesterdayStrong = pick.min >= Config.DECK_STRONG_MIN;
+    }
     this.drawn.fire(pick.id, kind, night);
     return pick;
   }

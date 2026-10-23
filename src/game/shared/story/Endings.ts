@@ -70,16 +70,25 @@ export const Endings = {
 
   // Pantalla de récord (cualquier final)
   record: {
-    nights: (nightsSurvived: number) => `Noche ${nightsSurvived}`,
-    best: (bestNights: number) => `Tu récord: ${bestNights}`,
+    nights: (nightsSurvived: number) => {
+      return `Noche ${nightsSurvived}`;
+    },
+    best: (bestNights: number) => {
+      return `Tu récord: ${bestNights}`;
+    },
     newBest: '¡Nuevo récord!',
-    missing: (nightsShort: number) =>
-      `Te faltaron ${nightsShort} noches para tu récord.`,
-    fragments: (owned: number, total: number) =>
-      `Fragmentos: ${owned} de ${total}`,
-    nextFragment: (hint: string) => `Te falta: ${hint}`, // la pista en silueta de un fragmento
-    nextModifier: (modifierName: string, unlockHint: string) =>
-      `Casi desbloqueas: ${modifierName} (${unlockHint})`,
+    missing: (nightsShort: number) => {
+      return `Te faltaron ${nightsShort} noches para tu récord.`;
+    },
+    fragments: (owned: number, total: number) => {
+      return `Fragmentos: ${owned} de ${total}`;
+    },
+    nextFragment: (hint: string) => {
+      return `Te falta: ${hint}`;
+    }, // la pista en silueta de un fragmento
+    nextModifier: (modifierName: string, unlockHint: string) => {
+      return `Casi desbloqueas: ${modifierName} (${unlockHint})`;
+    },
   },
 
   // Botones

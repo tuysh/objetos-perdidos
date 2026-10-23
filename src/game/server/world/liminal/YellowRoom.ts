@@ -256,7 +256,9 @@ function buildFloorPickup(
   glow.Parent = hitbox;
 
   addPrompt(hitbox, PROMPT_TEXT.pick, 0.3, (player) => {
-    if (!model.Parent) return;
+    if (!model.Parent) {
+      return;
+    }
     if (PlayerData.addToBag(player, item)) {
       model.Destroy();
       Remotes.DigResult.fireClient(player, {

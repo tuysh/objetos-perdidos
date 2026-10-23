@@ -10,7 +10,9 @@ export function startDigInput() {
   let lastDigTime = 0;
 
   const tryDig = () => {
-    if (Ui.isModalOpen()) return;
+    if (Ui.isModalOpen()) {
+      return;
+    }
     const now = os.clock();
     if (now - lastDigTime >= DIG_THROTTLE_SECONDS) {
       lastDigTime = now;

@@ -27,7 +27,9 @@ export const RoboEvent: DeckEvent = {
   start() {}, // de día no pasa nada: el robo es al atardecer
   dusk(context) {
     const options = stealablePartIds();
-    if (options.size() === 0) return;
+    if (options.size() === 0) {
+      return;
+    }
     const partId = options[context.rng.NextInteger(0, options.size() - 1)];
     const angle = context.rng.NextNumber() * math.pi * 2;
     const distance = context.rng.NextInteger(MIN_DISTANCE, MAX_DISTANCE);

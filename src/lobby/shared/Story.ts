@@ -28,23 +28,29 @@ export const Story = {
   hallSignSmall: '(no es una salida)',
 
   // Banner de la cola
-  queueCountdown: (seconds: number, count: number, max: number) =>
-    `Te quedas dormido en ${seconds}… (${count}/${max})`,
+  queueCountdown: (seconds: number, count: number, max: number) => {
+    return `Te quedas dormido en ${seconds}… (${count}/${max})`;
+  },
   queueFull: 'No quedan camas. Espera al siguiente sueño.',
 
   // Tableros del pasillo (server/Boards.ts, client/ModsUi.ts)
   recordsTitle: 'LAS NOCHES DE HOY',
   recordsEmpty: 'Nadie sobrevivió hoy todavía.',
-  recordsRow: (rank: number, name: string, nights: number) =>
-    `${rank}. ${name} — Noche ${nights}`,
+  recordsRow: (rank: number, name: string, nights: number) => {
+    return `${rank}. ${name} — Noche ${nights}`;
+  },
   recordsSeed: 'Hoy todos juegan el mismo campo.',
   modsTitle: 'MODIFICADORES',
   modsBody: 'Para quien quiere que duela más.\nEl récord se multiplica.',
   modsAction: 'Elegir',
   modsPanel: 'Modificadores',
   modsNone: 'Sin modificadores',
-  modsMult: (multiplier: number) => string.format('Récord ×%.2f', multiplier),
-  modsLocked: (unlockName: string) => `Se desbloquea con: ${unlockName}`,
+  modsMult: (multiplier: number) => {
+    return string.format('Récord ×%.2f', multiplier);
+  },
+  modsLocked: (unlockName: string) => {
+    return `Se desbloquea con: ${unlockName}`;
+  },
   modsHint: 'Los lleva el primero que entra al cuarto.',
   modsTake: 'Llevar',
   modsRemove: 'Quitar',

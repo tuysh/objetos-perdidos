@@ -124,7 +124,9 @@ class NightConditions {
       this.lastPaidNight = 0;
     });
     task.spawn(() => {
-      while (true) this.trackOutside(task.wait(1));
+      while (true) {
+        this.trackOutside(task.wait(1));
+      }
     });
   }
 
@@ -147,7 +149,9 @@ class NightConditions {
   // Suma de los bonos de condición de esta noche (Roja + De Muchos = +90 %).
   conditionBonus(): number {
     let bonus = 0;
-    for (const id of this.conds) bonus += Config.CONDITIONS[id].bonus;
+    for (const id of this.conds) {
+      bonus += Config.CONDITIONS[id].bonus;
+    }
     return bonus;
   }
 
@@ -156,8 +160,9 @@ class NightConditions {
   private onDusk() {
     this.decide(DayNight.getDay());
     const text = this.publish();
-    if (this.conds.size() > 0)
+    if (this.conds.size() > 0) {
       Remotes.Notify.fireAll(SystemLines.duskConditions(text));
+    }
   }
 
   private onNight() {
@@ -171,12 +176,21 @@ class NightConditions {
       Remotes.Notify.fireAll(SystemLines.redMoon);
       this.pillar = new RedMoonPillar(night);
     }
-    const look = red ? LOOK.Roja : this.has('Ciega') ? LOOK.Ciega : NEUTRAL;
+    let look = NEUTRAL;
+    if (red) {
+      look = LOOK.Roja;
+    } else if (this.has('Ciega')) {
+      look = LOOK.Ciega;
+    }
     TweenService.Create(this.effect, new TweenInfo(5), look).Play();
-    if (this.conds.size() >= 3) Run.awardAll('tres_condiciones');
+    if (this.conds.size() >= 3) {
+      Run.awardAll('tres_condiciones');
+    }
     for (const player of Players.GetPlayers()) {
       const profile = PlayerData.get(player);
-      if (profile) profile.outsideNight = 0;
+      if (profile) {
+        profile.outsideNight = 0;
+      }
     }
   }
 
@@ -202,7 +216,9 @@ class NightConditions {
 
   // Cobra la noche `night` para todos (una sola vez). eventMult viene de los eventos.
   private payDawn(night: number, eventMult: number) {
-    if (night <= this.lastPaidNight) return;
+    if (night <= this.lastPaidNight) {
+      return;
+    }
     this.lastPaidNight = night;
     let spiralExtra = 0;
     const conditionList = [
@@ -210,7 +226,9 @@ class NightConditions {
     ];
     for (const player of Players.GetPlayers()) {
       const profile = PlayerData.get(player);
-      if (!profile || profile.out) continue;
+      if (!profile || profile.out) {
+        continue;
+      }
       const summary: DawnSummary = {
         night,
         died: profile.diedNight === night,
@@ -293,9 +311,12 @@ class NightConditions {
       summary.grietaHealed = true;
     }
     const achievement = NIGHT_ACHIEVEMENTS.get(night);
-    if (achievement !== undefined) Collection.award(player, achievement);
-    if (outside && summary.conditions.includes('Roja'))
+    if (achievement !== undefined) {
+      Collection.award(player, achievement);
+    }
+    if (outside && summary.conditions.includes('Roja')) {
       Collection.award(player, 'roja_afuera');
+    }
     Collection.rollCollectible(player, DAWN_COLLECTIBLE_CHANCE);
   }
 
@@ -303,19 +324,28 @@ class NightConditions {
 
   // Tira las condiciones de la noche `night` (una vez por noche).
   private decide(night: number) {
-    if (this.condsNight === night) return;
+    if (this.condsNight === night) {
+      return;
+    }
     this.condsNight = night;
     this.conds = [];
-    if (Run.hasMod('SiempreRoja')) this.conds.push('Roja');
-    if (night < Config.CONDITIONS_FROM_NIGHT) return;
+    if (Run.hasMod('SiempreRoja')) {
+      this.conds.push('Roja');
+    }
+    if (night < Config.CONDITIONS_FROM_NIGHT) {
+      return;
+    }
     const rng = Run.rng('conditions', night);
     let wanted = 1;
-    if (rng.NextNumber() < Config.doubleChance(night)) wanted += 1;
+    if (rng.NextNumber() < Config.doubleChance(night)) {
+      wanted += 1;
+    }
     if (
       night >= Config.TRIPLE_FROM_NIGHT &&
       rng.NextNumber() < Config.TRIPLE_CHANCE
-    )
+    ) {
       wanted += 1;
+    }
     const redWeight = final3Loaded() ? Config.FINAL3_RED_WEIGHT : 1;
     while (this.conds.size() < wanted) {
       const pool: {
@@ -330,7 +360,9 @@ class NightConditions {
           this.conds.every((other) => {
             return !exclusive(id, other);
           });
-        if (!allowed) continue;
+        if (!allowed) {
+          continue;
+        }
         const weight = id === 'Roja' ? redWeight : 1;
         pool.push({
           id,
@@ -338,7 +370,9 @@ class NightConditions {
         });
         total += weight;
       }
-      if (total <= 0) break;
+      if (total <= 0) {
+        break;
+      }
       let roll = rng.NextNumber() * total;
       for (const entry of pool) {
         roll -= entry.weight;
@@ -364,7 +398,9 @@ class NightConditions {
 
   // Segundos afuera de cada jugador vivo esta noche (bono ×1.5).
   private trackOutside(dt: number) {
-    if (DayNight.getPhase() !== 'Night') return;
+    if (DayNight.getPhase() !== 'Night') {
+      return;
+    }
     for (const player of Players.GetPlayers()) {
       const profile = PlayerData.get(player);
       const character = player.Character;

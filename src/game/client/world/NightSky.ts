@@ -296,7 +296,9 @@ export function startNightSky() {
     );
 
     task.delay(20 + math.random() * 90, () => {
-      if (token !== currentToken) return;
+      if (token !== currentToken) {
+        return;
+      }
       TweenService.Create(group, new TweenInfo(0.3), {
         GroupTransparency: 0.78,
       }).Play();
@@ -311,19 +313,25 @@ export function startNightSky() {
     let accumulated = 0;
     connection = RunService.RenderStepped.Connect((dt) => {
       accumulated += dt;
-      if (accumulated < 0.05) return;
+      if (accumulated < 0.05) {
+        return;
+      }
       const stepDt = accumulated;
       accumulated = 0;
 
       const cam = Workspace.CurrentCamera;
-      if (!cam) return;
+      if (!cam) {
+        return;
+      }
 
       const camPos = cam.CFrame.Position;
       const look = cam.CFrame.LookVector;
       eyeAnchor.CFrame = new CFrame(camPos.add(eyeDir.mul(900)));
 
       for (const watcher of watchers) {
-        if (!watcher.model.Parent) continue;
+        if (!watcher.model.Parent) {
+          continue;
+        }
         const flat = new Vector3(
           camPos.X - watcher.pos.X,
           0,

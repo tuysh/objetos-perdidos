@@ -43,11 +43,12 @@ function isInRefuge(player: Player): boolean {
 // Suena donde está el jugador (en el refugio: el puesto o el cajón).
 function ding(player: Player, soundName: string) {
   const root = rootOf(player);
-  if (root)
+  if (root) {
     Sfx.at(root, soundName, {
       volume: 0.9,
       maxDistance: 60,
     });
+  }
 }
 
 function upgradeDefinition(id: string): Config.UpgradeDefinition | undefined {
@@ -115,7 +116,9 @@ class RefugeShop {
 
   sell(player: Player) {
     const profile = PlayerData.get(player);
-    if (!profile) return;
+    if (!profile) {
+      return;
+    }
     if (!isInRefuge(player)) {
       Remotes.Notify.fireClient(player, Lines.onlyRefuge);
       return;
@@ -125,15 +128,18 @@ class RefugeShop {
       return;
     }
     let total = 0;
-    for (const item of profile.bag) total += this.price(profile, item);
+    for (const item of profile.bag) {
+      total += this.price(profile, item);
+    }
     const itemCount = profile.bag.size();
     profile.money += total;
     profile.soldToday += total;
     profile.bag = [];
     PlayerData.sync(player);
     Remotes.Notify.fireClient(player, Lines.sold(itemCount, total));
-    if (profile.soldToday >= SOLD_ACHIEVEMENT_AMOUNT)
+    if (profile.soldToday >= SOLD_ACHIEVEMENT_AMOUNT) {
       Collection.award(player, 'venta_mil');
+    }
     ding(player, 'ui.coin');
     this.sold.fire(player, total);
   }
@@ -157,18 +163,24 @@ class RefugeShop {
     DayNight.dayStarted.connect(() => {
       for (const player of Players.GetPlayers()) {
         const profile = PlayerData.get(player);
-        if (profile) profile.soldToday = 0;
+        if (profile) {
+          profile.soldToday = 0;
+        }
       }
     });
   }
 
   private onBuy(player: Player, kind: unknown, id: unknown) {
-    if (!typeIs(kind, 'string') || !typeIs(id, 'string')) return;
+    if (!typeIs(kind, 'string') || !typeIs(id, 'string')) {
+      return;
+    }
     const handler = (this.handlers as Record<string, BuyHandler | undefined>)[
       kind
     ];
     const profile = PlayerData.get(player);
-    if (!handler || !profile) return;
+    if (!handler || !profile) {
+      return;
+    }
     if (!isInRefuge(player)) {
       Remotes.Notify.fireClient(player, Lines.onlyRefuge);
       return;
@@ -192,21 +204,27 @@ class RefugeShop {
       );
       return false;
     }
-    if (fromPot > 0) Run.addPot(-fromPot);
+    if (fromPot > 0) {
+      Run.addPot(-fromPot);
+    }
     profile.money -= cost - fromPot;
     return true;
   }
 
   private buyUpgrade(player: Player, profile: PlayerProfile, id: string) {
     const definition = upgradeDefinition(id);
-    if (!definition) return;
+    if (!definition) {
+      return;
+    }
     const nextLevel = (profile.upgrades[id] ?? 0) + 1;
     const cost = definition.costs[nextLevel - 1] as number | undefined;
     if (cost === undefined) {
       Remotes.Notify.fireClient(player, Lines.maxed(definition.name));
       return;
     }
-    if (!this.charge(player, profile, cost, false)) return;
+    if (!this.charge(player, profile, cost, false)) {
+      return;
+    }
     profile.upgrades[id] = nextLevel;
     PlayerData.sync(player);
     Remotes.Notify.fireClient(player, Lines.bought(definition.name, nextLevel));
@@ -218,7 +236,9 @@ class RefugeShop {
     const definition = Config.REFUGE_PARTS[id as Config.RefugePartId] as
       | Config.RefugePartDefinition
       | undefined;
-    if (!definition || World.partState(id) !== undefined) return;
+    if (!definition || World.partState(id) !== undefined) {
+      return;
+    }
     if (
       definition.fromNight !== undefined &&
       DayNight.getDay() < definition.fromNight
@@ -229,7 +249,9 @@ class RefugeShop {
       );
       return;
     }
-    if (!this.charge(player, profile, definition.cost, true)) return;
+    if (!this.charge(player, profile, definition.cost, true)) {
+      return;
+    }
     World.addPart(id);
     PlayerData.sync(player);
     Remotes.Notify.fireAll(
@@ -243,8 +265,9 @@ class RefugeShop {
     const definition = Config.CONSUMABLES[id as Config.ConsumableId] as
       | Config.ConsumableDefinition
       | undefined;
-    if (!definition || !this.charge(player, profile, definition.cost, false))
+    if (!definition || !this.charge(player, profile, definition.cost, false)) {
       return;
+    }
     profile.consumables[id] = (profile.consumables[id] ?? 0) + 1;
     PlayerData.sync(player);
     Consumables.refresh(player);
@@ -254,9 +277,12 @@ class RefugeShop {
   }
 
   private repairCrack(player: Player, profile: PlayerProfile, id: string) {
-    if (!profile.cracked.has(id)) return;
-    if (!this.charge(player, profile, this.crackCost(profile, id), false))
+    if (!profile.cracked.has(id)) {
       return;
+    }
+    if (!this.charge(player, profile, this.crackCost(profile, id), false)) {
+      return;
+    }
     profile.cracked.delete(id);
     PlayerData.sync(player);
     Remotes.Notify.fireClient(
@@ -269,8 +295,12 @@ class RefugeShop {
 
   private repairPart(player: Player, profile: PlayerProfile, id: string) {
     const state = World.partState(id);
-    if (state !== 'broken' && state !== 'stolen') return;
-    if (!this.charge(player, profile, World.repairCost(id), true)) return;
+    if (state !== 'broken' && state !== 'stolen') {
+      return;
+    }
+    if (!this.charge(player, profile, World.repairCost(id), true)) {
+      return;
+    }
     World.repair(id);
     PlayerData.sync(player);
     Remotes.Notify.fireAll(

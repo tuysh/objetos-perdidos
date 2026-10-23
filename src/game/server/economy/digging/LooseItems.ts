@@ -74,9 +74,13 @@ export function makeLoose(
 
 // Lo recoge el jugador (o Eco por él). true si entró en la bolsa.
 export function pickLoose(player: Player, model: Model): boolean {
-  if (!model.Parent) return false; // ya lo levantó otro
+  if (!model.Parent) {
+    return false; // ya lo levantó otro
+  }
   const definition = Config.getItem(model.GetAttribute('ItemId') as string);
-  if (!definition) return false;
+  if (!definition) {
+    return false;
+  }
   const tier =
     (model.GetAttribute('ItemTier') as Config.ItemTier | undefined) ?? 'loose';
   const item = withNightPrice({
@@ -118,8 +122,9 @@ export function nearestLoose(
       !child.IsA('Model') ||
       child.GetAttribute('Loose') !== true ||
       !child.PrimaryPart
-    )
+    ) {
       continue;
+    }
     const distance = flatDistance(child.PrimaryPart.Position, position);
     if (distance < bestDistance) {
       best = child;

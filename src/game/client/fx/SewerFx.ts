@@ -225,7 +225,9 @@ export function startSewerFx() {
       'SewerShake',
       Enum.RenderPriority.Camera.Value + 1,
       () => {
-        if (closeness < 0.3) return;
+        if (closeness < 0.3) {
+          return;
+        }
         // Latido: dos golpes rápidos, más seguidos cuanto más cerca
         const phase = (os.clock() * (1 + closeness * 1.5)) % 1;
         const beat =
@@ -278,7 +280,9 @@ export function startSewerFx() {
       }
     }
 
-    if (!inside || !root) return;
+    if (!inside || !root) {
+      return;
+    }
 
     if (now >= nextStepAt) {
       nextStepAt = now + math.random(4, 11);
@@ -380,7 +384,9 @@ export function startSewerFx() {
         for (const line of lines) {
           let typed = '';
           for (const [, code] of utf8.codes(line)) {
-            if (token !== myToken) return;
+            if (token !== myToken) {
+              return;
+            }
             typed += utf8.char(code);
             caughtText.Text = shown + typed;
             task.wait(0.045);
@@ -388,7 +394,9 @@ export function startSewerFx() {
           shown += `${line}\n`;
           task.wait(0.6);
         }
-        if (token !== myToken) return;
+        if (token !== myToken) {
+          return;
+        }
 
         // Silencio de golpe
         setStatic(0);

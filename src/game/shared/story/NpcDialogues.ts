@@ -40,7 +40,9 @@ export const NpcDialogues = {
       '¿El sobre? Al marco. Antes del atardecer.',
       'Uno, dos, tres. Uno, dos, tres. Disculpe. Cuento cuando espero.',
     ],
-    delivered: (money: number) => `El marco firmó. Tome su pago: $${money}.`, // aviso al entregar en la puerta
+    delivered: (money: number) => {
+      return `El marco firmó. Tome su pago: $${money}.`;
+    }, // aviso al entregar en la puerta
     late: 'Se hizo de noche. El sobre ya no vale.',
     done: [
       'Hoy ya no hay más correo. Mañana. O ayer.',
@@ -388,7 +390,9 @@ export const NpcDialogues = {
     takenCartero: 'Algo se llevó al Cartero.',
     takenOculista: 'Algo se llevó a la Oculista.',
     beacon: 'Una luz se encendió a lo lejos... como dijo el Cartero.',
-    eyeHas: (itemName: string) => `Tienes ${itemName}. Parpadeó.`,
+    eyeHas: (itemName: string) => {
+      return `Tienes ${itemName}. Parpadeó.`;
+    },
     eyeDuplicate: 'Ya tienes uno. Este también te mira.',
     eyeNotYours: 'No es tuyo. Todavía no.',
     nestAwake: 'Algo despertó.',

@@ -37,7 +37,9 @@ function crackOne(profile: PlayerProfile): Config.UpgradeId | undefined {
   const options = Config.UPGRADE_ORDER.filter((id) => {
     return (profile.upgrades[id] ?? 0) > 0 && !profile.cracked.has(id);
   });
-  if (options.size() === 0) return undefined;
+  if (options.size() === 0) {
+    return undefined;
+  }
   const id = options[math.random(0, options.size() - 1)];
   profile.cracked.add(id);
   return id;
@@ -48,9 +50,13 @@ function everyoneOut(): boolean {
   let anyone = false;
   for (const player of Players.GetPlayers()) {
     const profile = PlayerData.get(player);
-    if (!profile) continue;
+    if (!profile) {
+      continue;
+    }
     anyone = true;
-    if (!profile.out) return false;
+    if (!profile.out) {
+      return false;
+    }
   }
   return anyone;
 }
@@ -78,7 +84,9 @@ class DeathSystem {
     Players.PlayerAdded.Connect((player) => {
       return this.hookPlayer(player);
     });
-    for (const player of Players.GetPlayers()) this.hookPlayer(player);
+    for (const player of Players.GetPlayers()) {
+      this.hookPlayer(player);
+    }
     Players.PlayerRemoving.Connect((player) => {
       this.waiting.delete(player);
       this.hooked.delete(player);
@@ -87,8 +95,9 @@ class DeathSystem {
     DayNight.dayStarted.connect(() => {
       for (const player of [
         ...this.waiting,
-      ])
+      ]) {
         this.loadCharacter(player);
+      }
     });
     // Atardecer: los bultos viejos se pierden
     DayNight.duskStarted.connect(() => {
@@ -96,8 +105,9 @@ class DeathSystem {
       for (const [ownerId, bundle] of [
         ...this.bundles,
       ]) {
-        if (!bundle.carrier && now - bundle.bornAt > BUNDLE_MIN_AGE)
+        if (!bundle.carrier && now - bundle.bornAt > BUNDLE_MIN_AGE) {
           this.removeBundle(ownerId, true);
+        }
       }
     });
     task.spawn(() => {
@@ -116,8 +126,9 @@ class DeathSystem {
   reset() {
     for (const [ownerId] of [
       ...this.bundles,
-    ])
+    ]) {
       this.removeBundle(ownerId, false);
+    }
     for (const player of Players.GetPlayers()) {
       writePlayer(player, 'CarryBundle', undefined);
       this.loadCharacter(player);
@@ -127,7 +138,9 @@ class DeathSystem {
   // --- Aparecer ------------------------------------------------------------------------
 
   private hookPlayer(player: Player) {
-    if (this.hooked.has(player)) return;
+    if (this.hooked.has(player)) {
+      return;
+    }
     this.hooked.add(player);
     player.CharacterAdded.Connect((character) => {
       const humanoid = character.WaitForChild('Humanoid', 10) as
@@ -148,11 +161,15 @@ class DeathSystem {
   }
 
   private loadCharacter(player: Player, healthFraction?: number) {
-    if (!player.Parent) return;
+    if (!player.Parent) {
+      return;
+    }
     this.waiting.delete(player);
     writePlayer(player, 'Spectating', undefined);
     player.LoadCharacter();
-    if (healthFraction === undefined) return;
+    if (healthFraction === undefined) {
+      return;
+    }
     const humanoid = player.Character?.FindFirstChildOfClass('Humanoid');
     if (humanoid) {
       task.defer(() => {
@@ -170,9 +187,13 @@ class DeathSystem {
 
   private onDied(player: Player, character: Model) {
     const profile = PlayerData.get(player);
-    if (!profile) return;
+    if (!profile) {
+      return;
+    }
     const cause: DeathCause = readCharacter(character, 'LastHit') ?? 'Otro';
-    if (cause === 'Criatura') Collection.award(player, 'devorado');
+    if (cause === 'Criatura') {
+      Collection.award(player, 'devorado');
+    }
     const root = character.FindFirstChild('HumanoidRootPart') as
       | BasePart
       | undefined;
@@ -180,10 +201,13 @@ class DeathSystem {
 
     const hadSomething = profile.bag.size() > 0 || profile.carried.size() > 0;
     this.dropBundle(player, profile, root?.Position ?? Config.REFUGE_CENTER);
-    if (hadSomething) messages.push(Lines.death.bundle);
+    if (hadSomething) {
+      messages.push(Lines.death.bundle);
+    }
     const cracked = crackOne(profile);
-    if (cracked)
+    if (cracked) {
       messages.push(Lines.death.cracked(Config.UPGRADES[cracked].name));
+    }
 
     const atNight = DayNight.getPhase() === 'Night';
     profile.stats.deaths += 1;
@@ -203,20 +227,27 @@ class DeathSystem {
     Digging.forget(player);
     PlayerData.sync(player);
 
-    const respawn: RespawnTime = profile.out
-      ? 'never'
-      : atNight
-        ? 'dawn'
-        : 'now';
+    let respawn: RespawnTime = 'now';
+    if (profile.out) {
+      respawn = 'never';
+    } else if (atNight) {
+      respawn = 'dawn';
+    }
     Remotes.DeathScreen.fireClient(player, cause, messages, respawn);
     this.died.fire(player, cause);
 
     task.delay(Config.DEATH_SCREEN_TIME, () => {
-      if (character.Parent) character.Destroy();
-      if (!player.Parent) return;
+      if (character.Parent) {
+        character.Destroy();
+      }
+      if (!player.Parent) {
+        return;
+      }
       if (profile.out) {
         writePlayer(player, 'Spectating', 'out');
-        if (everyoneOut()) this.allOut.fire();
+        if (everyoneOut()) {
+          this.allOut.fire();
+        }
       } else if (respawn === 'now' && DayNight.getPhase() === 'Day') {
         this.loadCharacter(player, Config.DAY_RESPAWN_HEALTH);
       } else {
@@ -239,7 +270,9 @@ class DeathSystem {
     profile.carried = [];
     PlayerData.sync(player);
     this.removeBundle(player.UserId, true);
-    if (items.size() === 0 && lost.size() === 0) return;
+    if (items.size() === 0 && lost.size() === 0) {
+      return;
+    }
 
     const offMap =
       math.max(math.abs(position.X), math.abs(position.Z)) >
@@ -251,7 +284,9 @@ class DeathSystem {
           TerrainGen.groundAt(position.X, position.Z),
           position.Z,
         );
-    for (const id of lost) Run.setLost(id, 'bundle');
+    for (const id of lost) {
+      Run.setLost(id, 'bundle');
+    }
     const bundle = new Bundle(player.UserId, player.DisplayName, items, lost);
     bundle.place(at, this.folder, (taker) => {
       return this.takeBundle(taker, bundle);
@@ -260,7 +295,9 @@ class DeathSystem {
   }
 
   private takeBundle(player: Player, bundle: Bundle) {
-    if (!bundle.model || !bundle.model.Parent || bundle.carrier) return;
+    if (!bundle.model || !bundle.model.Parent || bundle.carrier) {
+      return;
+    }
     if (player.UserId === bundle.ownerId) {
       this.removeBundle(bundle.ownerId, false);
       this.giveBack(player, bundle);
@@ -283,7 +320,9 @@ class DeathSystem {
       ...this.bundles,
     ]) {
       const carrier = bundle.carrier;
-      if (!carrier) continue;
+      if (!carrier) {
+        continue;
+      }
       if (!carrier.Parent) {
         this.removeBundle(ownerId, true); // se fue con el bulto: lo de dentro vuelve a esconderse
         continue;
@@ -291,7 +330,9 @@ class DeathSystem {
       const root = carrier.Character?.FindFirstChild('HumanoidRootPart') as
         | BasePart
         | undefined;
-      if (!root || !Config.isInRefuge(root.Position)) continue;
+      if (!root || !Config.isInRefuge(root.Position)) {
+        continue;
+      }
       writePlayer(carrier, 'CarryBundle', undefined);
       this.removeBundle(ownerId, false);
       const reward = math.floor(
@@ -314,12 +355,18 @@ class DeathSystem {
 
   // Mete el contenido del bulto en la bolsa de `player` (lo que no quepa se vende solo).
   private giveBack(player: Player, bundle: Bundle) {
-    if (!PlayerData.get(player)) return;
+    if (!PlayerData.get(player)) {
+      return;
+    }
     let overflow = 0;
     for (const item of bundle.items) {
-      if (!PlayerData.addToBag(player, item)) overflow += item.value;
+      if (!PlayerData.addToBag(player, item)) {
+        overflow += item.value;
+      }
     }
-    if (overflow > 0) PlayerData.addMoney(player, overflow);
+    if (overflow > 0) {
+      PlayerData.addMoney(player, overflow);
+    }
     for (const id of bundle.lost) {
       Run.setLost(id, 'carried');
       PlayerData.carry(player, id); // recuperar del bulto no reinicia la piedad
@@ -330,10 +377,16 @@ class DeathSystem {
   // Quita un bulto. lostToo = sus objetos perdidos vuelven a esconderse (se perdió sin rescatar).
   private removeBundle(ownerId: number, lostToo: boolean) {
     const bundle = this.bundles.get(ownerId);
-    if (!bundle) return;
+    if (!bundle) {
+      return;
+    }
     this.bundles.delete(ownerId);
     bundle.clear();
-    if (lostToo) for (const id of bundle.lost) Run.setLost(id, 'free');
+    if (lostToo) {
+      for (const id of bundle.lost) {
+        Run.setLost(id, 'free');
+      }
+    }
   }
 }
 

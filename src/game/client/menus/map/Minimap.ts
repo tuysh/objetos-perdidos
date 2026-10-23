@@ -40,7 +40,9 @@ function projectToMinimap(
   );
   const maxRadius = radius - 11;
   if (offset.Magnitude > maxRadius) {
-    if (!clampToEdge) return undefined;
+    if (!clampToEdge) {
+      return undefined;
+    }
     offset = offset.Unit.mul(maxRadius);
   }
   return new UDim2(0.5, offset.X, 0.5, offset.Y);
@@ -208,7 +210,9 @@ export class Minimap {
 
   step(state: MapState, localPlayer: Player) {
     const cameraCFrame = Workspace.CurrentCamera?.CFrame;
-    if (!cameraCFrame) return;
+    if (!cameraCFrame) {
+      return;
+    }
 
     const rawLook = new Vector3(
       cameraCFrame.LookVector.X,
@@ -306,7 +310,9 @@ export class Minimap {
     }
 
     for (const other of Players.GetPlayers()) {
-      if (other === localPlayer) continue;
+      if (other === localPlayer) {
+        continue;
+      }
       const otherRoot = aliveRootOf(other);
       if (otherRoot && inField(otherRoot.Position)) {
         putIcon(`p${other.UserId}`, otherRoot.Position, true, () => {

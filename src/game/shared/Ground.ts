@@ -116,10 +116,12 @@ export function vertex(i: number, j: number): Vector3 {
   const half = Config.MAP_SIZE / 2;
   let x = -half + i * CELL;
   let z = -half + j * CELL;
-  if (i > 0 && i < cells)
+  if (i > 0 && i < cells) {
     x += math.noise(i * 0.61 + seed, j * 0.37, 1.7) * CELL * 0.55;
-  if (j > 0 && j < cells)
+  }
+  if (j > 0 && j < cells) {
     z += math.noise(i * 0.29, j * 0.83 + seed, 4.3) * CELL * 0.55;
+  }
   return new Vector3(x, heightAt(x, z), z);
 }
 
@@ -155,7 +157,9 @@ export function raycastParams(): RaycastParams {
     'FarRing',
   ]) {
     const folder = Workspace.FindFirstChild(name);
-    if (folder) folders.push(folder);
+    if (folder) {
+      folders.push(folder);
+    }
   }
   groundRaycastParams.FilterDescendantsInstances = folders;
   return groundRaycastParams;

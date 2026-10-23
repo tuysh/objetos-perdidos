@@ -472,7 +472,9 @@ export function startMoon() {
 
   RunService.RenderStepped.Connect((dt) => {
     const cam = Workspace.CurrentCamera;
-    if (!cam) return;
+    if (!cam) {
+      return;
+    }
 
     const camPos = cam.CFrame.Position;
     const active = isMoonActive(camPos);
@@ -525,7 +527,9 @@ export function startMoon() {
 
     // Detectar si el jugador mira fijamente la Luna
     const toMoon = worldPos.sub(camPos);
-    if (toMoon.Magnitude < 1) return;
+    if (toMoon.Magnitude < 1) {
+      return;
+    }
 
     if (cam.CFrame.LookVector.Dot(toMoon.Unit) > 0.985) {
       stare += dt;

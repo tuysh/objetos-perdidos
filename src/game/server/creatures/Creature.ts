@@ -30,9 +30,15 @@ function edgePosition(): Vector3 {
   const half = Config.MAP_SIZE / 2 - 5;
   const along = math.random(-half, half);
   const side = math.random(1, 4);
-  if (side === 1) return new Vector3(half, 0, along);
-  if (side === 2) return new Vector3(-half, 0, along);
-  if (side === 3) return new Vector3(along, 0, half);
+  if (side === 1) {
+    return new Vector3(half, 0, along);
+  }
+  if (side === 2) {
+    return new Vector3(-half, 0, along);
+  }
+  if (side === 3) {
+    return new Vector3(along, 0, half);
+  }
   return new Vector3(along, 0, -half);
 }
 
@@ -59,8 +65,12 @@ class CreatureSystem {
     let count =
       1 +
       math.floor(Players.GetPlayers().size() / Config.SON_EXTRA_PER_PLAYERS);
-    if (DayNight.getDay() >= EXTRA_SON_FROM_NIGHT) count += 1;
-    if (Nights.has('Muchos')) count += 1;
+    if (DayNight.getDay() >= EXTRA_SON_FROM_NIGHT) {
+      count += 1;
+    }
+    if (Nights.has('Muchos')) {
+      count += 1;
+    }
     return math.min(count, MAX_SONS);
   }
 
@@ -73,10 +83,13 @@ class CreatureSystem {
   // Irrupción: el hijo puede entrar al refugio `duration` s. Avisa la Alarma (si la tienen).
   breach(duration: number, phaseId = this.phaseId) {
     task.spawn(() => {
-      if (!World.alarm(SystemLines.creatureAlarm))
+      if (!World.alarm(SystemLines.creatureAlarm)) {
         Remotes.Notify.fireAll(SystemLines.creatureBreach);
+      }
       task.wait(Config.ALARM_WARNING);
-      if (!this.isNight(phaseId)) return;
+      if (!this.isNight(phaseId)) {
+        return;
+      }
       this.breaching = true;
       task.wait(duration);
       if (this.phaseId === phaseId && this.breaching) {
@@ -100,7 +113,9 @@ class CreatureSystem {
 
   hit(prey: Prey, now: number) {
     const last = this.lastHitAt.get(prey.player);
-    if (last !== undefined && now - last < Config.SON_HIT_COOLDOWN) return;
+    if (last !== undefined && now - last < Config.SON_HIT_COOLDOWN) {
+      return;
+    }
     this.lastHitAt.set(prey.player, now);
     writeCharacter(prey.character, 'LastHit', 'Criatura');
     prey.humanoid.TakeDamage(Config.SON_DAMAGE);
@@ -109,7 +124,9 @@ class CreatureSystem {
   start() {
     // Las 3:17 de una Noche Roja: RED_PEAK_SECONDS en que el hijo corre más
     DayNight.callTime.connect(() => {
-      if (!Nights.has('Roja')) return;
+      if (!Nights.has('Roja')) {
+        return;
+      }
       Run.nightFlags.redPeak = os.clock() + RED_PEAK_SECONDS;
       Remotes.Notify.fireAll(SystemLines.redPeak);
     });
@@ -119,10 +136,11 @@ class CreatureSystem {
     DayNight.dayStarted.connect(() => {
       return this.onDay();
     });
-    if (DayNight.getPhase() === 'Night')
+    if (DayNight.getPhase() === 'Night') {
       task.defer(() => {
         return this.onNight();
       });
+    }
     Players.PlayerRemoving.Connect((player) => {
       return this.lastHitAt.delete(player);
     });
@@ -140,10 +158,16 @@ class CreatureSystem {
     const night = DayNight.getDay();
     const nightLength = DayNight.timeLeft();
     task.spawn(() => {
-      if (night <= 1) task.wait(Config.SON_NIGHT1_APPEAR);
-      if (!this.isNight(phaseId)) return;
+      if (night <= 1) {
+        task.wait(Config.SON_NIGHT1_APPEAR);
+      }
+      if (!this.isNight(phaseId)) {
+        return;
+      }
       const howMany = this.count();
-      for (let i = 0; i < howMany; i++) this.spawnOne();
+      for (let i = 0; i < howMany; i++) {
+        this.spawnOne();
+      }
     });
     task.delay(nightLength * 0.4, () => {
       return this.tryBreak(phaseId);
@@ -168,7 +192,9 @@ class CreatureSystem {
   }
 
   private despawn() {
-    for (const son of this.sons) son.destroy();
+    for (const son of this.sons) {
+      son.destroy();
+    }
     this.sons = [];
   }
 
@@ -177,8 +203,9 @@ class CreatureSystem {
     if (
       !this.isNight(phaseId) ||
       DayNight.getDay() < Config.SON_ENTER_FROM_NIGHT
-    )
+    ) {
       return;
+    }
     const outside = Players.GetPlayers()
       .filter((player) => {
         const root = player.Character?.FindFirstChild('HumanoidRootPart');
@@ -190,8 +217,12 @@ class CreatureSystem {
     let chance =
       Config.SON_ENTER_PER_MISSING_PART * World.missingBasic() +
       Config.SON_ENTER_PER_EXTRA_OUTSIDE * math.max(0, outside - 1);
-    if (World.isComplete()) chance = 0; // con las 4 partes nunca entra (salvo que rompa una)
-    if (math.random() < chance) this.breach(Config.BREACH_DURATION, phaseId);
+    if (World.isComplete()) {
+      chance = 0; // con las 4 partes nunca entra (salvo que rompa una)
+    }
+    if (math.random() < chance) {
+      this.breach(Config.BREACH_DURATION, phaseId);
+    }
   }
 
   // Desde SON_BREAK_FROM_NIGHT intenta romper una parte. El Refuerzo (o la Vigilia completa) lo evita.
@@ -199,17 +230,22 @@ class CreatureSystem {
     if (
       DayNight.getDay() < Config.SON_BREAK_FROM_NIGHT ||
       !this.isNight(phaseId)
-    )
+    ) {
       return;
+    }
     const options = World.breakable();
-    if (options.size() === 0) return;
+    if (options.size() === 0) {
+      return;
+    }
     if (World.has('Refuerzo') || Run.nightFlags.noBreak === true) {
       Remotes.Notify.fireAll(SystemLines.creatureBlocked);
       return;
     }
     World.alarm(SystemLines.creatureBreaking);
     task.wait(Config.ALARM_WARNING);
-    if (!this.isNight(phaseId)) return;
+    if (!this.isNight(phaseId)) {
+      return;
+    }
     const pick = options[math.random(0, options.size() - 1)];
     World.breakPart(pick);
     Remotes.Notify.fireAll(

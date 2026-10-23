@@ -244,9 +244,13 @@ export function startScenery() {
   // Árboles: lejos unos de otros
   const trees: Vector3[] = [];
   for (let attempt = 0; attempt < TREES * 3; attempt++) {
-    if (trees.size() >= TREES) break;
+    if (trees.size() >= TREES) {
+      break;
+    }
     const [at] = findSpot();
-    if (!at) continue;
+    if (!at) {
+      continue;
+    }
     let farEnough = true;
     for (const other of trees) {
       if (other.sub(at).Magnitude < 60) {
@@ -264,7 +268,9 @@ export function startScenery() {
   // Ramitos: más tulipanes donde el pasto está rosa, margaritas en el resto
   for (let i = 0; i < FLOWER_CLUSTERS; i++) {
     const [center] = findSpot();
-    if (!center) continue;
+    if (!center) {
+      continue;
+    }
     const pinkish = math.noise(center.X / 70, center.Z / 70, seed + 50) > 0.2;
     const count = rng.NextInteger(3, 6);
     for (let j = 0; j < count; j++) {

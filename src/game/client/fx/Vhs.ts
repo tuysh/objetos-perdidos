@@ -86,7 +86,9 @@ export function startVhs() {
     const maxLines = tenFoot ? 140 : 300;
     const viewportHeight = camera ? camera.ViewportSize.Y : 750;
     const count = math.clamp(math.floor(viewportHeight / step), 60, maxLines);
-    if (count === lineCount) return;
+    if (count === lineCount) {
+      return;
+    }
 
     lineCount = count;
     linesContainer.ClearAllChildren();

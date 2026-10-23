@@ -68,7 +68,9 @@ export function startRunner() {
     const hrp = character?.FindFirstChild('HumanoidRootPart') as
       | BasePart
       | undefined;
-    if (!hrp) return;
+    if (!hrp) {
+      return;
+    }
 
     const origin = hrp.Position;
     if (

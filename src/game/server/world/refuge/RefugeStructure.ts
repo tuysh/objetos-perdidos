@@ -39,7 +39,9 @@ function wallpaperColor(): Color3 | undefined {
     const skinId = Collection.equipped(player, 'wallpaper');
     const color =
       skinId !== undefined ? skinById.get(skinId)?.color : undefined;
-    if (color) return color;
+    if (color) {
+      return color;
+    }
   }
   return undefined;
 }
@@ -72,16 +74,25 @@ export class RefugeStructure {
       'Paredes',
       'Cerca',
     ]) {
-      if (stateOf(partId) === 'broken') this.buildDebris(folder);
+      if (stateOf(partId) === 'broken') {
+        this.buildDebris(folder);
+      }
     }
-    if (owned('Puerta'))
+    if (owned('Puerta')) {
       this.buildDoors(folder, owned('Paredes'), owned('Cerca'));
-    if (owned('Luces')) this.buildLamps(folder);
-    if (owned('Alarma')) this.buildSiren(folder);
+    }
+    if (owned('Luces')) {
+      this.buildLamps(folder);
+    }
+    if (owned('Alarma')) {
+      this.buildSiren(folder);
+    }
 
     // El hijo atraviesa la estructura (si no, se atasca en la cerca): grupo de colisión aparte.
     for (const descendant of folder.GetDescendants()) {
-      if (descendant.IsA('BasePart')) descendant.CollisionGroup = 'Refuge';
+      if (descendant.IsA('BasePart')) {
+        descendant.CollisionGroup = 'Refuge';
+      }
     }
   }
 
@@ -99,10 +110,14 @@ export class RefugeStructure {
   // La sirena destella unos segundos (si hay alarma).
   flashSiren() {
     const siren = this.siren;
-    if (!siren) return;
+    if (!siren) {
+      return;
+    }
     task.spawn(() => {
       for (let i = 0; i < 12; i++) {
-        if (!siren.Parent) return;
+        if (!siren.Parent) {
+          return;
+        }
         siren.Color = Color3.fromRGB(255, 40, 80);
         task.wait(0.25);
         siren.Color = Color3.fromRGB(255, 160, 180);
@@ -123,7 +138,9 @@ export class RefugeStructure {
       const segmentLength = (2 * math.pi * radius) / WALL_SEGMENTS + 0.3;
       const wallpaper = wallpaperColor();
       for (let i = 0; i < WALL_SEGMENTS; i++) {
-        if (i % (WALL_SEGMENTS / ENTRANCES) === 0) continue; // hueco de una entrada
+        if (i % (WALL_SEGMENTS / ENTRANCES) === 0) {
+          continue; // hueco de una entrada
+        }
         const cf = ringCFrame((i / WALL_SEGMENTS) * 2 * math.pi, radius);
         RefugeLook.wall(
           cf,
@@ -133,17 +150,21 @@ export class RefugeStructure {
           i % 2 === 1,
           wallpaper,
         );
-        if (braced && i % 3 === 0)
+        if (braced && i % 3 === 0) {
           RefugeLook.brace(cf, segmentLength, WALL_HEIGHT * 0.6, folder);
+        }
       }
     } else if (fence) {
       const segmentLength = (2 * math.pi * radius) / FENCE_SEGMENTS + 0.3;
       for (let i = 0; i < FENCE_SEGMENTS; i++) {
-        if (i % (FENCE_SEGMENTS / ENTRANCES) === 0) continue;
+        if (i % (FENCE_SEGMENTS / ENTRANCES) === 0) {
+          continue;
+        }
         const cf = ringCFrame((i / FENCE_SEGMENTS) * 2 * math.pi, radius);
         RefugeLook.fence(cf, segmentLength, folder);
-        if (braced && i % 2 === 0)
+        if (braced && i % 2 === 0) {
           RefugeLook.brace(cf, segmentLength, 3, folder);
+        }
       }
     } else {
       // Unos postes rotos e inclinados: alguien empezó una cerca y la abandonó. Con la semilla
@@ -187,21 +208,23 @@ export class RefugeStructure {
         center.Z + math.sin(angle) * radius,
       );
       const cf = CFrame.lookAt(position, new Vector3(center.X, 0, center.Z));
-      if (walls)
+      if (walls) {
         RefugeLook.entrance(
           cf,
           (2 * math.pi * radius) / WALL_SEGMENTS - 0.6,
           'door',
           folder,
         );
-      else if (fence)
+      } else if (fence) {
         RefugeLook.entrance(
           cf,
           (2 * math.pi * radius) / FENCE_SEGMENTS - 0.4,
           'gate',
           folder,
         );
-      else RefugeLook.entrance(cf, 4, 'door', folder);
+      } else {
+        RefugeLook.entrance(cf, 4, 'door', folder);
+      }
     }
   }
 
@@ -229,7 +252,9 @@ export class RefugeStructure {
     task.spawn(() => {
       while (bulb.Parent) {
         task.wait(math.random() * 4 + 0.5);
-        if (!this.areLightsOn()) continue;
+        if (!this.areLightsOn()) {
+          continue;
+        }
         const blinks = math.random(1, 3);
         for (let i = 0; i < blinks; i++) {
           bulb.Transparency = 0.7;

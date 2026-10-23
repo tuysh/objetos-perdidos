@@ -76,13 +76,17 @@ class NewsTvsCard implements DeckEvent {
         task.wait(1);
         seconds += 1;
         this.showHeadline(seconds);
-        for (const player of Players.GetPlayers()) this.watchTick(player);
+        for (const player of Players.GetPlayers()) {
+          this.watchTick(player);
+        }
       }
     });
   }
 
   stop() {
-    if (this.loop) task.cancel(this.loop);
+    if (this.loop) {
+      task.cancel(this.loop);
+    }
     this.loop = undefined;
     this.folder?.Destroy();
     this.folder = undefined;
@@ -92,7 +96,9 @@ class NewsTvsCard implements DeckEvent {
     const headlines = EventCopy.tvNews;
     const text =
       headlines[math.floor(seconds / HEADLINE_SECONDS) % headlines.size()];
-    for (const tv of this.tvs) tv.ticker.Text = text;
+    for (const tv of this.tvs) {
+      tv.ticker.Text = text;
+    }
   }
 
   // Cada segundo: quien sigue quieto frente a la misma tele suma un segundo.
@@ -100,7 +106,9 @@ class NewsTvsCard implements DeckEvent {
     const root = player.Character?.FindFirstChild('HumanoidRootPart') as
       | BasePart
       | undefined;
-    if (!root || this.watchedAll.has(player)) return;
+    if (!root || this.watchedAll.has(player)) {
+      return;
+    }
     const tv = this.tvs.find((candidate) => {
       return flatDistance(candidate.position, root.Position) <= WATCH_RANGE;
     });
@@ -114,8 +122,9 @@ class NewsTvsCard implements DeckEvent {
       viewing.tv !== tv ||
       root.Position.sub(viewing.startPosition).Magnitude > STILL_TOLERANCE
     ) {
-      if (viewing?.tv !== tv)
+      if (viewing?.tv !== tv) {
         Remotes.Notify.fireClient(player, EventCopy.lines.tvWatch);
+      }
       this.viewers.set(player, {
         tv,
         seconds: 0,
@@ -124,8 +133,9 @@ class NewsTvsCard implements DeckEvent {
       return;
     }
     viewing.seconds += 1;
-    if (viewing.seconds >= Config.EVENT.Televisores.watch)
+    if (viewing.seconds >= Config.EVENT.Televisores.watch) {
       this.finishWatching(player);
+    }
   }
 
   private finishWatching(player: Player) {

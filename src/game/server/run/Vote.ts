@@ -46,8 +46,9 @@ class OpenVote {
   // La opción ganadora: la más votada; si empatan, la de quien esté más cerca de `where`.
   winner(): string {
     const tally = new Map<string, number>();
-    for (const [, choice] of this.votes)
+    for (const [, choice] of this.votes) {
       tally.set(choice, (tally.get(choice) ?? 0) + 1);
+    }
     let top: string | undefined;
     let topCount = 0;
     let tie = false;
@@ -60,7 +61,9 @@ class OpenVote {
         tie = true;
       }
     }
-    if (tie) top = this.closestTiedChoice(tally, topCount) ?? top;
+    if (tie) {
+      top = this.closestTiedChoice(tally, topCount) ?? top;
+    }
     return top ?? this.defaultOption;
   }
 
@@ -68,15 +71,21 @@ class OpenVote {
     tally: Map<string, number>,
     topCount: number,
   ): string | undefined {
-    if (!this.where) return undefined;
+    if (!this.where) {
+      return undefined;
+    }
     let best: string | undefined;
     let bestDistance = math.huge;
     for (const [player, choice] of this.votes) {
-      if (tally.get(choice) !== topCount) continue;
+      if (tally.get(choice) !== topCount) {
+        continue;
+      }
       const root = player.Character?.FindFirstChild('HumanoidRootPart') as
         | BasePart
         | undefined;
-      if (!root) continue;
+      if (!root) {
+        continue;
+      }
       const distance = root.Position.sub(this.where).Magnitude;
       if (distance < bestDistance) {
         best = choice;
@@ -98,7 +107,9 @@ class GroupVote {
     defaultOption: string,
     onDone: (choice: string) => void,
   ) {
-    while (this.current) task.wait(QUEUE_CHECK_INTERVAL);
+    while (this.current) {
+      task.wait(QUEUE_CHECK_INTERVAL);
+    }
     const vote = new OpenVote(options, where, defaultOption, onDone);
     this.current = vote;
     Remotes.Vote.fireAll({
@@ -115,17 +126,27 @@ class GroupVote {
   start() {
     Remotes.VoteCast.onServer((player, voteId, choice) => {
       const vote = this.current;
-      if (!vote || !typeIs(voteId, 'string') || voteId !== vote.id) return;
-      if (!typeIs(choice, 'string') || !vote.isOption(choice)) return;
+      if (!vote || !typeIs(voteId, 'string') || voteId !== vote.id) {
+        return;
+      }
+      if (!typeIs(choice, 'string') || !vote.isOption(choice)) {
+        return;
+      }
       vote.votes.set(player, choice);
-      if (vote.everyoneVoted()) this.finish(vote); // no hace falta esperar
+      if (vote.everyoneVoted()) {
+        this.finish(vote); // no hace falta esperar
+      }
     });
   }
 
   private finish(vote: OpenVote) {
-    if (vote.finished) return;
+    if (vote.finished) {
+      return;
+    }
     vote.finished = true;
-    if (this.current === vote) this.current = undefined;
+    if (this.current === vote) {
+      this.current = undefined;
+    }
     Remotes.Vote.fireAll(undefined);
     const choice = vote.winner();
     task.spawn(vote.onDone, choice);

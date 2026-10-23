@@ -44,7 +44,9 @@ class FullPoolCard implements DeckEvent {
 
   start(context: EventContext) {
     const pools = Liminal.pools();
-    if (pools.size() === 0) return;
+    if (pools.size() === 0) {
+      return;
+    }
     const pool = pools[context.rng.NextInteger(0, pools.size() - 1)];
     const folder = new Instance('Folder');
     folder.Name = 'PiscinaLlena';
@@ -67,23 +69,30 @@ class FullPoolCard implements DeckEvent {
     });
     this.warned.clear();
     this.damageLoop = task.spawn(() => {
-      while (true) this.hurtSwimmers(water, task.wait(DAMAGE_TICK));
+      while (true) {
+        this.hurtSwimmers(water, task.wait(DAMAGE_TICK));
+      }
     });
   }
 
   stop() {
-    if (this.damageLoop) task.cancel(this.damageLoop);
+    if (this.damageLoop) {
+      task.cancel(this.damageLoop);
+    }
     this.damageLoop = undefined;
     this.folder?.Destroy();
     this.folder = undefined;
   }
 
   private takePrize(player: Player, shine: BasePart, at: Vector3) {
-    if (!shine.Parent) return; // ya lo sacó otro
+    if (!shine.Parent) {
+      return; // ya lo sacó otro
+    }
     shine.Destroy();
     Digging.giveItem(player, 'rare', at);
-    if (math.random() < Config.EVENT.Piscina.lostChance)
+    if (math.random() < Config.EVENT.Piscina.lostChance) {
       Digging.grantLost(player, at, 'piscina');
+    }
     Run.addMeter(TRUTH_PRIZE);
     Run.fragment('la_piscina');
     Remotes.Notify.fireClient(player, EventCopy.lines.poolPrize);
@@ -92,7 +101,9 @@ class FullPoolCard implements DeckEvent {
   private hurtSwimmers(water: BasePart, dt: number) {
     for (const player of Players.GetPlayers()) {
       const body = livingBody(player);
-      if (!body || !isUnderWater(water, body.root.Position)) continue;
+      if (!body || !isUnderWater(water, body.root.Position)) {
+        continue;
+      }
       if (!this.warned.has(player)) {
         this.warned.add(player);
         Remotes.Notify.fireClient(player, EventCopy.lines.poolDive);

@@ -23,11 +23,15 @@ function spawnGhost(): Model | undefined {
   const root = character?.FindFirstChild('HumanoidRootPart') as
     | BasePart
     | undefined;
-  if (!camera || !root) return undefined;
+  if (!camera || !root) {
+    return undefined;
+  }
 
   const look = camera.CFrame.LookVector;
   const flat = new Vector3(look.X, 0, look.Z);
-  if (flat.Magnitude < 0.01) return undefined;
+  if (flat.Magnitude < 0.01) {
+    return undefined;
+  }
 
   const dir = CFrame.Angles(0, math.rad(math.random(-60, 60)), 0).mul(
     flat.Unit,
@@ -38,7 +42,9 @@ function spawnGhost(): Model | undefined {
     new Vector3(0, -1000, 0),
     Ground.raycastParams(),
   );
-  if (!hit) return undefined;
+  if (!hit) {
+    return undefined;
+  }
 
   const at = new Vector3(pos.X, hit.Position.Y, pos.Z);
   const face = new Vector3(root.Position.X, at.Y, root.Position.Z);
@@ -64,11 +70,15 @@ function watchGhost(ghost: Model) {
 
   while (elapsed < lifetime && ghost.Parent && root.Parent) {
     const cam = Workspace.CurrentCamera;
-    if (!cam) break;
+    if (!cam) {
+      break;
+    }
 
     const toGhost = ghost.GetPivot().Position.sub(cam.CFrame.Position);
     const distance = toGhost.Magnitude;
-    if (distance < 70) break;
+    if (distance < 70) {
+      break;
+    }
 
     if (
       seenAt === undefined &&

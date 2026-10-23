@@ -126,7 +126,9 @@ class OthersNpcs {
     const copy = NpcDialogues.others;
     for (let i = 1; i <= Config.OTHERS_COUNT; i++) {
       const id = `Otro${i}`;
-      if (npcFolder.FindFirstChild(id)) continue;
+      if (npcFolder.FindFirstChild(id)) {
+        continue;
+      }
 
       const point = randomFieldPoint();
       const { model, base, height } = buildOtherFigure(id, point);
@@ -203,7 +205,9 @@ class OthersNpcs {
 
   // Una fila de Los Otros barre el campo de lado a lado.
   startBatida() {
-    if (this.batida) return;
+    if (this.batida) {
+      return;
+    }
     const cfg = Config.EVENT.Batida;
     const half = Config.MAP_SIZE / 2 - 40;
     const angle = math.random() * math.pi * 2;
@@ -266,7 +270,9 @@ class OthersNpcs {
   }
 
   stopBatida() {
-    if (!this.batida) return;
+    if (!this.batida) {
+      return;
+    }
     for (const member of this.batida.members) {
       member.model.Destroy();
     }
@@ -328,7 +334,9 @@ class OthersNpcs {
   private tick(dt: number) {
     const now = os.clock();
     for (const walker of this.walkers) {
-      if (!walker.model.Parent) continue;
+      if (!walker.model.Parent) {
+        continue;
+      }
       const pos = walker.base.Position;
       let nextBase: CFrame | undefined;
 
@@ -379,7 +387,9 @@ class OthersNpcs {
       const half = Config.MAP_SIZE / 2 - 10;
       const speed = line.leaving ? 6 : 2.5;
       for (const member of line.members) {
-        if (!member.model.Parent) continue;
+        if (!member.model.Parent) {
+          continue;
+        }
         const pos = member.base.Position;
         let nextBase: CFrame | undefined;
 

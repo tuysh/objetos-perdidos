@@ -86,10 +86,14 @@ class LobbyBoards {
     this.buildMods(folder);
 
     Remotes.SetMods.onServer((player, ids) => {
-      if (!typeIs(ids, 'table')) return;
+      if (!typeIs(ids, 'table')) {
+        return;
+      }
       const out: string[] = [];
       for (const [, id] of pairs(ids as Record<number, unknown>)) {
-        if (!typeIs(id, 'string') || out.includes(id)) continue;
+        if (!typeIs(id, 'string') || out.includes(id)) {
+          continue;
+        }
         const modifier = modifierById.get(id);
         if (
           modifier &&

@@ -21,16 +21,20 @@ export const WorldCopy = {
     deliverAction: 'Entregar a Sol',
     deliverNothing: 'No traes nada de Sol.',
     albumAction: 'Álbum',
-    potAction: (amount: number) => `Donar $${amount} al bote`,
+    potAction: (amount: number) => {
+      return `Donar $${amount} al bote`;
+    },
     potPoor: 'No te alcanza.',
-    potDonated: (playerName: string, amount: number, potTotal: number) =>
-      `${playerName} donó $${amount} al bote del refugio (hay $${potTotal}).`,
+    potDonated: (playerName: string, amount: number, potTotal: number) => {
+      return `${playerName} donó $${amount} al bote del refugio (hay $${potTotal}).`;
+    },
     lightsOff: 'Apagar las luces',
     lightsOn: 'Encender las luces',
     stolenTake: 'Cargar',
     stolenCarry: 'Llévala al refugio.',
-    stolenBack: (playerName: string, partName: string) =>
-      `${playerName} devolvió ${partName} al refugio.`,
+    stolenBack: (playerName: string, partName: string) => {
+      return `${playerName} devolvió ${partName} al refugio.`;
+    },
   },
 
   // Letreros del campo. server/Liminal elige uno al azar al colocar un poste.

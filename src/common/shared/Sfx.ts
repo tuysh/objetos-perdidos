@@ -68,7 +68,9 @@ for (const [name] of pairs(SoundAtlas)) {
 
 function regionOf(name: string): SoundRegion | undefined {
   const exact = SoundAtlas[name];
-  if (exact) return exact;
+  if (exact) {
+    return exact;
+  }
   const variants = variantsOf.get(name);
   return variants
     ? SoundAtlas[variants[math.random(0, variants.size() - 1)]]
@@ -77,7 +79,9 @@ function regionOf(name: string): SoundRegion | undefined {
 
 function assetIdOf(file: string): string | undefined {
   const id = SoundFileIds[file];
-  if (id === undefined || id === '') return undefined;
+  if (id === undefined || id === '') {
+    return undefined;
+  }
   return id.match('^%d+$')[0] !== undefined ? `rbxassetid://${id}` : id;
 }
 
@@ -97,10 +101,14 @@ function setUp(sound: Sound, name: string): number | undefined {
     return library.length;
   }
   const region = regionOf(name);
-  if (!region) return undefined;
+  if (!region) {
+    return undefined;
+  }
   const [file, start, finish, looped] = region;
   const id = assetIdOf(file);
-  if (!id) return undefined;
+  if (!id) {
+    return undefined;
+  }
   sound.SoundId = id;
   sound.PlaybackRegionsEnabled = true;
   sound.PlaybackRegion = new NumberRange(start, finish);
@@ -125,13 +133,17 @@ function build(
     options.vary !== undefined ? (math.random() * 2 - 1) * options.vary : 0;
   const speed = (options.speed ?? 1) * (1 + randomness);
   sound.PlaybackSpeed *= speed;
-  if (options.looped !== undefined) sound.Looped = options.looped;
+  if (options.looped !== undefined) {
+    sound.Looped = options.looped;
+  }
   if (options.minDistance !== undefined || options.maxDistance !== undefined) {
     sound.RollOffMode = Enum.RollOffMode.InverseTapered;
     sound.RollOffMinDistance = options.minDistance ?? 8;
     sound.RollOffMaxDistance = options.maxDistance ?? 120;
   }
-  if (options.group) sound.SoundGroup = options.group;
+  if (options.group) {
+    sound.SoundGroup = options.group;
+  }
   sound.Parent = parent;
   return [
     sound,
@@ -195,7 +207,9 @@ export function at(
   }
   const [sound, length] = build(name, parent, settings);
   playOnce(sound, length);
-  if (typeIs(where, 'Vector3')) Debris.AddItem(parent, (length ?? 0) + 0.6);
+  if (typeIs(where, 'Vector3')) {
+    Debris.AddItem(parent, (length ?? 0) + 0.6);
+  }
 }
 
 // Una pieza de música en 2D: entra y sale con un fundido de 3 s y suena una vez (o hasta
@@ -225,7 +239,9 @@ export function piece(
     ? (maxSeconds ?? length)
     : math.min(length, maxSeconds ?? length);
   const fadeOutAt = os.clock() + duration - 3;
-  while (os.clock() < fadeOutAt && keepPlaying()) task.wait(0.25);
+  while (os.clock() < fadeOutAt && keepPlaying()) {
+    task.wait(0.25);
+  }
   TweenService.Create(sound, fade, {
     Volume: 0,
   }).Play();

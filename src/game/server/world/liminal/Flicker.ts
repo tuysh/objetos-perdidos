@@ -44,7 +44,9 @@ class LiminalFlicker {
       let nextFlickerAt = 0;
       while (true) {
         task.wait(TICK_SECONDS);
-        for (const television of this.televisions) showStatic(television);
+        for (const television of this.televisions) {
+          showStatic(television);
+        }
         if (flickering) {
           setLampOn(flickering, math.random() < 0.5);
           if (math.random() < 0.25) {

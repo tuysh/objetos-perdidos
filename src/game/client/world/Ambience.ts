@@ -47,7 +47,9 @@ function makeInvisiblePart(pos: Vector3): Part {
 
 function playFootstepsBehind() {
   const camera = Workspace.CurrentCamera;
-  if (!camera) return;
+  if (!camera) {
+    return;
+  }
 
   const part = makeInvisiblePart(
     camera.CFrame.mul(new CFrame(0, -2, 6)).Position,
@@ -112,7 +114,9 @@ export function startAmbience() {
     const root = player.Character?.FindFirstChild('HumanoidRootPart') as
       | BasePart
       | undefined;
-    if (!root) return;
+    if (!root) {
+      return;
+    }
     const angle = math.random() * math.pi * 2;
     const position = root.Position.add(
       new Vector3(math.cos(angle) * radius, 3, math.sin(angle) * radius),
@@ -240,11 +244,12 @@ export function startAmbience() {
   task.spawn(() => {
     for (;;) {
       let red = readWorld('RedMoon') === true;
-      const waitTime = red
-        ? math.random(15, 35)
-        : isNight()
-          ? math.random(40, 90)
-          : math.random(70, 150);
+      let waitTime = math.random(70, 150);
+      if (red) {
+        waitTime = math.random(15, 35);
+      } else if (isNight()) {
+        waitTime = math.random(40, 90);
+      }
       task.wait(waitTime);
 
       const root = player.Character?.FindFirstChild('HumanoidRootPart') as
@@ -334,8 +339,10 @@ export function startAmbience() {
         math.sin(voiceAngle) * orbitRadius,
       ),
     );
-    const wantedVoiceVol =
-      !night || os.clock() < voiceSilentUntil ? 0 : voiceBoost > 0 ? 0.5 : 0.12;
+    let wantedVoiceVol = 0;
+    if (night && os.clock() >= voiceSilentUntil) {
+      wantedVoiceVol = voiceBoost > 0 ? 0.5 : 0.12;
+    }
     voices.Volume += (wantedVoiceVol - voices.Volume) * math.min(1, dt * 2);
 
     // Zumbido de los fluorescentes, más fuerte cerca del refugio (solo con las luces prendidas)
@@ -345,7 +352,13 @@ export function startAmbience() {
       (lights ? 0.25 : 0.05);
 
     // Dron: siempre, más fuerte y grave de noche; vaga de tono
-    drone.Volume = night ? 0.45 : dusk ? 0.35 : 0.15;
+    let droneVolume = 0.15;
+    if (night) {
+      droneVolume = 0.45;
+    } else if (dusk) {
+      droneVolume = 0.35;
+    }
+    drone.Volume = droneVolume;
     drone.PlaybackSpeed =
       (night || dusk ? 0.85 : 1) +
       math.sin(elapsed * 0.07) * 0.05 +

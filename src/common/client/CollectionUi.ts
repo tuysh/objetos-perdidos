@@ -87,7 +87,9 @@ const TOAST_HIDDEN = new UDim2(0.5, 0, 0, -120);
 
 function countKeys(set: object): number {
   let count = 0;
-  for (const _ of pairs(set)) count++;
+  for (const _ of pairs(set)) {
+    count++;
+  }
   return count;
 }
 
@@ -117,7 +119,9 @@ class CollectionUi {
 
     CollectionRemotes.Snapshot.onClient((snapshot) => {
       this.data = snapshot;
-      if (this.panel?.frame.Visible) this.refresh();
+      if (this.panel?.frame.Visible) {
+        this.refresh();
+      }
     });
     this.refresh();
 
@@ -152,10 +156,13 @@ class CollectionUi {
     ContextActionService.BindAction(
       'ToggleCollection',
       (_, state, input) => {
-        if (state !== Enum.UserInputState.Begin)
+        if (state !== Enum.UserInputState.Begin) {
           return Enum.ContextActionResult.Pass;
+        }
         if (input.KeyCode === Enum.KeyCode.DPadUp) {
-          if (Ui.isModalOpen()) return Enum.ContextActionResult.Pass; // dentro de un panel la cruceta navega
+          if (Ui.isModalOpen()) {
+            return Enum.ContextActionResult.Pass; // dentro de un panel la cruceta navega
+          }
           this.open();
           return Enum.ContextActionResult.Sink;
         }
@@ -169,23 +176,32 @@ class CollectionUi {
   }
 
   open(tab?: TabId) {
-    if (!this.panel) return;
-    if (tab) this.tab = tab;
+    if (!this.panel) {
+      return;
+    }
+    if (tab) {
+      this.tab = tab;
+    }
     this.refresh();
     this.panel.body.CanvasPosition = Vector2.zero;
     this.panel.frame.Visible = true;
   }
 
   private toggle() {
-    if (this.panel?.frame.Visible) this.panel.frame.Visible = false;
-    else this.open();
+    if (this.panel?.frame.Visible) {
+      this.panel.frame.Visible = false;
+    } else {
+      this.open();
+    }
   }
 
   // El panel ---------------------------------------------------------------------------------
 
   private refresh() {
     const panel = this.panel;
-    if (!panel) return;
+    if (!panel) {
+      return;
+    }
     Ui.rebuildKeepingSelection(panel.frame, () => {
       Ui.clearList(panel.body);
       this.order = 0;
@@ -201,11 +217,17 @@ class CollectionUi {
         },
         this.nextOrder(),
       );
-      if (this.tab === 'fragments') this.showFragments();
-      else if (this.tab === 'achievements') this.showAchievements();
-      else if (this.tab === 'collectibles') this.showCollectibles();
-      else if (this.tab === 'skins') this.showSkins();
-      else this.showRecords();
+      if (this.tab === 'fragments') {
+        this.showFragments();
+      } else if (this.tab === 'achievements') {
+        this.showAchievements();
+      } else if (this.tab === 'collectibles') {
+        this.showCollectibles();
+      } else if (this.tab === 'skins') {
+        this.showSkins();
+      } else {
+        this.showRecords();
+      }
     });
   }
 
@@ -253,10 +275,14 @@ class CollectionUi {
     for (const group of FRAGMENT_GROUPS) {
       this.header(group);
       for (const fragment of FRAGMENTS) {
-        if (fragment.group !== group) continue;
-        if (this.data.fragments[fragment.id])
+        if (fragment.group !== group) {
+          continue;
+        }
+        if (this.data.fragments[fragment.id]) {
           this.row(fragment.title, fragment.text, true, 84);
-        else this.row('???', fragment.hint, false); // la silueta: solo la pista
+        } else {
+          this.row('???', fragment.hint, false); // la silueta: solo la pista
+        }
       }
     }
   }
@@ -304,14 +330,15 @@ class CollectionUi {
     for (const { slot, name } of SLOTS) {
       this.header(name);
       for (const skin of SKINS) {
-        if (skin.slot !== slot) continue;
+        if (skin.slot !== slot) {
+          continue;
+        }
         const owned = this.data.skins[skin.id] === true;
         const wearing = this.data.equipped[slot] === skin.id;
-        const description = owned
-          ? wearing
-            ? 'Puesto.'
-            : 'Desbloqueado.'
-          : skin.howToUnlock;
+        let description = skin.howToUnlock;
+        if (owned) {
+          description = wearing ? 'Puesto.' : 'Desbloqueado.';
+        }
         const action = owned
           ? {
               text: wearing ? 'Quitar' : 'Poner',
@@ -419,18 +446,24 @@ class CollectionUi {
       task.spawn(() => {
         for (let i = 0; i < 6; i++) {
           task.wait(0.07);
-          if (this.toastToken !== token) return;
+          if (this.toastToken !== token) {
+            return;
+          }
           star.Rotation = math.random(-25, 25);
         }
         star.Rotation = 0;
       });
       task.delay(isFragment ? 6 : 4, () => {
-        if (this.toastToken !== token) return;
+        if (this.toastToken !== token) {
+          return;
+        }
         TweenService.Create(toast, new TweenInfo(0.5), {
           Position: TOAST_HIDDEN,
         }).Play();
         task.delay(0.5, () => {
-          if (this.toastToken === token) toast.Visible = false;
+          if (this.toastToken === token) {
+            toast.Visible = false;
+          }
         });
       });
     };
@@ -438,19 +471,24 @@ class CollectionUi {
     CollectionRemotes.Award.onClient((kind: AwardKind, id: string) => {
       if (kind === 'achievement') {
         const achievement = achievementById.get(id);
-        if (achievement)
+        if (achievement) {
           show(`LOGRO: ${achievement.name}`, achievement.desc, false);
+        }
       } else if (kind === 'collectible') {
         const collectible = collectibleById.get(id);
-        if (collectible)
+        if (collectible) {
           show(`ENCONTRASTE: ${collectible.name}`, collectible.desc, false);
+        }
       } else if (kind === 'fragment') {
         const fragment = fragmentById.get(id);
-        if (fragment) show(`FRAGMENTO: ${fragment.title}`, fragment.hint, true);
+        if (fragment) {
+          show(`FRAGMENTO: ${fragment.title}`, fragment.hint, true);
+        }
       } else {
         const skin = skinById.get(id);
-        if (skin)
+        if (skin) {
           show(`COSMÉTICO: ${skin.name}`, 'Póntelo en la colección.', false);
+        }
       }
     });
   }

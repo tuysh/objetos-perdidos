@@ -140,7 +140,9 @@ class OculistaNpc {
   }
 
   spawn() {
-    if (this.model || isTaken(ID)) return;
+    if (this.model || isTaken(ID)) {
+      return;
+    }
     this.testedToday.clear();
     const cf = standingFacingRefuge(Config.NPC_OCULISTA_POS);
     this.booth = buildBooth(cf);
@@ -237,7 +239,9 @@ class OculistaNpc {
   }
 
   private talk(player: Player) {
-    if (isTaken(ID) || !this.model) return;
+    if (isTaken(ID) || !this.model) {
+      return;
+    }
     const state = readPlayer(player, 'QuestOculista');
     const options =
       state === undefined
@@ -274,10 +278,10 @@ class OculistaNpc {
       } else if (os.clock() - started > Config.EVENT.Oculista.testTime) {
         Dialogue.send(player, ID, COPY.testLate, OPTIONS.bye);
       } else if (option === COPY.testAnswer) {
-        const bonusMap = (Run.nightFlags.beaconErrorBonus ??= new Map<
-          number,
-          number
-        >());
+        if (!Run.nightFlags.beaconErrorBonus) {
+          Run.nightFlags.beaconErrorBonus = new Map<number, number>();
+        }
+        const bonusMap = Run.nightFlags.beaconErrorBonus;
         bonusMap.set(
           player.UserId,
           (bonusMap.get(player.UserId) ?? 0) + Config.EVENT.Oculista.beaconErr,
@@ -316,7 +320,9 @@ class OculistaNpc {
   private scheduleFarewell() {
     let done = false;
     const farewell = () => {
-      if (done) return;
+      if (done) {
+        return;
+      }
       done = true;
       task.delay(TAKEN_DELAY, () => {
         return this.leaveWithSon();
@@ -328,7 +334,9 @@ class OculistaNpc {
 
   private leaveWithSon() {
     const model = this.model;
-    if (!model) return;
+    if (!model) {
+      return;
+    }
     this.model = undefined;
     takeNpc(ID, model, this.leftover, NpcDialogues.notifies.takenOculista);
   }

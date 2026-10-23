@@ -11,7 +11,9 @@ import { Story } from 'lobby/shared/Story';
 const NOTICE_SECONDS = 4;
 
 function bannerFor(state: QueueState): string | undefined {
-  if (state.waiting) return Story.queueFull;
+  if (state.waiting) {
+    return Story.queueFull;
+  }
   if (state.inQueue && state.secondsLeft !== undefined) {
     return Story.queueCountdown(state.secondsLeft, state.count, state.max);
   }

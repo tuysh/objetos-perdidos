@@ -224,7 +224,9 @@ class LiminalWorld {
     clearHallwayDoors(this.fakeDoors);
     DayNight.setTimeScale('pocket', undefined);
 
-    if (!kind || this.doors.size() === 0 || !this.folder) return;
+    if (!kind || this.doors.size() === 0 || !this.folder) {
+      return;
+    }
 
     const door = pickRandom(this.doors);
     const glow = new Instance('PointLight');
@@ -280,7 +282,9 @@ class LiminalWorld {
   }
 
   private placeMany(builder: PropBuilder, count: number) {
-    if (!this.folder) return;
+    if (!this.folder) {
+      return;
+    }
     for (let i = 1; i <= count; i++) {
       const model = new Instance('Model');
       model.Name = 'Dream';
@@ -298,7 +302,9 @@ class LiminalWorld {
     this.doors.push(entry);
 
     addPrompt(doorLeaf, PROMPT_TEXT.open, 0.4, (player) => {
-      if (this.doorCooldown.has(player)) return;
+      if (this.doorCooldown.has(player)) {
+        return;
+      }
       this.doorCooldown.add(player);
       Sfx.at(doorLeaf, 'door.open', {
         volume: 0.9,

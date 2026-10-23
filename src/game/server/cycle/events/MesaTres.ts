@@ -26,7 +26,9 @@ class TableForThreeCard implements DeckEvent {
 
   start() {
     const solTable = World.solTable;
-    if (!solTable) return;
+    if (!solTable) {
+      return;
+    }
     this.decided = false;
     const folder = new Instance('Folder');
     folder.Name = 'MesaParaTres';
@@ -55,7 +57,9 @@ class TableForThreeCard implements DeckEvent {
   }
 
   private takePlate(player: Player) {
-    if (this.decided) return;
+    if (this.decided) {
+      return;
+    }
     const plate: Config.BagItem = {
       id: 'Plato',
       name: Config.ITEMS.Plato.name,
@@ -84,9 +88,13 @@ class TableForThreeCard implements DeckEvent {
     ) {
       task.wait(NOON_CHECK_SECONDS);
     }
-    if (this.decided || DayNight.getPhase() !== 'Day') return;
+    if (this.decided || DayNight.getPhase() !== 'Day') {
+      return;
+    }
     this.decided = true;
-    for (const player of Players.GetPlayers()) Companion.bring(player, 'rare');
+    for (const player of Players.GetPlayers()) {
+      Companion.bring(player, 'rare');
+    }
     Run.addMeter(TRUTH_LEFT);
     Run.fragment('mesa_tres');
     Remotes.Notify.fireAll(EventCopy.lines.plateLeft);

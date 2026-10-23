@@ -39,7 +39,9 @@ function playLoopingSound(
 let isPlayingVision = false;
 
 function runVisionSequence() {
-  if (isPlayingVision) return;
+  if (isPlayingVision) {
+    return;
+  }
   isPlayingVision = true;
 
   const gui = Ui.screenGui('VisionUi', true);
@@ -85,11 +87,12 @@ function runVisionSequence() {
   // Te siguen con la mirada (al ratón; si no hay, miran a sacudidas); lookAtCenter = todos al centro
   let lookAtCenter = false;
   const lookConnection = RunService.RenderStepped.Connect(() => {
-    const targetPoint = lookAtCenter
-      ? background.AbsoluteSize.div(2)
-      : UserInputService.MouseEnabled
-        ? UserInputService.GetMouseLocation()
-        : undefined;
+    let targetPoint: Vector2 | undefined;
+    if (lookAtCenter) {
+      targetPoint = background.AbsoluteSize.div(2);
+    } else if (UserInputService.MouseEnabled) {
+      targetPoint = UserInputService.GetMouseLocation();
+    }
     for (const eye of eyes) {
       if (targetPoint) {
         const eyeCenter = eye.root.AbsolutePosition.add(
@@ -148,7 +151,9 @@ function runVisionSequence() {
   );
 
   const endVision = () => {
-    if (!isPlayingVision) return;
+    if (!isPlayingVision) {
+      return;
+    }
     isPlayingVision = false;
     lookConnection.Disconnect();
     for (const eye of eyes) {

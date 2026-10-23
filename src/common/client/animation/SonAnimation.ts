@@ -171,7 +171,9 @@ export class SonAnimation extends RigAnimation {
         twitched.mul(CFrame.identity.Lerp(this.twitchRotation, k * k)),
       );
     }
-    for (const [name, transform] of pose) this.setJoint(name, transform);
+    for (const [name, transform] of pose) {
+      this.setJoint(name, transform);
+    }
 
     if (move > 0.2 && this.footTouchedGround()) {
       Sfx.at(this.root, 'son.step', {

@@ -102,7 +102,9 @@ class SharedRun {
     Players.PlayerAdded.Connect((player) => {
       return this.readMods(player);
     });
-    for (const player of Players.GetPlayers()) this.readMods(player);
+    for (const player of Players.GetPlayers()) {
+      this.readMods(player);
+    }
   }
 
   // Semilla y azar ----------------------------------------------------------------------
@@ -143,7 +145,9 @@ class SharedRun {
 
   // Los modificadores llegan en el TeleportData del lobby: { mods: string[] }.
   private readMods(player: Player) {
-    if (this.modsLocked) return;
+    if (this.modsLocked) {
+      return;
+    }
     this.modsLocked = true;
     const [ok, teleportData] = pcall(() => {
       return player.GetJoinData().TeleportData;
@@ -158,8 +162,9 @@ class SharedRun {
         : undefined;
     if (typeIs(mods, 'table')) {
       for (const id of mods as unknown[]) {
-        if (typeIs(id, 'string') && modifierById.has(id))
+        if (typeIs(id, 'string') && modifierById.has(id)) {
           this.activeMods.add(id);
+        }
       }
     }
     this.publish('mods');
@@ -204,12 +209,16 @@ class SharedRun {
 
   // Entrega a Sol. Devuelve el número de entrega (1..8) o undefined si no se pudo.
   deliver(id: string): number | undefined {
-    if (this.isDelivered(id) || !Config.getLostItem(id)) return undefined;
+    if (this.isDelivered(id) || !Config.getLostItem(id)) {
+      return undefined;
+    }
     this.state.lost.set(id, 'delivered');
     this.state.deliveredOrder.push(id);
     const deliveryNumber = this.deliveredCount();
     this.publish('delivered');
-    if (deliveryNumber >= Config.LOST_ITEMS.size()) this.allDelivered.fire();
+    if (deliveryNumber >= Config.LOST_ITEMS.size()) {
+      this.allDelivered.fire();
+    }
     return deliveryNumber;
   }
 
@@ -246,10 +255,16 @@ class SharedRun {
     cap: number,
     detMult: number,
   ): number {
-    if (this.freeLost().size() === 0) return 0;
+    if (this.freeLost().size() === 0) {
+      return 0;
+    }
     const found = this.state.foundToday;
-    const todayScale =
-      found >= Config.PITY_MAX_PER_DAY ? 0 : found >= 1 ? 0.5 : 1;
+    let todayScale = 1;
+    if (found >= Config.PITY_MAX_PER_DAY) {
+      todayScale = 0;
+    } else if (found >= 1) {
+      todayScale = 0.5;
+    }
     return math.min(cap, base + step * this.pityDays()) * detMult * todayScale;
   }
 
@@ -262,7 +277,9 @@ class SharedRun {
 
   // Amanecer: un día sin objeto sube D (más `extra` si la red contra espirales lo pide).
   dawnPity(extra: number) {
-    if (this.state.foundToday === 0) this.state.pityDays += 1;
+    if (this.state.foundToday === 0) {
+      this.state.pityDays += 1;
+    }
     this.state.pityDays += extra;
     this.state.foundToday = 0;
   }
@@ -301,8 +318,11 @@ class SharedRun {
   // Cartas del mazo y sus banderas --------------------------------------------------------
 
   setEvent(kind: 'day' | 'night', id?: string) {
-    if (kind === 'day') this.state.dayEvent = id;
-    else this.state.nightEvent = id;
+    if (kind === 'day') {
+      this.state.dayEvent = id;
+    } else {
+      this.state.nightEvent = id;
+    }
     this.publish('event');
   }
 
@@ -342,12 +362,15 @@ class SharedRun {
   // Lo que ganan todos los que están en el servidor --------------------------------------
 
   fragment(id: string) {
-    for (const player of Players.GetPlayers())
+    for (const player of Players.GetPlayers()) {
       Collection.giveFragment(player, id);
+    }
   }
 
   awardAll(id: string) {
-    for (const player of Players.GetPlayers()) Collection.award(player, id);
+    for (const player of Players.GetPlayers()) {
+      Collection.award(player, id);
+    }
   }
 
   // Vueltas y partidas nuevas -------------------------------------------------------------

@@ -42,7 +42,9 @@ const VOICES: Record<string, string> = {
 
 function voiceFor(npc: string): string {
   const mapped = VOICES[npc];
-  if (mapped !== undefined) return mapped;
+  if (mapped !== undefined) {
+    return mapped;
+  }
   return npc.sub(1, 4) === 'Otro' ? 'voice.otro' : 'voice.generic';
 }
 
@@ -65,9 +67,15 @@ function stripNonVisuals(root: Instance) {
 function npcWorldPosition(npcName: string): Vector3 | undefined {
   const npcsFolder = Workspace.FindFirstChild('Npcs');
   const model = npcsFolder?.FindFirstChild(npcName);
-  if (!model) return undefined;
-  if (model.IsA('Model')) return model.GetPivot().Position;
-  if (model.IsA('BasePart')) return model.Position;
+  if (!model) {
+    return undefined;
+  }
+  if (model.IsA('Model')) {
+    return model.GetPivot().Position;
+  }
+  if (model.IsA('BasePart')) {
+    return model.Position;
+  }
   return undefined;
 }
 
@@ -263,7 +271,9 @@ export function startDialogueUi() {
     ContextActionService.UnbindAction('DialogueNext');
     ContextActionService.UnbindAction('DialogueNumbers');
     for (const child of optionsFrame.GetChildren()) {
-      if (child.IsA('TextButton')) child.Destroy();
+      if (child.IsA('TextButton')) {
+        child.Destroy();
+      }
     }
   };
 
@@ -275,7 +285,9 @@ export function startDialogueUi() {
 
   const renderPortrait = (npc: string, speaker: string) => {
     for (const child of view.GetChildren()) {
-      if (!child.IsA('Camera')) child.Destroy();
+      if (!child.IsA('Camera')) {
+        child.Destroy();
+      }
     }
     const npcsFolder = Workspace.FindFirstChild('Npcs');
     const model = npcsFolder?.FindFirstChild(npc);
@@ -289,7 +301,9 @@ export function startDialogueUi() {
     initialLabel.Visible = !hasHeadModel;
     const [firstCode] = utf8.codepoint(speaker, 1);
     initialLabel.Text = utf8.char(firstCode ?? 63).upper();
-    if (!hasHeadModel) return;
+    if (!hasHeadModel) {
+      return;
+    }
 
     const clone = model.Clone();
     stripNonVisuals(clone);
@@ -303,13 +317,17 @@ export function startDialogueUi() {
 
   const chooseOption = (optionIndex: number) => {
     const option = currentDialogue?.options[optionIndex];
-    if (!currentDialogue || !option || !optionsFrame.Visible) return;
+    if (!currentDialogue || !option || !optionsFrame.Visible) {
+      return;
+    }
     Remotes.DialogueChoice.fireServer(currentDialogue.npc, option.id);
     close(); // el servidor responde con otro Dialogue o con undefined
   };
 
   const showOptions = () => {
-    if (!currentDialogue) return;
+    if (!currentDialogue) {
+      return;
+    }
     hint.Visible = false;
     const buttons: TextButton[] = [];
     currentDialogue.options.forEach((option, i) => {
@@ -359,7 +377,9 @@ export function startDialogueUi() {
 
   // Escribe la línea letra por letra; cada dos letras, una sílaba de la voz del que habla
   const typeLine = (line: string) => {
-    if (!currentDialogue) return;
+    if (!currentDialogue) {
+      return;
+    }
     token += 1;
     const currentToken = token;
     isTyping = true;
@@ -371,7 +391,9 @@ export function startDialogueUi() {
     task.spawn(() => {
       let graphemeCount = 0;
       for (const [, code] of utf8.codes(line)) {
-        if (token !== currentToken) return;
+        if (token !== currentToken) {
+          return;
+        }
         graphemeCount += 1;
         textLabel.MaxVisibleGraphemes = graphemeCount;
         if (graphemeCount % 2 === 1 && code !== 32) {
@@ -400,7 +422,9 @@ export function startDialogueUi() {
   };
 
   const advanceLine = () => {
-    if (!currentDialogue || !box.Visible) return;
+    if (!currentDialogue || !box.Visible) {
+      return;
+    }
     if (isTyping) {
       // Primero termina de escribir la línea actual
       token += 1;
@@ -515,7 +539,9 @@ export function startDialogueUi() {
 
   // Te alejas: se cierra. La flechita salta.
   RunService.Heartbeat.Connect(() => {
-    if (!currentDialogue) return;
+    if (!currentDialogue) {
+      return;
+    }
     arrow.Position = new UDim2(1, -7, 0.5, math.sin(os.clock() * 6) * 3);
     const npcPos = npcWorldPosition(currentDialogue.npc);
     const root = player.Character?.FindFirstChild('HumanoidRootPart');

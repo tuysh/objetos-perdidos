@@ -23,7 +23,9 @@ class DailyRecords {
   // El juego lo llama al amanecer: solo sube si es mejor que lo de hoy.
   submit(player: Player, nights: number) {
     const store = this.storeFor(dateKey());
-    if (!store) return;
+    if (!store) {
+      return;
+    }
     const userId = player.UserId;
     task.spawn(() => {
       const [ok, err] = pcall(() => {
@@ -31,15 +33,18 @@ class DailyRecords {
           return math.max(tonumber(old) ?? 0, math.floor(nights));
         });
       });
-      if (!ok) warn('[Records] no se pudo subir la noche diaria:', err);
+      if (!ok) {
+        warn('[Records] no se pudo subir la noche diaria:', err);
+      }
     });
   }
 
   // El lobby lo muestra (con una caché corta).
   top(count: number): DailyRow[] {
     const key = dateKey();
-    if (this.cache.key === key && os.clock() - this.cache.at < CACHE_SECONDS)
+    if (this.cache.key === key && os.clock() - this.cache.at < CACHE_SECONDS) {
       return this.cache.rows;
+    }
     const rows: DailyRow[] = [];
     const store = this.storeFor(key);
     if (store) {

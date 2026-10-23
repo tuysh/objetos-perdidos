@@ -21,8 +21,9 @@ export const VisitanteEvent: DeckEvent = {
       'yes',
       (choice) => {
         // Si el voto terminó ya de día, nadie entra
-        if (choice === 'yes' && DayNight.getPhase() === 'Night')
+        if (choice === 'yes' && DayNight.getPhase() === 'Night') {
           Visitor.spawn();
+        }
       },
     );
   },

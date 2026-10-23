@@ -16,7 +16,9 @@ const REFUGE_CAMERA_OFFSET = new Vector3(40, 50, 40);
 function aliveOtherPlayers(localPlayer: Player): Player[] {
   const list: Player[] = [];
   for (const candidate of Players.GetPlayers()) {
-    if (candidate === localPlayer) continue;
+    if (candidate === localPlayer) {
+      continue;
+    }
     const humanoid = candidate.Character?.FindFirstChildOfClass('Humanoid');
     if (humanoid && humanoid.Health > 0) {
       list.push(candidate);
@@ -65,7 +67,9 @@ export function startSpectateUi() {
 
   const followCurrentTarget = () => {
     const camera = Workspace.CurrentCamera;
-    if (!camera) return;
+    if (!camera) {
+      return;
+    }
 
     const targets = aliveOtherPlayers(player);
     const count = targets.size();
