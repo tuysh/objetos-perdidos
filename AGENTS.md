@@ -1,6 +1,12 @@
 # AGENTS.md
 
-Guía para cualquier agente de IA que trabaje en este repositorio (Claude Code, Codex, Cursor, Vibe Kanban…). `CLAUDE.md` solo importa este archivo: **edita este**, no aquel.
+Guía para cualquier agente de IA que trabaje en este repositorio (Claude Code, Gemini, Codex, Grok, Cursor, Vibe Kanban…). `CLAUDE.md` y `GEMINI.md` solo importan archivos: **edita este**, no aquellos.
+
+**Lee primero, en este orden:**
+1. `RULES.md`: restricciones duras (lo que nunca se hace y lo que siempre se comprueba).
+2. Este archivo: cómo se trabaja y dónde vive cada cosa.
+3. `docs/como-pensar.md`: el criterio del proyecto (prioridades, cómo abordar una tarea, cuándo detenerse).
+4. La skill de tu tarea (§8) y, si continúas el trabajo de otro agente, su bitácora (§9).
 
 ---
 
@@ -30,7 +36,7 @@ Reglas:
 - **Una tarea, un worktree, una rama.** No toques los worktrees ni las ramas de otros (`git worktree list` te dice cuáles hay), no hagas checkout de sus ramas y no cambies de rama dentro de tu worktree.
 - **`rojo serve` con puertos propios:** la copia principal usa 34872 (lobby) y 34873 (juego). En un worktree usa otros (`--port 34880`, `34881`…); mira que estén libres con `ss -ltn`.
 - **Commits solo cuando el usuario lo pida**, en tu rama (ver §7). Nada de `git push` salvo que lo pida.
-- **Integrar a `main`, solo si el usuario lo pide:** en tu worktree, `git rebase main` y resuelve ahí los conflictos; compila (§6); luego `git -C /home/tush/Documentos/Roblox/objetos-perdidos merge --ff-only <tipo>/<tarea>`. Si `main` tiene cambios sin commit del usuario, no integres: avisa.
+- **Integrar a `main`, solo si el usuario lo pide** (es la única escritura permitida en la copia principal): en tu worktree, `git rebase main` y resuelve ahí los conflictos; compila (§6); luego `git -C /home/tush/Documentos/Roblox/objetos-perdidos merge --ff-only <tipo>/<tarea>`. Si `main` tiene cambios sin commit del usuario, no integres: avisa.
 - **Al terminar** (ya integrada o descartada, y con permiso): `git worktree remove ../objetos-perdidos.worktrees/<tarea>` y `git branch -d <tipo>/<tarea>`.
 - **Nunca:** `git push --force`, `git reset --hard` o `git clean` en la copia principal, borrar ramas ajenas, ni tocar `stash@{0}` (es del usuario).
 - **Archivos generados en conflicto** (`src/common/shared/SoundAtlas.ts`, `assets/audio/*.ogg`): no los mezcles a mano; corre `python3 tools/gen_audio.py` en tu worktree y commitea lo que salga.
@@ -85,11 +91,11 @@ Reglas de la separación y estilo:
 - **Aislamiento entre places:** el juego (`game/*`) y el lobby (`lobby/*`) nunca se importan entre sí; lo que usan los dos va en `src/common`. `src/common` nunca importa de `game/*` ni `lobby/*`.
 - **Cero ciclos de imports (DAG estricto):** `TS.import` de `roblox-ts` falla al cargar si hay dependencias circulares en runtime. `npm run check` (`tools/check-imports.mjs`) inspecciona el Luau compilado en `out/` y falla si existe algún ciclo. Los `import type` se borran al compilar y no crean aristas en runtime.
 - **Un módulo de servidor = clase + singleton con `start()`:** p. ej. `class SharedRun { ... } export const Run = new SharedRun();`. Nada se ejecuta ni se conecta al importar el archivo (salvo definir constantes); todo arranca explícitamente desde `main.server.ts` o `main.client.ts`.
-- **Arranque explícito (`main.server.ts` / `main.client.ts`):** en el servidor cada sistema se inicia en orden secuencial dentro de `pcall`; en el cliente cada módulo (`startHud`, `startMapUi`…) corre en su propio hilo con `task.spawn` + `pcall` para que uno lento o roto no bloquee a los demás. Cada `startX()` del cliente solo hace `new LaClase().start()`: la clase arma su interfaz en el constructor (un método `buildX()` por pieza) y conecta eventos en `start()`.
+- **Arranque explícito (`main.server.ts` / `main.client.ts`):** en el servidor cada sistema se inicia en orden secuencial dentro de `pcall`; en el cliente cada módulo (`startHud`, `startMapUi`…) corre en su propio hilo con `task.spawn` + `pcall` para que uno lento o roto no bloquee a los demás. Lo preferido es que cada `startX()` del cliente solo haga `new LaClase().start()` (algunos módulos viejos todavía tienen lógica en `startX`; no los imites): la clase arma su interfaz en el constructor (un método `buildX()` por pieza) y conecta eventos en `start()`.
 - **Funciones cortas y con nombre:** ninguna pasa de ~100 líneas; si hace varias cosas, cada una es un método que dice qué hace. Los números con significado van en constantes con nombre (los de diseño, en `Config.ts`). El formato lo pone Biome (`npm run format`).
 - **Señales, Remotes y estado replicado tipados:** entre módulos del mismo lado se usa `Signal` (`common/shared/Signal`) en vez de `BindableEvent`. La red se define con `common/shared/Net` en `game/shared/Remotes.ts`, `lobby/shared/Remotes.ts` y `common/shared/CollectionRemotes.ts`. Los atributos replicados de `Workspace`, `Player` y `Character` se leen y escriben con `game/shared/WorldState.ts` (`readWorld`, `writeWorld`, `onWorldChanged`, `readPlayer`…), nunca con `GetAttribute` suelto.
 - **Viaje lobby → juego:** `src/lobby/server/Queue.ts` teletransporta al grupo con `TeleportService.TeleportAsync` a un servidor reservado. Requiere los IDs en `common/shared/Places.ts` y no funciona en Studio.
-- **Personajes:** `common/server/Avatar.ts` pone un `StarterCharacter` propio (R15 low-poly en pijama, sin apariencia de Roblox; esqueleto y ropa en `common/server/avatar/`) y `common/client/animation/Animator.ts` anima **en el cliente**, con `Motor6D.Transform`, todo modelo con el atributo `Rig` (`humanoid`, `son`, `eco`, `npc`, `drowned`); los esqueletos se arman con `common/shared/Rig.ts`. El servidor solo mueve la raíz.
+- **Personajes:** `common/server/Avatar.ts` pone un `StarterCharacter` propio (R15 low-poly en pijama, sin apariencia de Roblox; esqueleto y ropa en `common/server/avatar/`) y `common/client/animation/Animator.ts` anima **en el cliente**, con `Motor6D.Transform`, todo modelo con el atributo `Rig` (`son`, `eco`, `npc`, `drowned`; los jugadores se animan aparte); los esqueletos se arman con `common/shared/Rig.ts`. El servidor solo mueve la raíz.
 - `common/server/TemplateCleanup.ts` borra el `Baseplate` y el `SpawnLocation` de la plantilla de Studio (Rojo no los quita): los spawns propios van dentro de carpetas y se llaman `Spawn`.
 
 Sistemas del juego (`docs/diseno-loop.md` → `src/game/`):
@@ -117,7 +123,7 @@ Espacio liminal / dreamcore, incómodo y sin sentido pero jugable. **Todo lo vis
 - **Iconos:** con `Ui.icon`, **nunca símbolos de texto** (✦ ♥ ⌂ ✕ ▲ ✉ →…): no están en las fuentes del tema y en consola salen como `[]`. En los textos, solo letras, números y puntuación (— “ ” … • ·).
 - **Texto que crece solo** (AutomaticSize) en algo que aparece de golpe: llama `Ui.waitForFonts()` antes de mostrarlo, o se mide con la fuente de respaldo y se sale de su tarjeta.
 - **Audio:** `tools/gen_audio.py` genera los atlas de efectos (sonidos hechos por código), descarga y trata la música (solo dominio público o CC0 de Wikimedia Commons, lista `TRACKS`; lo muy famoso se toca desde la partitura, `SCORES`) y escribe `src/common/shared/SoundAtlas.ts` (no se edita a mano). El código pide sonidos por nombre con `common/shared/Sfx.ts` (`play`/`at`/`loop`/`make`/`piece`; `nombre` sin número elige una variante `nombre.N` al azar).
-- **Moderación de audio de Roblox** (ya nos moderó tres archivos; cada uno cuenta en contra de la cuenta del usuario): nada de grabaciones famosas (el filtro de copyright las reconoce aunque sean de dominio público), nada de ruido largo (lo confunde con "brown noise" y "rain sounds" registrados: viento, lluvia y fuego salen de la biblioteca con licencia de Roblox, `LIBRARY` en `common/shared/Sfx.ts`) y nada de murmullos con vocales. Detalles en `assets/audio/README.md`.
+- **Moderación de audio de Roblox** (ya nos moderó tres archivos; cada uno cuenta en contra de la cuenta del usuario): nada de grabaciones famosas (el filtro de copyright las reconoce aunque sean de dominio público), nada de ruido largo (lo confunde con "brown noise" y "rain sounds" registrados: viento, lluvia y fuego salen de la biblioteca con licencia de Roblox, `ROBLOX_LIBRARY` en `common/shared/Sfx.ts`) y nada de murmullos con vocales. Detalles en `assets/audio/README.md`.
 - **IDs subidos:** `src/common/shared/Sounds.ts` tiene los IDs que el usuario subió a mano. No los borres ni los cambies salvo que te lo pida. El generador es determinista: si cambias un sonido, solo cambia su archivo; dile al usuario qué `.ogg` tiene que volver a subir.
 
 ---
@@ -142,7 +148,7 @@ Espacio liminal / dreamcore, incómodo y sin sentido pero jugable. **Todo lo vis
 
 ## 8. Skills: recetas para tareas frecuentes
 
-En `.claude/skills/<nombre>/SKILL.md` hay guías paso a paso, ya verificadas contra el código, para no empezar desde cero. Claude Code las carga solo cuando la tarea coincide. **Cualquier otro agente (Gemini, Codex, Cursor…) debe leer el `SKILL.md` que corresponda antes de empezar la tarea.**
+En `.claude/skills/<nombre>/SKILL.md` (con enlaces en `.agents/skills` y `.grok/skills`) hay guías paso a paso, ya verificadas contra el código, para no empezar desde cero. Claude Code las carga solo cuando la tarea coincide. **Cualquier otro agente (Gemini, Codex, Cursor…) debe leer el `SKILL.md` que corresponda antes de empezar la tarea.**
 
 | Skill | Cuándo leerla |
 |---|---|
@@ -154,5 +160,25 @@ En `.claude/skills/<nombre>/SKILL.md` hay guías paso a paso, ya verificadas con
 | `sonido-nuevo` | Agregar o cambiar un sonido (`gen_audio.py`, `Sfx`, moderación de Roblox) |
 | `texto-e-historia` | Escribir texto jugable (dónde va cada texto, reglas del lore) |
 | `probar-y-entregar` | Formatear, compilar, revisar ciclos, probar en Studio y pedir el commit |
+| `revisar-cambios` | Revisar tu propio diff antes de entregar (bugs típicos, llamadores, modo normal intacto) |
+| `retomar-trabajo` | Continuar una tarea larga que dejó otro agente o una sesión cortada |
 
 Si una skill dice algo distinto de lo que hace el código, manda el código: corrige la skill en tu worktree como parte de tu tarea.
+
+---
+
+## 9. Trabajo largo y relevos entre agentes
+
+Las tareas grandes (como el modo difícil) se cortan: se acaba el uso, se cae la conexión o entra otro agente. Para que nadie empiece desde cero:
+
+- **Bitácora:** cada tarea larga tiene `docs/<tarea>-progreso.md` en **su** worktree, con la lista de pasos (`[ ]`/`[x]`), 2 a 6 viñetas por paso hecho (qué, archivos, pendiente, cómo probar en Studio) y la sección "Cómo retomar".
+- **Decisiones:** `docs/<tarea>-decisiones.md` guarda lo que se decidió donde el diseño era ambiguo. **Manda sobre cualquier plan.** Lo "a confirmar" es un valor por defecto que el usuario puede cambiar.
+- **Plan:** si hay `docs/<tarea>-plan.json` o `.md`, es una guía, no una verdad. Si choca con el código o con las decisiones, gana el código o las decisiones.
+- **Protocolo por paso**, sin importar quién lo haga:
+  1. Leer la bitácora, las decisiones y el paso del plan, y comprobar el estado real (`git status`, `npm run build`, `npm run check`).
+  2. Implementar solo ese paso.
+  3. `npm run format`, `npm run build` y luego `npm run check` en verde. Revisar `git status` por si cambió algo que no tocaste.
+  4. Revisar el propio diff con la skill `revisar-cambios`.
+  5. Corregir y volver al punto 3.
+  6. Marcar `[x]` y escribir las viñetas. No commitear salvo que el usuario lo pida.
+- **Al retomar el trabajo de otro agente**, no te fíes de su resumen: lee su código y prueba sus afirmaciones (skill `retomar-trabajo`).

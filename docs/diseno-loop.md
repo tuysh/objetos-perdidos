@@ -4,7 +4,7 @@
 
 Para Tuysh (desarrollo) y Paco (historia) · Plan final · 19 de octubre de 2026
 
-Cómo leer este documento: los nombres en MAYÚSCULAS\_CON\_GUION son claves para Config.luau (adáptalas a los nombres que ya existan) y el anexo final junta todos los valores. Este documento no cambia la historia: la historia de Paco manda sobre docs/lore.md, y aquí solo se decide cómo se juega.
+Cómo leer este documento: los nombres en MAYÚSCULAS\_CON\_GUION son claves para `src/game/shared/Config.ts` (mismo nombre siempre que se pueda; ver AGENTS.md §2) y el anexo final junta todos los valores. Este documento no cambia la historia: la historia de Paco manda sobre docs/lore.md, y aquí solo se decide cómo se juega.
 
 Regla de escritura que se respeta en todo el documento y en cualquier texto del juego: Sol es una cosa. Nunca «él» ni «ella» y sin adjetivos con género.
 
@@ -403,7 +403,7 @@ Eco tiene 5 etapas. Sube una cada vez que escapas de la alcantarilla con «lo qu
 | 4     | Extremidades de más.                                    | «Para cargar más cosas.»                 |
 | 5     | Segunda cabeza con la cara borrosa, como la de la foto. | «¿Por qué me miras así? Así me hiciste.» |
 
-# **Anexo: valores para Config.luau**
+# **Anexo: valores para Config.ts**
 
 Todos los números de este documento, incluidos los de abajo, son valores de arranque para afinar en playtests.
 
