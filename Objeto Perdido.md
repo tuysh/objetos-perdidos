@@ -23,18 +23,18 @@ NOCHE → Refugiarse → Ver mapa y marcar direcciones → Planificar ruta del d
 
 ## 3. Ciclo Día/Noche
 
-| Parámetro | Configuración |
-| --- | --- |
-| Duración del día | \~5-7 minutos (visible, seguro) |
-| Duración de la noche | \~2-3 minutos (oscuro, peligroso) |
-| Transición | Iluminación dinámica de Roblox (`Lighting.ClockTime`) |
+| Parámetro            | Configuración                                         |
+| -------------------- | ----------------------------------------------------- |
+| Duración del día     | \~5-7 minutos (visible, seguro)                       |
+| Duración de la noche | \~2-3 minutos (oscuro, peligroso)                     |
+| Transición           | Iluminación dinámica de Roblox (`Lighting.ClockTime`) |
 
 **Comportamiento del jugador por fase:**
 
-| Fase | Acción principal | Restricción |
-| --- | --- | --- |
-| Día | Excavar, explorar, vender, mejorar | A ciegas (sin detector o con detector limitado) |
-| Noche | Refugiarse, planear, marcar dirección | Fuera del refugio = peligro constante |
+| Fase  | Acción principal                      | Restricción                                     |
+| ----- | ------------------------------------- | ----------------------------------------------- |
+| Día   | Excavar, explorar, vender, mejorar    | A ciegas (sin detector o con detector limitado) |
+| Noche | Refugiarse, planear, marcar dirección | Fuera del refugio = peligro constante           |
 
 
 
@@ -47,7 +47,7 @@ NOCHE → Refugiarse → Ver mapa y marcar direcciones → Planificar ruta del d
 - **Visibilidad:** Sin pista visual (a ciegas) hasta adquirir el Detector
 - **Acción:** Clic sostenido o repetido para excavar (progreso de \~3 golpes)
 - **Resultados posibles:**
-    - Objetos perdidos (8 específicos - condición de victoria)
+  - Objetos perdidos (8 específicos - condición de victoria)
     - Objetos comunes (para vender y conseguir dinero)
     - Nada (espacio vacío)
 
@@ -64,17 +64,17 @@ NOCHE → Refugiarse → Ver mapa y marcar direcciones → Planificar ruta del d
 
 **Comportamiento:**
 
-| Propiedad | Descripción |
-| --- | --- |
-| Aparece | Exclusivamente de noche, fuera del refugio |
-| Movimiento | Perseguir al jugador más cercano (pathfinding simple) |
-| Velocidad | Ligeramente menor al jugador, pero implacable |
+| Propiedad        | Descripción                                           |
+| ---------------- | ----------------------------------------------------- |
+| Aparece          | Exclusivamente de noche, fuera del refugio            |
+| Movimiento       | Perseguir al jugador más cercano (pathfinding simple) |
+| Velocidad        | Ligeramente menor al jugador, pero implacable         |
 | Daño por impacto | Reduce vida del jugador (10-25% según mejora de vida) |
 
 **Sistema de Muerte:**
 
-| Condición | Consecuencia |
-| --- | --- |
+| Condición      | Consecuencia                                                                     |
+| -------------- | -------------------------------------------------------------------------------- |
 | Vida llega a 0 | Reaparecer en refugio, perder 1 objeto o mejora aleatoria, Perder dinero cargado |
 
 **Consideración de diseño:** La muerte no debe ser punitiva al extremo. Perder una mejora aleatoria crea tensión sin frustración catastrófica.
@@ -92,13 +92,13 @@ NOCHE → Refugiarse → Ver mapa y marcar direcciones → Planificar ruta del d
 
 ### Tablero de Mapa (Exclusivo del Refugio)
 
-| Característica | Descripción |
-| --- | --- |
-| Función | Visualizar todo el área de juego con marcadores |
-| Uso | El jugador marca manualmente direcciones/coordenadas |
+| Característica      | Descripción                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Función             | Visualizar todo el área de juego con marcadores                                                        |
+| Uso                 | El jugador marca manualmente direcciones/coordenadas                                                   |
 | Revelación nocturna | Ocasionalmente aparecen "brillos" en el mapa mostrando la dirección aproximada de un objeto específico |
-| Limitación | Solo muestra DIRECCIÓN, NO ubicación exacta |
-| Persistencia | Los marcadores persisten entre días (necesita DataStore) |
+| Limitación          | Solo muestra DIRECCIÓN, NO ubicación exacta                                                            |
+| Persistencia        | Los marcadores persisten entre días (necesita DataStore)                                               |
 
 **Interacción:** El mapa es la herramienta principal de planificación estratégica. Los jugadores deben memorizar y cruzar información entre noches para triangulcar ubicaciones.
 
@@ -116,22 +116,22 @@ NOCHE → Refugiarse → Ver mapa y marcar direcciones → Planificar ruta del d
 
 ### Objetos Comunes (Económicos)
 
-| Categoría | Propósito |
-| --- | --- |
-| Objetos vendibles | Dinero para mejoras |
-| Materiales simples | Futuras recetas de crafting (post-MVP) |
-| Artefactos malditos | Riesgo/recompensa de noche (futuro) |
+| Categoría           | Propósito                              |
+| ------------------- | -------------------------------------- |
+| Objetos vendibles   | Dinero para mejoras                    |
+| Materiales simples  | Futuras recetas de crafting (post-MVP) |
+| Artefactos malditos | Riesgo/recompensa de noche (futuro)    |
 
 ### Sistema de Tienda y Mejoras
 
-| Mejora | Efecto | Costo estimado |
-| --- | --- | --- |
-| Pala mejorada | Velocidad de excavación +30% | Medio |
-| Lámpara | Mayor visibilidad nocturna (batería) | Bajo-Medio |
-| Detector de metales | Revela proximidad a spots | Medio-Alto |
-| Velocidad de correr | Escape más eficiente | Medio |
-| Vida máxima | Reducción de daño recibido | Alto |
-| Capacidad de bolsa | Más objetos cargados antes de vender | Alto |
+| Mejora              | Efecto                               | Costo estimado |
+| ------------------- | ------------------------------------ | -------------- |
+| Pala mejorada       | Velocidad de excavación +30%         | Medio          |
+| Lámpara             | Mayor visibilidad nocturna (batería) | Bajo-Medio     |
+| Detector de metales | Revela proximidad a spots            | Medio-Alto     |
+| Velocidad de correr | Escape más eficiente                 | Medio          |
+| Vida máxima         | Reducción de daño recibido           | Alto           |
+| Capacidad de bolsa  | Más objetos cargados antes de vender | Alto           |
 
 **Moneda única:** Todo en el mismo currency pool para simplificar economía MVP.
 
@@ -140,11 +140,11 @@ NOCHE → Refugiarse → Ver mapa y marcar direcciones → Planificar ruta del d
 
 ## 8. Condiciones de Victoria y Derrota
 
-| Estado | Condición | Recompensa/Penalización |
-| --- | --- | --- |
-| Victoria | Conseguir los 8 objetos específicos | Reinicio de partida con bonificación opcional |
-| Derrota por criatura | Vida llega a 0 | Perder 1 objeto o mejora aleatoria |
-| Derrota por abandono | Salir sin completar objetivos | Ninguna pérdida (partida no iniciada oficialmente) |
+| Estado               | Condición                           | Recompensa/Penalización                            |
+| -------------------- | ----------------------------------- | -------------------------------------------------- |
+| Victoria             | Conseguir los 8 objetos específicos | Reinicio de partida con bonificación opcional      |
+| Derrota por criatura | Vida llega a 0                      | Perder 1 objeto o mejora aleatoria                 |
+| Derrota por abandono | Salir sin completar objetivos       | Ninguna pérdida (partida no iniciada oficialmente) |
 
 
 
@@ -156,26 +156,26 @@ NOCHE → Refugiarse → Ver mapa y marcar direcciones → Planificar ruta del d
 
 Para el MVP, esto es prioritario:
 
-| Dato | Razón |
-| --- | --- |
-| Dinero acumulado | Progresión económica persistente |
-| Mejoras adquiridas | No empezar desde cero cada sesión |
-| Marcadores en el mapa | Información estratégica que vale la pena conservar |
-| Contador de objetos encontrados (0/8) | Estado de victoria parcial |
+| Dato                                  | Razón                                              |
+| ------------------------------------- | -------------------------------------------------- |
+| Dinero acumulado                      | Progresión económica persistente                   |
+| Mejoras adquiridas                    | No empezar desde cero cada sesión                  |
+| Marcadores en el mapa                 | Información estratégica que vale la pena conservar |
+| Contador de objetos encontrados (0/8) | Estado de victoria parcial                         |
 
 
 
 
 ## 10. Estilo Visual y Audio
 
-| Elemento | Recomendación MVP |
-| --- | --- |
-| Gráficos | Placeholder de terrain de Roblox, colores sólidos |
-| Criatura | Silueta oscura con efectos de partículas simples |
-| Objetos | Cubos/iconos con nombres identificables |
-| Mapa | Plano 2D superpuesto con marcadores manuales |
-| Música | Ambiente tenso de noche, tranquila de día |
-| Efectos sonoros | Beeps del detector, pasos, voz de la criatura |
+| Elemento        | Recomendación MVP                                 |
+| --------------- | ------------------------------------------------- |
+| Gráficos        | Placeholder de terrain de Roblox, colores sólidos |
+| Criatura        | Silueta oscura con efectos de partículas simples  |
+| Objetos         | Cubos/iconos con nombres identificables           |
+| Mapa            | Plano 2D superpuesto con marcadores manuales      |
+| Música          | Ambiente tenso de noche, tranquila de día         |
+| Efectos sonoros | Beeps del detector, pasos, voz de la criatura     |
 
 
 

@@ -152,7 +152,6 @@ src/game/
 ### Arranque en el servidor (`src/game/server/main.server.ts`)
 
 Primero arrancan los módulos comunes (`startAvatar()`, `removeTemplateLeftovers()`, `Collection.start()`) y luego los del juego en este orden exacto (el orden importa porque los oyentes de `Signal` se ejecutan en el orden en que se conectaron):
-
 1. `TerrainGen` → 2. `Run` → 3. `PlayerData` → 4. `World` → 5. `DayNight` → 6. `Shop` → 7. `Consumables` → 8. `Markers` → 9. `Digging` → 10. `Creature` → 11. `Death` → 12. `Mines` → 13. `Liminal` → 14. `Companion` → 15. `Nights` → 16. `Dialogue` → 17. `Sewer` → 18. `Npcs` → 19. `Vote` → 20. `Endings` → 21. `Deck` → 22. `Metrics`.
 
 ### Reglas clave del DAG en el servidor
@@ -168,40 +167,40 @@ Para evitar ciclos de imports entre sistemas:
 
 ## 5. Del documento de diseño (`docs/diseno-loop.md`) al código
 
-| Sección | Qué | Código (`src/game/` salvo indicación) |
-| :-- | :-- | :-- |
-| 2, 4 | Ciclo: día 1 de 8 min, atardecer, noche N, reloj 21:00–6:00, las 3:17 | `server/cycle/DayNight.ts` |
-| 4, 5 | Condiciones apiladas, bono del amanecer, racha, récords | `server/cycle/Nights.ts`, `client/hud/DawnUi.ts` |
-| 5 | El hijo noche por noche (velocidad, detección, interés, entrar, romper, predecir) | `server/creatures/Creature.ts`, `server/creatures/Son.ts`, `Config.sonStats` |
-| 5 | Destellos (cada / error) | `server/economy/Digging.ts` (`beaconLoop`, `beaconError`), `client/world/Beacons.ts` |
-| 6 | Mazo (pesos, bolsa, enfriamiento, fuertes, piedad) | `server/cycle/Deck.ts`, `Config.CARDS` |
-| 6.1, 6.2 | Los 25 eventos | `server/cycle/events/<Id>.ts`, `server/cycle/events/registry.ts`, modelos en `shared/appearances/EventProps.ts` |
-| 6.3 | Medidor Verdad/Víctima (oculto) | `server/run/Run.ts` (`addMeter`, `isTruth`, `isVictim`) |
-| 7 | Piedad de los objetos perdidos | `server/run/Run.ts` (`pityHole`, `pityFlash`, `dawnPity`), `server/economy/Digging.ts` |
-| 8 | Economía, mejoras, consumibles | `server/economy/Shop.ts`, `server/economy/Consumables.ts`, `client/menus/ShopUi.ts` |
-| 8 | Refugio por partes, robo, reparar, bote | `server/world/World.ts`, `server/world/refuge/`, `shared/appearances/Refuge.ts` |
-| 9 | Bulto, mejora agrietada, grietas, regreso, rescate | `server/run/Death.ts`, `server/run/Bundle.ts`, `client/menus/DeathScreen.ts`, `client/menus/SpectateUi.ts` |
-| 10 | Fragmentos, álbum, finales, peticiones del visitante | `common/shared/Fragments.ts`, `common/client/CollectionUi.ts`, `client/menus/Album.ts`, `server/run/Endings.ts`, `server/npcs/Visitor.ts` |
-| 11 | Récords, tabla diaria, logros, cosméticos, modificadores, semilla del día | `common/server/Collection.ts`, `common/server/Records.ts`, `common/shared/Catalog.ts`, `common/shared/Daily.ts`, `lobby/server/Boards.ts`, `lobby/client/ModsUi.ts` |
-| 12 | Coop: partida compartida, votos, más hijos, rescates | `server/run/Run.ts`, `server/run/Vote.ts`, `client/menus/VoteUi.ts`, `Creature.count()` |
-| 14 | Métricas (AnalyticsService) | `server/run/Metrics.ts` |
-| 16 | Textos de Paco: objetos, fragmentos, etapas de Eco | `common/shared/Fragments.ts`, `shared/story/SolNotes.ts`, `shared/story/EcoLines.ts` |
+| Sección  | Qué                                                                               | Código (`src/game/` salvo indicación)                                                                                                                               |
+| :------- | :-------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2, 4     | Ciclo: día 1 de 8 min, atardecer, noche N, reloj 21:00–6:00, las 3:17             | `server/cycle/DayNight.ts`                                                                                                                                          |
+| 4, 5     | Condiciones apiladas, bono del amanecer, racha, récords                           | `server/cycle/Nights.ts`, `client/hud/DawnUi.ts`                                                                                                                    |
+| 5        | El hijo noche por noche (velocidad, detección, interés, entrar, romper, predecir) | `server/creatures/Creature.ts`, `server/creatures/Son.ts`, `Config.sonStats`                                                                                        |
+| 5        | Destellos (cada / error)                                                          | `server/economy/Digging.ts` (`beaconLoop`, `beaconError`), `client/world/Beacons.ts`                                                                                |
+| 6        | Mazo (pesos, bolsa, enfriamiento, fuertes, piedad)                                | `server/cycle/Deck.ts`, `Config.CARDS`                                                                                                                              |
+| 6.1, 6.2 | Los 25 eventos                                                                    | `server/cycle/events/<Id>.ts`, `server/cycle/events/registry.ts`, modelos en `shared/appearances/EventProps.ts`                                                     |
+| 6.3      | Medidor Verdad/Víctima (oculto)                                                   | `server/run/Run.ts` (`addMeter`, `isTruth`, `isVictim`)                                                                                                             |
+| 7        | Piedad de los objetos perdidos                                                    | `server/run/Run.ts` (`pityHole`, `pityFlash`, `dawnPity`), `server/economy/Digging.ts`                                                                              |
+| 8        | Economía, mejoras, consumibles                                                    | `server/economy/Shop.ts`, `server/economy/Consumables.ts`, `client/menus/ShopUi.ts`                                                                                 |
+| 8        | Refugio por partes, robo, reparar, bote                                           | `server/world/World.ts`, `server/world/refuge/`, `shared/appearances/Refuge.ts`                                                                                     |
+| 9        | Bulto, mejora agrietada, grietas, regreso, rescate                                | `server/run/Death.ts`, `server/run/Bundle.ts`, `client/menus/DeathScreen.ts`, `client/menus/SpectateUi.ts`                                                          |
+| 10       | Fragmentos, álbum, finales, peticiones del visitante                              | `common/shared/Fragments.ts`, `common/client/CollectionUi.ts`, `client/menus/Album.ts`, `server/run/Endings.ts`, `server/npcs/Visitor.ts`                           |
+| 11       | Récords, tabla diaria, logros, cosméticos, modificadores, semilla del día         | `common/server/Collection.ts`, `common/server/Records.ts`, `common/shared/Catalog.ts`, `common/shared/Daily.ts`, `lobby/server/Boards.ts`, `lobby/client/ModsUi.ts` |
+| 12       | Coop: partida compartida, votos, más hijos, rescates                              | `server/run/Run.ts`, `server/run/Vote.ts`, `client/menus/VoteUi.ts`, `Creature.count()`                                                                             |
+| 14       | Métricas (AnalyticsService)                                                       | `server/run/Metrics.ts`                                                                                                                                             |
+| 16       | Textos de Paco: objetos, fragmentos, etapas de Eco                                | `common/shared/Fragments.ts`, `shared/story/SolNotes.ts`, `shared/story/EcoLines.ts`                                                                                |
 
 ---
 
 ## 6. Guía rápida: «quiero cambiar X»
 
-| Quiero… | Archivo |
-| --- | --- |
-| Reescribir las notas de Sol | `src/game/shared/story/SolNotes.ts` |
-| Cambiar el diálogo del Cartero o la Oculista | `src/game/shared/story/NpcDialogues.ts` |
-| Añadir una frase a Eco | `src/game/shared/story/EcoLines.ts` |
-| Cambiar el título o rumor de una carta | `src/game/shared/story/EventCopy.ts` |
-| Cambiar el modelo del hijo o de Eco | `src/game/shared/appearances/Creature.ts` / `Companion.ts` |
-| Cambiar la Luna o las nubes con ojos | `src/game/client/world/Moon.ts` / `Clouds.ts` |
-| Ajustar velocidades, precios o tiempos | `src/game/shared/Config.ts` |
-| Añadir una carta nueva al mazo | 1) `Config.CARDS` y `Config.EVENT`, 2) `story/EventCopy.ts`, 3) `server/cycle/events/<Id>.ts`, 4) registrarla en `server/cycle/events/registry.ts` |
-| Añadir un fragmento de historia | `src/common/shared/Fragments.ts` y llamarlo con `Run.fragment(id)` |
+| Quiero…                                      | Archivo                                                                                                                                            |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reescribir las notas de Sol                  | `src/game/shared/story/SolNotes.ts`                                                                                                                |
+| Cambiar el diálogo del Cartero o la Oculista | `src/game/shared/story/NpcDialogues.ts`                                                                                                            |
+| Añadir una frase a Eco                       | `src/game/shared/story/EcoLines.ts`                                                                                                                |
+| Cambiar el título o rumor de una carta       | `src/game/shared/story/EventCopy.ts`                                                                                                               |
+| Cambiar el modelo del hijo o de Eco          | `src/game/shared/appearances/Creature.ts` / `Companion.ts`                                                                                         |
+| Cambiar la Luna o las nubes con ojos         | `src/game/client/world/Moon.ts` / `Clouds.ts`                                                                                                      |
+| Ajustar velocidades, precios o tiempos       | `src/game/shared/Config.ts`                                                                                                                        |
+| Añadir una carta nueva al mazo               | 1) `Config.CARDS` y `Config.EVENT`, 2) `story/EventCopy.ts`, 3) `server/cycle/events/<Id>.ts`, 4) registrarla en `server/cycle/events/registry.ts` |
+| Añadir un fragmento de historia              | `src/common/shared/Fragments.ts` y llamarlo con `Run.fragment(id)`                                                                                 |
 
 Reglas para crecer sin romper:
 - Lo que cambia entre partidas (récords, fragmentos, logros, cosméticos…) solo se escribe con `common/server/Collection.ts`; lo de esta partida vive en `Run` (compartido) o `PlayerData` (de cada jugador).

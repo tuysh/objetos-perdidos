@@ -2,184 +2,319 @@
 // common/shared/CollectionRemotes. Cada remote dice quién lo dispara y qué lleva; los tipos de los
 // datos se exportan para que el servidor y el cliente usen los mismos.
 // Lo que manda el cliente llega al servidor como `unknown` (Net): el servidor lo revisa antes de usarlo.
-import { ClientToServer, ServerToClient } from "common/shared/Net";
-import type { ItemTier } from "game/shared/Config";
-import type { HitCause } from "game/shared/WorldState";
+import { ClientToServer, ServerToClient } from 'common/shared/Net';
+import type { ItemTier } from 'game/shared/Config';
+import type { HitCause } from 'game/shared/WorldState';
 
-const FOLDER = "Remotes";
+const FOLDER = 'Remotes';
 
 // --- Excavación y objetos ---
 
 // Lo que pasó al dar un golpe de pala (o al recoger algo del suelo).
 export type DigResult =
-	| { kind: "progress"; hits: number; need: number } // el hoyo aún no se termina
-	| { kind: "empty" } // hoyo sin nada
-	| { kind: "dug" } // aquí ya se cavó hoy
-	| { kind: "common"; name: string; value: number; tier: ItemTier } // algo vendible, a la bolsa
-	| { kind: "lost"; name: string; desc: string } // un objeto perdido
-	| { kind: "bagfull" };
+  | {
+      kind: 'progress';
+      hits: number;
+      need: number;
+    } // el hoyo aún no se termina
+  | {
+      kind: 'empty';
+    } // hoyo sin nada
+  | {
+      kind: 'dug';
+    } // aquí ya se cavó hoy
+  | {
+      kind: 'common';
+      name: string;
+      value: number;
+      tier: ItemTier;
+    } // algo vendible, a la bolsa
+  | {
+      kind: 'lost';
+      name: string;
+      desc: string;
+    } // un objeto perdido
+  | {
+      kind: 'bagfull';
+    };
 
 // El detector: intensidad 0..1 y, desde el nivel 2, la rareza de lo más cercano.
 export interface DetectorReading {
-	intensity: number;
-	tier?: "common" | "uncommon" | "rare" | "lost";
+  intensity: number;
+  tier?: 'common' | 'uncommon' | 'rare' | 'lost';
 }
 
 // Cómo se ve un destello hacia el objeto perdido.
 export interface BeaconStyle {
-	bright: boolean; // false = destello falso (Noche de Ecos), más tenue
-	long: boolean; // Noche Ciega: dura el doble
-	sound: boolean; // Noche Silenciosa: suena una nota
+  bright: boolean; // false = destello falso (Noche de Ecos), más tenue
+  long: boolean; // Noche Ciega: dura el doble
+  sound: boolean; // Noche Silenciosa: suena una nota
 }
 
 // Marca fija en el campo y en el mapa: un bulto ("bundle_<userId>"), una parte robada
 // ("stolen_<parte>") o el sobre del Cartero ("envelope"). Sin `position` la marca se quita.
 export interface FixedMarker {
-	key: string;
-	position?: Vector3;
-	label?: string;
+  key: string;
+  position?: Vector3;
+  label?: string;
 }
 
 // Marca que un jugador puso en el mapa. `index` es su lugar (desde 0) en la lista de su dueño.
 export interface MapMarker {
-	x: number;
-	z: number;
-	ownerId: number;
-	index: number;
+  x: number;
+  z: number;
+  ownerId: number;
+  index: number;
 }
 
 // --- Refugio y tienda ---
 
 // "upgrade" sube una mejora tuya · "part" compra una parte del refugio para todos ·
 // "item" un consumible · "crack" repara tu mejora agrietada · "repair" una parte rota o robada
-export type BuyKind = "upgrade" | "part" | "item" | "crack" | "repair";
+export type BuyKind = 'upgrade' | 'part' | 'item' | 'crack' | 'repair';
 
 // La nota de Sol de hoy: el tono depende de cuántos objetos le entregaron.
 export interface SolNoteInfo {
-	day: number;
-	delivered: number;
-	warm: boolean; // el medidor oculto apunta a Víctima
+  day: number;
+  delivered: number;
+  warm: boolean; // el medidor oculto apunta a Víctima
 }
 
 // --- Ciclo ---
 
 // La pantalla del amanecer de cada jugador.
 export interface DawnSummary {
-	night: number;
-	died: boolean;
-	delivered: number;
-	total: number;
-	conditions: string[]; // ids de las condiciones de la noche
-	bonus: number;
-	streak: number;
-	outside: boolean; // pasó la noche fuera del refugio (bono extra)
-	crackHealed: boolean; // se curaron sus mejoras agrietadas
-	grietaHealed: boolean; // se le cerró una grieta
-	record: number;
-	newBest: boolean;
+  night: number;
+  died: boolean;
+  delivered: number;
+  total: number;
+  conditions: string[]; // ids de las condiciones de la noche
+  bonus: number;
+  streak: number;
+  outside: boolean; // pasó la noche fuera del refugio (bono extra)
+  crackHealed: boolean; // se curaron sus mejoras agrietadas
+  grietaHealed: boolean; // se le cerró una grieta
+  record: number;
+  newBest: boolean;
 }
 
 export interface EventCardInfo {
-	id: string; // id de la carta (EventCopy.cards)
-	kind: "day" | "night";
+  id: string; // id de la carta (EventCopy.cards)
+  kind: 'day' | 'night';
 }
 
 // --- Muerte y finales ---
 
-export type DeathCause = HitCause | "Otro";
+export type DeathCause = HitCause | 'Otro';
 // Cuándo vuelve: ya, al amanecer o nunca (se quedó sin grietas)
-export type RespawnTime = "now" | "dawn" | "never";
+export type RespawnTime = 'now' | 'dawn' | 'never';
 
-export type FinalKind = "final1" | "final2" | "final3" | "gameover";
+export type FinalKind = 'final1' | 'final2' | 'final3' | 'gameover';
 
 export interface FinalScreen {
-	kind: FinalKind;
-	title: string;
-	lines: string[];
-	continued?: string; // el "CONTINUARÁ" del final 3
-	night: number; // noches sobrevividas
-	best: number;
-	newBest: boolean;
-	missing: number; // noches que faltaron para el récord
-	fragments: number;
-	totalFragments: number;
-	hint?: string; // pista del primer fragmento que le falta
-	nextMod?: { name: string; unlock: string }; // el modificador más cercano y cómo se desbloquea
+  kind: FinalKind;
+  title: string;
+  lines: string[];
+  continued?: string; // el "CONTINUARÁ" del final 3
+  night: number; // noches sobrevividas
+  best: number;
+  newBest: boolean;
+  missing: number; // noches que faltaron para el récord
+  fragments: number;
+  totalFragments: number;
+  hint?: string; // pista del primer fragmento que le falta
+  nextMod?: {
+    name: string;
+    unlock: string;
+  }; // el modificador más cercano y cómo se desbloquea
 }
 
 // --- Diálogos y votos ---
 
 export interface ChoiceOption {
-	id: string;
-	label: string;
+  id: string;
+  label: string;
 }
 
 export interface DialogueBox {
-	npc: string;
-	speaker: string;
-	lines: string[];
-	options: ChoiceOption[];
+  npc: string;
+  speaker: string;
+  lines: string[];
+  options: ChoiceOption[];
 }
 
 export interface VoteBallot {
-	id: string;
-	question: string;
-	options: ChoiceOption[];
-	seconds: number;
+  id: string;
+  question: string;
+  options: ChoiceOption[];
+  seconds: number;
 }
 
 // --- Alcantarilla ---
 
 export type SewerUpdate =
-	| { state: "enter" }
-	| { state: "reward"; name: string } // la mejora que encontró abajo
-	| { state: "chase" }
-	| { state: "escaped" }
-	| { state: "caught"; lines: string[] };
+  | {
+      state: 'enter';
+    }
+  | {
+      state: 'reward';
+      name: string;
+    } // la mejora que encontró abajo
+  | {
+      state: 'chase';
+    }
+  | {
+      state: 'escaped';
+    }
+  | {
+      state: 'caught';
+      lines: string[];
+    };
 
 export const Remotes = {
-	// Excavación y objetos
-	Dig: new ClientToServer(FOLDER, "Dig"), // golpe de pala donde está el jugador
-	DigResult: new ServerToClient<[result: DigResult]>(FOLDER, "DigResult"),
-	Detector: new ServerToClient<[reading: DetectorReading]>(FOLDER, "Detector"), // cada tick, mientras marque algo
-	Beacon: new ServerToClient<[position: Vector3, style: BeaconStyle]>(FOLDER, "Beacon"), // destello breve
-	Marker: new ServerToClient<[marker: FixedMarker]>(FOLDER, "Marker"),
-	MapZone: new ServerToClient<[position: Vector3, radius: number, seconds: number]>(FOLDER, "MapZone"), // zona borrosa (Televisores)
-	MapDug: new ServerToClient<[holes: Vector3[]]>(FOLDER, "MapDug"), // los hoyos terminados hoy
+  // Excavación y objetos
+  Dig: new ClientToServer(FOLDER, 'Dig'), // golpe de pala donde está el jugador
+  DigResult: new ServerToClient<
+    [
+      result: DigResult,
+    ]
+  >(FOLDER, 'DigResult'),
+  Detector: new ServerToClient<
+    [
+      reading: DetectorReading,
+    ]
+  >(FOLDER, 'Detector'), // cada tick, mientras marque algo
+  Beacon: new ServerToClient<
+    [
+      position: Vector3,
+      style: BeaconStyle,
+    ]
+  >(FOLDER, 'Beacon'), // destello breve
+  Marker: new ServerToClient<
+    [
+      marker: FixedMarker,
+    ]
+  >(FOLDER, 'Marker'),
+  MapZone: new ServerToClient<
+    [
+      position: Vector3,
+      radius: number,
+      seconds: number,
+    ]
+  >(FOLDER, 'MapZone'), // zona borrosa (Televisores)
+  MapDug: new ServerToClient<
+    [
+      holes: Vector3[],
+    ]
+  >(FOLDER, 'MapDug'), // los hoyos terminados hoy
 
-	// Refugio y tienda
-	Buy: new ClientToServer<[kind: BuyKind, id: string]>(FOLDER, "Buy"),
-	OpenShop: new ServerToClient(FOLDER, "OpenShop"),
-	OpenMap: new ServerToClient(FOLDER, "OpenMap"),
-	OpenAlbum: new ServerToClient(FOLDER, "OpenAlbum"), // álbum de fragmentos (mesa de Sol)
-	AddMarker: new ClientToServer<[x: number, z: number]>(FOLDER, "AddMarker"),
-	RemoveMarker: new ClientToServer<[index: number]>(FOLDER, "RemoveMarker"), // una marca propia (MapMarker.index)
-	Markers: new ServerToClient<[markers: MapMarker[]]>(FOLDER, "Markers"), // las de todos
-	OpenNote: new ServerToClient<[note: SolNoteInfo]>(FOLDER, "OpenNote"),
-	SolNote: new ServerToClient<[delivery: number]>(FOLDER, "SolNote"), // la nota que deja Sol al recibir el objeto número `delivery` (1..8)
+  // Refugio y tienda
+  Buy: new ClientToServer<
+    [
+      kind: BuyKind,
+      id: string,
+    ]
+  >(FOLDER, 'Buy'),
+  OpenShop: new ServerToClient(FOLDER, 'OpenShop'),
+  OpenMap: new ServerToClient(FOLDER, 'OpenMap'),
+  OpenAlbum: new ServerToClient(FOLDER, 'OpenAlbum'), // álbum de fragmentos (mesa de Sol)
+  AddMarker: new ClientToServer<
+    [
+      x: number,
+      z: number,
+    ]
+  >(FOLDER, 'AddMarker'),
+  RemoveMarker: new ClientToServer<
+    [
+      index: number,
+    ]
+  >(FOLDER, 'RemoveMarker'), // una marca propia (MapMarker.index)
+  Markers: new ServerToClient<
+    [
+      markers: MapMarker[],
+    ]
+  >(FOLDER, 'Markers'), // las de todos
+  OpenNote: new ServerToClient<
+    [
+      note: SolNoteInfo,
+    ]
+  >(FOLDER, 'OpenNote'),
+  SolNote: new ServerToClient<
+    [
+      delivery: number,
+    ]
+  >(FOLDER, 'SolNote'), // la nota que deja Sol al recibir el objeto número `delivery` (1..8)
 
-	// Ciclo
-	Dawn: new ServerToClient<[summary: DawnSummary]>(FOLDER, "Dawn"),
-	EventCard: new ServerToClient<[card: EventCardInfo]>(FOLDER, "EventCard"), // carta del mazo de hoy (o de esta noche)
-	Alarm: new ServerToClient<[text: string]>(FOLDER, "Alarm"), // aviso urgente: el hijo entra o rompe algo
-	MoonStare: new ClientToServer(FOLDER, "MoonStare"), // miró la Luna fijamente (acaba con su Eco)
-	Vision: new ServerToClient(FOLDER, "Vision"), // visión de la Luna roja
+  // Ciclo
+  Dawn: new ServerToClient<
+    [
+      summary: DawnSummary,
+    ]
+  >(FOLDER, 'Dawn'),
+  EventCard: new ServerToClient<
+    [
+      card: EventCardInfo,
+    ]
+  >(FOLDER, 'EventCard'), // carta del mazo de hoy (o de esta noche)
+  Alarm: new ServerToClient<
+    [
+      text: string,
+    ]
+  >(FOLDER, 'Alarm'), // aviso urgente: el hijo entra o rompe algo
+  MoonStare: new ClientToServer(FOLDER, 'MoonStare'), // miró la Luna fijamente (acaba con su Eco)
+  Vision: new ServerToClient(FOLDER, 'Vision'), // visión de la Luna roja
 
-	// Muerte y finales
-	DeathScreen: new ServerToClient<[cause: DeathCause, lines: string[], respawn: RespawnTime]>(FOLDER, "DeathScreen"),
-	Final: new ServerToClient<[screen: FinalScreen]>(FOLDER, "Final"),
-	FinalChoice: new ClientToServer(FOLDER, "FinalChoice"), // botón "volver al lobby" de la pantalla final
+  // Muerte y finales
+  DeathScreen: new ServerToClient<
+    [
+      cause: DeathCause,
+      lines: string[],
+      respawn: RespawnTime,
+    ]
+  >(FOLDER, 'DeathScreen'),
+  Final: new ServerToClient<
+    [
+      screen: FinalScreen,
+    ]
+  >(FOLDER, 'Final'),
+  FinalChoice: new ClientToServer(FOLDER, 'FinalChoice'), // botón "volver al lobby" de la pantalla final
 
-	// Diálogos y votos (undefined = cerrar)
-	Dialogue: new ServerToClient<[dialogue: DialogueBox | undefined]>(FOLDER, "Dialogue"),
-	DialogueChoice: new ClientToServer<[npc: string, option: string]>(FOLDER, "DialogueChoice"),
-	Vote: new ServerToClient<[ballot: VoteBallot | undefined]>(FOLDER, "Vote"),
-	VoteCast: new ClientToServer<[voteId: string, option: string]>(FOLDER, "VoteCast"),
-	Letter: new ServerToClient(FOLDER, "Letter"), // la carta de amor a Sol
+  // Diálogos y votos (undefined = cerrar)
+  Dialogue: new ServerToClient<
+    [
+      dialogue: DialogueBox | undefined,
+    ]
+  >(FOLDER, 'Dialogue'),
+  DialogueChoice: new ClientToServer<
+    [
+      npc: string,
+      option: string,
+    ]
+  >(FOLDER, 'DialogueChoice'),
+  Vote: new ServerToClient<
+    [
+      ballot: VoteBallot | undefined,
+    ]
+  >(FOLDER, 'Vote'),
+  VoteCast: new ClientToServer<
+    [
+      voteId: string,
+      option: string,
+    ]
+  >(FOLDER, 'VoteCast'),
+  Letter: new ServerToClient(FOLDER, 'Letter'), // la carta de amor a Sol
 
-	// Alcantarilla
-	SewerState: new ServerToClient<[update: SewerUpdate]>(FOLDER, "SewerState"),
+  // Alcantarilla
+  SewerState: new ServerToClient<
+    [
+      update: SewerUpdate,
+    ]
+  >(FOLDER, 'SewerState'),
 
-	// Avisos
-	Notify: new ServerToClient<[text: string]>(FOLDER, "Notify"),
+  // Avisos
+  Notify: new ServerToClient<
+    [
+      text: string,
+    ]
+  >(FOLDER, 'Notify'),
 };

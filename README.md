@@ -28,18 +28,18 @@ El diseño completo (loop, eventos, dificultad y finales) está en [`docs/diseno
 
 ### Controles
 
-| Acción | PC | Mando (Xbox) | Móvil |
-| --- | --- | --- | --- |
-| Cambiar herramienta | `1` `2` `3` | LB / RB | Toca la ranura |
-| Usar herramienta (cavar, vela, venda) | Clic o `E` | RT | Botón de usar |
-| Hablar, abrir, recoger, comprar | `E` (cuando aparece el globo) | X | Toca el globo |
-| Que Eco traiga un objeto suelto | `R` | Y | Toca el globo |
-| Pedir a Eco que olfatee | `F` | B | Toca el globo |
-| Colección / álbum | `C` | ↑ en la cruceta | Botón |
-| Mapa (y marcar en él) | `M` (clic para marcar) | ↓ en la cruceta (stick + A para marcar) | Toca el minimapa |
-| Votar | `1` `2` `3` | ← / → en la cruceta | Toca la opción |
-| Cerrar un panel | `X` / Retroceso | B | X |
-| Pestañas de un panel | Clic | LB / RB | Toca |
+| Acción                                | PC                            | Mando (Xbox)                            | Móvil            |
+| ------------------------------------- | ----------------------------- | --------------------------------------- | ---------------- |
+| Cambiar herramienta                   | `1` `2` `3`                   | LB / RB                                 | Toca la ranura   |
+| Usar herramienta (cavar, vela, venda) | Clic o `E`                    | RT                                      | Botón de usar    |
+| Hablar, abrir, recoger, comprar       | `E` (cuando aparece el globo) | X                                       | Toca el globo    |
+| Que Eco traiga un objeto suelto       | `R`                           | Y                                       | Toca el globo    |
+| Pedir a Eco que olfatee               | `F`                           | B                                       | Toca el globo    |
+| Colección / álbum                     | `C`                           | ↑ en la cruceta                         | Botón            |
+| Mapa (y marcar en él)                 | `M` (clic para marcar)        | ↓ en la cruceta (stick + A para marcar) | Toca el minimapa |
+| Votar                                 | `1` `2` `3`                   | ← / → en la cruceta                     | Toca la opción   |
+| Cerrar un panel                       | `X` / Retroceso               | B                                       | X                |
+| Pestañas de un panel                  | Clic                          | LB / RB                                 | Toca             |
 
 Con mando nada necesita cursor: los paneles eligen solo su primer botón y B siempre cierra. La tabla completa está en [`docs/direccion-arte.md`](docs/direccion-arte.md#controles).
 
@@ -49,10 +49,10 @@ Proyecto escrito en **TypeScript con [roblox-ts](https://roblox-ts.com/) 3.0.0**
 
 La experiencia tiene **dos places**, cada uno con su archivo de proyecto:
 
-| Place | Proyecto | Qué es |
-| --- | --- | --- |
+| Place | Proyecto             | Qué es                                                                                                                                                                                                                                                                           |
+| ----- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lobby | `lobby.project.json` | Una casa con cuatro cuartos: para 1, 2, 4 y 6 jugadores (una cama por jugador). Quien entra en un cuarto se une a su grupo y, tras una cuenta atrás (2 s el de 1; más corta si el cuarto se llena), viajan juntos a un servidor reservado del juego. También se ve la colección. |
-| Juego | `game.project.json` | El juego completo. |
+| Juego | `game.project.json`  | El juego completo.                                                                                                                                                                                                                                                               |
 
 ```bash
 npm ci                                         # instala roblox-ts y dependencias
@@ -110,8 +110,7 @@ Cada place mapea su propia carpeta (`Game` o `Lobby`) en `ReplicatedStorage`, `S
 
 ### Audio
 
-Los efectos (voces de cada personaje, llantos, risas, pasos, interfaz y ambientes) se generan por código con `python3 tools/gen_audio.py` en **7 atlas**. La música son 5 grabaciones en dominio público o CC0 (Satie, Chopin, una cajita de música y gramófonos de 1913–1915) que el mismo generador descarga de Wikimedia Commons y vuelve dreamcore, más la *Gymnopédie* tocada aquí en caja de música desde su partitura. Roblox no carga archivos locales, así que hay que:
-
+Los efectos (voces de cada personaje, llantos, risas, pasos, interfaz y ambientes) se generan por código con `python3 tools/gen_audio.py` en **7 atlas**. La música son 5 grabaciones en dominio público o CC0 (Satie, Chopin, una cajita de música y gramófonos de 1913–1915) que el mismo generador descarga de Wikimedia Commons y vuelve dreamcore, más la _Gymnopédie_ tocada aquí en caja de música desde su partitura. Roblox no carga archivos locales, así que hay que:
 1. Subir los 13 `.ogg` de `assets/audio/` en el Creator Hub de Roblox.
 2. Pegar el número de cada uno en `src/common/shared/Sounds.ts`.
 
@@ -119,8 +118,8 @@ Mientras un archivo no tenga ID, sus sonidos no suenan (los ambientes de siempre
 
 ### Guardado
 
-La partida no se guarda. Entre partidas se guardan récords, logros, coleccionables, fragmentos, cosméticos, las peticiones del visitante y algunos contadores, en el DataStore `Catalog.COLLECTION_DATASTORE` (`src/common/server/Collection.ts`; al guardar se une con lo que había, nunca se pierde nada). La tabla diaria usa un OrderedDataStore por fecha (`src/common/server/Records.ts`). Los dos places lo comparten porque están en la misma experiencia. Para probarlo en Studio activa *Game Settings → Security → Enable Studio Access to API Services*.
+La partida no se guarda. Entre partidas se guardan récords, logros, coleccionables, fragmentos, cosméticos, las peticiones del visitante y algunos contadores, en el DataStore `Catalog.COLLECTION_DATASTORE` (`src/common/server/Collection.ts`; al guardar se une con lo que había, nunca se pierde nada). La tabla diaria usa un OrderedDataStore por fecha (`src/common/server/Records.ts`). Los dos places lo comparten porque están en la misma experiencia. Para probarlo en Studio activa _Game Settings → Security → Enable Studio Access to API Services_.
 
 ### Probar eventos en Studio
 
-En la consola del servidor (Studio → *View → Command Bar*, modo servidor): `_G.forceEvent("Nido")` fuerza una carta del mazo ahora mismo (cualquier id de `Config.CARDS`).
+En la consola del servidor (Studio → _View → Command Bar_, modo servidor): `_G.forceEvent("Nido")` fuerza una carta del mazo ahora mismo (cualquier id de `Config.CARDS`).

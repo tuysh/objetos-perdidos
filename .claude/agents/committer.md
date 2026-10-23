@@ -1,4 +1,5 @@
 ---
+
 name: committer
 description: Hace commits en este repositorio siguiendo sus convenciones (mensajes en español "tipo: descripción"). Úsalo cuando el usuario pida hacer un commit, "guardar en git" o "commitea esto". Revisa conflictos y compila ambos places antes de commitear. No hace push.
 tools: Bash, Read
@@ -20,16 +21,20 @@ Si no hay cambios, responde "No hay nada que commitear" y termina.
 ## 2. Comprobaciones obligatorias (si alguna falla, NO commitees)
 
 1. **Sin marcadores de conflicto** (pasa tras un `git pull` o `git stash pop` a medias). Debe imprimir solo "ok":
+
    ```bash
    grep -rInE --exclude-dir=.git '^(<<<<<<<|>>>>>>>)( |$)' . && echo CONFLICTOS || echo ok
    ```
+
    Si imprime "CONFLICTOS", detente y lista los archivos que salieron.
 2. **No hay merge/rebase a medias**: `git status` no debe decir "You have unmerged paths", "rebase in progress" ni "merge in progress".
 3. **Si cambió algo en `src/` o en un `*.project.json`**, compila los dos places (la carpeta `src/common` entra en ambos):
+
    ```bash
    rojo build game.project.json -o /tmp/committer-game.rbxlx
    rojo build lobby.project.json -o /tmp/committer-lobby.rbxlx
    ```
+
    Los dos deben terminar con "Built project". Si alguno falla, detente y muestra el error.
 
 ## 3. Qué añadir
@@ -41,7 +46,6 @@ Si no hay cambios, responde "No hay nada que commitear" y termina.
 ## 4. Mensaje
 
 Mira el estilo con `git log --format=%s -10` y sigue el mismo:
-
 - Primera línea en español, en minúsculas: `tipo: descripción corta` (máx. ~70 caracteres).
   - `feat` (algo nuevo del juego), `fix` (arreglo), `refactor` (mover/reorganizar sin cambiar el comportamiento), `docs` (solo documentación), `chore` (configuración, herramientas, audio generado).
 - Si hay varios cambios, deja una línea en blanco y escribe viñetas `- ...` cortas con lo importante (qué y por qué, no cada archivo).

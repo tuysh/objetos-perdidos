@@ -2,43 +2,47 @@
 // suavemente, lleno de puertas idénticas con el número 204 y el cuadro "¿ERES TÚ?". Detrás de dos
 // puertas hay algo raro; detrás de una, algo que corre y te empuja al inicio; y al fondo, sobre el
 // pedestal, la Estampilla para el Cartero (una vez por partida).
-import * as Sfx from "common/shared/Sfx";
-import { Remotes } from "game/shared/Remotes";
-import { writePlayer } from "game/shared/WorldState";
-import { EventCopy } from "game/shared/story/EventCopy";
-import { WorldCopy } from "game/shared/story/WorldCopy";
-import { Digging } from "game/server/economy/Digging";
-import { Run } from "game/server/run/Run";
-import { Flicker } from "./Flicker";
+import * as Sfx from 'common/shared/Sfx';
+import { Digging } from 'game/server/economy/Digging';
+import { Run } from 'game/server/run/Run';
+import { Remotes } from 'game/shared/Remotes';
+import { EventCopy } from 'game/shared/story/EventCopy';
+import { WorldCopy } from 'game/shared/story/WorldCopy';
+import { writePlayer } from 'game/shared/WorldState';
+import { Flicker } from './Flicker';
 import {
-	DOOR_COLOR,
-	EXIT_SIGN_COLOR,
-	EXIT_TEXT_COLOR,
-	KNOB_COLOR,
-	NOTE_COLOR,
-	NOTE_TEXT_COLOR,
-	PANEL_COLOR,
-	PROMPT_TEXT,
-	REFUGE_RETURN,
-	addPrompt,
-	ceilingLight,
-	doorFrame,
-	part,
-	pickRandom,
-	surfaceText,
-	teleport,
-} from "./LiminalKit";
+  addPrompt,
+  ceilingLight,
+  DOOR_COLOR,
+  doorFrame,
+  EXIT_SIGN_COLOR,
+  EXIT_TEXT_COLOR,
+  KNOB_COLOR,
+  NOTE_COLOR,
+  NOTE_TEXT_COLOR,
+  PANEL_COLOR,
+  PROMPT_TEXT,
+  part,
+  pickRandom,
+  REFUGE_RETURN,
+  surfaceText,
+  teleport,
+} from './LiminalKit';
 
-export const HALLWAY_ORIGIN = new CFrame(-3000, -200, 3000).mul(CFrame.Angles(-0.02, 0, 0));
+export const HALLWAY_ORIGIN = new CFrame(-3000, -200, 3000).mul(
+  CFrame.Angles(-0.02, 0, 0),
+);
 const HALLWAY_LENGTH = 300;
 const HALLWAY_RADIUS = 400;
 
 export const HALLWAY_SPAWN = HALLWAY_ORIGIN.mul(new CFrame(0, 3, -6)).Position;
-export const HALLWAY_ITEM_POS = HALLWAY_ORIGIN.mul(new CFrame(0, 1.35, -HALLWAY_LENGTH - 7)).Position;
+export const HALLWAY_ITEM_POS = HALLWAY_ORIGIN.mul(
+  new CFrame(0, 1.35, -HALLWAY_LENGTH - 7),
+).Position;
 
 export interface FakeDoor {
-	part: Part;
-	kind?: "loot" | "run";
+  part: Part;
+  kind?: 'loot' | 'run';
 }
 
 const BEIGE_WALL = Color3.fromRGB(222, 205, 160);
@@ -55,199 +59,336 @@ const STAMP_COLOR = Color3.fromRGB(220, 60, 80);
 
 // Construye el Pasillo dentro de `parent` y devuelve sus puertas falsas.
 export function buildHallway(parent: Instance): FakeDoor[] {
-	const model = new Instance("Model");
-	model.Name = "Hallway";
+  const model = new Instance('Model');
+  model.Name = 'Hallway';
 
-	const zMin = -HALLWAY_LENGTH - 14;
-	const zMax = 4;
-	const length = zMax - zMin;
-	const middleZ = (zMax + zMin) / 2;
+  const zMin = -HALLWAY_LENGTH - 14;
+  const zMax = 4;
+  const length = zMax - zMin;
+  const middleZ = (zMax + zMin) / 2;
 
-	part(model, HALLWAY_ORIGIN, new Vector3(0, -0.5, middleZ), new Vector3(10, 1, length), RUG_COLOR, {
-		material: Enum.Material.Fabric,
-	});
-	part(model, HALLWAY_ORIGIN, new Vector3(0, 8.5, middleZ), new Vector3(10, 1, length), CEILING_COLOR);
+  part(
+    model,
+    HALLWAY_ORIGIN,
+    new Vector3(0, -0.5, middleZ),
+    new Vector3(10, 1, length),
+    RUG_COLOR,
+    {
+      material: Enum.Material.Fabric,
+    },
+  );
+  part(
+    model,
+    HALLWAY_ORIGIN,
+    new Vector3(0, 8.5, middleZ),
+    new Vector3(10, 1, length),
+    CEILING_COLOR,
+  );
 
-	for (const side of [-1, 1]) {
-		part(model, HALLWAY_ORIGIN, new Vector3(side * 4.5, 4, middleZ), new Vector3(1, 8, length), BEIGE_WALL);
-		part(model, HALLWAY_ORIGIN, new Vector3(side * 3, 4, -HALLWAY_LENGTH - 7), new Vector3(2, 8, 14), BEIGE_WALL); // nicho
-	}
-	part(model, HALLWAY_ORIGIN, new Vector3(0, 4, zMax + 0.5), new Vector3(10, 8, 1), BEIGE_WALL);
-	part(model, HALLWAY_ORIGIN, new Vector3(0, 4, zMin - 0.5), new Vector3(10, 8, 1), BEIGE_WALL);
+  for (const side of [
+    -1,
+    1,
+  ]) {
+    part(
+      model,
+      HALLWAY_ORIGIN,
+      new Vector3(side * 4.5, 4, middleZ),
+      new Vector3(1, 8, length),
+      BEIGE_WALL,
+    );
+    part(
+      model,
+      HALLWAY_ORIGIN,
+      new Vector3(side * 3, 4, -HALLWAY_LENGTH - 7),
+      new Vector3(2, 8, 14),
+      BEIGE_WALL,
+    ); // nicho
+  }
+  part(
+    model,
+    HALLWAY_ORIGIN,
+    new Vector3(0, 4, zMax + 0.5),
+    new Vector3(10, 8, 1),
+    BEIGE_WALL,
+  );
+  part(
+    model,
+    HALLWAY_ORIGIN,
+    new Vector3(0, 4, zMin - 0.5),
+    new Vector3(10, 8, 1),
+    BEIGE_WALL,
+  );
 
-	const giftNote = part(model, HALLWAY_ORIGIN, new Vector3(0, 5.5, zMin + 0.1), new Vector3(6, 1.2, 0.1), NOTE_COLOR, {
-		collide: false,
-	});
-	surfaceText(giftNote, Enum.NormalId.Back, WorldCopy.hallGift, NOTE_TEXT_COLOR);
+  const giftNote = part(
+    model,
+    HALLWAY_ORIGIN,
+    new Vector3(0, 5.5, zMin + 0.1),
+    new Vector3(6, 1.2, 0.1),
+    NOTE_COLOR,
+    {
+      collide: false,
+    },
+  );
+  surfaceText(
+    giftNote,
+    Enum.NormalId.Back,
+    WorldCopy.hallGift,
+    NOTE_TEXT_COLOR,
+  );
 
-	const pedestal = part(
-		model,
-		HALLWAY_ORIGIN,
-		new Vector3(0, 0.6, -HALLWAY_LENGTH - 7),
-		new Vector3(1.6, 1.2, 1.6),
-		Color3.fromRGB(245, 245, 240),
-	);
-	// Un vals de 1913 al fondo del pasillo: se oye más cuanto más avanzas.
-	Sfx.loop("mus.waltz", pedestal, { volume: 0.9, minDistance: 20, maxDistance: 230 });
+  const pedestal = part(
+    model,
+    HALLWAY_ORIGIN,
+    new Vector3(0, 0.6, -HALLWAY_LENGTH - 7),
+    new Vector3(1.6, 1.2, 1.6),
+    Color3.fromRGB(245, 245, 240),
+  );
+  // Un vals de 1913 al fondo del pasillo: se oye más cuanto más avanzas.
+  Sfx.loop('mus.waltz', pedestal, {
+    volume: 0.9,
+    minDistance: 20,
+    maxDistance: 230,
+  });
 
-	const warmLamp = part(
-		model,
-		HALLWAY_ORIGIN,
-		new Vector3(0, 7.8, -HALLWAY_LENGTH - 7),
-		new Vector3(2, 0.2, 2),
-		Color3.fromRGB(255, 190, 110),
-		{ collide: false, material: Enum.Material.Neon },
-	);
-	const warmLight = new Instance("PointLight");
-	warmLight.Range = 16;
-	warmLight.Brightness = 2;
-	warmLight.Color = Color3.fromRGB(255, 190, 110);
-	warmLight.Parent = warmLamp;
+  const warmLamp = part(
+    model,
+    HALLWAY_ORIGIN,
+    new Vector3(0, 7.8, -HALLWAY_LENGTH - 7),
+    new Vector3(2, 0.2, 2),
+    Color3.fromRGB(255, 190, 110),
+    {
+      collide: false,
+      material: Enum.Material.Neon,
+    },
+  );
+  const warmLight = new Instance('PointLight');
+  warmLight.Range = 16;
+  warmLight.Brightness = 2;
+  warmLight.Color = Color3.fromRGB(255, 190, 110);
+  warmLight.Parent = warmLamp;
 
-	// Paneles fluorescentes que parpadean.
-	for (let k = 1; k <= 15; k++) {
-		const panel = part(
-			model,
-			HALLWAY_ORIGIN,
-			new Vector3(0, 7.85, -16 - 20 * (k - 1)),
-			new Vector3(3, 0.2, 6),
-			PANEL_COLOR,
-			{ collide: false, material: Enum.Material.Neon },
-		);
-		Flicker.addLamp(ceilingLight(panel, 18, 1.6), panel);
-	}
+  // Paneles fluorescentes que parpadean.
+  for (let k = 1; k <= 15; k++) {
+    const panel = part(
+      model,
+      HALLWAY_ORIGIN,
+      new Vector3(0, 7.85, -16 - 20 * (k - 1)),
+      new Vector3(3, 0.2, 6),
+      PANEL_COLOR,
+      {
+        collide: false,
+        material: Enum.Material.Neon,
+      },
+    );
+    Flicker.addLamp(ceilingLight(panel, 18, 1.6), panel);
+  }
 
-	// Puertas idénticas a ambos lados: todas falsas menos la última.
-	const fakeDoors: FakeDoor[] = [];
-	for (const side of [-1, 1]) {
-		const face = side < 0 ? Enum.NormalId.Right : Enum.NormalId.Left;
-		for (let i = 1; i <= 24; i++) {
-			const z = -10 - 12 * (i - 1);
-			part(model, HALLWAY_ORIGIN, new Vector3(side * 3.9, 3.5, z), new Vector3(0.2, 7, 3.8), DARK_FRAME);
-			const doorLeaf = part(model, HALLWAY_ORIGIN, new Vector3(side * 3.75, 3.2, z), new Vector3(0.3, 6.4, 3), HALL_DOOR_COLOR);
-			part(model, HALLWAY_ORIGIN, new Vector3(side * 3.55, 3.2, z + 1.1), new Vector3(0.3, 0.3, 0.3), KNOB_COLOR, {
-				collide: false,
-				material: Enum.Material.Metal,
-			});
-			const plate = part(model, HALLWAY_ORIGIN, new Vector3(side * 3.6, 5.8, z), new Vector3(0.1, 0.7, 1.4), PLATE_COLOR, {
-				collide: false,
-			});
-			surfaceText(plate, face, WorldCopy.hallDoorNumber, PLATE_TEXT_COLOR);
+  // Puertas idénticas a ambos lados: todas falsas menos la última.
+  const fakeDoors: FakeDoor[] = [];
+  for (const side of [
+    -1,
+    1,
+  ]) {
+    const face = side < 0 ? Enum.NormalId.Right : Enum.NormalId.Left;
+    for (let i = 1; i <= 24; i++) {
+      const z = -10 - 12 * (i - 1);
+      part(
+        model,
+        HALLWAY_ORIGIN,
+        new Vector3(side * 3.9, 3.5, z),
+        new Vector3(0.2, 7, 3.8),
+        DARK_FRAME,
+      );
+      const doorLeaf = part(
+        model,
+        HALLWAY_ORIGIN,
+        new Vector3(side * 3.75, 3.2, z),
+        new Vector3(0.3, 6.4, 3),
+        HALL_DOOR_COLOR,
+      );
+      part(
+        model,
+        HALLWAY_ORIGIN,
+        new Vector3(side * 3.55, 3.2, z + 1.1),
+        new Vector3(0.3, 0.3, 0.3),
+        KNOB_COLOR,
+        {
+          collide: false,
+          material: Enum.Material.Metal,
+        },
+      );
+      const plate = part(
+        model,
+        HALLWAY_ORIGIN,
+        new Vector3(side * 3.6, 5.8, z),
+        new Vector3(0.1, 0.7, 1.4),
+        PLATE_COLOR,
+        {
+          collide: false,
+        },
+      );
+      surfaceText(plate, face, WorldCopy.hallDoorNumber, PLATE_TEXT_COLOR);
 
-			if (i === 24 && side === 1) {
-				addPrompt(doorLeaf, PROMPT_TEXT.open, 0.4, (player) => {
-					teleport(player, REFUGE_RETURN);
-					Remotes.Notify.fireClient(player, WorldCopy.hallLastDoor);
-				});
-			} else {
-				const entry: FakeDoor = { part: doorLeaf };
-				fakeDoors.push(entry);
-				addPrompt(doorLeaf, PROMPT_TEXT.open, 0.3, (player) => onFakeDoorOpened(player, entry));
-			}
-		}
-	}
+      if (i === 24 && side === 1) {
+        addPrompt(doorLeaf, PROMPT_TEXT.open, 0.4, (player) => {
+          teleport(player, REFUGE_RETURN);
+          Remotes.Notify.fireClient(player, WorldCopy.hallLastDoor);
+        });
+      } else {
+        const entry: FakeDoor = {
+          part: doorLeaf,
+        };
+        fakeDoors.push(entry);
+        addPrompt(doorLeaf, PROMPT_TEXT.open, 0.3, (player) => {
+          return onFakeDoorOpened(player, entry);
+        });
+      }
+    }
+  }
 
-	// El mismo cuadro vacío una y otra vez.
-	for (let k = 1; k <= 8; k++) {
-		const side = k % 2 === 0 ? -1 : 1;
-		const z = -30 - 36 * (k - 1);
-		part(model, HALLWAY_ORIGIN, new Vector3(side * 3.9, 4.6, z), new Vector3(0.15, 4.2, 3.4), PICTURE_FRAME_COLOR, {
-			collide: false,
-		});
-		const canvas = part(
-			model,
-			HALLWAY_ORIGIN,
-			new Vector3(side * 3.8, 4.6, z),
-			new Vector3(0.2, 3.6, 2.8),
-			PICTURE_CANVAS_COLOR,
-			{ collide: false },
-		);
-		const face = side < 0 ? Enum.NormalId.Right : Enum.NormalId.Left;
-		surfaceText(canvas, face, WorldCopy.hallAreYou, PICTURE_TEXT_COLOR);
-	}
+  // El mismo cuadro vacío una y otra vez.
+  for (let k = 1; k <= 8; k++) {
+    const side = k % 2 === 0 ? -1 : 1;
+    const z = -30 - 36 * (k - 1);
+    part(
+      model,
+      HALLWAY_ORIGIN,
+      new Vector3(side * 3.9, 4.6, z),
+      new Vector3(0.15, 4.2, 3.4),
+      PICTURE_FRAME_COLOR,
+      {
+        collide: false,
+      },
+    );
+    const canvas = part(
+      model,
+      HALLWAY_ORIGIN,
+      new Vector3(side * 3.8, 4.6, z),
+      new Vector3(0.2, 3.6, 2.8),
+      PICTURE_CANVAS_COLOR,
+      {
+        collide: false,
+      },
+    );
+    const face = side < 0 ? Enum.NormalId.Right : Enum.NormalId.Left;
+    surfaceText(canvas, face, WorldCopy.hallAreYou, PICTURE_TEXT_COLOR);
+  }
 
-	// Puerta de salida al inicio.
-	const exitAt = HALLWAY_ORIGIN.mul(new CFrame(0, 0, zMax - 0.1));
-	doorFrame(model, exitAt);
-	const exitDoor = part(model, exitAt, new Vector3(0, 3.5, 0), new Vector3(4, 7, 0.3), DOOR_COLOR);
-	const exitSign = part(model, exitAt, new Vector3(0, 7.9, -0.2), new Vector3(1.6, 0.6, 0.2), EXIT_SIGN_COLOR);
-	surfaceText(exitSign, Enum.NormalId.Front, WorldCopy.exitSign, EXIT_TEXT_COLOR);
-	addPrompt(exitDoor, PROMPT_TEXT.leave, 0.4, (player) => teleport(player, REFUGE_RETURN));
+  // Puerta de salida al inicio.
+  const exitAt = HALLWAY_ORIGIN.mul(new CFrame(0, 0, zMax - 0.1));
+  doorFrame(model, exitAt);
+  const exitDoor = part(
+    model,
+    exitAt,
+    new Vector3(0, 3.5, 0),
+    new Vector3(4, 7, 0.3),
+    DOOR_COLOR,
+  );
+  const exitSign = part(
+    model,
+    exitAt,
+    new Vector3(0, 7.9, -0.2),
+    new Vector3(1.6, 0.6, 0.2),
+    EXIT_SIGN_COLOR,
+  );
+  surfaceText(
+    exitSign,
+    Enum.NormalId.Front,
+    WorldCopy.exitSign,
+    EXIT_TEXT_COLOR,
+  );
+  addPrompt(exitDoor, PROMPT_TEXT.leave, 0.4, (player) => {
+    return teleport(player, REFUGE_RETURN);
+  });
 
-	model.Parent = parent;
-	return fakeDoors;
+  model.Parent = parent;
+  return fakeDoors;
 }
 
 function onFakeDoorOpened(player: Player, entry: FakeDoor) {
-	if (entry.kind === "loot") {
-		entry.kind = undefined;
-		Digging.giveItem(player, "rare");
-	} else if (entry.kind === "run") {
-		entry.kind = undefined;
-		Remotes.Notify.fireClient(player, EventCopy.lines.pasilloRun);
-		Sfx.at(entry.part, "son.scream", { volume: 1.5, speed: 0.6 });
-		teleport(player, new CFrame(HALLWAY_SPAWN));
-	} else {
-		Remotes.Notify.fireClient(player, pickRandom(WorldCopy.hallFakeDoors));
-	}
+  if (entry.kind === 'loot') {
+    entry.kind = undefined;
+    Digging.giveItem(player, 'rare');
+  } else if (entry.kind === 'run') {
+    entry.kind = undefined;
+    Remotes.Notify.fireClient(player, EventCopy.lines.pasilloRun);
+    Sfx.at(entry.part, 'son.scream', {
+      volume: 1.5,
+      speed: 0.6,
+    });
+    teleport(player, new CFrame(HALLWAY_SPAWN));
+  } else {
+    Remotes.Notify.fireClient(player, pickRandom(WorldCopy.hallFakeDoors));
+  }
 }
 
 export function enterHallway(player: Player) {
-	teleport(player, new CFrame(HALLWAY_SPAWN));
-	Remotes.Notify.fireClient(player, WorldCopy.hallEnter);
-	Run.fragment("n204");
+  teleport(player, new CFrame(HALLWAY_SPAWN));
+  Remotes.Notify.fireClient(player, WorldCopy.hallEnter);
+  Run.fragment('n204');
 }
 
 export function isInsideHallway(position: Vector3): boolean {
-	return position.sub(HALLWAY_ORIGIN.Position).Magnitude < HALLWAY_RADIUS;
+  return position.sub(HALLWAY_ORIGIN.Position).Magnitude < HALLWAY_RADIUS;
 }
 
 export function clearHallwayDoors(fakeDoors: FakeDoor[]) {
-	for (const entry of fakeDoors) {
-		entry.kind = undefined;
-	}
+  for (const entry of fakeDoors) {
+    entry.kind = undefined;
+  }
 }
 
 // Prepara lo que hay detrás de las puertas del Pasillo y la Estampilla al fondo.
 export function prepareHallway(
-	fakeDoors: FakeDoor[],
-	lootFolder: Instance,
-	stampTaken: boolean,
-	onStampTaken: () => void,
+  fakeDoors: FakeDoor[],
+  lootFolder: Instance,
+  stampTaken: boolean,
+  onStampTaken: () => void,
 ) {
-	const available = [...fakeDoors];
-	const assignments: ReadonlyArray<"loot" | "run"> = ["loot", "loot", "run"];
-	for (const kind of assignments) {
-		if (available.size() === 0) break;
-		const index = math.random(0, available.size() - 1);
-		const picked = available.remove(index);
-		if (picked) picked.kind = kind;
-	}
+  const available = [
+    ...fakeDoors,
+  ];
+  const assignments: ReadonlyArray<'loot' | 'run'> = [
+    'loot',
+    'loot',
+    'run',
+  ];
+  for (const kind of assignments) {
+    if (available.size() === 0) break;
+    const index = math.random(0, available.size() - 1);
+    const picked = available.remove(index);
+    if (picked) picked.kind = kind;
+  }
 
-	if (!stampTaken) {
-		const stamp = part(
-			lootFolder,
-			new CFrame(HALLWAY_ITEM_POS),
-			Vector3.zero,
-			new Vector3(0.9, 0.08, 1.1),
-			STAMP_COLOR,
-			{ collide: false, material: Enum.Material.Neon },
-		);
-		stamp.CFrame = stamp.CFrame.mul(CFrame.Angles(math.rad(25), math.random() * 6, 0));
-		const light = new Instance("PointLight");
-		light.Color = stamp.Color;
-		light.Range = 8;
-		light.Brightness = 1.5;
-		light.Parent = stamp;
+  if (!stampTaken) {
+    const stamp = part(
+      lootFolder,
+      new CFrame(HALLWAY_ITEM_POS),
+      Vector3.zero,
+      new Vector3(0.9, 0.08, 1.1),
+      STAMP_COLOR,
+      {
+        collide: false,
+        material: Enum.Material.Neon,
+      },
+    );
+    stamp.CFrame = stamp.CFrame.mul(
+      CFrame.Angles(math.rad(25), math.random() * 6, 0),
+    );
+    const light = new Instance('PointLight');
+    light.Color = stamp.Color;
+    light.Range = 8;
+    light.Brightness = 1.5;
+    light.Parent = stamp;
 
-		let takenNow = false;
-		addPrompt(stamp, PROMPT_TEXT.take, 0, (player) => {
-			if (takenNow) return;
-			takenNow = true;
-			onStampTaken();
-			stamp.Destroy();
-			writePlayer(player, "Estampilla", true);
-			Remotes.Notify.fireClient(player, EventCopy.lines.pasilloStamp);
-		});
-	}
+    let takenNow = false;
+    addPrompt(stamp, PROMPT_TEXT.take, 0, (player) => {
+      if (takenNow) return;
+      takenNow = true;
+      onStampTaken();
+      stamp.Destroy();
+      writePlayer(player, 'Estampilla', true);
+      Remotes.Notify.fireClient(player, EventCopy.lines.pasilloStamp);
+    });
+  }
 }

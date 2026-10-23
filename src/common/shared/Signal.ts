@@ -9,25 +9,27 @@
 //   DayStarted.fire(3);
 
 export interface Connection {
-	disconnect: () => void;
+  disconnect: () => void;
 }
 
 export class Signal<Args extends unknown[] = []> {
-	private listeners: Array<(...args: Args) => void> = [];
+  private listeners: Array<(...args: Args) => void> = [];
 
-	connect(listener: (...args: Args) => void): Connection {
-		this.listeners.push(listener);
-		return {
-			disconnect: () => {
-				const index = this.listeners.indexOf(listener);
-				if (index >= 0) this.listeners.remove(index);
-			},
-		};
-	}
+  connect(listener: (...args: Args) => void): Connection {
+    this.listeners.push(listener);
+    return {
+      disconnect: () => {
+        const index = this.listeners.indexOf(listener);
+        if (index >= 0) this.listeners.remove(index);
+      },
+    };
+  }
 
-	fire(...args: Args): void {
-		for (const listener of [...this.listeners]) {
-			task.defer(listener, ...args);
-		}
-	}
+  fire(...args: Args): void {
+    for (const listener of [
+      ...this.listeners,
+    ]) {
+      task.defer(listener, ...args);
+    }
+  }
 }

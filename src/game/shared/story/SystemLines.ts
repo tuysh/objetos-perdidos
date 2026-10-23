@@ -3,240 +3,297 @@
 // Los textos con huecos son funciones: el código pasa el nombre de mejora, el número de noche, etc.
 
 export interface DeathTitle {
-	title: string;
-	subtitle: string;
+  title: string;
+  subtitle: string;
 }
 
 // client/DeathScreen. La clave es la causa que manda el servidor (Otro si no hay otra).
 const deathTitles: Record<string, DeathTitle> = {
-	Criatura: { title: "TE ENCONTRÓ.", subtitle: "Lo que camina de noche ya conoce tu cara." },
-	Mina: { title: "NO ERA TUYO.", subtitle: "" },
-	Luz: { title: "LA LUZ QUEMA.", subtitle: "Sol quiso que fuera de día para siempre." },
-	Agua: { title: "EL AGUA ESTABA QUIETA.", subtitle: "" },
-	Otro: { title: "TE FUISTE.", subtitle: "" },
+  Criatura: {
+    title: 'TE ENCONTRÓ.',
+    subtitle: 'Lo que camina de noche ya conoce tu cara.',
+  },
+  Mina: {
+    title: 'NO ERA TUYO.',
+    subtitle: '',
+  },
+  Luz: {
+    title: 'LA LUZ QUEMA.',
+    subtitle: 'Sol quiso que fuera de día para siempre.',
+  },
+  Agua: {
+    title: 'EL AGUA ESTABA QUIETA.',
+    subtitle: '',
+  },
+  Otro: {
+    title: 'TE FUISTE.',
+    subtitle: '',
+  },
 };
 
 export const SystemLines = {
-	deathTitles,
-	// La clave es cuándo vuelve el jugador (la manda el servidor con la pantalla de muerte).
-	respawn: {
-		now: "Despiertas en el refugio.",
-		dawn: "Despiertas al amanecer.",
-		never: "Ya no vas a despertar en esta partida.",
-	} as Record<string, string>,
+  deathTitles,
+  // La clave es cuándo vuelve el jugador (la manda el servidor con la pantalla de muerte).
+  respawn: {
+    now: 'Despiertas en el refugio.',
+    dawn: 'Despiertas al amanecer.',
+    never: 'Ya no vas a despertar en esta partida.',
+  } as Record<string, string>,
 
-	// server/Death arma estas frases (pantalla de muerte y avisos).
-	death: {
-		bundle: "Lo que cargabas quedó en un bulto donde caíste. Dura hasta el atardecer.",
-		cracked: (upgradeName: string) => `Tu ${upgradeName} quedó agrietada.`,
-		grietas: (open: number, max: number) => `Grietas: ${open} de ${max}.`,
-		out: "Con todas las grietas abiertas, el hijo te lleva.",
-		bundleTake: "Recoger",
-		bundleOf: (ownerName: string) => `El bulto de ${ownerName}`,
-		bundleBack: "Recuperaste tu bulto.",
-		bundleCarry: (ownerName: string) => `Llevas el bulto de ${ownerName}. Tráelo al refugio.`,
-		rescued: (carrierName: string) => `${carrierName} trajo tu bulto al refugio.`,
-		rescueReward: (money: number) => `Rescataste un bulto (+$${money}).`,
-	},
+  // server/Death arma estas frases (pantalla de muerte y avisos).
+  death: {
+    bundle:
+      'Lo que cargabas quedó en un bulto donde caíste. Dura hasta el atardecer.',
+    cracked: (upgradeName: string) => `Tu ${upgradeName} quedó agrietada.`,
+    grietas: (open: number, max: number) => `Grietas: ${open} de ${max}.`,
+    out: 'Con todas las grietas abiertas, el hijo te lleva.',
+    bundleTake: 'Recoger',
+    bundleOf: (ownerName: string) => `El bulto de ${ownerName}`,
+    bundleBack: 'Recuperaste tu bulto.',
+    bundleCarry: (ownerName: string) =>
+      `Llevas el bulto de ${ownerName}. Tráelo al refugio.`,
+    rescued: (carrierName: string) =>
+      `${carrierName} trajo tu bulto al refugio.`,
+    rescueReward: (money: number) => `Rescataste un bulto (+$${money}).`,
+  },
 
-	// server/Creature
-	creatureBreach: "Algo rasca la cerca...",
-	creatureAlarm: "¡El hijo está entrando al refugio! ¡CORRE!",
-	creatureLeft: "El hijo se fue... por ahora.",
-	creatureBang: "Algo golpea las paredes del refugio.",
-	creatureBlocked: "Algo empujó el refuerzo toda la noche. No pasó.",
-	creatureBreaking: "¡El hijo está rompiendo el refugio!",
-	creatureBroke: (partName: string) => `El hijo rompió ${partName}.`,
+  // server/Creature
+  creatureBreach: 'Algo rasca la cerca...',
+  creatureAlarm: '¡El hijo está entrando al refugio! ¡CORRE!',
+  creatureLeft: 'El hijo se fue... por ahora.',
+  creatureBang: 'Algo golpea las paredes del refugio.',
+  creatureBlocked: 'Algo empujó el refuerzo toda la noche. No pasó.',
+  creatureBreaking: '¡El hijo está rompiendo el refugio!',
+  creatureBroke: (partName: string) => `El hijo rompió ${partName}.`,
 
-	// server/Digging, server/World
-	dig: { equip: "Equipa tu pala para excavar.", pick: "Recoger" },
-	lostFound: (playerName: string, itemName: string) => `${playerName} encontró ${itemName}. Hay que llevárselo a Sol.`,
-	delivered: (playerName: string, itemName: string, deliveredCount: number, total: number) =>
-		`${playerName} le devolvió a Sol ${itemName} (${deliveredCount}/${total}).`,
-	deliverReward: (money: number) => `Sol te dio $${money}.`,
-	beacon: "Una luz se encendió a lo lejos...",
+  // server/Digging, server/World
+  dig: {
+    equip: 'Equipa tu pala para excavar.',
+    pick: 'Recoger',
+  },
+  lostFound: (playerName: string, itemName: string) =>
+    `${playerName} encontró ${itemName}. Hay que llevárselo a Sol.`,
+  delivered: (
+    playerName: string,
+    itemName: string,
+    deliveredCount: number,
+    total: number,
+  ) =>
+    `${playerName} le devolvió a Sol ${itemName} (${deliveredCount}/${total}).`,
+  deliverReward: (money: number) => `Sol te dio $${money}.`,
+  beacon: 'Una luz se encendió a lo lejos...',
 
-	// server/Shop
-	shop: {
-		onlyRefuge: "Solo dentro del refugio.",
-		bagEmpty: "Tu bolsa está vacía.",
-		sold: (itemCount: number, money: number) => `Vendiste ${itemCount} objeto(s) por $${money}.`,
-		poor: (missingMoney: number) => `Te faltan $${missingMoney}.`,
-		maxed: (upgradeName: string) => `${upgradeName} ya está al máximo.`,
-		bought: (upgradeName: string, level: number) => `Compraste ${upgradeName} (nivel ${level}).`,
-		boughtItem: (itemName: string) => `Compraste: ${itemName}.`,
-		notYet: (name: string, fromNight: number) => `${name} se vende desde la Noche ${fromNight}.`,
-		partBought: (playerName: string, partName: string) => `${playerName} compró ${partName} para el refugio.`,
-		partRepaired: (playerName: string, partName: string) => `${playerName} reparó ${partName}.`,
-		crackFixed: (upgradeName: string) => `Reparaste tu ${upgradeName}.`,
-	},
+  // server/Shop
+  shop: {
+    onlyRefuge: 'Solo dentro del refugio.',
+    bagEmpty: 'Tu bolsa está vacía.',
+    sold: (itemCount: number, money: number) =>
+      `Vendiste ${itemCount} objeto(s) por $${money}.`,
+    poor: (missingMoney: number) => `Te faltan $${missingMoney}.`,
+    maxed: (upgradeName: string) => `${upgradeName} ya está al máximo.`,
+    bought: (upgradeName: string, level: number) =>
+      `Compraste ${upgradeName} (nivel ${level}).`,
+    boughtItem: (itemName: string) => `Compraste: ${itemName}.`,
+    notYet: (name: string, fromNight: number) =>
+      `${name} se vende desde la Noche ${fromNight}.`,
+    partBought: (playerName: string, partName: string) =>
+      `${playerName} compró ${partName} para el refugio.`,
+    partRepaired: (playerName: string, partName: string) =>
+      `${playerName} reparó ${partName}.`,
+    crackFixed: (upgradeName: string) => `Reparaste tu ${upgradeName}.`,
+  },
 
-	// server/Consumables
-	items: { fullHealth: "Ya tienes toda la vida." },
+  // server/Consumables
+  items: {
+    fullHealth: 'Ya tienes toda la vida.',
+  },
 
-	// client/EventCardUi: la etiqueta de la carta del mazo.
-	eventCard: { day: "HOY", night: "ESTA NOCHE" },
+  // client/EventCardUi: la etiqueta de la carta del mazo.
+  eventCard: {
+    day: 'HOY',
+    night: 'ESTA NOCHE',
+  },
 
-	// client/NoteUi: las notas de Sol.
-	noteDay: (day: number) => `Nota del día ${day}`,
-	noteClose: "Doblarla",
+  // client/NoteUi: las notas de Sol.
+  noteDay: (day: number) => `Nota del día ${day}`,
+  noteClose: 'Doblarla',
 
-	// client/MapUi: el tablero del mapa del refugio.
-	mapUi: {
-		title: "Mapa",
-		hint: "Clic: marcar · clic en tu marca: borrarla",
-		hintPad: "Stick: mover · A: marcar o borrar",
-		hintTouch: "Toca: marcar · toca tu marca: borrarla",
-		full: "Ya no te caben más marcas. Borra alguna.",
-		team: "Equipo",
-		alone: "Nadie más. Tus marcas se quedan aquí.",
-		you: "Tú",
-		where: (cellName: string, meters: number) => `${cellName} · ${meters} m`,
-		here: (cellName: string) => `${cellName} · aquí`,
-		down: "caído",
-		away: "en otra parte",
-		legend: "Qué es qué",
-		keys: {
-			refuge: "el refugio",
-			marks: "tus marcas y las de los demás",
-			flashes: "destellos que viste",
-			dug: "ya cavado hoy",
-			things: "bultos y cosas tiradas",
-		},
-		refuge: "Refugio",
-		static: "sin señal",
-		// La clave es la que el servidor pone con Shared.MapIcons.add(parte, clave).
-		places: {
-			Cartero: "Cartero",
-			Oculista: "Oculista",
-			nest: "El Nido",
-			sewer: "Alcantarilla",
-			door: "Una puerta rara",
-			tv: "Noticiero",
-			green: "Pasto verde",
-			pool: "Piscina",
-		} as Record<string, string>,
-	},
+  // client/MapUi: el tablero del mapa del refugio.
+  mapUi: {
+    title: 'Mapa',
+    hint: 'Clic: marcar · clic en tu marca: borrarla',
+    hintPad: 'Stick: mover · A: marcar o borrar',
+    hintTouch: 'Toca: marcar · toca tu marca: borrarla',
+    full: 'Ya no te caben más marcas. Borra alguna.',
+    team: 'Equipo',
+    alone: 'Nadie más. Tus marcas se quedan aquí.',
+    you: 'Tú',
+    where: (cellName: string, meters: number) => `${cellName} · ${meters} m`,
+    here: (cellName: string) => `${cellName} · aquí`,
+    down: 'caído',
+    away: 'en otra parte',
+    legend: 'Qué es qué',
+    keys: {
+      refuge: 'el refugio',
+      marks: 'tus marcas y las de los demás',
+      flashes: 'destellos que viste',
+      dug: 'ya cavado hoy',
+      things: 'bultos y cosas tiradas',
+    },
+    refuge: 'Refugio',
+    static: 'sin señal',
+    // La clave es la que el servidor pone con Shared.MapIcons.add(parte, clave).
+    places: {
+      Cartero: 'Cartero',
+      Oculista: 'Oculista',
+      nest: 'El Nido',
+      sewer: 'Alcantarilla',
+      door: 'Una puerta rara',
+      tv: 'Noticiero',
+      green: 'Pasto verde',
+      pool: 'Piscina',
+    } as Record<string, string>,
+  },
 
-	// client/Hotbar: el botón redondo de las pantallas táctiles, según lo que tengas en la mano.
-	hotbar: { use: { dig: "Cavar", candle: "Vela", bandage: "Curar" } },
+  // client/Hotbar: el botón redondo de las pantallas táctiles, según lo que tengas en la mano.
+  hotbar: {
+    use: {
+      dig: 'Cavar',
+      candle: 'Vela',
+      bandage: 'Curar',
+    },
+  },
 
-	// server/Nights. La clave coincide con el id interno de la condición.
-	nightMods: {
-		Roja: "NOCHE ROJA — no te detengas",
-		Ciega: "NOCHE CIEGA — la luz es tuya",
-		Muchos: "NOCHE DE MUCHOS — no estás solo",
-		Silenciosa: "NOCHE SILENCIOSA — escucha",
-		Ecos: "NOCHE DE ECOS — no todo brillo es verdad",
-	} as Record<string, string>,
-	redMoon: "La Luna está roja. Algo encendió una luz en la casa.",
-	redPeak: "Son las 3:17. La Luna gotea.",
-	duskConditions: (conditions: string) => `Esta noche: ${conditions}`, // al empezar el atardecer
-	clockStutter: "¿Ya era de noche?",
+  // server/Nights. La clave coincide con el id interno de la condición.
+  nightMods: {
+    Roja: 'NOCHE ROJA — no te detengas',
+    Ciega: 'NOCHE CIEGA — la luz es tuya',
+    Muchos: 'NOCHE DE MUCHOS — no estás solo',
+    Silenciosa: 'NOCHE SILENCIOSA — escucha',
+    Ecos: 'NOCHE DE ECOS — no todo brillo es verdad',
+  } as Record<string, string>,
+  redMoon: 'La Luna está roja. Algo encendió una luz en la casa.',
+  redPeak: 'Son las 3:17. La Luna gotea.',
+  duskConditions: (conditions: string) => `Esta noche: ${conditions}`, // al empezar el atardecer
+  clockStutter: '¿Ya era de noche?',
 
-	// server/Sewer y client/SewerFx.
-	sewer: {
-		smell: "Huele a óxido en algún lugar del campo.",
-		enter: "No deberías estar aquí.",
-		rewardPrefix: "Algo cambió en ti: ", // el cliente añade el nombre de la mejora
-		escaped: "Saliste.",
-		leftBehind: "Saliste. Algo de ti se quedó abajo.",
-		spitOut: "El agua subió. Te escupió afuera.",
-		run: "¡CORRE!",
-		caught: "La culpa cobra.",
-		caughtNothing: "No tenías nada que te pudiera quitar.",
-		caughtLost: (upgradeName: string) => `Lo que ganaste abajo se quedó abajo: ${upgradeName}.`,
-		choose: "Algo late. Puedes llevarte una de estas.",
-		heartSpeaker: "Lo que late",
-		prompts: {
-			climb: "Subir",
-			ladderObject: "Escalera",
-			take: "Tomar",
-			heartObject: "Algo que late",
-			enter: "Bajar",
-			sewerObject: "Alcantarilla",
-		},
-	},
+  // server/Sewer y client/SewerFx.
+  sewer: {
+    smell: 'Huele a óxido en algún lugar del campo.',
+    enter: 'No deberías estar aquí.',
+    rewardPrefix: 'Algo cambió en ti: ', // el cliente añade el nombre de la mejora
+    escaped: 'Saliste.',
+    leftBehind: 'Saliste. Algo de ti se quedó abajo.',
+    spitOut: 'El agua subió. Te escupió afuera.',
+    run: '¡CORRE!',
+    caught: 'La culpa cobra.',
+    caughtNothing: 'No tenías nada que te pudiera quitar.',
+    caughtLost: (upgradeName: string) =>
+      `Lo que ganaste abajo se quedó abajo: ${upgradeName}.`,
+    choose: 'Algo late. Puedes llevarte una de estas.',
+    heartSpeaker: 'Lo que late',
+    prompts: {
+      climb: 'Subir',
+      ladderObject: 'Escalera',
+      take: 'Tomar',
+      heartObject: 'Algo que late',
+      enter: 'Bajar',
+      sewerObject: 'Alcantarilla',
+    },
+  },
 
-	// client/Hud (barra, avisos de la pala y lo que cargas)
-	hud: {
-		night: (night: number) => `NOCHE ${night}`,
-		day: (day: number) => `DÍA ${day}`,
-		dusk: "ATARDECER",
-		// mochila: cuántas, cabe, cuánto vale (ya con formato de dinero)
-		bagShort: (count: number, capacity: number, valueText: string) => `${count}/${capacity}  ·  ${valueText}`,
-		solShort: "Sol",
-		detector: "Detector",
-		carrying: (itemNames: string) => `Llevas: ${itemNames} · a la mesa de Sol`,
-		carryPart: (partName: string) => `Llevas: ${partName} · al refugio`,
-		carryBundle: "Llevas un bulto · al refugio",
-		pot: (moneyText: string) => `Bote ${moneyText}`,
-		streak: (nights: number) => `Racha ${nights}`,
-		digging: (hits: number, needed: number) => `Cavando… (${hits}/${needed})`,
-		empty: "No había nada aquí.",
-		dug: "Aquí ya cavaste hoy.",
-		found: (itemName: string, valueText: string) => `Encontraste: ${itemName} (${valueText})`,
-		lost: (itemName: string) => `¡${itemName}!`,
-		bagfull: "Tu bolsa está llena. Vende en el refugio.",
-		burning: "LA LUZ QUEMA — busca sombra",
-	},
+  // client/Hud (barra, avisos de la pala y lo que cargas)
+  hud: {
+    night: (night: number) => `NOCHE ${night}`,
+    day: (day: number) => `DÍA ${day}`,
+    dusk: 'ATARDECER',
+    // mochila: cuántas, cabe, cuánto vale (ya con formato de dinero)
+    bagShort: (count: number, capacity: number, valueText: string) =>
+      `${count}/${capacity}  ·  ${valueText}`,
+    solShort: 'Sol',
+    detector: 'Detector',
+    carrying: (itemNames: string) => `Llevas: ${itemNames} · a la mesa de Sol`,
+    carryPart: (partName: string) => `Llevas: ${partName} · al refugio`,
+    carryBundle: 'Llevas un bulto · al refugio',
+    pot: (moneyText: string) => `Bote ${moneyText}`,
+    streak: (nights: number) => `Racha ${nights}`,
+    digging: (hits: number, needed: number) => `Cavando… (${hits}/${needed})`,
+    empty: 'No había nada aquí.',
+    dug: 'Aquí ya cavaste hoy.',
+    found: (itemName: string, valueText: string) =>
+      `Encontraste: ${itemName} (${valueText})`,
+    lost: (itemName: string) => `¡${itemName}!`,
+    bagfull: 'Tu bolsa está llena. Vende en el refugio.',
+    burning: 'LA LUZ QUEMA — busca sombra',
+  },
 
-	// client/DawnUi: el resumen del amanecer
-	dawn: {
-		title: (night: number) => `NOCHE ${night}`,
-		bonus: (moneyText: string) => `Bono por sobrevivir: +${moneyText}`,
-		died: "Esta noche no hubo bono: caíste.",
-		streak: (nights: number) => `Racha: ${nights} noches`,
-		objects: (delivered: number, total: number) => `Lo de Sol: ${delivered}/${total}`,
-		record: (bestNights: number) => `Tu récord: ${bestNights}`,
-		newRecord: "¡Nuevo récord!",
-		conditions: (conditions: string) => `Sobreviviste: ${conditions}`,
-		outside: "Saliste a buscar: ×1.5",
-		crackHealed: "Tus mejoras agrietadas sanaron solas.",
-		grietaHealed: "Se cerró una grieta.",
-		skip: "Seguir",
-	},
+  // client/DawnUi: el resumen del amanecer
+  dawn: {
+    title: (night: number) => `NOCHE ${night}`,
+    bonus: (moneyText: string) => `Bono por sobrevivir: +${moneyText}`,
+    died: 'Esta noche no hubo bono: caíste.',
+    streak: (nights: number) => `Racha: ${nights} noches`,
+    objects: (delivered: number, total: number) =>
+      `Lo de Sol: ${delivered}/${total}`,
+    record: (bestNights: number) => `Tu récord: ${bestNights}`,
+    newRecord: '¡Nuevo récord!',
+    conditions: (conditions: string) => `Sobreviviste: ${conditions}`,
+    outside: 'Saliste a buscar: ×1.5',
+    crackHealed: 'Tus mejoras agrietadas sanaron solas.',
+    grietaHealed: 'Se cerró una grieta.',
+    skip: 'Seguir',
+  },
 
-	// client/VoteUi
-	vote: { title: "Decidan", seconds: (seconds: number) => `${seconds} s`, voted: "Votaste. Esperando a los demás…" },
+  // client/VoteUi
+  vote: {
+    title: 'Decidan',
+    seconds: (seconds: number) => `${seconds} s`,
+    voted: 'Votaste. Esperando a los demás…',
+  },
 
-	// client/SpectateUi
-	spectate: {
-		night: "Estás dormido. Despiertas al amanecer.",
-		out: "El hijo te llevó. Miras desde lejos.",
-		next: "Ver a otro",
-	},
+  // client/SpectateUi
+  spectate: {
+    night: 'Estás dormido. Despiertas al amanecer.',
+    out: 'El hijo te llevó. Miras desde lejos.',
+    next: 'Ver a otro',
+  },
 
-	// client/ShopUi
-	shopUi: {
-		title: "Tienda",
-		tabs: { upgrades: "Mejoras", refuge: "Refugio", items: "Cosas" },
-		level: (name: string, level: number, maxLevel: number) => `${name} (Nv ${level}/${maxLevel})`,
-		cracked: "AGRIETADA",
-		buy: (priceText: string) => `Comprar ${priceText}`,
-		repair: (priceText: string) => `Reparar ${priceText}`,
-		max: "MAX",
-		owned: "Comprada",
-		broken: "Rota",
-		stolen: "Robada",
-		fromNight: (night: number) => `Desde la Noche ${night}`,
-		pot: (moneyText: string) => `El bote paga primero: ${moneyText}`,
-		sellMult: (multiplier: number) => `Hoy se vende a ×${string.format("%.2f", multiplier)}`,
-		count: (owned: number) => `Tienes ${owned}`,
-	},
+  // client/ShopUi
+  shopUi: {
+    title: 'Tienda',
+    tabs: {
+      upgrades: 'Mejoras',
+      refuge: 'Refugio',
+      items: 'Cosas',
+    },
+    level: (name: string, level: number, maxLevel: number) =>
+      `${name} (Nv ${level}/${maxLevel})`,
+    cracked: 'AGRIETADA',
+    buy: (priceText: string) => `Comprar ${priceText}`,
+    repair: (priceText: string) => `Reparar ${priceText}`,
+    max: 'MAX',
+    owned: 'Comprada',
+    broken: 'Rota',
+    stolen: 'Robada',
+    fromNight: (night: number) => `Desde la Noche ${night}`,
+    pot: (moneyText: string) => `El bote paga primero: ${moneyText}`,
+    sellMult: (multiplier: number) =>
+      `Hoy se vende a ×${string.format('%.2f', multiplier)}`,
+    count: (owned: number) => `Tienes ${owned}`,
+  },
 
-	// client/Moon, justo después de mirar la Luna el tiempo suficiente.
-	moonStare: "No debiste.",
+  // client/Moon, justo después de mirar la Luna el tiempo suficiente.
+  moonStare: 'No debiste.',
 
-	// client/EyeTransition, el ojo del amanecer.
-	dawnEye: "te vi",
+  // client/EyeTransition, el ojo del amanecer.
+  dawnEye: 'te vi',
 
-	// server/World, cuando cambia el día y hay nota nueva.
-	newNote: "Hay una nota nueva en la mesa.",
+  // server/World, cuando cambia el día y hay nota nueva.
+  newNote: 'Hay una nota nueva en la mesa.',
 
-	// server/world/Mines
-	mines: {
-		stepped: "¡Pisaste una mina!",
-		buried: "Algo enterraron anoche. Mira dónde pisas.",
-	},
+  // server/world/Mines
+  mines: {
+    stepped: '¡Pisaste una mina!',
+    buried: 'Algo enterraron anoche. Mira dónde pisas.',
+  },
 };

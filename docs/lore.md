@@ -11,17 +11,16 @@ El tono es de espacio liminal y dreamcore: lugares vacíos que parecen conocidos
 ## El lugar
 
 Un campo de colinas verdes, demasiado verdes, bajo un cielo pastel. No hay caminos. Hay cosas que no deberían estar ahí: marcos de puerta sin pared, escaleras que terminan en el aire, una piscina vacía, televisores con estática, letreros que dicen "NO ESTÁS PERDIDO" o "CERRADO DESDE 1996".
-
-- **El borde:** el campo parece no terminar, pero sí termina. Quien intenta irse oye siempre lo mismo: *todavía no, primero encuentra las cosas de Sol.*
+- **El borde:** el campo parece no terminar, pero sí termina. Quien intenta irse oye siempre lo mismo: _todavía no, primero encuentra las cosas de Sol._
 - **La casa lejana:** en una colina hay una casa blanca de techo rosa con una ventana encendida. Por más que camines, sigue igual de lejos. A veces hay alguien en la ventana.
 - **Las nubes:** tienen ojos y miran.
 - **El refugio:** el único lugar seguro, en el centro. Al principio es una ronda de postes rotos; se puede convertir en cerca, luego en luces fluorescentes y por último en paredes amarillas de oficina. Ahí está la mesa donde aparecen las notas de Sol.
 
 ### Lugares a los que no se debería ir
 
-- **La habitación amarilla (Nivel 0):** paredes empapeladas, alfombra húmeda, zumbido de tubos fluorescentes. Se llega por las puertas del campo. En la pared dice: *SOL ESTUVO AQUÍ. O ESTARÁ.*
-- **El Pasillo:** un corredor que no se acaba, con puertas idénticas numeradas "204" y el mismo cuadro vacío repetido: *¿ERES TÚ?* Al final está la estampilla que busca el Cartero.
-- **La alcantarilla:** un laberinto bajo el campo con agua rojo oscuro y casi sin luz, que aparece algunos días. Se oyen voces y pasos. Al fondo hay *algo que late*; tomarlo te cambia. Entonces sale el Ahogado.
+- **La habitación amarilla (Nivel 0):** paredes empapeladas, alfombra húmeda, zumbido de tubos fluorescentes. Se llega por las puertas del campo. En la pared dice: _SOL ESTUVO AQUÍ. O ESTARÁ._
+- **El Pasillo:** un corredor que no se acaba, con puertas idénticas numeradas "204" y el mismo cuadro vacío repetido: _¿ERES TÚ?_ Al final está la estampilla que busca el Cartero.
+- **La alcantarilla:** un laberinto bajo el campo con agua rojo oscuro y casi sin luz, que aparece algunos días. Se oyen voces y pasos. Al fondo hay _algo que late_; tomarlo te cambia. Entonces sale el Ahogado.
 - **El nido:** un cráter de pasto negro donde duerme el hijo, con raíces, huesos y ropa de quienes llegaron antes. La respiración que sale de la tierra se hace más fuerte cuanto más te quedas.
 
 ## Los personajes
@@ -30,22 +29,22 @@ Un campo de colinas verdes, demasiado verdes, bajo un cielo pastel. No hay camin
 
 Sol perdió 8 cosas y quiere que se las devuelvan. Escribe notas que cada día se entienden menos: palabras tachadas, fechas que no existen ("31 de febrero"), instrucciones que contradicen la nota anterior, una nota que parece escrita por ti. Las firmas cambian: "— Sol", "— S.", "— Sol (o lo que queda)", "— ", "— tú".
 
-Mientras faltan cosas, Sol se desespera, y se nota en los mensajes: primero *"Sol te mira trabajar"*, luego *"Sol está llorando sin sus cosas"*, al final mayúsculas rotas como *"SOL NO PUEDE DORMIR SIN EL RELOJ"*. Cuando encuentras algo, Sol deja de llorar un momento.
+Mientras faltan cosas, Sol se desespera, y se nota en los mensajes: primero _"Sol te mira trabajar"_, luego _"Sol está llorando sin sus cosas"_, al final mayúsculas rotas como _"SOL NO PUEDE DORMIR SIN EL RELOJ"_. Cuando encuentras algo, Sol deja de llorar un momento.
 
 Sol salva cosas. Salvó a Eco. Nadie sabe qué le cuesta salvar.
 
 ### Los 8 objetos perdidos
 
-| Objeto | Lo que se sabe |
-| --- | --- |
-| El Reloj del Abuelo | Se detuvo a las 3:17, la hora en que el abuelo se fue. |
-| La Llave Perdida | Abre una puerta que nadie recuerda haber visto. |
+| Objeto                    | Lo que se sabe                                             |
+| ------------------------- | ---------------------------------------------------------- |
+| El Reloj del Abuelo       | Se detuvo a las 3:17, la hora en que el abuelo se fue.     |
+| La Llave Perdida          | Abre una puerta que nadie recuerda haber visto.            |
 | La Fotografía Desvanecida | Una familia sonríe; uno de los rostros ya no se distingue. |
-| El Anillo de Compromiso | Grabado por dentro: "Siempre vuelvo". |
-| El Diario de la Niña | La última página dice: "Mañana lo encuentro". |
-| La Brújula Rota | No apunta al norte, sino a casa. |
-| La Medalla del Soldado | Nunca llegó a ser entregada. |
-| La Caja de Música | Todavía suena una nana, aunque nadie le da cuerda. |
+| El Anillo de Compromiso   | Grabado por dentro: "Siempre vuelvo".                      |
+| El Diario de la Niña      | La última página dice: "Mañana lo encuentro".              |
+| La Brújula Rota           | No apunta al norte, sino a casa.                           |
+| La Medalla del Soldado    | Nunca llegó a ser entregada.                               |
+| La Caja de Música         | Todavía suena una nana, aunque nadie le da cuerda.         |
 
 Las 3:17 aparecen por todas partes: en el reloj del filtro VHS, en los glitches, en lo que dice Eco.
 
@@ -54,8 +53,7 @@ Las 3:17 aparecen por todas partes: en el reloj del filtro VHS, en los glitches,
 Tu acompañante de día: pálido, sin cara clara, siempre cerca. Sol lo sacó del agua roja y le prestó una forma; Eco se siente en deuda, y dice que tú también lo estás aunque todavía no lo sepas.
 
 Eco incomoda: te mira fijamente cuando te quedas quieto, repite lo que hiciste ("Cavaste. Cavaste. Cavaste."), dice tu nombre, aparece delante de ti cuando debería estar detrás.
-
-- **Cada vez que escapas de la alcantarilla,** Eco cambia: cuello más largo, la cabeza ladeada, manchas, extremidades de más y, al final, una segunda cabeza. *"¿Por qué me miras así? Así me hiciste."*
+- **Cada vez que escapas de la alcantarilla,** Eco cambia: cuello más largo, la cabeza ladeada, manchas, extremidades de más y, al final, una segunda cabeza. _"¿Por qué me miras así? Así me hiciste."_
 - **Si miras la Luna,** Eco se acaba. Lo que queda es un **Eco hueco**, negro y gris, que te observa desde lejos y nunca se acerca.
 
 ### La Luna
@@ -68,15 +66,15 @@ La Luna llora por su hijo. Por eso de noche se oyen llantos lejanos. Una noche s
 
 Es la criatura que camina de noche.
 
-Sol y la Luna tuvieron un bebé y el bebé no tenía cara. Sol le dio una de las suyas, pero le quedó pequeña. La Luna lloró y el bebé aprendió a caminar de noche. Se lleva cosas para que Sol siga buscándolas, y por eso los objetos están perdidos. *Ahora también te está buscando a ti.*
+Sol y la Luna tuvieron un bebé y el bebé no tenía cara. Sol le dio una de las suyas, pero le quedó pequeña. La Luna lloró y el bebé aprendió a caminar de noche. Se lleva cosas para que Sol siga buscándolas, y por eso los objetos están perdidos. _Ahora también te está buscando a ti._
 
 Su aspecto: casi el doble de alto que una persona, flaco, encorvado, con extremidades largas que se retuercen, una cara de bebé pálida y demasiado chica para su cabeza y la mandíbula colgando. Cuando está cerca, el mundo se satura: el sonido se rompe, la imagen se llena de estática y el corazón se acelera.
 
-La visión de la Luna roja cuenta esta historia rodeada de ojos y termina con una pregunta: *¿Lo vas a cuidar?*
+La visión de la Luna roja cuenta esta historia rodeada de ojos y termina con una pregunta: _¿Lo vas a cuidar?_
 
 ### El Ahogado
 
-Lo que vive en la alcantarilla: alto, pálido, sin ojos, con una boca vertical negra y brazos que se arrastran. No te persigue a ti, sino tu rastro exacto. Si te alcanza, se lleva lo que ganaste: *"Tu ambición te hizo perder más de tu humanidad."*
+Lo que vive en la alcantarilla: alto, pálido, sin ojos, con una boca vertical negra y brazos que se arrastran. No te persigue a ti, sino tu rastro exacto. Si te alcanza, se lleva lo que ganaste: _"Tu ambición te hizo perder más de tu humanidad."_
 
 ### El Cartero
 
@@ -96,7 +94,7 @@ El Cartero y la Oculista te advierten sobre el hijo de Sol y la Luna. Cuando les
 
 ### Los Otros
 
-Figuras pálidas y sin cara que deambulan por el campo de día y a veces se detienen a mirarte. Hablan de Sol como si todos le debieran algo: *"Sol me salvó una vez. Todavía me está salvando. No puedo parar de ser salvado."*
+Figuras pálidas y sin cara que deambulan por el campo de día y a veces se detienen a mirarte. Hablan de Sol como si todos le debieran algo: _"Sol me salvó una vez. Todavía me está salvando. No puedo parar de ser salvado."_
 
 ### El visitante
 
@@ -106,5 +104,5 @@ Algunas noches aparece alguien envuelto en una manta junto a la mesa del refugio
 
 - Si Sol salvó a Eco o lo hizo.
 - De quién es la casa lejana. Eco dice que es tuya.
-- Si el jugador es una de las cosas que Sol perdió. Una de las notas parece escrita por ti: *"Ya encontré la Llave. ¿Por qué no me acuerdo?"*
-- Qué falta después de devolverle todo a Sol. El final lo deja abierto: *"Gracias. Sol tiene todo lo que perdió. Ahora falta lo que tú perdiste."*
+- Si el jugador es una de las cosas que Sol perdió. Una de las notas parece escrita por ti: _"Ya encontré la Llave. ¿Por qué no me acuerdo?"_
+- Qué falta después de devolverle todo a Sol. El final lo deja abierto: _"Gracias. Sol tiene todo lo que perdió. Ahora falta lo que tú perdiste."_

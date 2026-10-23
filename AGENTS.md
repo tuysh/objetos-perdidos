@@ -109,7 +109,6 @@ El servidor es autoritativo (dinero, inventario, excavación, daño); el cliente
 ## 5. Dirección creativa, interfaz y audio
 
 Espacio liminal / dreamcore, incómodo y sin sentido pero jugable. **Todo lo visual, sonoro y de controles sigue `docs/direccion-arte.md`** (paleta, fuentes, animación, mando de Xbox, qué se quitó de Roblox, cómo agregar cosas).
-
 - **Historia:** a Sol siempre se le trata como una cosa (nunca él/ella). Los textos nuevos, coherentes con `docs/lore.md`, y en `story/`, no en la lógica.
 - **Estilo visual:** low-poly + dreamcore con las primitivas de `common/shared/LowPoly.ts` (triángulos de WedgeParts, sólidos facetados, prismas, cajas biseladas). Lo que se mueve con física o con `PivotTo` desde el servidor se construye anclado y se suelda a una sola Part con `LowPoly.attach`.
 - **Interfaz:** colores y fuentes solo de `common/shared/Theme.ts`; paneles y botones con `common/client/ui/` (modales: B cierra, LB/RB pestañas, el stick derecho desplaza la lista, eligen solo su primer botón con mando; las filas de `Ui.row` sin botón se recorren con la cruceta). Prompts con `KeyboardKeyCode` E/R/F (el mando se pone solo: X/Y/B, `common/client/PromptUi.ts`).
