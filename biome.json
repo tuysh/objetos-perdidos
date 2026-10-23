@@ -55,6 +55,9 @@
       "includes": ["src/common/shared/SoundAtlas.ts"],
       "linter": {
         "enabled": false
+      },
+      "formatter": {
+        "enabled": false
       }
     }
   ]
