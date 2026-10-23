@@ -14,16 +14,7 @@ import { type ChoiceOption, Remotes } from 'game/shared/Remotes';
 import { NpcDialogues } from 'game/shared/story/NpcDialogues';
 import { readPlayer, writePlayer } from 'game/shared/WorldState';
 import { Dialogue } from './Dialogue';
-import {
-  figure,
-  isTaken,
-  nameTag,
-  part,
-  standingFacingRefuge,
-  takeNpc,
-  talkPrompt,
-  wear,
-} from './NpcKit';
+import { figure, isTaken, nameTag, part, standingFacingRefuge, takeNpc, talkPrompt, wear } from './NpcKit';
 
 const ID = 'Cartero';
 const COPY = NpcDialogues.cartero;
@@ -46,14 +37,7 @@ function buildBooth(cf: CFrame): Model {
     Color3.fromRGB(70, 70, 72),
     Enum.Material.Metal,
   );
-  part(
-    booth,
-    'Buzon',
-    new Vector3(1.4, 1.3, 2.2),
-    cf.mul(new CFrame(3.5, 4, 0)),
-    BLUE,
-    Enum.Material.Metal,
-  );
+  part(booth, 'Buzon', new Vector3(1.4, 1.3, 2.2), cf.mul(new CFrame(3.5, 4, 0)), BLUE, Enum.Material.Metal);
   part(
     booth,
     'Bandera',
@@ -67,14 +51,7 @@ function buildBooth(cf: CFrame): Model {
       CFrame.Angles(0, math.rad(math.random(-15, 15)), math.rad(i * 0.8)),
     );
     const paper = Color3.fromRGB(235 - i * 3, 228 - i * 3, 205 - i * 4);
-    part(
-      booth,
-      'Carta',
-      new Vector3(1.3, 0.1, 0.9),
-      cf.mul(lean),
-      paper,
-      Enum.Material.Fabric,
-    );
+    part(booth, 'Carta', new Vector3(1.3, 0.1, 0.9), cf.mul(lean), paper, Enum.Material.Fabric);
   }
   return booth;
 }
@@ -91,15 +68,9 @@ class CarteroNpc {
   start() {
     Dialogue.define(ID, {
       speaker: COPY.speaker,
-      talk: (player) => {
-        return this.talk(player);
-      },
-      choose: (player, option) => {
-        return this.choose(player, option);
-      },
-      position: () => {
-        return this.model?.GetPivot().Position;
-      },
+      talk: (player) => this.talk(player),
+      choose: (player, option) => this.choose(player, option),
+      position: () => this.model?.GetPivot().Position,
     });
     Players.PlayerRemoving.Connect((player) => {
       this.clearEnvelope(player);
@@ -150,11 +121,7 @@ class CarteroNpc {
       head.CFrame.mul(new CFrame(0, 0.58, -0.8)),
       Color3.fromRGB(25, 25, 30),
     );
-    wear(head, [
-      mustache,
-      hat,
-      visor,
-    ]);
+    wear(head, [mustache, hat, visor]);
     const bag = part(
       model,
       'Bolsa',
@@ -164,10 +131,7 @@ class CarteroNpc {
       Enum.Material.Fabric,
     );
     nameTag(head, COPY.speaker, Color3.fromRGB(200, 210, 235));
-    this.leftover = [
-      hat,
-      bag,
-    ];
+    this.leftover = [hat, bag];
     this.model = model;
     talkPrompt(model, ID);
   }
@@ -195,43 +159,26 @@ class CarteroNpc {
     let options: ChoiceOption[];
     if (this.envelopes.has(player)) {
       lines = COPY.waiting;
-      options = [
-        ...OPTIONS.waiting,
-      ];
+      options = [...OPTIONS.waiting];
     } else if (this.doneToday.has(player)) {
       lines = COPY.done;
-      options = [
-        ...OPTIONS.done,
-      ];
+      options = [...OPTIONS.done];
     } else {
       lines = COPY.intro;
-      options = [
-        ...OPTIONS.intro,
-      ];
+      options = [...OPTIONS.intro];
     }
     if (readPlayer(player, 'Estampilla')) {
-      lines = [
-        ...lines,
-        COPY.stampAsk,
-      ];
+      lines = [...lines, COPY.stampAsk];
       options.unshift(OPTIONS.stamp);
     }
     Dialogue.send(player, ID, lines, options);
   }
 
   private choose(player: Player, option: string) {
-    if (
-      option === 'need' &&
-      !this.envelopes.has(player) &&
-      !this.doneToday.has(player)
-    ) {
+    if (option === 'need' && !this.envelopes.has(player) && !this.doneToday.has(player)) {
       this.giveEnvelope(player);
       Dialogue.send(player, ID, COPY.need, OPTIONS.afterNeed);
-    } else if (
-      option === 'stamp' &&
-      readPlayer(player, 'Estampilla') &&
-      !this.letterGiven
-    ) {
+    } else if (option === 'stamp' && readPlayer(player, 'Estampilla') && !this.letterGiven) {
       this.letterGiven = true;
       this.giveLetter(player);
       Dialogue.send(player, ID, COPY.thanks, OPTIONS.thanks);
@@ -253,9 +200,7 @@ class CarteroNpc {
     const door = doors[math.random(0, doors.size() - 1)];
     const drop = ItemsLook.build(
       'Sobre',
-      door
-        .mul(new CFrame(0, 3.2, -0.6))
-        .mul(CFrame.Angles(math.rad(-80), 0, 0)),
+      door.mul(new CFrame(0, 3.2, -0.6)).mul(CFrame.Angles(math.rad(-80), 0, 0)),
       1.6,
     );
     const hitbox = new Instance('Part');
@@ -305,9 +250,7 @@ class CarteroNpc {
     }
     drop.Destroy();
     this.envelopes.delete(player);
-    Remotes.Marker.fireClient(player, {
-      key: 'envelope',
-    });
+    Remotes.Marker.fireClient(player, { key: 'envelope' });
   }
 
   private giveLetter(player: Player) {
@@ -320,9 +263,7 @@ class CarteroNpc {
       if (!player.Parent) {
         return;
       }
-      Digging.flash(player, {
-        perfect: true,
-      });
+      Digging.flash(player, { perfect: true });
       Remotes.Notify.fireClient(player, NpcDialogues.notifies.beacon);
     });
   }
@@ -339,9 +280,7 @@ class CarteroNpc {
       if (player.Parent) {
         Remotes.Letter.fireClient(player);
       }
-      task.delay(TAKEN_DELAY, () => {
-        return this.leaveWithSon();
-      });
+      task.delay(TAKEN_DELAY, () => this.leaveWithSon());
     };
     this.farewell = farewell;
     task.delay(FAREWELL_TIMEOUT, farewell);

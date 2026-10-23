@@ -48,11 +48,7 @@ function tween(
   style: Enum.EasingStyle = Enum.EasingStyle.Sine,
   direction: Enum.EasingDirection = Enum.EasingDirection.Out,
 ): Tween {
-  const animation = TweenService.Create(
-    target,
-    new TweenInfo(seconds, style, direction),
-    goal as never,
-  );
+  const animation = TweenService.Create(target, new TweenInfo(seconds, style, direction), goal as never);
   animation.Play();
   return animation;
 }
@@ -86,32 +82,12 @@ cloud.AnchorPoint = new Vector2(0.5, 0.5);
 cloud.BackgroundTransparency = 1;
 cloud.Parent = sky;
 for (const [x, y, size] of [
-  [
-    0.05,
-    0.42,
-    0.42,
-  ],
-  [
-    0.28,
-    0.12,
-    0.5,
-  ],
-  [
-    0.52,
-    0.22,
-    0.46,
-  ],
-  [
-    0.68,
-    0.45,
-    0.32,
-  ],
+  [0.05, 0.42, 0.42],
+  [0.28, 0.12, 0.5],
+  [0.52, 0.22, 0.46],
+  [0.68, 0.45, 0.32],
 ]) {
-  const puff = whiteBlob(
-    cloud,
-    UDim2.fromScale(x, y),
-    UDim2.fromScale(size, size * 2),
-  );
+  const puff = whiteBlob(cloud, UDim2.fromScale(x, y), UDim2.fromScale(size, size * 2));
   new Instance('UIAspectRatioConstraint').Parent = puff;
 }
 whiteBlob(cloud, UDim2.fromScale(0.08, 0.62), UDim2.fromScale(0.86, 0.32));
@@ -119,10 +95,7 @@ const eyes: Array<{
   frame: Frame;
   x: number;
 }> = [];
-for (const x of [
-  0.38,
-  0.6,
-]) {
+for (const x of [0.38, 0.6]) {
   const eye = new Instance('Frame');
   eye.Position = UDim2.fromScale(x, 0.5);
   eye.Size = UDim2.fromOffset(18, 26);
@@ -132,27 +105,13 @@ for (const x of [
   eye.ZIndex = 2;
   eye.Parent = cloud;
   roundCorners(eye);
-  const shine = whiteBlob(
-    eye,
-    UDim2.fromScale(0.3, 0.2),
-    UDim2.fromScale(0.35, 0.25),
-  );
+  const shine = whiteBlob(eye, UDim2.fromScale(0.3, 0.2), UDim2.fromScale(0.35, 0.25));
   shine.ZIndex = 3;
-  eyes.push({
-    frame: eye,
-    x,
-  });
+  eyes.push({ frame: eye, x });
 }
 // Cachetes rosas, para que la nube sea tierna (y un poco rara)
-for (const x of [
-  0.27,
-  0.71,
-]) {
-  const cheek = whiteBlob(
-    cloud,
-    UDim2.fromScale(x, 0.64),
-    UDim2.fromOffset(20, 10),
-  );
+for (const x of [0.27, 0.71]) {
+  const cheek = whiteBlob(cloud, UDim2.fromScale(x, 0.64), UDim2.fromOffset(20, 10));
   cheek.AnchorPoint = new Vector2(0.5, 0.5);
   cheek.BackgroundColor3 = Color3.fromRGB(255, 180, 205);
   cheek.BackgroundTransparency = 0.25;
@@ -206,11 +165,7 @@ const line = caption(
 // Tres puntitos que laten en ola (en vez de "• • •": así no dependen de la fuente)
 const dots: Frame[] = [];
 for (let i = 0; i < 3; i++) {
-  const dot = whiteBlob(
-    sky,
-    new UDim2(0.5, (i - 1) * 18, 0.775, 0),
-    UDim2.fromOffset(8, 8),
-  );
+  const dot = whiteBlob(sky, new UDim2(0.5, (i - 1) * 18, 0.775, 0), UDim2.fromOffset(8, 8));
   dot.AnchorPoint = new Vector2(0.5, 0.5);
   dot.BackgroundColor3 = INK;
   dots.push(dot);
@@ -220,14 +175,7 @@ gui.Parent = player.WaitForChild('PlayerGui');
 ReplicatedFirst.RemoveDefaultLoadingScreen();
 
 // Entrada: la nube aparece con un rebote; el título y la frase suben desde abajo
-tween(
-  cloudScale,
-  0.8,
-  {
-    Scale: 1,
-  },
-  Enum.EasingStyle.Back,
-);
+tween(cloudScale, 0.8, { Scale: 1 }, Enum.EasingStyle.Back);
 task.delay(0.25, () => {
   tween(title, 0.7, {
     TextTransparency: 0,
@@ -288,9 +236,7 @@ task.spawn(() => {
     tween(
       line,
       0.35,
-      {
-        TextTransparency: 1,
-      },
+      { TextTransparency: 1 },
       Enum.EasingStyle.Sine,
       Enum.EasingDirection.In,
     ).Completed.Wait();
@@ -299,9 +245,7 @@ task.spawn(() => {
       nextLine = LINES[math.random(0, LINES.size() - 1)];
     }
     line.Text = nextLine;
-    tween(line, 0.45, {
-      TextTransparency: 0,
-    });
+    tween(line, 0.45, { TextTransparency: 0 });
     task.wait(3.2);
   }
 });
@@ -317,17 +261,7 @@ task.wait(math.max(0.3, MIN_SECONDS - (os.clock() - startedAt)));
 // Salida: cierra los ojos, sube un poco y todo se desvanece
 closing = true;
 task.wait(0.35);
-tween(cloudScale, 1.1, {
-  Scale: 1.08,
-});
-tween(
-  sky,
-  1.1,
-  {
-    GroupTransparency: 1,
-  },
-  Enum.EasingStyle.Sine,
-  Enum.EasingDirection.InOut,
-).Completed.Wait();
+tween(cloudScale, 1.1, { Scale: 1.08 });
+tween(sky, 1.1, { GroupTransparency: 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut).Completed.Wait();
 animation.Disconnect();
 gui.Destroy();

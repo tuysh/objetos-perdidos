@@ -20,9 +20,7 @@ function buildGhost(cf: CFrame): Model {
 function spawnGhost(): Model | undefined {
   const camera = Workspace.CurrentCamera;
   const character = Players.LocalPlayer.Character;
-  const root = character?.FindFirstChild('HumanoidRootPart') as
-    | BasePart
-    | undefined;
+  const root = character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
   if (!camera || !root) {
     return undefined;
   }
@@ -33,9 +31,7 @@ function spawnGhost(): Model | undefined {
     return undefined;
   }
 
-  const dir = CFrame.Angles(0, math.rad(math.random(-60, 60)), 0).mul(
-    flat.Unit,
-  );
+  const dir = CFrame.Angles(0, math.rad(math.random(-60, 60)), 0).mul(flat.Unit);
   const pos = root.Position.add(dir.mul(math.random(140, 200)));
   const hit = Workspace.Raycast(
     new Vector3(pos.X, 500, pos.Z),
@@ -56,9 +52,7 @@ function spawnGhost(): Model | undefined {
 function watchGhost(ghost: Model) {
   const camera = Workspace.CurrentCamera;
   const character = Players.LocalPlayer.Character;
-  const root = character?.FindFirstChild('HumanoidRootPart') as
-    | BasePart
-    | undefined;
+  const root = character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
   if (!camera || !root) {
     ghost.Destroy();
     return;
@@ -80,10 +74,7 @@ function watchGhost(ghost: Model) {
       break;
     }
 
-    if (
-      seenAt === undefined &&
-      cam.CFrame.LookVector.Dot(toGhost.Unit) > 0.97
-    ) {
+    if (seenAt === undefined && cam.CFrame.LookVector.Dot(toGhost.Unit) > 0.97) {
       seenAt = elapsed;
       lifetime = math.min(lifetime, elapsed + 0.7);
     }
@@ -96,10 +87,7 @@ export function startHallucination() {
   task.spawn(() => {
     for (;;) {
       task.wait(Config.HALLUCINATION_INTERVAL);
-      if (
-        readWorld('Phase') === 'Day' &&
-        math.random() < Config.HALLUCINATION_CHANCE
-      ) {
+      if (readWorld('Phase') === 'Day' && math.random() < Config.HALLUCINATION_CHANCE) {
         const ghost = spawnGhost();
         if (ghost) {
           watchGhost(ghost); // bloquea: nunca hay dos a la vez

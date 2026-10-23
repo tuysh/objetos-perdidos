@@ -30,9 +30,7 @@ const SOLD_ACHIEVEMENT_AMOUNT = 1000; // logro venta_mil: vender esto en un solo
 type BuyHandler = (player: Player, profile: PlayerProfile, id: string) => void;
 
 function rootOf(player: Player): BasePart | undefined {
-  return player.Character?.FindFirstChild('HumanoidRootPart') as
-    | BasePart
-    | undefined;
+  return player.Character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
 }
 
 function isInRefuge(player: Player): boolean {
@@ -44,74 +42,41 @@ function isInRefuge(player: Player): boolean {
 function ding(player: Player, soundName: string) {
   const root = rootOf(player);
   if (root) {
-    Sfx.at(root, soundName, {
-      volume: 0.9,
-      maxDistance: 60,
-    });
+    Sfx.at(root, soundName, { volume: 0.9, maxDistance: 60 });
   }
 }
 
 function upgradeDefinition(id: string): Config.UpgradeDefinition | undefined {
-  return Config.UPGRADES[id as Config.UpgradeId] as
-    | Config.UpgradeDefinition
-    | undefined;
+  return Config.UPGRADES[id as Config.UpgradeId] as Config.UpgradeDefinition | undefined;
 }
 
 class RefugeShop {
   // Alguien vendió su bolsa (total = lo que cobró).
-  readonly sold = new Signal<
-    [
-      player: Player,
-      total: number,
-    ]
-  >();
+  readonly sold = new Signal<[player: Player, total: number]>();
   // Cada compra (Eco repite "Compraste").
-  readonly bought = new Signal<
-    [
-      player: Player,
-      kind: BuyKind,
-      id: string,
-    ]
-  >();
+  readonly bought = new Signal<[player: Player, kind: BuyKind, id: string]>();
 
   private readonly handlers: Record<BuyKind, BuyHandler> = {
-    upgrade: (player, profile, id) => {
-      return this.buyUpgrade(player, profile, id);
-    },
-    part: (player, profile, id) => {
-      return this.buyPart(player, profile, id);
-    },
-    item: (player, profile, id) => {
-      return this.buyItem(player, profile, id);
-    },
-    crack: (player, profile, id) => {
-      return this.repairCrack(player, profile, id);
-    },
-    repair: (player, profile, id) => {
-      return this.repairPart(player, profile, id);
-    },
+    upgrade: (player, profile, id) => this.buyUpgrade(player, profile, id),
+    part: (player, profile, id) => this.buyPart(player, profile, id),
+    item: (player, profile, id) => this.buyItem(player, profile, id),
+    crack: (player, profile, id) => this.repairCrack(player, profile, id),
+    repair: (player, profile, id) => this.repairPart(player, profile, id),
   };
 
   // Cuánto vale vender hoy: sube con la noche, con las cartas del día (Pago…) y con la red
   // contra espirales (quien murió dos noches seguidas vende +50 % el día siguiente).
   sellMultiplier(spiral = false): number {
     const multiplier =
-      Config.sellMult(DayNight.getDay()) *
-      (1 + (Run.dayFlags.sellBonus ?? 0)) *
-      (Run.dayFlags.sellMult ?? 1);
+      Config.sellMult(DayNight.getDay()) * (1 + (Run.dayFlags.sellBonus ?? 0)) * (Run.dayFlags.sellMult ?? 1);
     return spiral ? multiplier * (1 + Config.SPIRAL_SELL_BONUS) : multiplier;
   }
 
   // Precio de venta de un objeto de la bolsa ahora mismo.
   price(profile: PlayerProfile, item: Config.BagItem): number {
-    const definition = Config.ITEMS[item.id] as
-      | Config.ItemDefinition
-      | undefined;
+    const definition = Config.ITEMS[item.id] as Config.ItemDefinition | undefined;
     const spiral = profile.spiralDay === DayNight.getDay();
-    return math.floor(
-      item.value * (definition?.sellMult ?? 1) * this.sellMultiplier(spiral) +
-        0.5,
-    );
+    return math.floor(item.value * (definition?.sellMult ?? 1) * this.sellMultiplier(spiral) + 0.5);
   }
 
   sell(player: Player) {
@@ -148,18 +113,12 @@ class RefugeShop {
   crackCost(profile: PlayerProfile, id: string): number {
     const definition = upgradeDefinition(id);
     const level = profile.upgrades[id] ?? 0;
-    return definition && level > 0
-      ? math.ceil(definition.costs[level - 1] * Config.CRACK_REPAIR_COST)
-      : 0;
+    return definition && level > 0 ? math.ceil(definition.costs[level - 1] * Config.CRACK_REPAIR_COST) : 0;
   }
 
   start() {
-    Remotes.Buy.onServer((player, kind, id) => {
-      return this.onBuy(player, kind, id);
-    });
-    addPrompt(World.sellBin, WorldCopy.refuge.sellAction, (player) => {
-      return this.sell(player);
-    });
+    Remotes.Buy.onServer((player, kind, id) => this.onBuy(player, kind, id));
+    addPrompt(World.sellBin, WorldCopy.refuge.sellAction, (player) => this.sell(player));
     DayNight.dayStarted.connect(() => {
       for (const player of Players.GetPlayers()) {
         const profile = PlayerData.get(player);
@@ -174,9 +133,7 @@ class RefugeShop {
     if (!typeIs(kind, 'string') || !typeIs(id, 'string')) {
       return;
     }
-    const handler = (this.handlers as Record<string, BuyHandler | undefined>)[
-      kind
-    ];
+    const handler = (this.handlers as Record<string, BuyHandler | undefined>)[kind];
     const profile = PlayerData.get(player);
     if (!handler || !profile) {
       return;
@@ -190,18 +147,10 @@ class RefugeShop {
 
   // Cobra `cost`; las partes del refugio usan primero el bote. Devuelve true si alcanzó.
   // No publica el dinero: quien llama hace PlayerData.sync al terminar la compra.
-  private charge(
-    player: Player,
-    profile: PlayerProfile,
-    cost: number,
-    usePot: boolean,
-  ): boolean {
+  private charge(player: Player, profile: PlayerProfile, cost: number, usePot: boolean): boolean {
     const fromPot = usePot ? math.min(Run.pot(), cost) : 0;
     if (profile.money + fromPot < cost) {
-      Remotes.Notify.fireClient(
-        player,
-        Lines.poor(cost - profile.money - fromPot),
-      );
+      Remotes.Notify.fireClient(player, Lines.poor(cost - profile.money - fromPot));
       return false;
     }
     if (fromPot > 0) {
@@ -239,14 +188,8 @@ class RefugeShop {
     if (!definition || World.partState(id) !== undefined) {
       return;
     }
-    if (
-      definition.fromNight !== undefined &&
-      DayNight.getDay() < definition.fromNight
-    ) {
-      Remotes.Notify.fireClient(
-        player,
-        Lines.notYet(definition.name, definition.fromNight),
-      );
+    if (definition.fromNight !== undefined && DayNight.getDay() < definition.fromNight) {
+      Remotes.Notify.fireClient(player, Lines.notYet(definition.name, definition.fromNight));
       return;
     }
     if (!this.charge(player, profile, definition.cost, true)) {
@@ -254,9 +197,7 @@ class RefugeShop {
     }
     World.addPart(id);
     PlayerData.sync(player);
-    Remotes.Notify.fireAll(
-      Lines.partBought(player.DisplayName, definition.name),
-    );
+    Remotes.Notify.fireAll(Lines.partBought(player.DisplayName, definition.name));
     ding(player, 'hammer');
     this.bought.fire(player, 'part', id);
   }
@@ -285,10 +226,7 @@ class RefugeShop {
     }
     profile.cracked.delete(id);
     PlayerData.sync(player);
-    Remotes.Notify.fireClient(
-      player,
-      Lines.crackFixed(Config.UPGRADES[id as Config.UpgradeId].name),
-    );
+    Remotes.Notify.fireClient(player, Lines.crackFixed(Config.UPGRADES[id as Config.UpgradeId].name));
     ding(player, 'hammer');
     this.bought.fire(player, 'crack', id);
   }
@@ -304,10 +242,7 @@ class RefugeShop {
     World.repair(id);
     PlayerData.sync(player);
     Remotes.Notify.fireAll(
-      Lines.partRepaired(
-        player.DisplayName,
-        Config.REFUGE_PARTS[id as Config.RefugePartId].name,
-      ),
+      Lines.partRepaired(player.DisplayName, Config.REFUGE_PARTS[id as Config.RefugePartId].name),
     );
     ding(player, 'hammer');
     this.bought.fire(player, 'repair', id);

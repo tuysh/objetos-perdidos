@@ -26,11 +26,7 @@ class OpenVote {
     private readonly defaultOption: string,
     readonly onDone: (choice: string) => void,
   ) {
-    this.optionIds = new Set(
-      options.map((option) => {
-        return option.id;
-      }),
-    );
+    this.optionIds = new Set(options.map((option) => option.id));
   }
 
   isOption(choice: string): boolean {
@@ -38,9 +34,7 @@ class OpenVote {
   }
 
   everyoneVoted(): boolean {
-    return Players.GetPlayers().every((player) => {
-      return this.votes.has(player);
-    });
+    return Players.GetPlayers().every((player) => this.votes.has(player));
   }
 
   // La opción ganadora: la más votada; si empatan, la de quien esté más cerca de `where`.
@@ -67,10 +61,7 @@ class OpenVote {
     return top ?? this.defaultOption;
   }
 
-  private closestTiedChoice(
-    tally: Map<string, number>,
-    topCount: number,
-  ): string | undefined {
+  private closestTiedChoice(tally: Map<string, number>, topCount: number): string | undefined {
     if (!this.where) {
       return undefined;
     }
@@ -80,9 +71,7 @@ class OpenVote {
       if (tally.get(choice) !== topCount) {
         continue;
       }
-      const root = player.Character?.FindFirstChild('HumanoidRootPart') as
-        | BasePart
-        | undefined;
+      const root = player.Character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
       if (!root) {
         continue;
       }
@@ -118,9 +107,7 @@ class GroupVote {
       options,
       seconds: Config.VOTE_TIME,
     });
-    task.delay(Config.VOTE_TIME, () => {
-      return this.finish(vote);
-    });
+    task.delay(Config.VOTE_TIME, () => this.finish(vote));
   }
 
   start() {

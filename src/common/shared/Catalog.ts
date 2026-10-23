@@ -179,11 +179,7 @@ export const ACHIEVEMENTS: Achievement[] = [
 ];
 
 // Logros que solo ve el cliente: los reporta él (CollectionRemotes.ClientAchievement).
-export const CLIENT_ACHIEVEMENTS = new Set([
-  'ojo',
-  'corredor',
-  'casa',
-]);
+export const CLIENT_ACHIEVEMENTS = new Set(['ojo', 'corredor', 'casa']);
 
 // Coleccionables raros: salen al azar al excavar, recoger, sobrevivir, etc.
 export const COLLECTIBLES: Collectible[] = [

@@ -48,10 +48,7 @@ const REFUGE_CENTER = flat(Config.REFUGE_CENTER);
 
 // Fuera del mapa jugable (salas secretas, alcantarilla): ahí el hijo no busca a nadie.
 function outsideMap(position: Vector3): boolean {
-  return (
-    math.max(math.abs(position.X), math.abs(position.Z)) >
-    Config.MAP_SIZE / 2 + 50
-  );
+  return math.max(math.abs(position.X), math.abs(position.Z)) > Config.MAP_SIZE / 2 + 50;
 }
 
 function aliveBody(player: Player):
@@ -64,12 +61,7 @@ function aliveBody(player: Player):
   const character = player.Character;
   const humanoid = character?.FindFirstChildOfClass('Humanoid');
   const root = character?.FindFirstChild('HumanoidRootPart');
-  if (
-    !character ||
-    !humanoid ||
-    !root?.IsA('BasePart') ||
-    humanoid.Health <= 0
-  ) {
+  if (!character || !humanoid || !root?.IsA('BasePart') || humanoid.Health <= 0) {
     return undefined;
   }
   return {
@@ -82,11 +74,7 @@ function aliveBody(player: Player):
 function anyoneOutside(): boolean {
   return Players.GetPlayers().some((player) => {
     const body = aliveBody(player);
-    return (
-      body !== undefined &&
-      !Config.isInRefuge(body.root.Position) &&
-      !outsideMap(body.root.Position)
-    );
+    return body !== undefined && !Config.isInRefuge(body.root.Position) && !outsideMap(body.root.Position);
   });
 }
 
@@ -185,12 +173,8 @@ export class Son {
 
     // Seguro: si de algún modo entró al refugio sin irrupción, sacarlo al borde.
     const fromCenter = flat(position).sub(REFUGE_CENTER);
-    if (
-      !this.creatures.isBreaching() &&
-      fromCenter.Magnitude < REFUGE_EDGE - 1
-    ) {
-      const out =
-        fromCenter.Magnitude > 0.1 ? fromCenter.Unit : new Vector3(1, 0, 0);
+    if (!this.creatures.isBreaching() && fromCenter.Magnitude < REFUGE_EDGE - 1) {
+      const out = fromCenter.Magnitude > 0.1 ? fromCenter.Unit : new Vector3(1, 0, 0);
       const edge = REFUGE_CENTER.add(out.mul(REFUGE_EDGE)).add(
         new Vector3(0, CreatureLook.HIP_HEIGHT + 1, 0),
       );
@@ -210,21 +194,16 @@ export class Son {
     if (visible) {
       if (!this.screamedAt.has(visible.player)) {
         this.screamedAt.add(visible.player);
-        Sfx.at(this.root, 'son.scream', {
-          volume: 2,
-        });
+        Sfx.at(this.root, 'son.scream', { volume: 2 });
       }
       this.prey = visible;
       this.lastSeenTime = now;
-    } else if (
-      this.prey &&
-      now - this.lastSeenTime > Config.sonStats(night).interest
-    ) {
+    } else if (this.prey && now - this.lastSeenTime > Config.sonStats(night).interest) {
       this.prey = undefined; // perdió el interés
     }
 
     const prey = this.prey;
-    if (prey && prey.player.Parent && prey.humanoid.Health > 0) {
+    if (prey?.player.Parent && prey.humanoid.Health > 0) {
       this.chase(prey, visible !== undefined, position, now, night, baseSpeed);
       return;
     }
@@ -239,9 +218,7 @@ export class Son {
       this.humanoid.MoveTo(this.safeGoal(position, REFUGE_CENTER)); // espera a quien vuelve
     } else {
       const radius = math.random(60, math.floor(Config.MAP_SIZE * 0.45));
-      this.humanoid.MoveTo(
-        this.safeGoal(position, this.wanderGoal(position, radius)),
-      );
+      this.humanoid.MoveTo(this.safeGoal(position, this.wanderGoal(position, radius)));
     }
   }
 
@@ -258,9 +235,7 @@ export class Son {
     if (!canSee && night >= Config.SON_LAST_SEEN_FROM) {
       aim = prey.seenAt; // no te ve: va adonde te vio por última vez
     } else if (night >= Config.SON_PREDICT_FROM) {
-      aim = prey.root.Position.add(
-        prey.root.AssemblyLinearVelocity.mul(Config.SON_PREDICT_SECONDS),
-      );
+      aim = prey.root.Position.add(prey.root.AssemblyLinearVelocity.mul(Config.SON_PREDICT_SECONDS));
     }
 
     if (
@@ -290,8 +265,7 @@ export class Son {
         this.burstUntil = now + 1.5;
         this.burstMultiplier = 1.25;
       }
-      this.humanoid.WalkSpeed =
-        baseSpeed * (now < this.burstUntil ? this.burstMultiplier : 1);
+      this.humanoid.WalkSpeed = baseSpeed * (now < this.burstUntil ? this.burstMultiplier : 1);
       this.humanoid.MoveTo(this.safeGoal(position, aim));
     }
     if (canSee && distance <= HIT_DISTANCE) {
@@ -301,27 +275,14 @@ export class Son {
 
   // Nadie afuera: rodea el refugio y a veces golpea las paredes (con todo comprado, solo susto).
   private circleRefuge(fromCenter: Vector3, now: number) {
-    this.circleAngle =
-      (this.circleAngle ?? math.atan2(fromCenter.Z, fromCenter.X)) + 0.12;
+    this.circleAngle = (this.circleAngle ?? math.atan2(fromCenter.Z, fromCenter.X)) + 0.12;
     const radius = this.keepOutRadius() + 2;
     this.humanoid.MoveTo(
-      REFUGE_CENTER.add(
-        new Vector3(
-          math.cos(this.circleAngle),
-          0,
-          math.sin(this.circleAngle),
-        ).mul(radius),
-      ),
+      REFUGE_CENTER.add(new Vector3(math.cos(this.circleAngle), 0, math.sin(this.circleAngle)).mul(radius)),
     );
-    if (
-      now > this.nextBang &&
-      fromCenter.Magnitude < this.keepOutRadius() + 8
-    ) {
+    if (now > this.nextBang && fromCenter.Magnitude < this.keepOutRadius() + 8) {
       this.nextBang = now + 14 + math.random() * 10;
-      Sfx.at(this.root, 'son.step', {
-        volume: 3,
-        speed: 0.8,
-      });
+      Sfx.at(this.root, 'son.step', { volume: 3, speed: 0.8 });
       Remotes.Notify.fireAll(SystemLines.creatureBang);
     }
   }
@@ -364,14 +325,11 @@ export class Son {
       if (tangent.Dot(direction) < 0) {
         tangent = tangent.mul(-1);
       }
-      return REFUGE_CENTER.add(fromCenter.Unit.mul(limit + 1)).add(
-        tangent.mul(6),
-      );
+      return REFUGE_CENTER.add(fromCenter.Unit.mul(limit + 1)).add(tangent.mul(6));
     }
     const goalFromCenter = flat(goal).sub(REFUGE_CENTER);
     if (goalFromCenter.Magnitude < limit) {
-      const out =
-        goalFromCenter.Magnitude > 0.1 ? goalFromCenter.Unit : Vector3.xAxis;
+      const out = goalFromCenter.Magnitude > 0.1 ? goalFromCenter.Unit : Vector3.xAxis;
       return REFUGE_CENTER.add(out.mul(limit));
     }
     return goal;

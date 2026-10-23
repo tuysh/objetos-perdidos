@@ -11,8 +11,6 @@
 //   HangUp     colgar la Llamada de las 3:17           LastCandle darle tu última Vela (diálogo)
 import { Players } from '@rbxts/services';
 import { Collection } from 'common/server/Collection';
-import * as LowPoly from 'common/shared/LowPoly';
-import * as Rig from 'common/shared/Rig';
 import { Companion } from 'game/server/creatures/Companion';
 import { DayNight } from 'game/server/cycle/DayNight';
 import { Nights } from 'game/server/cycle/Nights';
@@ -20,12 +18,10 @@ import { Consumables } from 'game/server/economy/Consumables';
 import { Endings } from 'game/server/run/Endings';
 import { Run } from 'game/server/run/Run';
 import { World } from 'game/server/world/World';
+import * as VisitorLook from 'game/shared/appearances/Visitor';
 import * as Config from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
-import {
-  NpcDialogues,
-  type VisitorRequest,
-} from 'game/shared/story/NpcDialogues';
+import { NpcDialogues, type VisitorRequest } from 'game/shared/story/NpcDialogues';
 import { readPlayer } from 'game/shared/WorldState';
 import { Dialogue } from './Dialogue';
 import { ground, nameTag, npcFolder, sound, talkPrompt } from './NpcKit';
@@ -60,175 +56,10 @@ function nextUnfulfilledRequest(player: Player): VisitorRequest | undefined {
   return undefined;
 }
 
-function buildVisitorModel(cf: CFrame): {
-  model: Model;
-  body: BasePart;
-} {
-  // No usa NpcFigure: es alguien encogido bajo una manta. Esqueleto "npc" con estilo
-  // "visitante": cada cliente lo hace sollozar (common/client/animation).
-  const model = new Instance('Model');
-  model.Name = ID;
-  model.SetAttribute('Rig', 'npc');
-  model.SetAttribute('Style', 'visitante');
-
-  const blanketColor = Color3.fromRGB(104, 94, 110);
-  const paleColor = Color3.fromRGB(214, 208, 204);
-  const body = LowPoly.part(
-    {
-      Name: 'Manta',
-      Transparency: 1,
-      Parent: model,
-    },
-    {
-      Size: new Vector3(2.6, 2.8, 2.4),
-      CFrame: cf.mul(new CFrame(0, 1.4, 0)),
-    },
-  );
-  model.PrimaryPart = body;
-
-  const dress = (bone: BasePart, build: (look: Model) => void) => {
-    const look = new Instance('Model');
-    look.Name = `Look${bone.Name}`;
-    look.Parent = model;
-    build(look);
-    Rig.dressBone(look, bone);
-  };
-
-  const mound = Rig.addBone(
-    model,
-    'Bulto',
-    body,
-    new CFrame(0, -1.2, 0),
-    undefined,
-    'Body',
-  );
-  dress(mound, (look) => {
-    const fabric: LowPoly.PartProps = {
-      Color: blanketColor,
-      Material: Enum.Material.Fabric,
-      Parent: look,
-    };
-    LowPoly.blob(
-      cf.mul(new CFrame(0, 1.3, 0.1)),
-      new Vector3(2.8, 2.7, 2.5),
-      fabric,
-      {
-        jitter: 0.18,
-        seed: 5,
-      },
-    );
-    LowPoly.blob(
-      cf.mul(new CFrame(0, 0.35, 0.2)),
-      new Vector3(3.2, 0.8, 2.9),
-      fabric,
-      {
-        jitter: 0.2,
-        seed: 9,
-      },
-    );
-  });
-
-  const head = Rig.addBone(
-    model,
-    'Head',
-    mound,
-    new CFrame(0, 2.05, -0.45).mul(CFrame.Angles(math.rad(-25), 0, 0)),
-    new Vector3(1.6, 1.6, 1.6),
-    'Neck',
-  );
-  dress(head, (look) => {
-    const fabric: LowPoly.PartProps = {
-      Color: blanketColor,
-      Material: Enum.Material.Fabric,
-      Parent: look,
-    };
-    LowPoly.blob(
-      head.CFrame.mul(new CFrame(0, 0.1, 0.15)),
-      new Vector3(1.9, 1.75, 1.9),
-      fabric,
-      {
-        jitter: 0.12,
-        seed: 3,
-      },
-    ); // capucha
-    const face = head.CFrame.mul(new CFrame(0, -0.05, -0.72));
-    LowPoly.blob(
-      face,
-      new Vector3(0.75, 0.88, 0.3),
-      {
-        Color: paleColor,
-        Parent: look,
-      },
-      {
-        detail: 'octa',
-      },
-    );
-    for (const side of [
-      -1,
-      1,
-    ]) {
-      LowPoly.part(
-        {
-          Color: Color3.fromRGB(40, 30, 40),
-          Parent: look,
-        },
-        {
-          Size: new Vector3(0.1, 0.06, 0.04),
-          CFrame: face
-            .mul(new CFrame(side * 0.15, 0.1, -0.15))
-            .mul(CFrame.Angles(0, 0, math.rad(side * -18))),
-        },
-      );
-      LowPoly.part(
-        {
-          Color: Color3.fromRGB(150, 170, 200),
-          Material: Enum.Material.Glass,
-          Parent: look,
-        },
-        {
-          Size: new Vector3(0.04, 0.3, 0.03),
-          CFrame: face.mul(new CFrame(side * 0.15, -0.1, -0.16)),
-        },
-      );
-    }
-  });
-
-  for (const side of [
-    -1,
-    1,
-  ]) {
-    // Manos que aprietan la manta.
-    const tag = side < 0 ? 'L' : 'R';
-    const hand = Rig.addBone(
-      model,
-      `Mano${tag}`,
-      mound,
-      new CFrame(0.5 * side, 0.7, -1.25),
-      undefined,
-      `Shoulder${tag}`,
-    );
-    dress(hand, (look) => {
-      LowPoly.blob(
-        hand.CFrame,
-        new Vector3(0.42, 0.5, 0.4),
-        {
-          Color: paleColor,
-          Parent: look,
-        },
-        {
-          detail: 'octa',
-          jitter: 0.15,
-          seed: side + 2,
-        },
-      );
-    });
-  }
-
-  model.Parent = npcFolder;
-  return {
-    model,
-    body,
-  };
+function buildVisitorModel(pose: CFrame): { model: Model; body: BasePart } {
+  const visitor = VisitorLook.build(ID, pose);
+  visitor.model.Parent = npcFolder;
+  return visitor;
 }
 
 class BlanketVisitor {
@@ -239,15 +70,9 @@ class BlanketVisitor {
   start() {
     Dialogue.define(ID, {
       speaker: COPY.speaker,
-      talk: (player) => {
-        return this.talk(player);
-      },
-      choose: (player, option) => {
-        return this.choose(player, option);
-      },
-      position: () => {
-        return this.currentModel?.GetPivot().Position;
-      },
+      talk: (player) => this.talk(player),
+      choose: (player, option) => this.choose(player, option),
+      position: () => this.currentModel?.GetPivot().Position,
     });
 
     // Ventanas de las peticiones: abren al día/noche siguiente y se cumplen al cerrarse sin romperse.
@@ -262,9 +87,7 @@ class BlanketVisitor {
           }
         } else if (
           req.stage === 'wait' &&
-          (req.id === 'NoDeliver' ||
-            req.id === 'NoNote' ||
-            req.id === 'NoSniff')
+          (req.id === 'NoDeliver' || req.id === 'NoNote' || req.id === 'NoSniff')
         ) {
           req.stage = 'open';
           req.broke = false;
@@ -274,12 +97,7 @@ class BlanketVisitor {
 
     DayNight.duskStarted.connect(() => {
       for (const [player, req] of this.pendingByPlayer) {
-        if (
-          req.stage === 'open' &&
-          (req.id === 'NoDeliver' ||
-            req.id === 'NoNote' ||
-            req.id === 'NoSniff')
-        ) {
+        if (req.stage === 'open' && (req.id === 'NoDeliver' || req.id === 'NoNote' || req.id === 'NoSniff')) {
           if (req.broke) {
             req.stage = 'wait';
             req.broke = false;
@@ -370,10 +188,7 @@ class BlanketVisitor {
     const center = Config.REFUGE_CENTER;
     const pos = new Vector3(center.X + 11, 0, center.Z + 9); // junto a la mesa de Sol
     const y = ground(pos.X, pos.Z) + 0.4;
-    const cf = CFrame.lookAt(
-      new Vector3(pos.X, y, pos.Z),
-      new Vector3(center.X, y, center.Z),
-    );
+    const cf = CFrame.lookAt(new Vector3(pos.X, y, pos.Z), new Vector3(center.X, y, center.Z));
 
     const { model, body } = buildVisitorModel(cf);
     nameTag(body, COPY.speaker, Color3.fromRGB(190, 190, 210));
@@ -426,18 +241,8 @@ class BlanketVisitor {
       return;
     }
     const extraLine = COPY.extra[math.random(0, COPY.extra.size() - 1)];
-    const lines: string[] = [
-      COPY.open[0],
-      COPY.open[1],
-      extraLine,
-    ];
-    const options = this.answeredTonight.has(player)
-      ? [
-          ...OPTIONS.bye,
-        ]
-      : [
-          ...OPTIONS.open,
-        ];
+    const lines: string[] = [COPY.open[0], COPY.open[1], extraLine];
+    const options = this.answeredTonight.has(player) ? [...OPTIONS.bye] : [...OPTIONS.open];
 
     if (hasUnlockedRequests(player)) {
       if (!this.pendingByPlayer.has(player)) {
@@ -454,10 +259,7 @@ class BlanketVisitor {
       const pendingReq = this.pendingByPlayer.get(player);
       if (pendingReq) {
         lines.push(pendingReq.line);
-        if (
-          pendingReq.id === 'LastCandle' &&
-          (readPlayer(player, 'Item_Vela') ?? 0) >= 1
-        ) {
+        if (pendingReq.id === 'LastCandle' && (readPlayer(player, 'Item_Vela') ?? 0) >= 1) {
           options.unshift(OPTIONS.candle);
         }
       }
@@ -473,9 +275,7 @@ class BlanketVisitor {
 
       const before = believedCount(player);
       Collection.addCounter(player, 'visitorBelieved', 1);
-      const lines = [
-        ...COPY.yes,
-      ];
+      const lines = [...COPY.yes];
       if (before + 1 === Config.VISITOR_BELIEVE_TO_UNLOCK) {
         for (const line of COPY.unlocked) {
           lines.push(line);
@@ -487,9 +287,7 @@ class BlanketVisitor {
       this.answeredTonight.add(player);
       Dialogue.send(player, ID, COPY.no, OPTIONS.bye);
     } else if (option === 'why') {
-      const options = this.answeredTonight.has(player)
-        ? OPTIONS.bye
-        : OPTIONS.open;
+      const options = this.answeredTonight.has(player) ? OPTIONS.bye : OPTIONS.open;
       Dialogue.send(player, ID, COPY.why, options);
     } else if (option === 'candle') {
       if (Consumables.take(player, 'Vela')) {

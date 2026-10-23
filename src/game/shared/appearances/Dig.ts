@@ -34,10 +34,7 @@ export function shovel(name: string): Tool {
     Material: Enum.Material.SmoothPlastic,
     Parent: tool,
   };
-  for (const x of [
-    -0.35,
-    0.35,
-  ]) {
+  for (const x of [-0.35, 0.35]) {
     LowPoly.part(grip, {
       Size: new Vector3(0.14, 0.7, 0.2).mul(S),
       CFrame: new CFrame(x * S, 2.3 * S, 0),
@@ -52,15 +49,7 @@ export function shovel(name: string): Tool {
     Material: Enum.Material.Metal,
     Parent: tool,
   };
-  LowPoly.frustum(
-    new CFrame(0, -1.85 * S, 0),
-    6,
-    0.26 * S,
-    0.2 * S,
-    0.45 * S,
-    metal,
-    true,
-  );
+  LowPoly.frustum(new CFrame(0, -1.85 * S, 0), 6, 0.26 * S, 0.2 * S, 0.45 * S, metal, true);
   // Hoja: pentágono con punta, apenas grueso
   const blade = [
     new Vector2(-0.55, 0.45),
@@ -68,19 +57,12 @@ export function shovel(name: string): Tool {
     new Vector2(0.6, -0.3),
     new Vector2(0, -0.95),
     new Vector2(-0.6, -0.3),
-  ].map((p) => {
-    return p.mul(S);
-  });
+  ].map((p) => p.mul(S));
   LowPoly.prism(blade, 0.08, new CFrame(0, -2.55 * S, 0), metal);
-  LowPoly.prism(
-    LowPoly.heartPoints(0.4 * S),
-    0,
-    new CFrame(0, -2.45 * S, -0.06),
-    {
-      Color: Color3.fromRGB(255, 130, 170),
-      Parent: tool,
-    },
-  );
+  LowPoly.prism(LowPoly.heartPoints(0.4 * S), 0, new CFrame(0, -2.45 * S, -0.06), {
+    Color: Color3.fromRGB(255, 130, 170),
+    Parent: tool,
+  });
 
   LowPoly.attach(tool, handle);
   return tool;
@@ -116,23 +98,14 @@ export function hole(
     Material: Enum.Material.Ground,
     Parent: model,
   });
-  LowPoly.prism(inner, 0, ground.mul(new CFrame(0, 0, -0.1)), {
-    Color: DEEP,
-    Parent: model,
-  });
+  LowPoly.prism(inner, 0, ground.mul(new CFrame(0, 0, -0.1)), { Color: DEEP, Parent: model });
   // Tierra amontonada alrededor
   const mounds = 5 + math.floor(progress * 3);
   for (let i = 1; i <= mounds; i++) {
     const angle = random.NextNumber() * 2 * math.pi;
     const distance = radius * (1 + random.NextNumber() * 0.25);
     const at = ground
-      .mul(
-        new CFrame(
-          math.cos(angle) * distance,
-          math.sin(angle) * distance,
-          -0.2,
-        ),
-      )
+      .mul(new CFrame(math.cos(angle) * distance, math.sin(angle) * distance, -0.2))
       .mul(CFrame.Angles(random.NextNumber() * 6, random.NextNumber() * 6, 0));
     const size = new Vector3(0.7, 0.45, 0.6).mul(0.8 + progress * 0.6);
     LowPoly.blob(
@@ -166,28 +139,18 @@ export function burst(position: Vector3, parent: Instance) {
       {
         Size: Vector3.one.mul(0.35 + math.random() * 0.25),
         CFrame: new CFrame(position.add(new Vector3(0, 0.3, 0))).mul(
-          CFrame.Angles(
-            math.random() * 6,
-            math.random() * 6,
-            math.random() * 6,
-          ),
+          CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6),
         ),
       },
     );
-    const out = new Vector3(
-      math.random() - 0.5,
-      0,
-      math.random() - 0.5,
-    ).Unit.mul(1 + math.random() * 1.5);
+    const out = new Vector3(math.random() - 0.5, 0, math.random() - 0.5).Unit.mul(1 + math.random() * 1.5);
     const up = TweenService.Create(
       chunk,
       new TweenInfo(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
       {
-        CFrame: new CFrame(
-          position
-            .add(out.mul(0.6))
-            .add(new Vector3(0, 1.6 + math.random(), 0)),
-        ).mul(CFrame.Angles(math.random() * 6, math.random() * 6, 0)),
+        CFrame: new CFrame(position.add(out.mul(0.6)).add(new Vector3(0, 1.6 + math.random(), 0))).mul(
+          CFrame.Angles(math.random() * 6, math.random() * 6, 0),
+        ),
       },
     );
     const down = TweenService.Create(
@@ -198,9 +161,7 @@ export function burst(position: Vector3, parent: Instance) {
         Transparency: 1,
       },
     );
-    up.Completed.Connect(() => {
-      return down.Play();
-    });
+    up.Completed.Connect(() => down.Play());
     up.Play();
     Debris.AddItem(chunk, 0.7);
   }
@@ -222,10 +183,7 @@ export function reveal(model: Model, position: Vector3, parent: Instance) {
   LowPoly.attach(model, root);
   model.PrimaryPart = root;
   const sparkle = new Instance('ParticleEmitter');
-  sparkle.Color = new ColorSequence(
-    Color3.fromRGB(255, 240, 200),
-    Color3.fromRGB(255, 170, 210),
-  );
+  sparkle.Color = new ColorSequence(Color3.fromRGB(255, 240, 200), Color3.fromRGB(255, 170, 210));
   sparkle.LightEmission = 1;
   sparkle.Size = new NumberSequence(0.35, 0);
   sparkle.Lifetime = new NumberRange(0.5, 0.9);
@@ -234,24 +192,15 @@ export function reveal(model: Model, position: Vector3, parent: Instance) {
   sparkle.SpreadAngle = new Vector2(180, 180);
   sparkle.Parent = root;
   model.Parent = parent;
-  TweenService.Create(
-    root,
-    new TweenInfo(1.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-    {
-      CFrame: new CFrame(position.add(new Vector3(0, 3, 0))).mul(
-        CFrame.Angles(0, math.pi * 0.9, 0),
-      ), // media vuelta: un CFrame no interpola más de 180°
-    },
-  ).Play();
+  TweenService.Create(root, new TweenInfo(1.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+    CFrame: new CFrame(position.add(new Vector3(0, 3, 0))).mul(CFrame.Angles(0, math.pi * 0.9, 0)), // media vuelta: un CFrame no interpola más de 180°
+  }).Play();
   Debris.AddItem(model, 2.6);
 }
 
 // Explosión de mina: dos cubos de neón que crecen y se apagan, terrones y un hoyo que queda.
 export function blast(position: Vector3, parent: Instance) {
-  const flashColors = [
-    Color3.fromRGB(255, 150, 110),
-    Color3.fromRGB(255, 110, 170),
-  ];
+  const flashColors = [Color3.fromRGB(255, 150, 110), Color3.fromRGB(255, 110, 170)];
   for (let n = 1; n <= flashColors.size(); n++) {
     const flash = LowPoly.part(
       {
@@ -261,19 +210,13 @@ export function blast(position: Vector3, parent: Instance) {
       },
       {
         Size: Vector3.one,
-        CFrame: new CFrame(position.add(new Vector3(0, 1, 0))).mul(
-          CFrame.Angles(n, n * 0.7, 0.4),
-        ),
+        CFrame: new CFrame(position.add(new Vector3(0, 1, 0))).mul(CFrame.Angles(n, n * 0.7, 0.4)),
       },
     );
-    TweenService.Create(
-      flash,
-      new TweenInfo(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-      {
-        Size: Vector3.one.mul(7 - n),
-        Transparency: 1,
-      },
-    ).Play();
+    TweenService.Create(flash, new TweenInfo(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+      Size: Vector3.one.mul(7 - n),
+      Transparency: 1,
+    }).Play();
     Debris.AddItem(flash, 0.5);
   }
   burst(position, parent);

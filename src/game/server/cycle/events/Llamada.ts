@@ -49,9 +49,7 @@ class PhoneCallCard implements DeckEvent {
     }
     Remotes.Notify.fireAll(EventCopy.lines.phoneRing);
     const vote = EventCopy.votes.phone;
-    Vote.ask(vote.question, vote.options, phone?.Position, 'hang', (choice) => {
-      return this.answer(choice);
-    });
+    Vote.ask(vote.question, vote.options, phone?.Position, 'hang', (choice) => this.answer(choice));
   }
 
   private answer(choice: string) {
@@ -61,9 +59,7 @@ class PhoneCallCard implements DeckEvent {
       Remotes.Notify.fireAll(EventCopy.lines.phoneStay);
       Run.addMeter(TRUTH_STAY);
       for (const player of Players.GetPlayers()) {
-        Digging.flash(player, {
-          perfect: true,
-        });
+        Digging.flash(player, { perfect: true });
       }
       Remotes.Notify.fireAll(EventCopy.lines.phoneComing);
       Creature.breach(Config.EVENT.Llamada.breach);

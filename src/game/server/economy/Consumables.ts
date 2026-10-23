@@ -20,12 +20,7 @@ const TOOL_ATTRIBUTE = 'Consumable'; // en el Tool: qué consumible es (lo lee t
 
 class ConsumableItems {
   // Alguien dejó una vela encendida.
-  readonly candlePlaced = new Signal<
-    [
-      player: Player,
-      position: Vector3,
-    ]
-  >();
+  readonly candlePlaced = new Signal<[player: Player, position: Vector3]>();
 
   private candleFolder?: Folder;
   private readonly lastUse = new Map<Player, number>();
@@ -54,9 +49,7 @@ class ConsumableItems {
       {
         Name: 'Llama',
         Size: new Vector3(0.25, 0.45, 0.25),
-        CFrame: new CFrame(position.add(new Vector3(0, 1.4, 0))).mul(
-          CFrame.Angles(0, math.rad(45), 0),
-        ),
+        CFrame: new CFrame(position.add(new Vector3(0, 1.4, 0))).mul(CFrame.Angles(0, math.rad(45), 0)),
       },
     );
     const light = new Instance('PointLight');
@@ -80,8 +73,7 @@ class ConsumableItems {
     const profile = PlayerData.get(player);
     for (const id of Config.CONSUMABLE_ORDER) {
       const count = profile?.consumables[id] ?? 0;
-      let tool =
-        this.findTool(id, backpack) ?? this.findTool(id, player.Character);
+      let tool = this.findTool(id, backpack) ?? this.findTool(id, player.Character);
       if (count <= 0) {
         tool?.Destroy();
         continue;
@@ -100,25 +92,19 @@ class ConsumableItems {
     this.candleFolder.Parent = Workspace;
 
     const hook = (player: Player) => {
-      player.CharacterAdded.Connect(() => {
-        return task.defer(() => {
-          return this.refresh(player);
-        });
-      });
+      player.CharacterAdded.Connect(() => task.defer(() => this.refresh(player)));
     };
     Players.PlayerAdded.Connect(hook);
     for (const player of Players.GetPlayers()) {
       hook(player);
     }
-    Players.PlayerRemoving.Connect((player) => {
-      return this.lastUse.delete(player);
-    });
+    Players.PlayerRemoving.Connect((player) => this.lastUse.delete(player));
   }
 
   private findTool(id: string, container?: Instance): Tool | undefined {
-    return container?.GetChildren().find((child): child is Tool => {
-      return child.IsA('Tool') && child.GetAttribute(TOOL_ATTRIBUTE) === id;
-    });
+    return container
+      ?.GetChildren()
+      .find((child): child is Tool => child.IsA('Tool') && child.GetAttribute(TOOL_ATTRIBUTE) === id);
   }
 
   private makeTool(id: Config.ConsumableId): Tool {
@@ -133,12 +119,7 @@ class ConsumableItems {
       handle.Transparency = 1;
       handle.CanCollide = false;
       handle.Parent = tool;
-      const look = ItemsLook.build(
-        'Vela',
-        handle.CFrame.mul(new CFrame(0, -0.45, 0)),
-        0.9,
-        tool,
-      );
+      const look = ItemsLook.build('Vela', handle.CFrame.mul(new CFrame(0, -0.45, 0)), 0.9, tool);
       LowPoly.attach(look, handle);
     } else {
       tool.RequiresHandle = false;
@@ -162,9 +143,7 @@ class ConsumableItems {
 
     const character = player.Character;
     const humanoid = character?.FindFirstChildOfClass('Humanoid');
-    const root = character?.FindFirstChild('HumanoidRootPart') as
-      | BasePart
-      | undefined;
+    const root = character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
     if (!character || !humanoid || !root || humanoid.Health <= 0) {
       return;
     }
@@ -177,14 +156,8 @@ class ConsumableItems {
       if (!this.take(player, id)) {
         return;
       }
-      humanoid.Health = math.min(
-        humanoid.MaxHealth,
-        humanoid.Health + Config.BANDAGE_HEAL,
-      );
-      Sfx.at(root, 'bandage', {
-        volume: 0.8,
-        maxDistance: 30,
-      });
+      humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + Config.BANDAGE_HEAL);
+      Sfx.at(root, 'bandage', { volume: 0.8, maxDistance: 30 });
     } else if (id === 'Vela') {
       if (!this.take(player, id)) {
         return;
@@ -192,22 +165,11 @@ class ConsumableItems {
       // La vela va en el suelo bajo el jugador
       const params = new RaycastParams();
       params.FilterType = Enum.RaycastFilterType.Exclude;
-      params.FilterDescendantsInstances = [
-        character,
-      ];
-      const hit = Workspace.Raycast(
-        root.Position,
-        new Vector3(0, -10, 0),
-        params,
-      );
-      const position = hit
-        ? hit.Position
-        : root.Position.sub(new Vector3(0, 3, 0));
+      params.FilterDescendantsInstances = [character];
+      const hit = Workspace.Raycast(root.Position, new Vector3(0, -10, 0), params);
+      const position = hit ? hit.Position : root.Position.sub(new Vector3(0, 3, 0));
       this.placeCandle(position, Config.CANDLE_TIME);
-      Sfx.at(position, 'candle', {
-        volume: 0.8,
-        maxDistance: 40,
-      });
+      Sfx.at(position, 'candle', { volume: 0.8, maxDistance: 40 });
       this.candlePlaced.fire(player, position);
     }
   }

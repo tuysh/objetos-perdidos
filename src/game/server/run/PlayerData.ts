@@ -57,10 +57,7 @@ function newProfile(): PlayerProfile {
     bag: [],
     carried: [],
     markers: [],
-    consumables: {
-      Vela: 0,
-      Venda: 0,
-    },
+    consumables: { Vela: 0, Venda: 0 },
     streak: 0,
     grietas: 0,
     cleanNights: 0,
@@ -69,19 +66,12 @@ function newProfile(): PlayerProfile {
     out: false,
     outsideNight: 0,
     soldToday: 0,
-    stats: {
-      joinedAt: os.clock(),
-      deaths: 0,
-    },
+    stats: { joinedAt: os.clock(), deaths: 0 },
   };
 }
 
 class PlayerRunData {
-  readonly profileLoaded = new Signal<
-    [
-      player: Player,
-    ]
-  >();
+  readonly profileLoaded = new Signal<[player: Player]>();
   private readonly profiles = new Map<Player, PlayerProfile>();
 
   start() {
@@ -93,9 +83,7 @@ class PlayerRunData {
       this.hookCharacter(player);
       this.onPlayerAdded(player);
     }
-    Players.PlayerRemoving.Connect((player) => {
-      return this.profiles.delete(player);
-    });
+    Players.PlayerRemoving.Connect((player) => this.profiles.delete(player));
     // El color de la lámpara y el gorro dependen de lo equipado (al cargar y al cambiarlo).
     Collection.loaded.connect((player) => {
       if (this.profiles.has(player)) {
@@ -131,9 +119,7 @@ class PlayerRunData {
 
   bagCap(player: Player): number {
     const capacities = Config.BAG_BY_LEVEL;
-    return (
-      capacities[this.level(player, 'Bag')] ?? capacities[capacities.size() - 1]
-    );
+    return capacities[this.level(player, 'Bag')] ?? capacities[capacities.size() - 1];
   }
 
   maxGrietas(): number {
@@ -243,13 +229,10 @@ class PlayerRunData {
     }
     const humanoid = character.FindFirstChildOfClass('Humanoid');
     if (humanoid) {
-      humanoid.WalkSpeed =
-        Config.BASE_WALKSPEED +
-        Config.SPEED_PER_LEVEL * this.level(player, 'Speed');
+      humanoid.WalkSpeed = Config.BASE_WALKSPEED + Config.SPEED_PER_LEVEL * this.level(player, 'Speed');
       const maxHealth = Config.HEALTH_BY_LEVEL[this.level(player, 'Health')];
       if (humanoid.MaxHealth !== maxHealth) {
-        const ratio =
-          humanoid.MaxHealth > 0 ? humanoid.Health / humanoid.MaxHealth : 1;
+        const ratio = humanoid.MaxHealth > 0 ? humanoid.Health / humanoid.MaxHealth : 1;
         humanoid.MaxHealth = maxHealth;
         if (humanoid.Health > 0) {
           humanoid.Health = math.max(1, maxHealth * ratio);
@@ -280,24 +263,26 @@ class PlayerRunData {
     }
     lamp.Range = range;
     const skinId = Collection.equipped(player, 'lamp');
-    lamp.Color =
-      (skinId !== undefined ? skinById.get(skinId)?.color : undefined) ??
-      LAMP_DEFAULT_COLOR;
+    lamp.Color = (skinId !== undefined ? skinById.get(skinId)?.color : undefined) ?? LAMP_DEFAULT_COLOR;
   }
 
   // Gorro cosmético (sin ventaja): un cono low-poly (o la manta) soldado a la cabeza.
   private applyHat(player: Player, character: Model) {
     const head = character.FindFirstChild('Head');
-    if (!head || !head.IsA('BasePart')) {
+    if (!head?.IsA('BasePart')) {
       return;
     }
+
     const old = character.FindFirstChild('Gorro');
     const skinId = Collection.equipped(player, 'hat');
+
     if (old && old.GetAttribute('Skin') === skinId) {
       return;
     }
+
     old?.Destroy();
     const skin = skinId !== undefined ? skinById.get(skinId) : undefined;
+
     if (!skin) {
       return;
     }
@@ -306,10 +291,7 @@ class PlayerRunData {
     hat.Name = 'Gorro';
     hat.SetAttribute('Skin', skinId);
     const base = LowPoly.part(
-      {
-        Transparency: 1,
-        Parent: hat,
-      },
+      { Transparency: 1, Parent: hat },
       {
         Size: Vector3.one.mul(0.2),
         CFrame: head.CFrame.mul(new CFrame(0, head.Size.Y / 2 + 0.3, 0)),
@@ -321,25 +303,12 @@ class PlayerRunData {
       Parent: hat,
     };
     if (skinId === 'manta') {
-      LowPoly.blob(
-        base.CFrame.mul(new CFrame(0, -0.15, 0.1)),
-        new Vector3(1.6, 1.1, 1.6),
-        fabric,
-        {
-          jitter: 0.1,
-          seed: 4,
-        },
-      );
+      LowPoly.blob(base.CFrame.mul(new CFrame(0, -0.15, 0.1)), new Vector3(1.6, 1.1, 1.6), fabric, {
+        jitter: 0.1,
+        seed: 4,
+      });
     } else {
-      LowPoly.frustum(
-        base.CFrame.mul(new CFrame(0, 0.25, 0)),
-        6,
-        0.6,
-        0.12,
-        0.9,
-        fabric,
-        true,
-      );
+      LowPoly.frustum(base.CFrame.mul(new CFrame(0, 0.25, 0)), 6, 0.6, 0.12, 0.9, fabric, true);
       LowPoly.blob(
         base.CFrame.mul(new CFrame(0, 0.75, 0)),
         Vector3.one.mul(0.3),
@@ -348,9 +317,7 @@ class PlayerRunData {
           Material: Enum.Material.Fabric,
           Parent: hat,
         },
-        {
-          detail: 'octa',
-        },
+        { detail: 'octa' },
       );
     }
     hat.Parent = character;

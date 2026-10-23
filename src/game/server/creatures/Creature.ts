@@ -44,11 +44,7 @@ function edgePosition(): Vector3 {
 
 class CreatureSystem {
   // El hijo pasó por `position` (cada tick de cada hijo).
-  readonly moved = new Signal<
-    [
-      position: Vector3,
-    ]
-  >();
+  readonly moved = new Signal<[position: Vector3]>();
   private sons: Son[] = [];
   private readonly lastHitAt = new Map<Player, number>(); // compartido: dos hijos no pegan el doble
   private breaching = false; // durante una irrupción el hijo puede entrar al refugio
@@ -62,9 +58,7 @@ class CreatureSystem {
 
   // Cuántos hijos esta noche: +1 cada 3 jugadores, +1 desde la Noche 6 y +1 con De Muchos.
   count(): number {
-    let count =
-      1 +
-      math.floor(Players.GetPlayers().size() / Config.SON_EXTRA_PER_PLAYERS);
+    let count = 1 + math.floor(Players.GetPlayers().size() / Config.SON_EXTRA_PER_PLAYERS);
     if (DayNight.getDay() >= EXTRA_SON_FROM_NIGHT) {
       count += 1;
     }
@@ -75,9 +69,7 @@ class CreatureSystem {
   }
 
   positions(): Vector3[] {
-    return this.sons.map((son) => {
-      return son.position();
-    });
+    return this.sons.map((son) => son.position());
   }
 
   // Irrupción: el hijo puede entrar al refugio `duration` s. Avisa la Alarma (si la tienen).
@@ -106,9 +98,7 @@ class CreatureSystem {
   }
 
   sonModels(): Model[] {
-    return this.sons.map((son) => {
-      return son.model;
-    });
+    return this.sons.map((son) => son.model);
   }
 
   hit(prey: Prey, now: number) {
@@ -130,20 +120,12 @@ class CreatureSystem {
       Run.nightFlags.redPeak = os.clock() + RED_PEAK_SECONDS;
       Remotes.Notify.fireAll(SystemLines.redPeak);
     });
-    DayNight.nightStarted.connect(() => {
-      return this.onNight();
-    });
-    DayNight.dayStarted.connect(() => {
-      return this.onDay();
-    });
+    DayNight.nightStarted.connect(() => this.onNight());
+    DayNight.dayStarted.connect(() => this.onDay());
     if (DayNight.getPhase() === 'Night') {
-      task.defer(() => {
-        return this.onNight();
-      });
+      task.defer(() => this.onNight());
     }
-    Players.PlayerRemoving.Connect((player) => {
-      return this.lastHitAt.delete(player);
-    });
+    Players.PlayerRemoving.Connect((player) => this.lastHitAt.delete(player));
   }
 
   private isNight(phaseId: number): boolean {
@@ -169,12 +151,8 @@ class CreatureSystem {
         this.spawnOne();
       }
     });
-    task.delay(nightLength * 0.4, () => {
-      return this.tryBreak(phaseId);
-    });
-    task.delay(nightLength * 0.5, () => {
-      return this.rollEntry(phaseId);
-    });
+    task.delay(nightLength * 0.4, () => this.tryBreak(phaseId));
+    task.delay(nightLength * 0.5, () => this.rollEntry(phaseId));
   }
 
   private onDay() {
@@ -185,9 +163,7 @@ class CreatureSystem {
 
   private spawnOne() {
     const edge = edgePosition();
-    const ground = edge.add(
-      new Vector3(0, TerrainGen.groundAt(edge.X, edge.Z), 0),
-    );
+    const ground = edge.add(new Vector3(0, TerrainGen.groundAt(edge.X, edge.Z), 0));
     this.sons.push(new Son(ground, Nights.has('Silenciosa'), this));
   }
 
@@ -200,18 +176,13 @@ class CreatureSystem {
 
   // A media noche se tira una vez si el hijo entra (desde SON_ENTER_FROM_NIGHT).
   private rollEntry(phaseId: number) {
-    if (
-      !this.isNight(phaseId) ||
-      DayNight.getDay() < Config.SON_ENTER_FROM_NIGHT
-    ) {
+    if (!this.isNight(phaseId) || DayNight.getDay() < Config.SON_ENTER_FROM_NIGHT) {
       return;
     }
     const outside = Players.GetPlayers()
       .filter((player) => {
         const root = player.Character?.FindFirstChild('HumanoidRootPart');
-        return (
-          root?.IsA('BasePart') === true && !Config.isInRefuge(root.Position)
-        );
+        return root?.IsA('BasePart') === true && !Config.isInRefuge(root.Position);
       })
       .size();
     let chance =
@@ -227,10 +198,7 @@ class CreatureSystem {
 
   // Desde SON_BREAK_FROM_NIGHT intenta romper una parte. El Refuerzo (o la Vigilia completa) lo evita.
   private tryBreak(phaseId: number) {
-    if (
-      DayNight.getDay() < Config.SON_BREAK_FROM_NIGHT ||
-      !this.isNight(phaseId)
-    ) {
+    if (DayNight.getDay() < Config.SON_BREAK_FROM_NIGHT || !this.isNight(phaseId)) {
       return;
     }
     const options = World.breakable();
@@ -248,11 +216,7 @@ class CreatureSystem {
     }
     const pick = options[math.random(0, options.size() - 1)];
     World.breakPart(pick);
-    Remotes.Notify.fireAll(
-      SystemLines.creatureBroke(
-        Config.REFUGE_PARTS[pick as Config.RefugePartId].name,
-      ),
-    );
+    Remotes.Notify.fireAll(SystemLines.creatureBroke(Config.REFUGE_PARTS[pick as Config.RefugePartId].name));
   }
 }
 

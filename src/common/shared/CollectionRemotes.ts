@@ -26,29 +26,11 @@ const FOLDER = 'CollectionRemotes';
 
 export const CollectionRemotes = {
   // Algo recién conseguido (el cliente muestra el aviso)
-  Award: new ServerToClient<
-    [
-      kind: AwardKind,
-      id: string,
-    ]
-  >(FOLDER, 'Award'),
+  Award: new ServerToClient<[kind: AwardKind, id: string]>(FOLDER, 'Award'),
   // Toda la colección, cada vez que cambia
-  Snapshot: new ServerToClient<
-    [
-      snapshot: CollectionSnapshot,
-    ]
-  >(FOLDER, 'Snapshot'),
+  Snapshot: new ServerToClient<[snapshot: CollectionSnapshot]>(FOLDER, 'Snapshot'),
   // Un logro que solo ve el cliente (el servidor lo valida con Catalog.CLIENT_ACHIEVEMENTS)
-  ClientAchievement: new ClientToServer<
-    [
-      id: string,
-    ]
-  >(FOLDER, 'ClientAchievement'),
+  ClientAchievement: new ClientToServer<[id: string]>(FOLDER, 'ClientAchievement'),
   // Ponerse un cosmético desbloqueado ("" = quitárselo)
-  Equip: new ClientToServer<
-    [
-      slot: SkinSlot,
-      id: string,
-    ]
-  >(FOLDER, 'Equip'),
+  Equip: new ClientToServer<[slot: SkinSlot, id: string]>(FOLDER, 'Equip'),
 };

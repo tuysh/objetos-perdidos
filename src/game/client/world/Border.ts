@@ -1,4 +1,6 @@
-// Diálogo al acercarse al borde del mapa: primero hay que encontrar las cosas de Sol.
+// Cerca del borde del mapa sale un aviso a máquina (primero hay que encontrar las cosas de Sol),
+// uno distinto cada vez. Aquí también se cuenta el logro "casa": caminar 300 studs hacia la casa
+// lejana (los dos miran dónde estás respecto al borde).
 import { Players, RunService, TweenService } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import { CollectionRemotes } from 'common/shared/CollectionRemotes';
@@ -8,146 +10,159 @@ import { WorldCopy } from 'game/shared/story/WorldCopy';
 import { readWorld } from 'game/shared/WorldState';
 
 const LINES = WorldCopy.border;
+const WARNING_STARTS_AT = Config.MAP_SIZE / 2 - Config.BORDER_WARN_DISTANCE;
+// Más lejos que esto es la sala secreta u otro sitio fuera del mapa: sin aviso
+const OUTSIDE_THE_MAP = Config.MAP_SIZE / 2 + 50;
+const SECONDS_BETWEEN_WARNINGS = 8;
+const LETTER_DELAY = 0.04;
+const SECONDS_ON_SCREEN = 4;
+const HOUSE_WALK_FOR_ACHIEVEMENT = 300;
+// Un salto mayor que esto entre cuadros (teletransporte, reaparecer) no cuenta como caminar
+const MAX_STEP = 5;
 
-export function startBorder() {
-  const player = Players.LocalPlayer;
-  const gui = Ui.screenGui('Border', true);
-  gui.DisplayOrder = 40;
+// Qué tan lejos del centro estás, en el eje en que más te alejaste (el mapa es cuadrado).
+function distanceFromCenter(position: Vector3): number {
+  return math.max(math.abs(position.X), math.abs(position.Z));
+}
 
-  const box = Ui.make(
-    'Frame',
-    {
-      Size: UDim2.fromScale(0.6, 0.12),
-      Position: UDim2.fromScale(0.5, 0.9),
-      AnchorPoint: new Vector2(0.5, 1),
-      BackgroundColor3: new Color3(0, 0, 0),
-      BackgroundTransparency: 0.35,
-      BorderSizePixel: 0,
-      Visible: false,
-    },
-    gui,
-  );
-  Ui.make(
-    'UICorner',
-    {
-      CornerRadius: new UDim(0, 6),
-    },
-    box,
-  );
+class BorderWarning {
+  private readonly box: Frame;
+  private readonly label: TextLabel;
+  private readonly flash: Frame;
+  private wasNearBorder = false;
+  private lastShownAt = -math.huge;
+  private nextLineIndex = 0;
+  // Cada aviso nuevo (o esconderlo) sube este número: así se detiene el que se estaba escribiendo.
+  private showToken = 0;
 
-  const label = Ui.label(
-    {
-      TextColor3: new Color3(1, 1, 1),
-      Size: new UDim2(1, -24, 1, -16),
-      Position: UDim2.fromOffset(12, 8),
-      FontFace: Fonts.typewriter,
-      TextWrapped: true,
-    },
-    box,
-  );
+  constructor() {
+    const gui = Ui.screenGui('Border', true);
+    gui.DisplayOrder = 40;
 
-  const flash = Ui.make(
-    'Frame',
-    {
-      Size: UDim2.fromScale(1, 1),
-      BackgroundColor3: new Color3(1, 1, 1),
-      BackgroundTransparency: 1,
-      BorderSizePixel: 0,
-      Active: false,
-    },
-    gui,
-  );
+    this.box = Ui.make(
+      'Frame',
+      {
+        Size: UDim2.fromScale(0.6, 0.12),
+        Position: UDim2.fromScale(0.5, 0.9),
+        AnchorPoint: new Vector2(0.5, 1),
+        BackgroundColor3: new Color3(0, 0, 0),
+        BackgroundTransparency: 0.35,
+        BorderSizePixel: 0,
+        Visible: false,
+      },
+      gui,
+    );
+    Ui.make('UICorner', { CornerRadius: new UDim(0, 6) }, this.box);
+    this.label = Ui.label(
+      {
+        TextColor3: new Color3(1, 1, 1),
+        Size: new UDim2(1, -24, 1, -16),
+        Position: UDim2.fromOffset(12, 8),
+        FontFace: Fonts.typewriter,
+        TextWrapped: true,
+      },
+      this.box,
+    );
+    this.flash = Ui.make(
+      'Frame',
+      {
+        Size: UDim2.fromScale(1, 1),
+        BackgroundColor3: new Color3(1, 1, 1),
+        BackgroundTransparency: 1,
+        BorderSizePixel: 0,
+        Active: false,
+      },
+      gui,
+    );
+  }
 
-  let token = 0;
-  let lastShow = -math.huge;
-  let inZone = false;
-  let lineIndex = 0;
+  update(position: Vector3) {
+    const distance = distanceFromCenter(position);
+    const isNearBorder = distance > WARNING_STARTS_AT && distance < OUTSIDE_THE_MAP;
+    if (isNearBorder && os.clock() - this.lastShownAt >= SECONDS_BETWEEN_WARNINGS) {
+      this.show();
+    } else if (this.wasNearBorder && !isNearBorder) {
+      this.hide();
+    }
+    this.wasNearBorder = isNearBorder;
+  }
 
-  const hide = () => {
-    token += 1;
-    box.Visible = false;
-  };
+  // Un destello blanco y la siguiente frase, letra por letra; se va sola a los 4 s.
+  private show() {
+    this.showToken += 1;
+    const myToken = this.showToken;
+    this.lastShownAt = os.clock();
+    const text = LINES[this.nextLineIndex % LINES.size()];
+    this.nextLineIndex += 1;
 
-  const show = () => {
-    token += 1;
-    const myToken = token;
-    lastShow = os.clock();
-    const text = LINES[lineIndex % LINES.size()];
-    lineIndex += 1;
-
-    label.Text = text;
-    label.MaxVisibleGraphemes = 0;
-    box.Visible = true;
-    flash.BackgroundTransparency = 0.9;
-    TweenService.Create(flash, new TweenInfo(0.4), {
-      BackgroundTransparency: 1,
-    }).Play();
+    this.label.Text = text;
+    this.label.MaxVisibleGraphemes = 0;
+    this.box.Visible = true;
+    this.flash.BackgroundTransparency = 0.9;
+    TweenService.Create(this.flash, new TweenInfo(0.4), { BackgroundTransparency: 1 }).Play();
 
     task.spawn(() => {
-      const [len] = utf8.len(text);
-      const graphemeCount = typeIs(len, 'number') ? len : text.size();
-      for (let i = 1; i <= graphemeCount; i++) {
-        if (token !== myToken) {
+      const [length] = utf8.len(text);
+      const letterCount = typeIs(length, 'number') ? length : text.size();
+      for (let visible = 1; visible <= letterCount; visible++) {
+        if (this.showToken !== myToken) {
           return;
         }
-        label.MaxVisibleGraphemes = i;
-        task.wait(0.04);
+        this.label.MaxVisibleGraphemes = visible;
+        task.wait(LETTER_DELAY);
       }
-      task.wait(4);
-      if (token === myToken) {
-        hide();
+      task.wait(SECONDS_ON_SCREEN);
+      if (this.showToken === myToken) {
+        this.hide();
       }
     });
-  };
+  }
 
-  const edge = Config.MAP_SIZE / 2 - Config.BORDER_WARN_DISTANCE;
-  const outside = Config.MAP_SIZE / 2 + 50; // más lejos = sala secreta u otro sitio fuera del mapa: sin aviso
-  let lastHouseDistance: number | undefined;
-  let walkedTowardHouse = 0;
-  let houseAchievementSent = false;
+  private hide() {
+    this.showToken += 1;
+    this.box.Visible = false;
+  }
+}
 
-  RunService.Heartbeat.Connect(() => {
-    const character = player.Character;
-    const hrp = character?.FindFirstChild('HumanoidRootPart') as
-      | BasePart
-      | undefined;
-    if (!hrp) {
+// Logro "casa": suma lo que te acercas a la casa lejana (en el suelo) mientras caminas hacia ella.
+class HouseWalkAchievement {
+  private previousDistance: number | undefined;
+  private walkedTowardHouse = 0;
+  private isDone = false;
+
+  update(position: Vector3) {
+    const house = readWorld('HouseHill');
+    const canCount =
+      !this.isDone && typeIs(house, 'Vector3') && distanceFromCenter(position) < OUTSIDE_THE_MAP;
+    if (!canCount) {
+      this.previousDistance = undefined;
       return;
     }
 
-    const pos = hrp.Position;
-    const maxCoord = math.max(math.abs(pos.X), math.abs(pos.Z));
-
-    // Caminar hacia la casa lejana (acumulado > 300 studs) = logro "casa"
-    const hill = readWorld('HouseHill');
-    if (
-      !houseAchievementSent &&
-      typeIs(hill, 'Vector3') &&
-      maxCoord < outside
-    ) {
-      const distance = new Vector3(pos.X - hill.X, 0, pos.Z - hill.Z).Magnitude;
-      if (
-        lastHouseDistance !== undefined &&
-        distance < lastHouseDistance &&
-        lastHouseDistance - distance < 5
-      ) {
-        walkedTowardHouse += lastHouseDistance - distance;
-        if (walkedTowardHouse > 300) {
-          houseAchievementSent = true;
-          CollectionRemotes.ClientAchievement.fireServer('casa');
-        }
+    const distance = new Vector3(position.X - house.X, 0, position.Z - house.Z).Magnitude;
+    if (this.previousDistance !== undefined) {
+      const approached = this.previousDistance - distance;
+      if (approached > 0 && approached < MAX_STEP) {
+        this.walkedTowardHouse += approached;
       }
-      lastHouseDistance = distance;
-    } else {
-      lastHouseDistance = undefined;
     }
+    this.previousDistance = distance;
 
-    const nowInZone = maxCoord > edge && maxCoord < outside;
-    if (nowInZone && os.clock() - lastShow >= 8) {
-      show();
-    } else if (inZone && !nowInZone) {
-      hide();
+    if (this.walkedTowardHouse > HOUSE_WALK_FOR_ACHIEVEMENT) {
+      this.isDone = true;
+      CollectionRemotes.ClientAchievement.fireServer('casa');
     }
-    inZone = nowInZone;
+  }
+}
+
+export function startBorder() {
+  const warning = new BorderWarning();
+  const houseWalk = new HouseWalkAchievement();
+  RunService.Heartbeat.Connect(() => {
+    const root = Players.LocalPlayer.Character?.FindFirstChild('HumanoidRootPart');
+    if (root?.IsA('BasePart')) {
+      houseWalk.update(root.Position);
+      warning.update(root.Position);
+    }
   });
 }

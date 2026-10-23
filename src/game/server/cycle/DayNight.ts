@@ -110,18 +110,9 @@ const FOCUS: Record<Look, TweenProps<DepthOfFieldEffect>> = {
   },
 };
 const RAYS: Record<Look, TweenProps<SunRaysEffect>> = {
-  Day: {
-    Intensity: 0.07,
-    Spread: 0.7,
-  },
-  Dusk: {
-    Intensity: 0.12,
-    Spread: 0.9,
-  },
-  Night: {
-    Intensity: 0,
-    Spread: 0.5,
-  },
+  Day: { Intensity: 0.07, Spread: 0.7 },
+  Dusk: { Intensity: 0.12, Spread: 0.9 },
+  Night: { Intensity: 0, Spread: 0.5 },
 };
 
 function setProps<T extends Instance>(instance: T, props: TweenProps<T>) {
@@ -130,11 +121,7 @@ function setProps<T extends Instance>(instance: T, props: TweenProps<T>) {
   }
 }
 
-function addToLighting<T extends PostEffect>(
-  effect: T,
-  name: string,
-  props: TweenProps<T>,
-): T {
+function addToLighting<T extends PostEffect>(effect: T, name: string, props: TweenProps<T>): T {
   effect.Name = name;
   setProps(effect, props);
   effect.Parent = Lighting;
@@ -172,32 +159,18 @@ class DayNightCycle {
     sky.SunAngularSize = 30; // sol enorme y blando
     sky.CelestialBodiesShown = true;
     sky.Parent = Lighting;
-    this.atmosphere =
-      Lighting.FindFirstChildOfClass('Atmosphere') ??
-      new Instance('Atmosphere');
+    this.atmosphere = Lighting.FindFirstChildOfClass('Atmosphere') ?? new Instance('Atmosphere');
     this.atmosphere.Offset = 0.15;
     setProps(this.atmosphere, ATMOSPHERE.Day);
     this.atmosphere.Parent = Lighting;
-    this.grade = addToLighting(
-      new Instance('ColorCorrectionEffect'),
-      'DreamGrade',
-      GRADE.Day,
-    );
+    this.grade = addToLighting(new Instance('ColorCorrectionEffect'), 'DreamGrade', GRADE.Day);
     addToLighting(new Instance('BloomEffect'), 'DreamBloom', {
       Intensity: 0.6,
       Size: 40,
       Threshold: 1.6,
     });
-    this.focus = addToLighting(
-      new Instance('DepthOfFieldEffect'),
-      'DreamFocus',
-      FOCUS.Day,
-    );
-    this.sunRays = addToLighting(
-      new Instance('SunRaysEffect'),
-      'DreamRays',
-      RAYS.Day,
-    );
+    this.focus = addToLighting(new Instance('DepthOfFieldEffect'), 'DreamFocus', FOCUS.Day);
+    this.sunRays = addToLighting(new Instance('SunRaysEffect'), 'DreamRays', RAYS.Day);
     setProps(Lighting, LIGHTING.Day);
 
     writeWorld('Phase', 'Day');
@@ -253,10 +226,7 @@ class DayNightCycle {
     if (this.phase !== 'Day') {
       return;
     }
-    this.length = math.max(
-      this.elapsed + duskLength + 5,
-      this.length - seconds,
-    );
+    this.length = math.max(this.elapsed + duskLength + 5, this.length - seconds);
     this.duskAt = this.length - duskLength;
     this.publishEnds();
   }
@@ -306,10 +276,7 @@ class DayNightCycle {
         this.endless = false;
         this.day = 0;
       }
-      this.runPhase(
-        'Day',
-        this.day === 0 ? Config.DAY1_LENGTH : Config.DAY_LENGTH,
-      );
+      this.runPhase('Day', this.day === 0 ? Config.DAY1_LENGTH : Config.DAY_LENGTH);
       if (this.restartRequested) {
         continue;
       }
@@ -318,8 +285,7 @@ class DayNightCycle {
         this.endlessDayEnded.fire();
         continue; // no hay noche: el siguiente día empieza ya
       }
-      const nightLength =
-        Config.nightLength(this.day) * (Run.hasMod('NochesLargas') ? 1.5 : 1);
+      const nightLength = Config.nightLength(this.day) * (Run.hasMod('NochesLargas') ? 1.5 : 1);
       this.runPhase('Night', nightLength);
     }
   }
@@ -353,8 +319,7 @@ class DayNightCycle {
       this.nightStarted.fire();
     }
 
-    const [clockFrom, clockTo] =
-      name === 'Day' ? Config.DAY_CLOCK : Config.NIGHT_CLOCK;
+    const [clockFrom, clockTo] = name === 'Day' ? Config.DAY_CLOCK : Config.NIGHT_CLOCK;
     let called = false;
     // Algunas noches (desde la 3) el tiempo tartamudea: el reloj salta hacia atrás una vez.
     let stutterAt =

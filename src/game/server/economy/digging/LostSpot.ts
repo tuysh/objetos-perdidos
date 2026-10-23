@@ -19,9 +19,7 @@ export class LostSpot {
 
   // El punto sobre el suelo.
   position(): Vector3 | undefined {
-    return this.current
-      ? groundPoint(this.current.X, this.current.Z)
-      : undefined;
+    return this.current ? groundPoint(this.current.X, this.current.Z) : undefined;
   }
 
   // Partida nueva: la semilla vuelve a empezar.

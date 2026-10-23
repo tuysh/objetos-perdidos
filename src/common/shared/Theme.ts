@@ -23,10 +23,7 @@ export const Colors = {
   moon: Color3.fromRGB(232, 228, 255),
 };
 
-function fontFace(
-  font: Enum.Font,
-  weight: Enum.FontWeight = Enum.FontWeight.Regular,
-): Font {
+function fontFace(font: Enum.Font, weight: Enum.FontWeight = Enum.FontWeight.Regular): Font {
   return new Font(Font.fromEnum(font).Family, weight, Enum.FontStyle.Normal);
 }
 
@@ -50,7 +47,6 @@ export const TextSizes = {
 
 // Texto que se lee sobre `background`: tinta sobre lo claro, papel sobre lo oscuro.
 export function textColorOn(background: Color3): Color3 {
-  const luminance =
-    0.2126 * background.R + 0.7152 * background.G + 0.0722 * background.B;
+  const luminance = 0.2126 * background.R + 0.7152 * background.G + 0.0722 * background.B;
   return luminance > 0.55 ? Colors.ink : Colors.paper;
 }

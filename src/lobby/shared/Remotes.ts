@@ -15,25 +15,9 @@ export interface QueueState {
 }
 
 export const Remotes = {
-  QueueState: new ServerToClient<
-    [
-      state: QueueState,
-    ]
-  >(FOLDER, 'QueueState'),
-  Notice: new ServerToClient<
-    [
-      text: string,
-    ]
-  >(FOLDER, 'Notice'), // aviso breve en pantalla
+  QueueState: new ServerToClient<[state: QueueState]>(FOLDER, 'QueueState'),
+  Notice: new ServerToClient<[text: string]>(FOLDER, 'Notice'), // aviso breve en pantalla
   OpenMods: new ServerToClient(FOLDER, 'OpenMods'), // abrir el panel de modificadores (atril del pasillo)
-  SetMods: new ClientToServer<
-    [
-      ids: string[],
-    ]
-  >(FOLDER, 'SetMods'), // modificadores elegidos (solo los desbloqueados)
-  Mods: new ServerToClient<
-    [
-      ids: string[],
-    ]
-  >(FOLDER, 'Mods'), // lo que quedó elegido
+  SetMods: new ClientToServer<[ids: string[]]>(FOLDER, 'SetMods'), // modificadores elegidos (solo los desbloqueados)
+  Mods: new ServerToClient<[ids: string[]]>(FOLDER, 'Mods'), // lo que quedó elegido
 };

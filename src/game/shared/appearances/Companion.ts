@@ -28,13 +28,7 @@ export interface EcoBody {
 }
 
 // Pieza de la deformidad, soldada al torso con un Weld. `round` = bola abollada (la segunda cabeza).
-function weldToTorso(
-  torso: BasePart,
-  size: Vector3,
-  offset: CFrame,
-  color: Color3,
-  round = false,
-): Part {
+function weldToTorso(torso: BasePart, size: Vector3, offset: CFrame, color: Color3, round = false): Part {
   const piece = new Instance('Part');
   piece.Size = size;
   piece.Color = color;
@@ -54,30 +48,14 @@ function weldToTorso(
   if (round) {
     // la bola lisa no se ve: encima va un icosaedro abollado
     piece.Transparency = 1;
-    LowPoly.blob(
-      piece.CFrame,
-      size,
-      {
-        Color: color,
-        Parent: piece,
-      },
-      {
-        jitter: 0.15,
-        seed: 3,
-      },
-    );
+    LowPoly.blob(piece.CFrame, size, { Color: color, Parent: piece }, { jitter: 0.15, seed: 3 });
     LowPoly.attach(piece, piece);
   }
   return piece;
 }
 
 // Deforma a Eco hasta `level` y devuelve el C0 del cuello ya deformado.
-function applyDeform(
-  torso: BasePart,
-  head: BasePart,
-  neck: Motor6D,
-  level: number,
-): CFrame {
+function applyDeform(torso: BasePart, head: BasePart, neck: Motor6D, level: number): CFrame {
   if (level <= 0) {
     return NECK;
   }
@@ -88,8 +66,7 @@ function applyDeform(
 
   // 1: cuello largo (2: además ladeado; 4: todavía más largo)
   const stretch = 1.4 + (level >= 4 ? 0.5 : 0);
-  const tilt =
-    level >= 2 ? CFrame.Angles(math.rad(10), 0, math.rad(32)) : CFrame.identity;
+  const tilt = level >= 2 ? CFrame.Angles(math.rad(10), 0, math.rad(32)) : CFrame.identity;
   const neckBase = new CFrame(0, BODY.Y / 2 + 0.6 + stretch, 0.1).mul(tilt);
   neck.C0 = neckBase;
   head.CFrame = torso.CFrame.mul(neckBase);
@@ -123,9 +100,7 @@ function applyDeform(
         0,
         math.rad(side * random.NextInteger(15, 50)),
       );
-      const offset = new CFrame(side * 0.85, 0.4 - k * 0.3, 0)
-        .mul(angle)
-        .mul(new CFrame(0, -length / 2, 0));
+      const offset = new CFrame(side * 0.85, 0.4 - k * 0.3, 0).mul(angle).mul(new CFrame(0, -length / 2, 0));
       weldToTorso(torso, new Vector3(0.15, length, 0.15), offset, skin);
     }
   }
@@ -153,30 +128,14 @@ function applyDeform(
 
 // Lo que se ve de Eco, con los colores finales (después de deformar).
 function dress(model: Model, torso: BasePart, head: BasePart, hollow: boolean) {
-  const skin: LowPoly.PartProps = {
-    Color: torso.Color,
-    Parent: torso,
-  };
-  LowPoly.frustum(
-    torso.CFrame.mul(CFrame.Angles(0, math.rad(36), 0)),
-    5,
-    0.82,
-    0.62,
-    BODY.Y,
-    skin,
-    true,
-  );
-  for (const sx of [
-    -1,
-    1,
-  ]) {
+  const skin: LowPoly.PartProps = { Color: torso.Color, Parent: torso };
+  LowPoly.frustum(torso.CFrame.mul(CFrame.Angles(0, math.rad(36), 0)), 5, 0.82, 0.62, BODY.Y, skin, true);
+  for (const sx of [-1, 1]) {
     LowPoly.blob(
       torso.CFrame.mul(new CFrame(sx * 0.4, -BODY.Y / 2 + 0.1, -0.15)),
       new Vector3(0.6, 0.35, 0.8),
       skin,
-      {
-        detail: 'octa',
-      },
+      { detail: 'octa' },
     ); // pie
   }
   // La costura del cuello: puntadas alrededor (le prestaron la forma)
@@ -186,11 +145,9 @@ function dress(model: Model, torso: BasePart, head: BasePart, hollow: boolean) {
   };
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * math.pi * 2;
-    const at = new CFrame(
-      math.cos(angle) * 0.6,
-      BODY.Y / 2 - 0.08,
-      math.sin(angle) * 0.6,
-    ).mul(CFrame.Angles(0, -angle, math.rad(40)));
+    const at = new CFrame(math.cos(angle) * 0.6, BODY.Y / 2 - 0.08, math.sin(angle) * 0.6).mul(
+      CFrame.Angles(0, -angle, math.rad(40)),
+    );
     LowPoly.part(stitch, {
       Size: new Vector3(0.05, 0.16, 0.05),
       CFrame: torso.CFrame.mul(at),
@@ -199,23 +156,15 @@ function dress(model: Model, torso: BasePart, head: BasePart, hollow: boolean) {
   LowPoly.attach(torso, torso);
 
   // Bracitos en sus huesos (aletean al hablar)
-  for (const sx of [
-    -1,
-    1,
-  ]) {
+  for (const sx of [-1, 1]) {
     Rig.addDressedBone(
       model,
       sx < 0 ? 'ArmL' : 'ArmR',
       torso,
       new CFrame(sx * 0.82, 0.75, 0),
       (armCFrame, look) => {
-        const arm = armCFrame
-          .mul(new CFrame(sx * 0.1, -0.68, 0))
-          .mul(CFrame.Angles(0, 0, sx * math.rad(10)));
-        LowPoly.frustum(arm, 4, 0.12, 0.18, 1.4, {
-          Color: torso.Color,
-          Parent: look,
-        });
+        const arm = armCFrame.mul(new CFrame(sx * 0.1, -0.68, 0)).mul(CFrame.Angles(0, 0, sx * math.rad(10)));
+        LowPoly.frustum(arm, 4, 0.12, 0.18, 1.4, { Color: torso.Color, Parent: look });
       },
     );
   }
@@ -223,23 +172,14 @@ function dress(model: Model, torso: BasePart, head: BasePart, hollow: boolean) {
   LowPoly.blob(
     head.CFrame,
     Vector3.one.mul(1.35),
-    {
-      Color: head.Color,
-      Parent: head,
-    },
-    {
-      jitter: 0.06,
-      seed: 11,
-    },
+    { Color: head.Color, Parent: head },
+    { jitter: 0.06, seed: 11 },
   );
   const eyes: LowPoly.PartProps = {
     Color: hollow ? Color3.fromRGB(150, 20, 20) : Color3.fromRGB(30, 24, 30),
     Parent: head,
   };
-  for (const sx of [
-    -1,
-    1,
-  ]) {
+  for (const sx of [-1, 1]) {
     LowPoly.part(eyes, {
       Size: new Vector3(0.16, 0.22, 0.08),
       CFrame: head.CFrame.mul(new CFrame(sx * 0.22, 0.1, -0.58)),
@@ -259,12 +199,7 @@ function dress(model: Model, torso: BasePart, head: BasePart, hollow: boolean) {
 
 // Arma a Eco en `cf` y lo deja en Workspace (las partes de la deformidad se sueldan dentro).
 // hollow = Eco después de mirar la Luna: oscuro, anclado y sin colisión.
-export function assemble(
-  name: string,
-  cf: CFrame,
-  hollow: boolean,
-  deformLevel: number,
-): EcoBody {
+export function assemble(name: string, cf: CFrame, hollow: boolean, deformLevel: number): EcoBody {
   const model = new Instance('Model');
   model.Name = name;
   model.SetAttribute('Rig', 'eco');
@@ -278,17 +213,8 @@ export function assemble(
   root.Parent = model;
   model.PrimaryPart = root;
 
-  const torso = Rig.addBone(
-    model,
-    'Torso',
-    root,
-    CFrame.identity,
-    BODY,
-    'Waddle',
-  );
-  torso.Color = hollow
-    ? Color3.fromRGB(14, 14, 16)
-    : Color3.fromRGB(222, 210, 180);
+  const torso = Rig.addBone(model, 'Torso', root, CFrame.identity, BODY, 'Waddle');
+  torso.Color = hollow ? Color3.fromRGB(14, 14, 16) : Color3.fromRGB(222, 210, 180);
   const head = new Instance('Part');
   head.Name = 'Head';
   head.Shape = Enum.PartType.Ball;

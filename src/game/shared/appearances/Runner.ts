@@ -29,15 +29,9 @@ export function build(limbLengths: number[]): RunnerParts {
   model.Name = 'Runner';
 
   const torso = piece('Torso', model);
-  const black: LowPoly.PartProps = {
-    Color: BLACK,
-    Parent: torso,
-  };
+  const black: LowPoly.PartProps = { Color: BLACK, Parent: torso };
   LowPoly.frustum(CFrame.identity, 5, 0.45, 0.75, 5.5, black, true);
-  LowPoly.blob(new CFrame(0, 1.6, 0.45), new Vector3(0.9, 1.6, 0.8), black, {
-    jitter: 0.25,
-    seed: 5,
-  }); // joroba
+  LowPoly.blob(new CFrame(0, 1.6, 0.45), new Vector3(0.9, 1.6, 0.8), black, { jitter: 0.25, seed: 5 }); // joroba
   const sound = LowPoly.part(
     {
       Name: 'Sound',
@@ -54,14 +48,8 @@ export function build(limbLengths: number[]): RunnerParts {
   LowPoly.blob(
     CFrame.identity,
     new Vector3(0.9, 2.6, 0.75),
-    {
-      Color: PALE,
-      Parent: head,
-    },
-    {
-      jitter: 0.2,
-      seed: 9,
-    },
+    { Color: PALE, Parent: head },
+    { jitter: 0.2, seed: 9 },
   );
   LowPoly.blob(
     new CFrame(0, -0.55, -0.32),
@@ -70,42 +58,25 @@ export function build(limbLengths: number[]): RunnerParts {
       Color: Color3.fromRGB(40, 0, 6),
       Parent: head,
     },
-    {
-      detail: 'octa',
-    },
+    { detail: 'octa' },
   ); // la boca
 
-  const eyes = [
-    0.25,
-    0.18,
-  ].map((size) => {
-    return LowPoly.part(
+  const eyes = [0.25, 0.18].map((size) =>
+    LowPoly.part(
       {
         Color: new Color3(1, 1, 1),
         Material: Enum.Material.Neon,
         Parent: model,
       },
-      {
-        Size: new Vector3(size, size, 0.1),
-      },
-    );
-  });
+      { Size: new Vector3(size, size, 0.1) },
+    ),
+  );
 
   const limbs = limbLengths.map((length, index) => {
     const limb = piece(`Limb${index + 1}`, model);
-    const limbProps: LowPoly.PartProps = {
-      Color: BLACK,
-      Parent: limb,
-    };
+    const limbProps: LowPoly.PartProps = { Color: BLACK, Parent: limb };
     LowPoly.frustum(CFrame.identity, 4, 0.1, 0.2, length, limbProps);
-    LowPoly.frustum(
-      new CFrame(0, -length / 2 - 0.3, 0),
-      3,
-      0.01,
-      0.12,
-      0.6,
-      limbProps,
-    ); // garra
+    LowPoly.frustum(new CFrame(0, -length / 2 - 0.3, 0), 3, 0.01, 0.12, 0.6, limbProps); // garra
     return limb;
   });
 

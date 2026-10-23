@@ -59,10 +59,7 @@ function baseHeightAt(x: number, z: number): number {
     math.noise(x / SCALE, z / SCALE, seed) * 0.7 +
     math.noise(x / (SCALE / 3), z / (SCALE / 3), seed + 10) * 0.3;
   const height = (noise + 0.5) * MAX_HEIGHT;
-  const distanceToRefuge = new Vector2(
-    x - Config.REFUGE_CENTER.X,
-    z - Config.REFUGE_CENTER.Z,
-  ).Magnitude;
+  const distanceToRefuge = new Vector2(x - Config.REFUGE_CENTER.X, z - Config.REFUGE_CENTER.Z).Magnitude;
   const rise = math.clamp((distanceToRefuge - FLAT_RADIUS) / BLEND, 0, 1);
   return math.max(height, 0) * rise;
 }
@@ -70,17 +67,11 @@ function baseHeightAt(x: number, z: number): number {
 // Altura del campo jugable (plano en el refugio y en las cabinas, hundido en el nido).
 export function heightAt(x: number, z: number): number {
   let height = baseHeightAt(x, z);
-  for (const pad of [
-    Config.NPC_CARTERO_POS,
-    Config.NPC_OCULISTA_POS,
-  ]) {
+  for (const pad of [Config.NPC_CARTERO_POS, Config.NPC_OCULISTA_POS]) {
     const distance = math.sqrt((x - pad.X) ** 2 + (z - pad.Z) ** 2);
     if (distance < PAD_RADIUS * 2) {
       const padHeight = baseHeightAt(pad.X, pad.Z);
-      height =
-        padHeight +
-        (height - padHeight) *
-          math.clamp((distance - PAD_RADIUS) / PAD_RADIUS, 0, 1);
+      height = padHeight + (height - padHeight) * math.clamp((distance - PAD_RADIUS) / PAD_RADIUS, 0, 1);
     }
   }
   const nest = Config.NEST_POS;
@@ -95,17 +86,12 @@ export function heightAt(x: number, z: number): number {
 // Altura del anillo exterior; en el borde jugable coincide con heightAt.
 export function outerHeightAt(x: number, z: number): number {
   const half = Config.MAP_SIZE / 2;
-  const distanceOutside = math.max(
-    math.max(math.abs(x), math.abs(z)) - half,
-    0,
-  );
+  const distanceOutside = math.max(math.max(math.abs(x), math.abs(z)) - half, 0);
   const t = math.clamp(distanceOutside / (Config.WORLD_RADIUS - half), 0, 1);
   const rise = t * t * (3 - 2 * t) * RIM_HEIGHT; // casi plano junto al borde, empinado al horizonte
-  const houseDistance =
-    new Vector2(x, z).sub(HOUSE_XZ).Magnitude / HOUSE_RADIUS;
+  const houseDistance = new Vector2(x, z).sub(HOUSE_XZ).Magnitude / HOUSE_RADIUS;
   const houseBump = math.exp(-houseDistance * houseDistance * 2.5); // colina redonda y lisa
-  const roll =
-    (math.noise(x / 160, z / 160, seed + 20) + 0.5) * 45 * t * (1 - houseBump);
+  const roll = (math.noise(x / 160, z / 160, seed + 20) + 0.5) * 45 * t * (1 - houseBump);
   return heightAt(x, z) + rise + roll + houseBump * HOUSE_LIFT;
 }
 
@@ -135,14 +121,8 @@ export function colorAt(center: Vector3): Color3 {
   } else if (flowers < -0.34) {
     color = color.Lerp(LILAC, math.clamp((-flowers - 0.34) * 2.2, 0, 0.5));
   }
-  const shade =
-    1 +
-    math.noise(center.X * 0.731 + seed, center.Z * 0.917 - seed, 9.1) * 0.09;
-  return new Color3(
-    math.min(1, color.R * shade),
-    math.min(1, color.G * shade),
-    math.min(1, color.B * shade),
-  );
+  const shade = 1 + math.noise(center.X * 0.731 + seed, center.Z * 0.917 - seed, 9.1) * 0.09;
+  return new Color3(math.min(1, color.R * shade), math.min(1, color.G * shade), math.min(1, color.B * shade));
 }
 
 // Para raycasts contra el suelo: el campo (workspace.Ground) y el anillo del cliente (FarRing).
@@ -152,10 +132,7 @@ groundRaycastParams.FilterType = Enum.RaycastFilterType.Include;
 
 export function raycastParams(): RaycastParams {
   const folders: Instance[] = [];
-  for (const name of [
-    'Ground',
-    'FarRing',
-  ]) {
+  for (const name of ['Ground', 'FarRing']) {
     const folder = Workspace.FindFirstChild(name);
     if (folder) {
       folders.push(folder);
@@ -167,10 +144,6 @@ export function raycastParams(): RaycastParams {
 
 // Altura real del suelo en (x, z): un rayo contra el campo, o la fórmula si no pega en nada.
 export function surfaceAt(x: number, z: number): number {
-  const hit = Workspace.Raycast(
-    new Vector3(x, 600, z),
-    new Vector3(0, -1200, 0),
-    raycastParams(),
-  );
+  const hit = Workspace.Raycast(new Vector3(x, 600, z), new Vector3(0, -1200, 0), raycastParams());
   return hit ? hit.Position.Y : heightAt(x, z);
 }

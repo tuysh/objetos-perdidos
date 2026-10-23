@@ -61,37 +61,14 @@ export function bevel(
     CanCollide: true,
     Parent: parent,
   };
-  return LowPoly.bevelBox(
-    origin.mul(new CFrame(offset)),
-    size,
-    bevelSize,
-    props,
-  );
+  return LowPoly.bevelBox(origin.mul(new CFrame(offset)), size, bevelSize, props);
 }
 
 // Marco de puerta de 4 × 7 (dos postes y el dintel), sin pared alrededor.
 export function doorFrame(parent: Instance, origin: CFrame) {
-  part(
-    parent,
-    origin,
-    new Vector3(-2, 3.5, 0),
-    new Vector3(0.5, 7, 0.6),
-    WALL_COLOR,
-  );
-  part(
-    parent,
-    origin,
-    new Vector3(2, 3.5, 0),
-    new Vector3(0.5, 7, 0.6),
-    WALL_COLOR,
-  );
-  part(
-    parent,
-    origin,
-    new Vector3(0, 7.25, 0),
-    new Vector3(5, 0.5, 0.6),
-    WALL_COLOR,
-  );
+  part(parent, origin, new Vector3(-2, 3.5, 0), new Vector3(0.5, 7, 0.6), WALL_COLOR);
+  part(parent, origin, new Vector3(2, 3.5, 0), new Vector3(0.5, 7, 0.6), WALL_COLOR);
+  part(parent, origin, new Vector3(0, 7.25, 0), new Vector3(5, 0.5, 0.6), WALL_COLOR);
 }
 
 // La perilla dorada de una puerta.
@@ -101,9 +78,7 @@ export function knob(parent: Instance, at: CFrame) {
     Material: Enum.Material.Metal,
     Parent: parent,
   };
-  LowPoly.blob(at, Vector3.one.mul(0.35), props, {
-    detail: 'octa',
-  });
+  LowPoly.blob(at, Vector3.one.mul(0.35), props, { detail: 'octa' });
 }
 
 // Texto que llena una cara de `target`. Los letreros liminales van en máquina de escribir.
@@ -130,11 +105,7 @@ export function surfaceText(
 }
 
 // Panel fluorescente del techo con su luz hacia abajo (los hace parpadear ./Flicker).
-export function ceilingLight(
-  panel: BasePart,
-  range: number,
-  brightness: number,
-): SurfaceLight {
+export function ceilingLight(panel: BasePart, range: number, brightness: number): SurfaceLight {
   const light = new Instance('SurfaceLight');
   light.Face = Enum.NormalId.Bottom;
   light.Range = range;
@@ -165,9 +136,7 @@ export function teleport(player: Player, to: CFrame) {
 }
 
 export function rootPosition(player: Player): Vector3 | undefined {
-  const root = player.Character?.FindFirstChild('HumanoidRootPart') as
-    | BasePart
-    | undefined;
+  const root = player.Character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
   return root?.Position;
 }
 

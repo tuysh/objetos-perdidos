@@ -2,14 +2,7 @@
 // y siguen con la cabeza al jugador cercano. El Cartero cuenta sobres, la Oculista tiembla, el
 // visitante solloza y Los Otros ladean la cabeza.
 import { Players } from '@rbxts/services';
-import {
-  angles,
-  approach,
-  horizontalSpeed,
-  RigAnimation,
-  random,
-  TAU,
-} from './RigAnimation';
+import { angles, approach, horizontalSpeed, RigAnimation, random, TAU } from './RigAnimation';
 
 const FOLLOW_DISTANCE = 28;
 
@@ -30,47 +23,27 @@ export class NpcAnimation extends RigAnimation {
     // La cabeza sigue al jugador cercano
     let yaw = 0;
     let pitch = 0;
-    const mine = Players.LocalPlayer.Character?.FindFirstChild(
-      'HumanoidRootPart',
-    ) as BasePart | undefined;
+    const mine = Players.LocalPlayer.Character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
     const body = this.joint('Neck')?.Part0;
-    if (
-      mine &&
-      body &&
-      mine.Position.sub(this.root.Position).Magnitude < FOLLOW_DISTANCE
-    ) {
+    if (mine && body && mine.Position.sub(this.root.Position).Magnitude < FOLLOW_DISTANCE) {
       const relative = body.CFrame.PointToObjectSpace(mine.Position);
       yaw = math.clamp(math.atan2(-relative.X, -relative.Z), -1.1, 1.1);
       pitch = math.clamp(
-        math.atan2(
-          relative.Y + 1.5,
-          new Vector3(relative.X, 0, relative.Z).Magnitude,
-        ) * 0.5,
+        math.atan2(relative.Y + 1.5, new Vector3(relative.X, 0, relative.Z).Magnitude) * 0.5,
         -0.35,
         0.35,
       );
     }
     this.headYaw = approach(this.headYaw, yaw, 3, dt);
     this.headPitch = approach(this.headPitch, pitch, 3, dt);
-    const tilt =
-      style === 'otro'
-        ? 0.35 * math.clamp(math.abs(this.headYaw) * 2, 0, 1)
-        : 0;
+    const tilt = style === 'otro' ? 0.35 * math.clamp(math.abs(this.headYaw) * 2, 0, 1) : 0;
 
-    let bodyPose = new CFrame(0, 0.03 * breath, 0).mul(
-      angles(0.02 * breath, 0, 0),
-    );
+    let bodyPose = new CFrame(0, 0.03 * breath, 0).mul(angles(0.02 * breath, 0, 0));
     let shoulderL = -0.35 * move * swing;
     let shoulderR = 0.35 * move * swing;
     let headPose = angles(this.headPitch, this.headYaw, tilt);
     if (style === 'oculista') {
-      headPose = headPose.mul(
-        angles(
-          random.NextNumber(-0.03, 0.03),
-          random.NextNumber(-0.03, 0.03),
-          0,
-        ),
-      ); // tiembla, no parpadea
+      headPose = headPose.mul(angles(random.NextNumber(-0.03, 0.03), random.NextNumber(-0.03, 0.03), 0)); // tiembla, no parpadea
     } else if (style === 'visitante') {
       const sob = math.abs(math.sin(now * 7));
       bodyPose = bodyPose.mul(angles(0.05 * sob, 0, 0.03 * math.sin(now * 5)));

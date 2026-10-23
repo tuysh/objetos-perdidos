@@ -63,20 +63,13 @@ class VigilCard implements DeckEvent {
       const x = center.X + math.cos(angle) * ringRadius;
       const z = center.Z + math.sin(angle) * ringRadius;
       const position = new Vector3(x, TerrainGen.groundAt(x, z), z);
-      const { flame, light } = EventProps.vigilCandle(
-        new CFrame(position),
-        folder,
-      );
+      const { flame, light } = EventProps.vigilCandle(new CFrame(position), folder);
       const candle = new VigilCandle(position, flame, light);
-      candle.prompt.Triggered.Connect((player) => {
-        return this.relight(player, candle);
-      });
+      candle.prompt.Triggered.Connect((player) => this.relight(player, candle));
       this.candles.push(candle);
     }
     this.publishFlags();
-    this.sonConnection = Creature.moved.connect((sonPosition) => {
-      return this.snuffNear(sonPosition);
-    });
+    this.sonConnection = Creature.moved.connect((sonPosition) => this.snuffNear(sonPosition));
   }
 
   // Se llama al amanecer, después de cobrar la noche: si llegaron todas encendidas, el fragmento.
@@ -105,10 +98,7 @@ class VigilCard implements DeckEvent {
 
   private snuffNear(sonPosition: Vector3) {
     for (const candle of this.candles) {
-      if (
-        candle.lit &&
-        flatDistance(candle.position, sonPosition) <= SNUFF_RADIUS
-      ) {
+      if (candle.lit && flatDistance(candle.position, sonPosition) <= SNUFF_RADIUS) {
         candle.setLit(false);
         this.publishFlags();
         Remotes.Notify.fireAll(EventCopy.lines.candleOut);
@@ -117,12 +107,7 @@ class VigilCard implements DeckEvent {
   }
 
   private allLit(): boolean {
-    return (
-      this.candles.size() > 0 &&
-      this.candles.every((candle) => {
-        return candle.lit;
-      })
-    );
+    return this.candles.size() > 0 && this.candles.every((candle) => candle.lit);
   }
 
   private publishFlags() {

@@ -8,7 +8,7 @@ const VISIBLE_DISTANCE = 40;
 
 function addTag(player: Player, character: Model) {
   const head = character.WaitForChild('Head', 10);
-  if (!head || !head.IsA('BasePart')) {
+  if (!head?.IsA('BasePart')) {
     return;
   }
   const billboard = Ui.make('BillboardGui', {
@@ -34,9 +34,7 @@ function addTag(player: Player, character: Model) {
   Ui.outline(tag, Colors.ink, 1.5);
   Ui.padding(tag, 10, 10, 2);
   billboard.Parent = Players.LocalPlayer.FindFirstChildOfClass('PlayerGui');
-  character.Destroying.Once(() => {
-    return billboard.Destroy();
-  });
+  character.Destroying.Once(() => billboard.Destroy());
   head.AncestryChanged.Connect(() => {
     if (!head.IsDescendantOf(Workspace)) {
       billboard.Destroy();
@@ -48,9 +46,7 @@ function watchPlayer(player: Player) {
   if (player === Players.LocalPlayer) {
     return;
   }
-  player.CharacterAdded.Connect((character) => {
-    return addTag(player, character);
-  });
+  player.CharacterAdded.Connect((character) => addTag(player, character));
   if (player.Character) {
     task.spawn(addTag, player, player.Character);
   }

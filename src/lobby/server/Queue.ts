@@ -17,16 +17,12 @@ interface RoomQueue {
 
 function isInZone(player: Player, zone: BasePart): boolean {
   const root = player.Character?.FindFirstChild('HumanoidRootPart');
-  if (!root || !root.IsA('BasePart')) {
+  if (!root?.IsA('BasePart')) {
     return false;
   }
   const rel = zone.CFrame.PointToObjectSpace(root.Position);
   const half = zone.Size.div(2);
-  return (
-    math.abs(rel.X) <= half.X &&
-    math.abs(rel.Y) <= half.Y &&
-    math.abs(rel.Z) <= half.Z
-  );
+  return math.abs(rel.X) <= half.X && math.abs(rel.Y) <= half.Y && math.abs(rel.Z) <= half.Z;
 }
 
 function partyOf(queue: RoomQueue): Player[] {
@@ -63,10 +59,7 @@ class LobbyQueue {
   start() {
     this.queues.clear();
     for (const room of Room.bedrooms) {
-      this.queues.push({
-        room,
-        members: [],
-      });
+      this.queues.push({ room, members: [] });
     }
 
     // Si un teletransporte falla después de empezar (p. ej. el servidor reservado no responde),
@@ -99,20 +92,12 @@ class LobbyQueue {
     const zone = queue.room.zone;
     const stillHere: Player[] = [];
     for (const player of queue.members) {
-      if (
-        player.Parent &&
-        !this.launching.has(player) &&
-        isInZone(player, zone)
-      ) {
+      if (player.Parent && !this.launching.has(player) && isInZone(player, zone)) {
         stillHere.push(player);
       }
     }
     for (const player of Players.GetPlayers()) {
-      if (
-        !this.launching.has(player) &&
-        !stillHere.includes(player) &&
-        isInZone(player, zone)
-      ) {
+      if (!this.launching.has(player) && !stillHere.includes(player) && isInZone(player, zone)) {
         stillHere.push(player);
       }
     }
@@ -137,12 +122,8 @@ class LobbyQueue {
     const options = new Instance('TeleportOptions');
     options.ShouldReserveServer = true;
     // La partida lleva los modificadores del primero que entró al cuarto (Run.readMods)
-    options.SetTeleportData({
-      mods: Boards.mods(group[0]),
-    });
-    const [ok, err] = pcall(() => {
-      return TeleportService.TeleportAsync(Places.GAME, group, options);
-    });
+    options.SetTeleportData({ mods: Boards.mods(group[0]) });
+    const [ok, err] = pcall(() => TeleportService.TeleportAsync(Places.GAME, group, options));
     if (!ok) {
       warn('[Queue] TeleportAsync falló:', err);
       for (const player of group) {
@@ -202,10 +183,7 @@ class LobbyQueue {
       queue.countdownEndsAt = now + queue.room.countdown;
     }
     if (queue.members.size() >= queue.room.size) {
-      queue.countdownEndsAt = math.min(
-        queue.countdownEndsAt,
-        now + Config.FULL_COUNTDOWN,
-      );
+      queue.countdownEndsAt = math.min(queue.countdownEndsAt, now + Config.FULL_COUNTDOWN);
     }
     if (now >= queue.countdownEndsAt) {
       queue.countdownEndsAt = undefined;

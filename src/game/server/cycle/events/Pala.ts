@@ -17,9 +17,7 @@ const TRUTH_FIRST_DIG = 10;
 
 // El mango de la pala que hay en la mochila o en la mano.
 function shovelHandle(container: Instance | undefined): BasePart | undefined {
-  const handle = container
-    ?.FindFirstChild(SHOVEL_NAME)
-    ?.FindFirstChild('Handle');
+  const handle = container?.FindFirstChild(SHOVEL_NAME)?.FindFirstChild('Handle');
   return handle?.IsA('BasePart') ? handle : undefined;
 }
 
@@ -33,9 +31,7 @@ class ShedShovelCard implements DeckEvent {
     Run.dayFlags.shedShovel = true;
     this.paintShovels();
     Remotes.Notify.fireAll(EventCopy.lines.shovelSwap);
-    this.digConnection = Digging.dug.connect((player, position) => {
-      return this.onDig(player, position);
-    });
+    this.digConnection = Digging.dug.connect((player, position) => this.onDig(player, position));
   }
 
   stop() {

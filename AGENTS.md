@@ -58,6 +58,7 @@ npm run build                                  # rbxtsc + rojo build de game.rbx
 npm run compile                                # solo rbxtsc (src/ → out/)
 npm run watch                                  # rbxtsc en modo watch
 npm run check                                  # verifica que no haya ciclos de imports en out/
+npm run format                                 # da formato a todo con Biome (biome.json)
 rojo serve lobby.project.json                  # sincronizar lobby con Studio (puerto 34872; en un worktree usa --port 34880)
 rojo serve game.project.json --port 34873      # sincronizar juego con Studio (en un worktree usa otro puerto libre, p. ej. 34881)
 python3 tools/gen_audio.py                     # regenerar el audio y SoundAtlas.ts (ver §5)
@@ -72,7 +73,7 @@ Para probar: correr `npm run watch` (o `npm run compile`), abrir el `.rbxlx` en 
 ```
 src/common/shared    → ReplicatedStorage.Common       (ambos places) Catalog, Fragments, Daily, Places, Net, CollectionRemotes,
                                                        LowPoly, Theme, Sfx, Sounds, SoundAtlas, Rig, Signal
-src/common/client    → StarterPlayerScripts.Common    (ambos places) ui/, CollectionUi, Input, PromptUi, Shell, NameTags, Animator
+src/common/client    → StarterPlayerScripts.Common    (ambos places) ui/, CollectionUi, Input, PromptUi, Shell, NameTags, animation/
 src/common/server    → ServerScriptService.Common     (ambos places) Avatar, Collection, Records, TemplateCleanup
 src/common/first     → ReplicatedFirst.Loading        pantalla de carga propia
 src/common/character → Animate / RbxCharacterSounds vacíos (anulan los de Roblox)
@@ -84,10 +85,11 @@ Reglas de la separación y estilo:
 - **Aislamiento entre places:** el juego (`game/*`) y el lobby (`lobby/*`) nunca se importan entre sí; lo que usan los dos va en `src/common`. `src/common` nunca importa de `game/*` ni `lobby/*`.
 - **Cero ciclos de imports (DAG estricto):** `TS.import` de `roblox-ts` falla al cargar si hay dependencias circulares en runtime. `npm run check` (`tools/check-imports.mjs`) inspecciona el Luau compilado en `out/` y falla si existe algún ciclo. Los `import type` se borran al compilar y no crean aristas en runtime.
 - **Un módulo de servidor = clase + singleton con `start()`:** p. ej. `class SharedRun { ... } export const Run = new SharedRun();`. Nada se ejecuta ni se conecta al importar el archivo (salvo definir constantes); todo arranca explícitamente desde `main.server.ts` o `main.client.ts`.
-- **Arranque explícito (`main.server.ts` / `main.client.ts`):** en el servidor cada sistema se inicia en orden secuencial dentro de `pcall`; en el cliente cada módulo (`startHud`, `startMapUi`…) corre en su propio hilo con `task.spawn` + `pcall` para que uno lento o roto no bloquee a los demás.
+- **Arranque explícito (`main.server.ts` / `main.client.ts`):** en el servidor cada sistema se inicia en orden secuencial dentro de `pcall`; en el cliente cada módulo (`startHud`, `startMapUi`…) corre en su propio hilo con `task.spawn` + `pcall` para que uno lento o roto no bloquee a los demás. Cada `startX()` del cliente solo hace `new LaClase().start()`: la clase arma su interfaz en el constructor (un método `buildX()` por pieza) y conecta eventos en `start()`.
+- **Funciones cortas y con nombre:** ninguna pasa de ~100 líneas; si hace varias cosas, cada una es un método que dice qué hace. Los números con significado van en constantes con nombre (los de diseño, en `Config.ts`). El formato lo pone Biome (`npm run format`).
 - **Señales, Remotes y estado replicado tipados:** entre módulos del mismo lado se usa `Signal` (`common/shared/Signal`) en vez de `BindableEvent`. La red se define con `common/shared/Net` en `game/shared/Remotes.ts`, `lobby/shared/Remotes.ts` y `common/shared/CollectionRemotes.ts`. Los atributos replicados de `Workspace`, `Player` y `Character` se leen y escriben con `game/shared/WorldState.ts` (`readWorld`, `writeWorld`, `onWorldChanged`, `readPlayer`…), nunca con `GetAttribute` suelto.
 - **Viaje lobby → juego:** `src/lobby/server/Queue.ts` teletransporta al grupo con `TeleportService.TeleportAsync` a un servidor reservado. Requiere los IDs en `common/shared/Places.ts` y no funciona en Studio.
-- **Personajes:** `common/server/Avatar.ts` pone un `StarterCharacter` propio (R15 low-poly en pijama, sin apariencia de Roblox) y `common/client/Animator.ts` anima **en el cliente**, con `Motor6D.Transform`, todo modelo con el atributo `Rig` (`humanoid`, `son`, `eco`, `npc`, `drowned`); los esqueletos se arman con `common/shared/Rig.ts`. El servidor solo mueve la raíz.
+- **Personajes:** `common/server/Avatar.ts` pone un `StarterCharacter` propio (R15 low-poly en pijama, sin apariencia de Roblox; esqueleto y ropa en `common/server/avatar/`) y `common/client/animation/Animator.ts` anima **en el cliente**, con `Motor6D.Transform`, todo modelo con el atributo `Rig` (`humanoid`, `son`, `eco`, `npc`, `drowned`); los esqueletos se arman con `common/shared/Rig.ts`. El servidor solo mueve la raíz.
 - `common/server/TemplateCleanup.ts` borra el `Baseplate` y el `SpawnLocation` de la plantilla de Studio (Rojo no los quita): los spawns propios van dentro de carpetas y se llaman `Spawn`.
 
 Sistemas del juego (`docs/diseno-loop.md` → `src/game/`):
@@ -102,7 +104,7 @@ El Workspace no define geometría. En el juego, el terreno (zona jugable de `Con
 
 El servidor es autoritativo (dinero, inventario, excavación, daño); el cliente solo envía intenciones vía RemoteEvents y valida sus entradas en el servidor con `typeIs`. **La partida no se guarda**: cada partida empieza de cero. Entre partidas persiste solo la meta en `common/server/Collection.ts` (`award`, `giveCollectible`, `rollCollectible`, `giveFragment`, `giveSkin`, `completeRequest`, `addCounter`, `submitRecord`…).
 
-**Mantenibilidad / refactors creativos:** antes de mover diálogos o modelos de personajes, lee `docs/arquitectura.md`. Copy en `src/game/shared/story/` (el lobby usa `src/lobby/shared/Story.ts`), apariencia en `src/game/shared/appearances/` (criaturas, Eco, NPCs, campamento `Refuge`, objetos `Items`, pala/hoyo `Dig`, corredor, casa lejana, accesorios de eventos `EventProps`) y `src/lobby/shared/appearances/` (`Furniture` y `Themes`). Lógica de IA/quests sin prosa ni `new Instance("Part")` de siluetas.
+**Mantenibilidad / refactors creativos:** antes de mover diálogos o modelos de personajes, lee `docs/arquitectura.md`. Copy en `src/game/shared/story/` (el lobby usa `src/lobby/shared/Story.ts`), apariencia en `src/game/shared/appearances/` (criaturas, Eco, NPCs, el visitante de la manta, campamento `Refuge`, objetos `Items`, pala/hoyo `Dig`, corredor, casa lejana, accesorios de eventos `EventProps`) y `src/lobby/shared/appearances/` (`Furniture` y `Themes`). Lógica de IA/quests sin prosa ni `new Instance("Part")` de siluetas.
 
 ---
 

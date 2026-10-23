@@ -9,11 +9,7 @@ import { Run } from 'game/server/run/Run';
 import * as Config from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
 import { EventCopy } from 'game/shared/story/EventCopy';
-import {
-  readPlayer,
-  writeCharacter,
-  writePlayer,
-} from 'game/shared/WorldState';
+import { readPlayer, writeCharacter, writePlayer } from 'game/shared/WorldState';
 import { type LivingBody, livingBody } from './CardKit';
 import type { DeckEvent } from './DeckEvent';
 
@@ -28,17 +24,9 @@ function inShade(body: LivingBody): boolean {
   }
   const params = new RaycastParams();
   params.FilterType = Enum.RaycastFilterType.Exclude;
-  params.FilterDescendantsInstances = [
-    body.character,
-  ];
+  params.FilterDescendantsInstances = [body.character];
   const origin = body.root.Position.add(new Vector3(0, RAY_LIFT, 0));
-  return (
-    Workspace.Raycast(
-      origin,
-      Lighting.GetSunDirection().mul(SUN_RAY_LENGTH),
-      params,
-    ) !== undefined
-  );
+  return Workspace.Raycast(origin, Lighting.GetSunDirection().mul(SUN_RAY_LENGTH), params) !== undefined;
 }
 
 class EndlessDayCard implements DeckEvent {
@@ -69,9 +57,7 @@ class EndlessDayCard implements DeckEvent {
   }
 
   private burnTick(dt: number) {
-    const damagePerSecond =
-      Config.EVENT.DiaSinFin.burn *
-      (Run.isTruth() ? Config.TRUTH_BURN_MULT : 1);
+    const damagePerSecond = Config.EVENT.DiaSinFin.burn * (Run.isTruth() ? Config.TRUTH_BURN_MULT : 1);
     for (const player of Players.GetPlayers()) {
       const body = livingBody(player);
       if (!body) {

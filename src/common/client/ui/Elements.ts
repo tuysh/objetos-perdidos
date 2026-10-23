@@ -29,20 +29,10 @@ export function make<T extends keyof CreatableInstances>(
 
 // Esquinas redondas: `scale` 0.5 = círculo.
 export function round(target: GuiObject, pixels = 0, scale = 0): UICorner {
-  return make(
-    'UICorner',
-    {
-      CornerRadius: new UDim(scale, pixels),
-    },
-    target,
-  );
+  return make('UICorner', { CornerRadius: new UDim(scale, pixels) }, target);
 }
 
-export function outline(
-  target: GuiObject,
-  color = Colors.ink,
-  thickness = 2,
-): UIStroke {
+export function outline(target: GuiObject, color = Colors.ink, thickness = 2): UIStroke {
   return make(
     'UIStroke',
     {
@@ -54,13 +44,7 @@ export function outline(
   );
 }
 
-export function padding(
-  target: GuiObject,
-  left: number,
-  right = left,
-  top = 0,
-  bottom = top,
-): UIPadding {
+export function padding(target: GuiObject, left: number, right = left, top = 0, bottom = top): UIPadding {
   return make(
     'UIPadding',
     {
@@ -91,10 +75,7 @@ export function listLayout(
 
 // `overlay`: cubre toda la pantalla (también los bordes del móvil).
 export function screenGui(name: string, overlay = false): ScreenGui {
-  const gui = make('ScreenGui', {
-    Name: name,
-    ResetOnSpawn: false,
-  });
+  const gui = make('ScreenGui', { Name: name, ResetOnSpawn: false });
   if (overlay) {
     gui.IgnoreGuiInset = true;
     gui.ScreenInsets = Enum.ScreenInsets.None;
@@ -140,23 +121,10 @@ export function money(amount: number): string {
 
 // Iconos ------------------------------------------------------------------------------------
 
-export type IconKind =
-  | 'sparkle'
-  | 'diamond'
-  | 'dot'
-  | 'heart'
-  | 'house'
-  | 'arrow'
-  | 'bag'
-  | 'close';
+export type IconKind = 'sparkle' | 'diamond' | 'dot' | 'heart' | 'house' | 'arrow' | 'bag' | 'close';
 
 // Icono dibujado con marcos, centrado en su Position (AnchorPoint 0.5), de `size` px.
-export function icon(
-  kind: IconKind,
-  size: number,
-  color: Color3,
-  parent?: Instance,
-): Frame {
+export function icon(kind: IconKind, size: number, color: Color3, parent?: Instance): Frame {
   const root = make('Frame', {
     Name: 'Icon',
     Size: UDim2.fromOffset(size, size),
@@ -165,14 +133,7 @@ export function icon(
     Interactable: false,
   });
   // una pieza, en fracciones del icono; `roundness` = radio de las esquinas (0.5 = círculo)
-  const piece = (
-    w: number,
-    h: number,
-    x: number,
-    y: number,
-    rotation = 0,
-    roundness?: number,
-  ) => {
+  const piece = (w: number, h: number, x: number, y: number, rotation = 0, roundness?: number) => {
     const frame = make(
       'Frame',
       {
@@ -229,11 +190,7 @@ export function icon(
 }
 
 // Cambia el color (y, si se da, la transparencia) de un icono.
-export function tintIcon(
-  target: Instance,
-  color: Color3,
-  transparency?: number,
-) {
+export function tintIcon(target: Instance, color: Color3, transparency?: number) {
   for (const frame of target.GetChildren()) {
     if (!frame.IsA('Frame')) {
       continue;
@@ -270,21 +227,8 @@ export function glyph(
   });
   const height = frame.Size.Y.Offset;
   round(frame, 7);
-  const stroke = make(
-    'UIStroke',
-    {
-      Color: Colors.ink,
-      Thickness: 1.5,
-    },
-    frame,
-  );
-  make(
-    'UISizeConstraint',
-    {
-      MinSize: new Vector2(height, height),
-    },
-    frame,
-  );
+  const stroke = make('UIStroke', { Color: Colors.ink, Thickness: 1.5 }, frame);
+  make('UISizeConstraint', { MinSize: new Vector2(height, height) }, frame);
   const text = label(
     {
       Size: UDim2.fromOffset(0, height),
@@ -317,19 +261,13 @@ export function glyph(
   };
   update();
   const connection = InputModeChanged.connect(update);
-  frame.Destroying.Connect(() => {
-    return connection.disconnect();
-  });
+  frame.Destroying.Connect(() => connection.disconnect());
   frame.Parent = parent;
   return frame;
 }
 
 // Glifo a la izquierda de un botón (opciones del diálogo, votos).
-export function glyphHint(
-  target: GuiObject,
-  key?: Enum.KeyCode,
-  gamepadButton?: Enum.KeyCode,
-): Frame {
+export function glyphHint(target: GuiObject, key?: Enum.KeyCode, gamepadButton?: Enum.KeyCode): Frame {
   return glyph(
     key,
     gamepadButton,
@@ -353,21 +291,12 @@ export const SELECTION_FRAME = make('Frame', {
   BackgroundTransparency: 1,
 });
 round(SELECTION_FRAME, 14);
-make(
-  'UIStroke',
-  {
-    Color: Colors.rose,
-    Thickness: 3,
-  },
-  SELECTION_FRAME,
-);
+make('UIStroke', { Color: Colors.rose, Thickness: 3 }, SELECTION_FRAME);
 
 let lastHoverSound = 0;
 
 function pressTo(scale: UIScale, value: number) {
-  TweenService.Create(scale, new TweenInfo(0.09, Enum.EasingStyle.Quad), {
-    Scale: value,
-  }).Play();
+  TweenService.Create(scale, new TweenInfo(0.09, Enum.EasingStyle.Quad), { Scale: value }).Play();
 }
 
 // Botón gordito con contorno de tinta. `props` sobreescribe (Size, Position, BackgroundColor3…).
@@ -410,51 +339,27 @@ export function button(
     },
     target,
   );
-  make(
-    'UITextSizeConstraint',
-    {
-      MaxTextSize: 24,
-      MinTextSize: 10,
-    },
-    target,
-  );
+  make('UITextSizeConstraint', { MaxTextSize: 24, MinTextSize: 10 }, target);
   padding(target, 8, 8, 3);
   const scale = make('UIScale', {}, target);
   target.MouseEnter.Connect(() => {
     pressTo(scale, 1.04);
     if (os.clock() - lastHoverSound > 0.05) {
       lastHoverSound = os.clock();
-      Sfx.play('ui.hover', {
-        volume: 0.25,
-        vary: 0.05,
-      });
+      Sfx.play('ui.hover', { volume: 0.25, vary: 0.05 });
     }
   });
-  target.MouseLeave.Connect(() => {
-    return pressTo(scale, 1);
-  });
-  target.MouseButton1Down.Connect(() => {
-    return pressTo(scale, 0.95);
-  });
-  target.MouseButton1Up.Connect(() => {
-    return pressTo(scale, 1);
-  });
+  target.MouseLeave.Connect(() => pressTo(scale, 1));
+  target.MouseButton1Down.Connect(() => pressTo(scale, 0.95));
+  target.MouseButton1Up.Connect(() => pressTo(scale, 1));
   target.SelectionGained.Connect(() => {
     pressTo(scale, 1.05);
-    Sfx.play('ui.select', {
-      volume: 0.3,
-      vary: 0.04,
-    });
+    Sfx.play('ui.select', { volume: 0.3, vary: 0.04 });
     rumble(0.08, 0.025);
   });
-  target.SelectionLost.Connect(() => {
-    return pressTo(scale, 1);
-  });
+  target.SelectionLost.Connect(() => pressTo(scale, 1));
   target.Activated.Connect(() => {
-    Sfx.play('ui.click', {
-      volume: 0.45,
-      vary: 0.04,
-    });
+    Sfx.play('ui.click', { volume: 0.45, vary: 0.04 });
     rumble(0.18, 0.045);
     onClick();
   });
@@ -462,11 +367,7 @@ export function button(
 }
 
 // Botón invisible encima de algo (una ranura, el minimapa): seleccionable con el mando.
-export function clickArea(
-  parent: GuiObject,
-  onClick: () => void,
-  zIndex = 5,
-): TextButton {
+export function clickArea(parent: GuiObject, onClick: () => void, zIndex = 5): TextButton {
   const area = make(
     'TextButton',
     {
@@ -508,9 +409,7 @@ export function row(parent: Instance, options: RowOptions): GuiObject {
   const order = options.order ?? 0;
   const background = options.dim ? Colors.paperDim : new Color3(1, 1, 1);
   const frame: GuiObject = options.action
-    ? make('Frame', {
-        Active: true,
-      })
+    ? make('Frame', { Active: true })
     : make('TextButton', {
         Text: '',
         AutoButtonColor: false,
@@ -538,10 +437,7 @@ export function row(parent: Instance, options: RowOptions): GuiObject {
     frame.SelectionGained.Connect(() => {
       stroke.Color = Colors.rose;
       stroke.Transparency = 0;
-      Sfx.play('ui.select', {
-        volume: 0.22,
-        vary: 0.04,
-      });
+      Sfx.play('ui.select', { volume: 0.22, vary: 0.04 });
       rumble(0.05, 0.02);
     });
     frame.SelectionLost.Connect(() => {
@@ -562,13 +458,7 @@ export function row(parent: Instance, options: RowOptions): GuiObject {
     },
     frame,
   );
-  make(
-    'UITextSizeConstraint',
-    {
-      MaxTextSize: 20,
-    },
-    title,
-  );
+  make('UITextSizeConstraint', { MaxTextSize: 20 }, title);
   if (options.description !== undefined && options.description !== '') {
     label(
       {
@@ -630,4 +520,33 @@ export function clearList(list: Instance) {
       child.Destroy();
     }
   }
+}
+
+// Cuatro bordes negros que se oscurecen hacia dentro (la vista "se cierra"). `depth` es cuánto
+// entra cada uno en la pantalla (0.3 = 30 %). Empiezan invisibles: se oscurecen bajando su
+// BackgroundTransparency.
+export function darkEdges(parent: Instance, depth: number): Frame[] {
+  const far = 1 - depth;
+  const edges: { position: UDim2; size: UDim2; rotation: number }[] = [
+    { position: UDim2.fromScale(0, 0), size: UDim2.fromScale(depth, 1), rotation: 0 },
+    { position: UDim2.fromScale(far, 0), size: UDim2.fromScale(depth, 1), rotation: 180 },
+    { position: UDim2.fromScale(0, 0), size: UDim2.fromScale(1, depth), rotation: 90 },
+    { position: UDim2.fromScale(0, far), size: UDim2.fromScale(1, depth), rotation: 270 },
+  ];
+  return edges.map((edge) => {
+    const frame = make(
+      'Frame',
+      {
+        Position: edge.position,
+        Size: edge.size,
+        BackgroundColor3: new Color3(0, 0, 0),
+        BackgroundTransparency: 1,
+        BorderSizePixel: 0,
+        Active: false,
+      },
+      parent,
+    );
+    make('UIGradient', { Rotation: edge.rotation, Transparency: new NumberSequence(0, 1) }, frame);
+    return frame;
+  });
 }

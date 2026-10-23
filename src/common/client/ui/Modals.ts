@@ -13,17 +13,11 @@ import {
   GuiService,
   ProximityPromptService,
   RunService,
-  TweenService,
   UserInputService,
 } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
-import {
-  InputModeChanged,
-  inputMode,
-  isGamepadCursorOn,
-  rumble,
-} from '../Input';
-import { screenScale } from './Scale';
+import { InputModeChanged, inputMode, isGamepadCursorOn, rumble } from '../Input';
+import { popIn } from './Scale';
 
 export interface ModalOptions {
   selectFirst?: boolean; // false: no elegir un botón al abrir (el mapa mueve su propio cursor)
@@ -72,10 +66,7 @@ function mainScroller(frame: GuiObject): ScrollingFrame | undefined {
     if (descendant.IsA('ScrollingFrame') && descendant.Visible) {
       const area = descendant.AbsoluteSize.X * descendant.AbsoluteSize.Y;
       if (area > bestArea) {
-        [best, bestArea] = [
-          descendant,
-          area,
-        ];
+        [best, bestArea] = [descendant, area];
       }
     }
   }
@@ -172,10 +163,7 @@ function scrollIntoView(item: GuiObject) {
   } else if (itemBottom > windowTop + windowHeight - margin) {
     y += itemBottom - (windowTop + windowHeight - margin);
   }
-  scroller.CanvasPosition = new Vector2(
-    scroller.CanvasPosition.X,
-    math.clamp(y, 0, maxY),
-  );
+  scroller.CanvasPosition = new Vector2(scroller.CanvasPosition.X, math.clamp(y, 0, maxY));
 }
 
 GuiService.GetPropertyChangedSignal('SelectedObject').Connect(() => {
@@ -199,24 +187,15 @@ function selectInside(frame: GuiObject) {
     chainList(scroller);
   }
   const current = GuiService.SelectedObject;
-  if (
-    current &&
-    current.IsDescendantOf(frame) &&
-    current.Visible &&
-    current.Selectable
-  ) {
+  if (current?.IsDescendantOf(frame) && current.Visible && current.Selectable) {
     return;
   }
   // Mejor el primer elemento de la lista que el botón X o la pestaña de la esquina
-  const first =
-    (scroller ? selectablesIn(scroller)[0] : undefined) ??
-    selectablesIn(frame)[0];
+  const first = (scroller ? selectablesIn(scroller)[0] : undefined) ?? selectablesIn(frame)[0];
   if (first) {
     GuiService.SelectedObject = first;
   } else {
-    pcall(() => {
-      return GuiService.Select(frame);
-    });
+    pcall(() => GuiService.Select(frame));
   }
 }
 
@@ -231,8 +210,7 @@ export function selectFirstButton(root: GuiObject) {
 // el mismo Name (dale nombres únicos a los botones que se rehacen) y reencadena la lista.
 export function rebuildKeepingSelection(root: GuiObject, rebuild: () => void) {
   const selected = GuiService.SelectedObject;
-  const selectedName =
-    selected && selected.IsDescendantOf(root) ? selected.Name : undefined;
+  const selectedName = selected?.IsDescendantOf(root) ? selected.Name : undefined;
   rebuild();
   const scroller = mainScroller(root);
   if (scroller) {
@@ -241,11 +219,8 @@ export function rebuildKeepingSelection(root: GuiObject, rebuild: () => void) {
   if (!usingGamepadSelection()) {
     return;
   }
-  const again =
-    selectedName !== undefined
-      ? root.FindFirstChild(selectedName, true)
-      : undefined;
-  if (again && again.IsA('GuiObject') && again.Selectable && again.Visible) {
+  const again = selectedName !== undefined ? root.FindFirstChild(selectedName, true) : undefined;
+  if (again?.IsA('GuiObject') && again.Selectable && again.Visible) {
     GuiService.SelectedObject = again;
   } else if (root.Visible) {
     selectInside(root);
@@ -254,10 +229,7 @@ export function rebuildKeepingSelection(root: GuiObject, rebuild: () => void) {
 
 // Botones del modal de arriba ----------------------------------------------------------------
 
-function onBack(
-  _: string,
-  state: Enum.UserInputState,
-): Enum.ContextActionResult {
+function onBack(_: string, state: Enum.UserInputState): Enum.ContextActionResult {
   const frame = topModal();
   if (state !== Enum.UserInputState.Begin || !frame) {
     return Enum.ContextActionResult.Pass;
@@ -271,11 +243,7 @@ function onBack(
   return Enum.ContextActionResult.Sink;
 }
 
-function onTabButton(
-  _: string,
-  state: Enum.UserInputState,
-  input: InputObject,
-): Enum.ContextActionResult {
+function onTabButton(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult {
   const frame = topModal();
   const tabs = frame ? tabsOf.get(frame) : undefined;
   if (state !== Enum.UserInputState.Begin || !tabs || tabs.ids.size() < 2) {
@@ -283,9 +251,7 @@ function onTabButton(
   }
   const index = math.max(0, tabs.ids.indexOf(tabs.current));
   const step = input.KeyCode === Enum.KeyCode.ButtonL1 ? -1 : 1;
-  Sfx.play('ui.tab', {
-    volume: 0.4,
-  });
+  Sfx.play('ui.tab', { volume: 0.4 });
   rumble(0.12, 0.035);
   tabs.onSelect(tabs.ids[(index + step + tabs.ids.size()) % tabs.ids.size()]);
   return Enum.ContextActionResult.Sink;
@@ -311,15 +277,9 @@ let rightStickY = 0;
 let leftStickY = 0;
 let dpadY = 0;
 
-function onRightStick(
-  _: string,
-  state: Enum.UserInputState,
-  input: InputObject,
-): Enum.ContextActionResult {
+function onRightStick(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult {
   rightStickY =
-    state === Enum.UserInputState.End || state === Enum.UserInputState.Cancel
-      ? 0
-      : input.Position.Y;
+    state === Enum.UserInputState.End || state === Enum.UserInputState.Cancel ? 0 : input.Position.Y;
   return Enum.ContextActionResult.Sink;
 }
 
@@ -338,10 +298,7 @@ UserInputService.InputChanged.Connect((input) => {
 UserInputService.InputEnded.Connect((input) => {
   if (input.KeyCode === Enum.KeyCode.Thumbstick1) {
     leftStickY = 0;
-  } else if (
-    input.KeyCode === Enum.KeyCode.DPadUp ||
-    input.KeyCode === Enum.KeyCode.DPadDown
-  ) {
+  } else if (input.KeyCode === Enum.KeyCode.DPadUp || input.KeyCode === Enum.KeyCode.DPadDown) {
     dpadY = 0;
   }
 });
@@ -352,21 +309,14 @@ RunService.RenderStepped.Connect((dt) => {
   if (!scroller) {
     return;
   }
-  const maxY = math.max(
-    0,
-    scroller.AbsoluteCanvasSize.Y - scroller.AbsoluteWindowSize.Y,
-  );
+  const maxY = math.max(0, scroller.AbsoluteCanvasSize.Y - scroller.AbsoluteWindowSize.Y);
   if (maxY <= 1) {
     return;
   }
   let speed = math.abs(rightStickY) >= 0.2 ? rightStickY : 0;
   // En paneles de lectura (sin filas para recorrer, como las notas de Sol), también el stick
   // izquierdo y la cruceta
-  if (
-    speed === 0 &&
-    usingGamepadSelection() &&
-    selectablesIn(scroller).size() <= 1
-  ) {
+  if (speed === 0 && usingGamepadSelection() && selectablesIn(scroller).size() <= 1) {
     speed = math.abs(leftStickY) >= 0.25 ? leftStickY : dpadY * 0.85;
   }
   if (math.abs(speed) > 0.05) {
@@ -413,9 +363,7 @@ function syncBindings() {
   ContextActionService.UnbindAction('UiScroll');
   rightStickY = 0;
   if (isGamepadCursorOn()) {
-    pcall(() => {
-      return GamepadService.DisableGamepadCursor();
-    });
+    pcall(() => GamepadService.DisableGamepadCursor());
   }
 }
 
@@ -431,22 +379,9 @@ function openModal(frame: GuiObject) {
   stack.push(frame);
   syncBindings();
   if (!optionsOf.get(frame)?.silent) {
-    Sfx.play('ui.open', {
-      volume: 0.4,
-    });
+    Sfx.play('ui.open', { volume: 0.4 });
   }
-  const fit = frame.FindFirstChild('Fit');
-  if (fit && fit.IsA('UIScale')) {
-    const target = screenScale();
-    fit.Scale = target * 0.9;
-    TweenService.Create(
-      fit,
-      new TweenInfo(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-      {
-        Scale: target,
-      },
-    ).Play();
-  }
+  popIn(frame);
   task.defer(selectInside, frame);
 }
 
@@ -457,14 +392,12 @@ function closeModal(frame: GuiObject) {
   }
   stack.remove(index);
   const selected = GuiService.SelectedObject;
-  if (selected && selected.IsDescendantOf(frame)) {
+  if (selected?.IsDescendantOf(frame)) {
     GuiService.SelectedObject = undefined;
   }
   syncBindings();
   if (!optionsOf.get(frame)?.silent) {
-    Sfx.play('ui.close', {
-      volume: 0.35,
-    });
+    Sfx.play('ui.close', { volume: 0.35 });
   }
   const below = topModal();
   if (below) {
@@ -475,9 +408,9 @@ function closeModal(frame: GuiObject) {
 // Registra `frame` como modal: entra en la pila cuando se hace visible y sale al ocultarse.
 export function registerModal(frame: GuiObject, options: ModalOptions = {}) {
   optionsOf.set(frame, options);
-  frame.GetPropertyChangedSignal('Visible').Connect(() => {
-    return frame.Visible ? openModal(frame) : closeModal(frame);
-  });
+  frame
+    .GetPropertyChangedSignal('Visible')
+    .Connect(() => (frame.Visible ? openModal(frame) : closeModal(frame)));
   frame.Destroying.Connect(() => {
     closeModal(frame);
     optionsOf.delete(frame);

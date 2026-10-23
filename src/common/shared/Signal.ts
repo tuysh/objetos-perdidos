@@ -28,9 +28,7 @@ export class Signal<Args extends unknown[] = []> {
   }
 
   fire(...args: Args): void {
-    for (const listener of [
-      ...this.listeners,
-    ]) {
+    for (const listener of [...this.listeners]) {
       task.defer(listener, ...args);
     }
   }

@@ -32,11 +32,7 @@ export class Bundle {
 
   // Pone el modelo en `at` con su prompt de recoger y su marca.
   place(at: Vector3, parent: Instance, onTake: (player: Player) => void) {
-    const model = ItemsLook.build(
-      'Bulto',
-      new CFrame(at).mul(CFrame.Angles(0, math.random() * 6, 0)),
-      1.4,
-    );
+    const model = ItemsLook.build('Bulto', new CFrame(at).mul(CFrame.Angles(0, math.random() * 6, 0)), 1.4);
     const hitbox = new Instance('Part');
     hitbox.Name = 'Hitbox';
     hitbox.Anchored = true;
@@ -73,8 +69,6 @@ export class Bundle {
   clear() {
     this.model?.Destroy();
     this.model = undefined;
-    Remotes.Marker.fireAll({
-      key: this.markerKey(),
-    });
+    Remotes.Marker.fireAll({ key: this.markerKey() });
   }
 }

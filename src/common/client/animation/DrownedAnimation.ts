@@ -1,12 +1,6 @@
 // El Ahogado de la alcantarilla: zancadas largas, el tronco doblado y la cabeza que se bambolea.
 import * as Sfx from 'common/shared/Sfx';
-import {
-  angles,
-  approach,
-  horizontalSpeed,
-  RigAnimation,
-  TAU,
-} from './RigAnimation';
+import { angles, approach, horizontalSpeed, RigAnimation, TAU } from './RigAnimation';
 
 export class DrownedAnimation extends RigAnimation {
   private move = 0;
@@ -19,17 +13,10 @@ export class DrownedAnimation extends RigAnimation {
     const swing = math.sin(this.phase);
     const lift = math.cos(this.phase);
     this.setJoint('Hips', new CFrame(0, 0.2 * move * math.abs(lift), 0));
-    this.setJoint(
-      'Spine',
-      angles(-0.3 - 0.1 * move * math.abs(swing), 0, 0.06 * move * swing),
-    );
+    this.setJoint('Spine', angles(-0.3 - 0.1 * move * math.abs(swing), 0, 0.06 * move * swing));
     this.setJoint(
       'Neck',
-      angles(
-        -0.5 + 0.15 * math.sin(this.phase),
-        0.3 * math.sin(now * 0.7),
-        0.4 * math.sin(this.phase * 0.5),
-      ),
+      angles(-0.5 + 0.15 * math.sin(this.phase), 0.3 * math.sin(now * 0.7), 0.4 * math.sin(this.phase * 0.5)),
     );
     this.setJoint('ShoulderL', angles(0.1 * move * swing, 0, -0.05));
     this.setJoint('ShoulderR', angles(-0.1 * move * swing, 0, 0.05));

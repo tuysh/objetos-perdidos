@@ -30,28 +30,14 @@ const TRUTH_TOUCHED = 15;
 
 // El primer jugador presente que ya terminó una partida: es su ropa.
 function previousRunner(): Player | undefined {
-  return Players.GetPlayers().find((player) => {
-    return (
-      Collection.counter(player, 'runsFinished') >= 1 &&
-      Collection.lastRun(player) !== undefined
-    );
-  });
+  return Players.GetPlayers().find(
+    (player) => Collection.counter(player, 'runsFinished') >= 1 && Collection.lastRun(player) !== undefined,
+  );
 }
 
-function outfitColors(player: Player): [
-  shirt: Color3,
-  pants: Color3,
-] {
+function outfitColors(player: Player): [shirt: Color3, pants: Color3] {
   const bodyColors = player.Character?.FindFirstChildOfClass('BodyColors');
-  return bodyColors
-    ? [
-        bodyColors.TorsoColor3,
-        bodyColors.LeftLegColor3,
-      ]
-    : [
-        DEFAULT_SHIRT,
-        DEFAULT_PANTS,
-      ];
+  return bodyColors ? [bodyColors.TorsoColor3, bodyColors.LeftLegColor3] : [DEFAULT_SHIRT, DEFAULT_PANTS];
 }
 
 function deflate(clothes: Model) {
@@ -70,9 +56,9 @@ function giftUpgrade(player: Player): string | undefined {
   if (!profile) {
     return undefined;
   }
-  const options = Config.UPGRADE_ORDER.filter((id) => {
-    return profile.upgrades[id] < Config.UPGRADES[id].costs.size();
-  });
+  const options = Config.UPGRADE_ORDER.filter(
+    (id) => profile.upgrades[id] < Config.UPGRADES[id].costs.size(),
+  );
   if (options.size() === 0) {
     return undefined;
   }
@@ -111,12 +97,7 @@ class PreviousBodyCard implements DeckEvent {
 
     const [shirt, pants] = outfitColors(owner);
     const facing = CFrame.Angles(0, context.rng.NextNumber() * 6, 0);
-    const clothes = EventProps.clothes(
-      new CFrame(position).mul(facing),
-      shirt,
-      pants,
-      Workspace,
-    );
+    const clothes = EventProps.clothes(new CFrame(position).mul(facing), shirt, pants, Workspace);
     this.clothes = clothes;
     const hitbox = new Instance('Part');
     hitbox.Anchored = true;
@@ -152,10 +133,7 @@ class PreviousBodyCard implements DeckEvent {
     Remotes.Notify.fireClient(player, EventCopy.lines.bodyFound);
     const card = Config.EVENT.Cuerpo;
     const previousMoney = Collection.lastRun(owner)?.money ?? 0;
-    const money = math.min(
-      card.moneyCap,
-      math.floor(previousMoney * card.moneyShare),
-    );
+    const money = math.min(card.moneyCap, math.floor(previousMoney * card.moneyShare));
     PlayerData.addMoney(player, money);
     const gift = giftUpgrade(player) ?? EventCopy.lines.bodyNoGift;
     Remotes.Notify.fireClient(player, EventCopy.lines.bodyGift(money, gift));

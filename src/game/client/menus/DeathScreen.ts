@@ -1,163 +1,152 @@
 // Pantalla de muerte: negro, título a máquina según la causa, qué pasó (bulto, mejora agrietada,
-// grietas) y cuándo despiertas (enseguida, al amanecer o ya no). Suena un acorde roto y el dron.
-// Se desvanece sola; de noche sigue SpectateUi.
+// grietas) y cuándo despiertas (enseguida, al amanecer o ya no). Suena un acorde roto y el dron;
+// las letras tiemblan. Se desvanece sola; de noche sigue SpectateUi.
 import { RunService, SoundService, TweenService } from '@rbxts/services';
 import { rumble } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import * as Sfx from 'common/shared/Sfx';
 import { Colors, Fonts } from 'common/shared/Theme';
-import { Remotes } from 'game/shared/Remotes';
+import { type DeathCause, Remotes, type RespawnTime } from 'game/shared/Remotes';
 import { SystemLines } from 'game/shared/story/SystemLines';
 
 const SUBTITLE_COLOR = Color3.fromRGB(214, 200, 196);
 const LIST_COLOR = Color3.fromRGB(176, 168, 176);
 const BACKGROUND_COLOR = Color3.fromRGB(8, 4, 10);
+const MAX_LINES = 8;
+const MAX_LINE_LENGTH = 80;
+const SECONDS_BEFORE_FADING = 3.9;
+const FADE_SECONDS = 0.6;
 
-export function startDeathScreen() {
-  const gui = Ui.screenGui('DeathScreen', true);
-  gui.DisplayOrder = 150;
+// Lo que pasó (como mucho 8 líneas) y, separado por una línea vacía, cuándo despiertas.
+function bodyText(lines: string[], respawn: RespawnTime): string {
+  const texts = lines.filter((_, index) => index < MAX_LINES).map((line) => line.sub(1, MAX_LINE_LENGTH));
+  const respawnText = SystemLines.respawn[respawn];
+  if (respawnText !== undefined) {
+    texts.push('');
+    texts.push(respawnText);
+  }
+  return texts.join('\n');
+}
 
-  const background = Ui.make(
-    'Frame',
-    {
-      Size: UDim2.fromScale(1, 1),
-      BackgroundColor3: BACKGROUND_COLOR,
-      BackgroundTransparency: 1,
-      BorderSizePixel: 0,
-      Active: false,
-      Interactable: false,
-      Visible: false,
-    },
-    gui,
-  );
+class DeathScreen {
+  private readonly background: Frame;
+  private readonly title: TextLabel;
+  private readonly subtitle: TextLabel;
+  private readonly body: TextLabel;
+  private readonly labels: TextLabel[];
+  private readonly restingPositions: UDim2[];
+  private readonly drone: Sound;
+  private shakeConnection: RBXScriptConnection | undefined;
+  // Cada muerte nueva sube este número: así el desvanecido de la anterior no apaga esta.
+  private showToken = 0;
 
-  const titleLabel = Ui.label(
-    {
-      Size: UDim2.fromScale(0.86, 0.16),
-      Position: UDim2.fromScale(0.5, 0.27),
-      AnchorPoint: new Vector2(0.5, 0.5),
-      TextColor3: Colors.blood,
-      FontFace: Fonts.typewriter,
-      TextTransparency: 1,
-    },
-    background,
-  );
+  constructor() {
+    const gui = Ui.screenGui('DeathScreen', true);
+    gui.DisplayOrder = 150;
 
-  const subLabel = Ui.label(
-    {
-      Size: UDim2.fromScale(0.7, 0.06),
-      Position: UDim2.fromScale(0.5, 0.39),
-      AnchorPoint: new Vector2(0.5, 0.5),
-      TextColor3: SUBTITLE_COLOR,
-      FontFace: Fonts.typewriter,
-      TextTransparency: 1,
-    },
-    background,
-  );
+    this.background = Ui.make(
+      'Frame',
+      {
+        Size: UDim2.fromScale(1, 1),
+        BackgroundColor3: BACKGROUND_COLOR,
+        BackgroundTransparency: 1,
+        BorderSizePixel: 0,
+        Active: false,
+        Interactable: false,
+        Visible: false,
+      },
+      gui,
+    );
+    this.title = this.makeText(UDim2.fromScale(0.86, 0.16), UDim2.fromScale(0.5, 0.27), Colors.blood);
+    this.subtitle = this.makeText(UDim2.fromScale(0.7, 0.06), UDim2.fromScale(0.5, 0.39), SUBTITLE_COLOR);
+    this.body = this.makeText(UDim2.fromScale(0.62, 0.32), UDim2.fromScale(0.5, 0.68), LIST_COLOR);
+    this.body.TextScaled = false;
+    this.body.TextSize = 19;
+    this.body.TextWrapped = true;
+    this.body.TextYAlignment = Enum.TextYAlignment.Top;
 
-  const listLabel = Ui.label(
-    {
-      Size: UDim2.fromScale(0.62, 0.32),
-      Position: UDim2.fromScale(0.5, 0.68),
-      AnchorPoint: new Vector2(0.5, 0.5),
-      TextColor3: LIST_COLOR,
-      FontFace: Fonts.typewriter,
-      TextScaled: false,
-      TextSize: 19,
-      TextWrapped: true,
-      TextYAlignment: Enum.TextYAlignment.Top,
-      TextTransparency: 1,
-    },
-    background,
-  );
+    this.labels = [this.title, this.subtitle, this.body];
+    this.restingPositions = this.labels.map((label) => label.Position);
+    this.drone = Sfx.loop('amb.drone', SoundService, { volume: 0, speed: 0.7 });
+  }
 
-  const labels: TextLabel[] = [
-    titleLabel,
-    subLabel,
-    listLabel,
-  ];
-  const basePositions: UDim2[] = labels.map((item) => {
-    return item.Position;
-  });
+  // Texto a máquina centrado en `position`, invisible hasta que se muestra.
+  private makeText(size: UDim2, position: UDim2, color: Color3): TextLabel {
+    return Ui.label(
+      {
+        Size: size,
+        Position: position,
+        AnchorPoint: new Vector2(0.5, 0.5),
+        TextColor3: color,
+        FontFace: Fonts.typewriter,
+        TextTransparency: 1,
+      },
+      this.background,
+    );
+  }
 
-  const drone = Sfx.loop('amb.drone', SoundService, {
-    volume: 0,
-    speed: 0.7,
-  });
+  start() {
+    Remotes.DeathScreen.onClient((cause, lines, respawn) => this.show(cause, lines, respawn));
+  }
 
-  let token = 0;
-  let shakeConnection: RBXScriptConnection | undefined;
+  private show(cause: DeathCause, lines: string[], respawn: RespawnTime) {
+    this.showToken += 1;
+    const myToken = this.showToken;
 
-  Remotes.DeathScreen.onClient((cause, lines, respawn) => {
-    token += 1;
-    const currentToken = token;
+    const titles = SystemLines.deathTitles[cause] ?? SystemLines.deathTitles.Otro;
+    this.title.Text = titles.title;
+    this.subtitle.Text = titles.subtitle;
+    this.body.Text = bodyText(lines, respawn);
 
-    const deathTitle =
-      SystemLines.deathTitles[cause] ?? SystemLines.deathTitles.Otro;
-    const texts: string[] = [];
-    for (const line of lines) {
-      if (texts.size() < 8) {
-        texts.push(line.sub(1, 80));
-      }
-    }
-    const respawnText = SystemLines.respawn[respawn];
-    if (respawnText !== undefined) {
-      texts.push('');
-      texts.push(respawnText);
-    }
-
-    titleLabel.Text = deathTitle.title;
-    subLabel.Text = deathTitle.subtitle;
-    listLabel.Text = texts.join('\n');
-
-    background.BackgroundTransparency = 0;
-    background.Visible = true;
-    Sfx.play('ui.death', {
-      volume: 0.8,
-    });
+    this.background.BackgroundTransparency = 0;
+    this.background.Visible = true;
+    Sfx.play('ui.death', { volume: 0.8 });
     rumble(0.85, 0.35, true);
-    drone.Volume = 0.5;
-
-    const fadeIn = new TweenInfo(0.6);
-    for (const item of labels) {
-      TweenService.Create(item, fadeIn, {
-        TextTransparency: 0,
-      }).Play();
+    this.drone.Volume = 0.5;
+    for (const label of this.labels) {
+      TweenService.Create(label, new TweenInfo(FADE_SECONDS), { TextTransparency: 0 }).Play();
     }
+    this.startShaking();
 
-    shakeConnection?.Disconnect();
-    shakeConnection = RunService.RenderStepped.Connect(() => {
-      labels.forEach((item, index) => {
+    task.delay(SECONDS_BEFORE_FADING, () => {
+      if (this.showToken === myToken) {
+        this.fadeOut(myToken);
+      }
+    });
+  }
+
+  // Cada cuadro, las letras se mueven uno o dos píxeles al azar.
+  private startShaking() {
+    this.shakeConnection?.Disconnect();
+    this.shakeConnection = RunService.RenderStepped.Connect(() => {
+      this.labels.forEach((label, index) => {
         const jitter = UDim2.fromOffset(math.random(-2, 2), math.random(-2, 2));
-        item.Position = basePositions[index].add(jitter);
+        label.Position = this.restingPositions[index].add(jitter);
       });
     });
+  }
 
-    task.delay(3.9, () => {
-      if (token !== currentToken) {
-        return;
-      }
-      const fadeOut = new TweenInfo(0.6);
-      TweenService.Create(background, fadeOut, {
-        BackgroundTransparency: 1,
-      }).Play();
-      TweenService.Create(drone, fadeOut, {
-        Volume: 0,
-      }).Play();
-      for (const item of labels) {
-        TweenService.Create(item, fadeOut, {
-          TextTransparency: 1,
-        }).Play();
-      }
-      task.wait(0.7);
-      if (token === currentToken) {
-        shakeConnection?.Disconnect();
-        shakeConnection = undefined;
-        labels.forEach((item, index) => {
-          item.Position = basePositions[index];
-        });
-        background.Visible = false;
-      }
+  private fadeOut(myToken: number) {
+    const fade = new TweenInfo(FADE_SECONDS);
+    TweenService.Create(this.background, fade, { BackgroundTransparency: 1 }).Play();
+    TweenService.Create(this.drone, fade, { Volume: 0 }).Play();
+    for (const label of this.labels) {
+      TweenService.Create(label, fade, { TextTransparency: 1 }).Play();
+    }
+
+    task.wait(FADE_SECONDS + 0.1);
+    if (this.showToken !== myToken) {
+      return;
+    }
+    this.shakeConnection?.Disconnect();
+    this.shakeConnection = undefined;
+    this.labels.forEach((label, index) => {
+      label.Position = this.restingPositions[index];
     });
-  });
+    this.background.Visible = false;
+  }
+}
+
+export function startDeathScreen() {
+  new DeathScreen().start();
 }

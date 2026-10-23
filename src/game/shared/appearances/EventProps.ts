@@ -23,10 +23,7 @@ function props(
 }
 
 function box(size: Vector3, cf: CFrame, boxProps: LowPoly.PartProps): Part {
-  return LowPoly.part(boxProps, {
-    Size: size,
-    CFrame: cf,
-  });
+  return LowPoly.part(boxProps, { Size: size, CFrame: cf });
 }
 
 function surfaceGui(target: BasePart, canvas: Vector2): SurfaceGui {
@@ -107,11 +104,7 @@ export function poster(cf: CFrame, parent: Instance): BasePart {
     UDim2.fromScale(0.76, 0.42),
     Color3.fromRGB(214, 196, 168),
   );
-  [
-    0.22,
-    0.5,
-    0.78,
-  ].forEach((x, index) => {
+  [0.22, 0.5, 0.78].forEach((x, index) => {
     const face = flatFrame(
       photo,
       UDim2.fromScale(x, 0.45),
@@ -160,17 +153,9 @@ export function newsTv(
   );
   const gui = surfaceGui(screen, new Vector2(145, 100));
   gui.LightInfluence = 0;
-  const background = flatFrame(
-    gui,
-    new UDim2(),
-    UDim2.fromScale(1, 1),
-    Color3.fromRGB(40, 60, 120),
-  );
+  const background = flatFrame(gui, new UDim2(), UDim2.fromScale(1, 1), Color3.fromRGB(40, 60, 120));
   // Dos siluetas frente a un micrófono
-  [
-    0.32,
-    0.62,
-  ].forEach((x, index) => {
+  [0.32, 0.62].forEach((x, index) => {
     const silhouette = flatFrame(
       background,
       UDim2.fromScale(x, 0.85),
@@ -201,10 +186,7 @@ export function newsTv(
   light.Brightness = 1.2;
   light.Color = Color3.fromRGB(150, 170, 255);
   light.Parent = screen;
-  return {
-    screen,
-    ticker,
-  };
+  return { screen, ticker };
 }
 
 // Parche de pasto demasiado verde: polígono plano, briznas de triángulos y un brillo verde.
@@ -220,22 +202,13 @@ export function greenPatch(
   for (let i = 0; i <= 9; i++) {
     const angle = (i / 10) * 2 * math.pi;
     outline.push(
-      new Vector2(math.cos(angle), math.sin(angle)).mul(
-        radius * (0.8 + random.NextNumber() * 0.3),
-      ),
+      new Vector2(math.cos(angle), math.sin(angle)).mul(radius * (0.8 + random.NextNumber() * 0.3)),
     );
   }
-  const up = new CFrame(
-    center.X,
-    groundHeight(center.X, center.Z) + 0.12,
-    center.Z,
-  ).mul(CFrame.Angles(math.rad(-90), 0, 0));
-  LowPoly.prism(
-    outline,
-    0,
-    up,
-    props(Color3.fromRGB(90, 255, 120), parent, Enum.Material.Grass),
+  const up = new CFrame(center.X, groundHeight(center.X, center.Z) + 0.12, center.Z).mul(
+    CFrame.Angles(math.rad(-90), 0, 0),
   );
+  LowPoly.prism(outline, 0, up, props(Color3.fromRGB(90, 255, 120), parent, Enum.Material.Grass));
   for (let i = 0; i < 40; i++) {
     const angle = random.NextNumber() * math.pi * 2;
     const distance = random.NextNumber() * radius * 0.9;
@@ -243,29 +216,11 @@ export function greenPatch(
     const z = center.Z + math.sin(angle) * distance;
     const base = new Vector3(x, groundHeight(x, z), z);
     const height = 0.8 + random.NextNumber() * 1.2;
-    const side = new Vector3(
-      math.cos(angle + 1.6),
-      0,
-      math.sin(angle + 1.6),
-    ).mul(0.18);
+    const side = new Vector3(math.cos(angle + 1.6), 0, math.sin(angle + 1.6)).mul(0.18);
     const tip = base.add(new Vector3(random.NextNumber() * 0.4, height, 0));
-    LowPoly.triangle(
-      base.add(side),
-      base.sub(side),
-      tip,
-      props(Color3.fromRGB(110, 255, 140), parent),
-    );
+    LowPoly.triangle(base.add(side), base.sub(side), tip, props(Color3.fromRGB(110, 255, 140), parent));
   }
-  const glowPart = LowPoly.part(
-    {
-      Transparency: 1,
-      Parent: parent,
-    },
-    {
-      Size: Vector3.one,
-      CFrame: up,
-    },
-  );
+  const glowPart = LowPoly.part({ Transparency: 1, Parent: parent }, { Size: Vector3.one, CFrame: up });
   const glow = new Instance('PointLight');
   glow.Color = Color3.fromRGB(120, 255, 150);
   glow.Range = radius + 8;
@@ -305,9 +260,7 @@ export function poolWater(
     {
       Name: 'Brillo',
       Size: Vector3.one.mul(0.5),
-      CFrame: cf
-        .mul(new CFrame(0, 0.3, 0))
-        .mul(CFrame.Angles(math.rad(45), 0, math.rad(45))),
+      CFrame: cf.mul(new CFrame(0, 0.3, 0)).mul(CFrame.Angles(math.rad(45), 0, math.rad(45))),
     },
   );
   const light = new Instance('PointLight');
@@ -315,37 +268,19 @@ export function poolWater(
   light.Range = 10;
   light.Brightness = 1.5;
   light.Parent = shine;
-  return {
-    water,
-    shine,
-  };
+  return { water, shine };
 }
 
 // La ropa del avatar boca abajo, acomodada como si alguien siguiera adentro. Devuelve el Model.
-export function clothes(
-  cf: CFrame,
-  shirt: Color3,
-  pants: Color3,
-  parent: Instance,
-): Model {
+export function clothes(cf: CFrame, shirt: Color3, pants: Color3, parent: Instance): Model {
   const model = new Instance('Model');
   model.Name = 'RopaConTuForma';
   const cloth = props(shirt, model, Enum.Material.Fabric);
   const lying = CFrame.Angles(math.rad(90), 0, 0);
-  LowPoly.bevelBox(
-    cf.mul(new CFrame(0, 0.35, 0)).mul(lying),
-    new Vector3(2, 2, 0.7),
-    0.3,
-    cloth,
-  );
-  for (const sx of [
-    -1,
-    1,
-  ]) {
+  LowPoly.bevelBox(cf.mul(new CFrame(0, 0.35, 0)).mul(lying), new Vector3(2, 2, 0.7), 0.3, cloth);
+  for (const sx of [-1, 1]) {
     LowPoly.bevelBox(
-      cf
-        .mul(new CFrame(sx * 1.35, 0.25, 0.2))
-        .mul(CFrame.Angles(math.rad(90), 0, sx * 0.15)),
+      cf.mul(new CFrame(sx * 1.35, 0.25, 0.2)).mul(CFrame.Angles(math.rad(90), 0, sx * 0.15)),
       new Vector3(0.7, 1.9, 0.5),
       0.2,
       cloth,
@@ -385,32 +320,16 @@ export function vigilCandle(
     props(Color3.fromRGB(196, 170, 236), parent, undefined, true),
     true,
   );
-  LowPoly.frustum(
-    cf.mul(new CFrame(0, 1.4, 0)),
-    6,
-    0.25,
-    0.22,
-    1.2,
-    props(CREAM, parent),
-    true,
-  );
-  const flame = LowPoly.part(
-    props(Color3.fromRGB(255, 190, 120), parent, Enum.Material.Neon),
-    {
-      Name: 'Llama',
-      Size: new Vector3(0.3, 0.6, 0.3),
-      CFrame: cf
-        .mul(new CFrame(0, 2.3, 0))
-        .mul(CFrame.Angles(0, math.rad(45), 0)),
-    },
-  );
+  LowPoly.frustum(cf.mul(new CFrame(0, 1.4, 0)), 6, 0.25, 0.22, 1.2, props(CREAM, parent), true);
+  const flame = LowPoly.part(props(Color3.fromRGB(255, 190, 120), parent, Enum.Material.Neon), {
+    Name: 'Llama',
+    Size: new Vector3(0.3, 0.6, 0.3),
+    CFrame: cf.mul(new CFrame(0, 2.3, 0)).mul(CFrame.Angles(0, math.rad(45), 0)),
+  });
   const light = new Instance('PointLight');
   light.Color = Color3.fromRGB(255, 200, 150);
   light.Range = 18;
   light.Brightness = 1.6;
   light.Parent = flame;
-  return {
-    flame,
-    light,
-  };
+  return { flame, light };
 }

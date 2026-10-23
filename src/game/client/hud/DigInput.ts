@@ -21,11 +21,7 @@ export function startDigInput() {
   };
 
   const hookShovel = (child: Instance) => {
-    if (
-      child.IsA('Tool') &&
-      child.Name === 'Pala' &&
-      child.GetAttribute('Hooked') !== true
-    ) {
+    if (child.IsA('Tool') && child.Name === 'Pala' && child.GetAttribute('Hooked') !== true) {
       child.SetAttribute('Hooked', true);
       child.Activated.Connect(tryDig);
     }

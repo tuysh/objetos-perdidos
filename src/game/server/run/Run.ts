@@ -18,15 +18,7 @@ import { writeWorld } from 'game/shared/WorldState';
 export type LostState = 'free' | 'carried' | 'bundle' | 'delivered';
 
 // Qué cambió (lo escuchan los sistemas que dependen de la partida, p. ej. Digging con "lost").
-export type RunChange =
-  | 'start'
-  | 'restart'
-  | 'delivered'
-  | 'lost'
-  | 'meter'
-  | 'pot'
-  | 'mods'
-  | 'event';
+export type RunChange = 'start' | 'restart' | 'delivered' | 'lost' | 'meter' | 'pot' | 'mods' | 'event';
 
 // Efectos del día actual que deja una carta para otros sistemas. Se borran al amanecer (Deck).
 export interface DayFlags {
@@ -80,11 +72,7 @@ function newRunState(): RunState {
 }
 
 class SharedRun {
-  readonly changed = new Signal<
-    [
-      key: RunChange,
-    ]
-  >();
+  readonly changed = new Signal<[key: RunChange]>();
   readonly allDelivered = new Signal(); // se entregó el 8.º objeto (Endings decide el final)
   readonly looped = new Signal(); // empieza otra vuelta (El bucle sigue)
   readonly restarted = new Signal(); // partida nueva en el mismo servidor
@@ -99,9 +87,7 @@ class SharedRun {
 
   start() {
     this.publish('start');
-    Players.PlayerAdded.Connect((player) => {
-      return this.readMods(player);
-    });
+    Players.PlayerAdded.Connect((player) => this.readMods(player));
     for (const player of Players.GetPlayers()) {
       this.readMods(player);
     }
@@ -116,9 +102,7 @@ class SharedRun {
     for (let i = 1; i <= purpose.size(); i++) {
       hash = (hash * 31 + string.byte(purpose, i)[0]) % 1000003;
     }
-    return new Random(
-      this.state.seed * 7919 + hash * 131 + n + this.state.loops * 104729,
-    );
+    return new Random(this.state.seed * 7919 + hash * 131 + n + this.state.loops * 104729);
   }
 
   seed(): number {
@@ -149,9 +133,7 @@ class SharedRun {
       return;
     }
     this.modsLocked = true;
-    const [ok, teleportData] = pcall(() => {
-      return player.GetJoinData().TeleportData;
-    });
+    const [ok, teleportData] = pcall(() => player.GetJoinData().TeleportData);
     const mods =
       ok && typeIs(teleportData, 'table')
         ? (
@@ -192,19 +174,12 @@ class SharedRun {
 
   // Objetos que todavía se pueden encontrar (ni entregados, ni cargados, ni en un bulto).
   freeLost(): string[] {
-    return Config.LOST_ITEMS.filter((item) => {
-      return this.lostState(item.id) === 'free';
-    }).map((item) => {
-      return item.id;
-    });
+    return Config.LOST_ITEMS.filter((item) => this.lostState(item.id) === 'free').map((item) => item.id);
   }
 
   // Recompensa de entregar ahora (sube con cada objeto ya entregado).
   returnReward(): number {
-    return (
-      Config.RETURN_REWARD_BASE +
-      Config.RETURN_REWARD_STEP * this.deliveredCount()
-    );
+    return Config.RETURN_REWARD_BASE + Config.RETURN_REWARD_STEP * this.deliveredCount();
   }
 
   // Entrega a Sol. Devuelve el número de entrega (1..8) o undefined si no se pudo.
@@ -230,31 +205,16 @@ class SharedRun {
 
   // Probabilidad de objeto perdido en un hoyo (al tercer golpe). detMult = M_det del jugador.
   pityHole(detMult: number): number {
-    return this.pityChance(
-      Config.PITY_HOLE_BASE,
-      Config.PITY_HOLE_STEP,
-      Config.PITY_HOLE_CAP,
-      detMult,
-    );
+    return this.pityChance(Config.PITY_HOLE_BASE, Config.PITY_HOLE_STEP, Config.PITY_HOLE_CAP, detMult);
   }
 
   // Probabilidad en un punto brillante.
   pityFlash(detMult: number): number {
-    return this.pityChance(
-      Config.PITY_FLASH_BASE,
-      Config.PITY_FLASH_STEP,
-      Config.PITY_FLASH_CAP,
-      detMult,
-    );
+    return this.pityChance(Config.PITY_FLASH_BASE, Config.PITY_FLASH_STEP, Config.PITY_FLASH_CAP, detMult);
   }
 
   // Sube con los días secos; el segundo objeto del día cuesta el doble y no hay un tercero.
-  private pityChance(
-    base: number,
-    step: number,
-    cap: number,
-    detMult: number,
-  ): number {
+  private pityChance(base: number, step: number, cap: number, detMult: number): number {
     if (this.freeLost().size() === 0) {
       return 0;
     }
@@ -295,11 +255,7 @@ class SharedRun {
   // Medidor Verdad / Víctima (6.3): un número oculto, -100..100 --------------------------
 
   addMeter(delta: number) {
-    this.state.meter = math.clamp(
-      this.state.meter + delta,
-      Config.VERDAD_METER_MIN,
-      Config.VERDAD_METER_MAX,
-    );
+    this.state.meter = math.clamp(this.state.meter + delta, Config.VERDAD_METER_MIN, Config.VERDAD_METER_MAX);
     this.changed.fire('meter');
   }
 
@@ -401,10 +357,7 @@ class SharedRun {
 
   private publish(key: RunChange) {
     writeWorld('Delivered', this.deliveredCount());
-    writeWorld(
-      'DeliveredIds',
-      HttpService.JSONEncode(this.state.deliveredOrder),
-    );
+    writeWorld('DeliveredIds', HttpService.JSONEncode(this.state.deliveredOrder));
     writeWorld('Pot', this.state.pot);
     writeWorld('DayEvent', this.state.dayEvent);
     this.changed.fire(key);

@@ -16,13 +16,7 @@ import { SonAnimation } from './SonAnimation';
 const FAR = 260;
 const NEAR = 120;
 
-const RIG_CLASSES: Record<
-  RigKind,
-  new (
-    model: Model,
-    root: BasePart,
-  ) => RigAnimation
-> = {
+const RIG_CLASSES: Record<RigKind, new (model: Model, root: BasePart) => RigAnimation> = {
   son: SonAnimation,
   eco: EcoAnimation,
   npc: NpcAnimation,
@@ -33,38 +27,20 @@ const animations = new Map<Model, RigAnimation>();
 
 function register(model: Model, animation: RigAnimation) {
   animations.set(model, animation);
-  model.Destroying.Once(() => {
-    return animations.delete(model);
-  });
+  model.Destroying.Once(() => animations.delete(model));
 }
 
 function watchCharacter(player: Player, character: Model) {
   const humanoid = character.WaitForChild('Humanoid', 10);
   const root = character.WaitForChild('HumanoidRootPart', 10);
-  if (
-    !humanoid ||
-    !root ||
-    !humanoid.IsA('Humanoid') ||
-    !root.IsA('BasePart') ||
-    !character.Parent
-  ) {
+  if (!humanoid || !root || !humanoid.IsA('Humanoid') || !root.IsA('BasePart') || !character.Parent) {
     return;
   }
-  register(
-    character,
-    new PlayerAnimation(
-      character,
-      root,
-      humanoid,
-      player === Players.LocalPlayer,
-    ),
-  );
+  register(character, new PlayerAnimation(character, root, humanoid, player === Players.LocalPlayer));
 }
 
 function watchPlayer(player: Player) {
-  player.CharacterAdded.Connect((character) => {
-    return watchCharacter(player, character);
-  });
+  player.CharacterAdded.Connect((character) => watchCharacter(player, character));
   if (player.Character) {
     task.spawn(watchCharacter, player, player.Character);
   }
@@ -72,7 +48,7 @@ function watchPlayer(player: Player) {
 
 function rootOf(model: Model): BasePart | undefined {
   const root = model.PrimaryPart ?? model.FindFirstChild('HumanoidRootPart');
-  return root && root.IsA('BasePart') ? root : undefined;
+  return root?.IsA('BasePart') ? root : undefined;
 }
 
 function maybeAnimate(instance: Instance) {

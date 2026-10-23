@@ -81,9 +81,7 @@ const RANDOM_PROPS: readonly PropBuilder[] = [
   stairs,
   signPost,
   signPost,
-  (model, at) => {
-    return Liminal.placePool(model, at);
-  },
+  (model, at) => Liminal.placePool(model, at),
   television,
   swing,
   bed,
@@ -94,14 +92,9 @@ function randomFieldCFrame(): CFrame {
   while (true) {
     const x = math.random(-half, half);
     const z = math.random(-half, half);
-    if (
-      new Vector3(x, 0, z).sub(Config.REFUGE_CENTER).Magnitude >=
-      REFUGE_CLEARANCE
-    ) {
+    if (new Vector3(x, 0, z).sub(Config.REFUGE_CENTER).Magnitude >= REFUGE_CLEARANCE) {
       const yaw = math.rad(math.random(0, 359));
-      return new CFrame(x, TerrainGen.groundAt(x, z), z).mul(
-        CFrame.Angles(0, yaw, 0),
-      );
+      return new CFrame(x, TerrainGen.groundAt(x, z), z).mul(CFrame.Angles(0, yaw, 0));
     }
   }
 }
@@ -139,13 +132,9 @@ class LiminalWorld {
     }
 
     // Puertas rosas, teles, piscinas, escaleras y letreros garantizados.
-    this.placeMany((model, at) => {
-      return this.placeDoor(model, at);
-    }, 13);
+    this.placeMany((model, at) => this.placeDoor(model, at), 13);
     this.placeMany(stairs, 4);
-    this.placeMany((model, at) => {
-      return this.placePool(model, at);
-    }, 2);
+    this.placeMany((model, at) => this.placePool(model, at), 2);
     this.placeMany(television, 4);
     this.placeMany(swing, 2);
     this.placeMany(bed, 2);
@@ -172,10 +161,7 @@ class LiminalWorld {
             }
           }
         }
-        DayNight.setTimeScale(
-          'pocket',
-          anyoneInside ? Config.EVENT.Habitacion.timeScale : undefined,
-        );
+        DayNight.setTimeScale('pocket', anyoneInside ? Config.EVENT.Habitacion.timeScale : undefined);
       }
     });
 
@@ -188,10 +174,7 @@ class LiminalWorld {
     DayNight.nightStarted.connect(() => {
       for (const player of Players.GetPlayers()) {
         const position = rootPosition(player);
-        if (
-          position &&
-          (isInsideYellowRoom(position) || isInsideHallway(position))
-        ) {
+        if (position && (isInsideYellowRoom(position) || isInsideHallway(position))) {
           teleport(player, REFUGE_RETURN);
           Remotes.Notify.fireClient(player, WorldCopy.pocketLightsOut);
         }
@@ -230,10 +213,7 @@ class LiminalWorld {
 
     const door = pickRandom(this.doors);
     const glow = new Instance('PointLight');
-    glow.Color =
-      kind === 'pocket'
-        ? Color3.fromRGB(255, 236, 140)
-        : Color3.fromRGB(255, 200, 150);
+    glow.Color = kind === 'pocket' ? Color3.fromRGB(255, 236, 140) : Color3.fromRGB(255, 200, 150);
     glow.Range = 14;
     glow.Brightness = 1.6;
     glow.Parent = door.part;
@@ -245,10 +225,7 @@ class LiminalWorld {
       glow,
     };
     MapIcons.add(door.part, 'door');
-    door.part.Color =
-      kind === 'pocket'
-        ? Color3.fromRGB(240, 220, 120)
-        : Color3.fromRGB(210, 170, 120);
+    door.part.Color = kind === 'pocket' ? Color3.fromRGB(240, 220, 120) : Color3.fromRGB(210, 170, 120);
 
     const lootFolder = new Instance('Folder');
     lootFolder.Name = 'BotinLiminal';
@@ -265,15 +242,11 @@ class LiminalWorld {
   }
 
   doorFrames(): CFrame[] {
-    return this.doors.map((door) => {
-      return door.cf;
-    });
+    return this.doors.map((door) => door.cf);
   }
 
   pools(): CFrame[] {
-    return [
-      ...this.poolCFrames,
-    ];
+    return [...this.poolCFrames];
   }
 
   placePool(model: Model, at: CFrame) {
@@ -295,10 +268,7 @@ class LiminalWorld {
 
   private placeDoor(model: Model, at: CFrame) {
     const doorLeaf = pinkDoor(model, at);
-    const entry: FieldDoor = {
-      cf: at,
-      part: doorLeaf,
-    };
+    const entry: FieldDoor = { cf: at, part: doorLeaf };
     this.doors.push(entry);
 
     addPrompt(doorLeaf, PROMPT_TEXT.open, 0.4, (player) => {
@@ -306,19 +276,12 @@ class LiminalWorld {
         return;
       }
       this.doorCooldown.add(player);
-      Sfx.at(doorLeaf, 'door.open', {
-        volume: 0.9,
-        maxDistance: 50,
-      });
+      Sfx.at(doorLeaf, 'door.open', { volume: 0.9, maxDistance: 50 });
       task.delay(DOOR_COOLDOWN_SECONDS, () => {
         this.doorCooldown.delete(player);
       });
 
-      if (
-        this.special &&
-        this.special.door === entry &&
-        DayNight.getPhase() === 'Day'
-      ) {
+      if (this.special && this.special.door === entry && DayNight.getPhase() === 'Day') {
         if (this.special.kind === 'pocket') {
           this.enterPocket(player);
         } else {
@@ -331,12 +294,7 @@ class LiminalWorld {
       while (this.doors.size() > 1 && destination === entry) {
         destination = pickRandom(this.doors);
       }
-      teleport(
-        player,
-        destination.cf
-          .mul(new CFrame(0, 3, 5))
-          .mul(CFrame.Angles(0, math.pi, 0)),
-      );
+      teleport(player, destination.cf.mul(new CFrame(0, 3, 5)).mul(CFrame.Angles(0, math.pi, 0)));
       Remotes.Notify.fireClient(player, pickRandom(WorldCopy.doorEntry));
     });
   }

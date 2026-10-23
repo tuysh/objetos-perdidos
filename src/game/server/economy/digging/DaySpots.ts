@@ -4,12 +4,7 @@
 //   · Puntos brillantes: GLINTS_PER_DAY, se ven de lejos; siempre dan algo y tiran la piedad "de brillo".
 // Salen de la semilla del día: el mismo mapa en todos los servidores. Los eventos agregan brillos después.
 import * as Config from 'game/shared/Config';
-import {
-  flatDistance,
-  glintFolder,
-  groundPoint,
-  randomFieldPoint,
-} from './Field';
+import { flatDistance, glintFolder, groundPoint, randomFieldPoint } from './Field';
 
 export type FoundTier = 'common' | 'uncommon' | 'rare';
 
@@ -36,11 +31,7 @@ function hiddenSpotTier(rng: Random): FoundTier {
   return roll < odds.common + odds.uncommon ? 'uncommon' : 'rare';
 }
 
-function nearestUnconsumed<T extends Spot>(
-  spots: T[],
-  position: Vector3,
-  within: number,
-): T | undefined {
+function nearestUnconsumed<T extends Spot>(spots: T[], position: Vector3, within: number): T | undefined {
   let best: T | undefined;
   let bestDistance = within;
   for (const spot of spots) {
@@ -65,14 +56,9 @@ function makeGlintPart(position: Vector3): Part {
   part.CanQuery = false;
   part.Transparency = 1;
   part.Size = new Vector3(2, 0.2, 2);
-  part.Position = groundPoint(position.X, position.Z).add(
-    new Vector3(0, 0.5, 0),
-  );
+  part.Position = groundPoint(position.X, position.Z).add(new Vector3(0, 0.5, 0));
   const sparkle = new Instance('ParticleEmitter');
-  sparkle.Color = new ColorSequence(
-    Color3.fromRGB(255, 240, 160),
-    Color3.fromRGB(255, 180, 220),
-  );
+  sparkle.Color = new ColorSequence(Color3.fromRGB(255, 240, 160), Color3.fromRGB(255, 180, 220));
   sparkle.LightEmission = 1;
   sparkle.Size = new NumberSequence(0.7, 0);
   sparkle.Lifetime = new NumberRange(0.8, 1.4);

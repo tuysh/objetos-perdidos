@@ -19,11 +19,7 @@ const TICK = 0.4;
 
 class CompanionSystem {
   // El jugador usó el olfato de su Eco (F).
-  readonly sniffed = new Signal<
-    [
-      player: Player,
-    ]
-  >();
+  readonly sniffed = new Signal<[player: Player]>();
   private readonly ecos = new Map<Player, Eco>();
   private chatty = false; // Día tranquilo: habla más
 
@@ -61,9 +57,7 @@ class CompanionSystem {
   }
 
   start() {
-    Players.PlayerAdded.Connect((player) => {
-      return this.addPlayer(player);
-    });
+    Players.PlayerAdded.Connect((player) => this.addPlayer(player));
     for (const player of Players.GetPlayers()) {
       this.addPlayer(player);
     }
@@ -79,21 +73,11 @@ class CompanionSystem {
         eco.lastAction = action;
       }
     };
-    Remotes.Dig.onServer((player) => {
-      return remember(player, EcoLines.actions.Dig);
-    });
-    Remotes.AddMarker.onServer((player) => {
-      return remember(player, EcoLines.actions.AddMarker);
-    });
-    Shop.sold.connect((player) => {
-      return remember(player, EcoLines.actions.Sell);
-    });
-    Shop.bought.connect((player) => {
-      return remember(player, EcoLines.actions.Buy);
-    });
-    Remotes.MoonStare.onServer((player) => {
-      return this.ecos.get(player)?.stareAtMoon();
-    });
+    Remotes.Dig.onServer((player) => remember(player, EcoLines.actions.Dig));
+    Remotes.AddMarker.onServer((player) => remember(player, EcoLines.actions.AddMarker));
+    Shop.sold.connect((player) => remember(player, EcoLines.actions.Sell));
+    Shop.bought.connect((player) => remember(player, EcoLines.actions.Buy));
+    Remotes.MoonStare.onServer((player) => this.ecos.get(player)?.stareAtMoon());
 
     DayNight.dayStarted.connect(() => {
       const day = DayNight.getDay();

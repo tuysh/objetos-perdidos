@@ -50,11 +50,7 @@ export function ground(x: number, z: number): number {
 
 // De pie en `position` (en el suelo), mirando al centro del mapa (el refugio). Los puestos.
 export function standingFacingRefuge(position: Vector3): CFrame {
-  const feet = new Vector3(
-    position.X,
-    ground(position.X, position.Z),
-    position.Z,
-  );
+  const feet = new Vector3(position.X, ground(position.X, position.Z), position.Z);
   return CFrame.lookAt(feet, new Vector3(0, feet.Y, 0));
 }
 
@@ -62,9 +58,7 @@ export function standingFacingRefuge(position: Vector3): CFrame {
 export function getRoot(player: Player): BasePart | undefined {
   const character = player.Character;
   const humanoid = character?.FindFirstChildOfClass('Humanoid');
-  const root = character?.FindFirstChild('HumanoidRootPart') as
-    | BasePart
-    | undefined;
+  const root = character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
   return humanoid && root && humanoid.Health > 0 ? root : undefined;
 }
 
@@ -196,12 +190,7 @@ export function childModel(position: Vector3): Model {
 }
 
 // Acerca al hijo a `goal` (por el suelo) a tirones. Devuelve la distancia que le falta.
-export function stepChild(
-  child: Model,
-  goal: Vector3,
-  speed: number,
-  dt: number,
-): number {
+export function stepChild(child: Model, goal: Vector3, speed: number, dt: number): number {
   const position = child.GetPivot().Position;
   const heightOverGround = position.Y - ground(position.X, position.Z);
   const delta = flat(goal).sub(flat(position));
@@ -209,22 +198,14 @@ export function stepChild(
   if (distance < 0.1) {
     return 0;
   }
-  const step = flat(position).add(
-    delta.Unit.mul(math.min(distance, speed * dt)),
-  );
-  const nextPosition = new Vector3(
-    step.X,
-    ground(step.X, step.Z) + math.max(heightOverGround, 0),
-    step.Z,
-  );
+  const step = flat(position).add(delta.Unit.mul(math.min(distance, speed * dt)));
+  const nextPosition = new Vector3(step.X, ground(step.X, step.Z) + math.max(heightOverGround, 0), step.Z);
   const jerk = CFrame.Angles(
     math.rad(math.random(-12, 12)),
     math.rad(math.random(-8, 8)),
     math.rad(math.random(-15, 15)),
   );
-  child.PivotTo(
-    CFrame.lookAt(nextPosition, nextPosition.add(delta.Unit)).mul(jerk),
-  );
+  child.PivotTo(CFrame.lookAt(nextPosition, nextPosition.add(delta.Unit)).mul(jerk));
   return distance - speed * dt;
 }
 
@@ -255,25 +236,14 @@ function dropLeftover(leftover: BasePart[]) {
       position.X + math.random(-2, 2),
       ground(position.X, position.Z) + piece.Size.Y / 2,
       position.Z + math.random(-2, 2),
-    ).mul(
-      CFrame.Angles(
-        math.rad(math.random(-30, 30)),
-        math.random() * 6,
-        math.rad(80),
-      ),
-    );
+    ).mul(CFrame.Angles(math.rad(math.random(-30, 30)), math.random() * 6, math.rad(80)));
   }
 }
 
 // El hijo viene corriendo desde lejos, agarra al NPC (suelta `leftover`, lo que llevaba puesto)
 // y se va con él fuera del mapa para siempre. Quien lo vea de cerca gana el logro "testigo".
 // Espera hasta que termina la escena (unos 30 s como mucho).
-export function takeNpc(
-  npcId: string,
-  model: Model,
-  leftover: BasePart[],
-  notice: string,
-) {
+export function takeNpc(npcId: string, model: Model, leftover: BasePart[], notice: string) {
   if (takenNpcs.has(npcId) || !model.Parent) {
     return;
   }
@@ -284,9 +254,7 @@ export function takeNpc(
   // Llega corriendo desde 120 studs, en una dirección al azar (dentro del mapa)
   const npcPosition = model.GetPivot().Position;
   const angle = math.random() * math.pi * 2;
-  const away = npcPosition.add(
-    new Vector3(math.cos(angle), 0, math.sin(angle)).mul(120),
-  );
+  const away = npcPosition.add(new Vector3(math.cos(angle), 0, math.sin(angle)).mul(120));
   const startX = math.clamp(away.X, -HALF_MAP + 10, HALF_MAP - 10);
   const startZ = math.clamp(away.Z, -HALF_MAP + 10, HALF_MAP - 10);
   const child = childModel(new Vector3(startX, ground(startX, startZ), startZ));
@@ -309,14 +277,9 @@ export function takeNpc(
   Remotes.Notify.fireAll(notice);
 
   // Se lo lleva cargado hacia afuera del mapa, sacudiéndolo
-  const outward =
-    flat(npcPosition).Magnitude > 1
-      ? flat(npcPosition).Unit
-      : new Vector3(1, 0, 0);
+  const outward = flat(npcPosition).Magnitude > 1 ? flat(npcPosition).Unit : new Vector3(1, 0, 0);
   const exit = outward.mul(HALF_MAP + 220);
-  const carried = new CFrame(0, 1.5, -1.5).mul(
-    CFrame.Angles(0, 0, math.rad(90)),
-  );
+  const carried = new CFrame(0, 1.5, -1.5).mul(CFrame.Angles(0, 0, math.rad(90)));
   deadline = os.clock() + 20;
   while (stepChild(child, exit, 42, 0.05) > 2 && os.clock() < deadline) {
     model.PivotTo(

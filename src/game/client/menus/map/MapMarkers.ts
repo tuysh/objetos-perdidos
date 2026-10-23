@@ -55,10 +55,7 @@ export class MapMarkerWorldPins {
         billboard,
       );
 
-      this.pins.push({
-        attachment,
-        distanceLabel,
-      });
+      this.pins.push({ attachment, distanceLabel });
     }
   }
 
@@ -66,9 +63,7 @@ export class MapMarkerWorldPins {
     const root = aliveRootOf(localPlayer);
     for (const pin of this.pins) {
       if (root) {
-        const meters = math.floor(
-          pin.attachment.WorldPosition.sub(root.Position).Magnitude,
-        );
+        const meters = math.floor(pin.attachment.WorldPosition.sub(root.Position).Magnitude);
         pin.distanceLabel.Text = `${meters} m`;
       } else {
         pin.distanceLabel.Text = '';
@@ -91,9 +86,7 @@ export function toggleMarkerAtUv(
     const deltaPixels = uvOf(marker.x, marker.z).sub(uv).mul(mapPixelSize);
     if (deltaPixels.Magnitude <= 14) {
       Remotes.RemoveMarker.fireServer(marker.index);
-      Sfx.play('ui.back', {
-        volume: 0.4,
-      });
+      Sfx.play('ui.back', { volume: 0.4 });
       rumble(0.18, 0.06, false);
       return;
     }
@@ -103,9 +96,7 @@ export function toggleMarkerAtUv(
     const worldX = (uv.X - 0.5) * MAP_SIZE;
     const worldZ = (uv.Y - 0.5) * MAP_SIZE;
     Remotes.AddMarker.fireServer(worldX, worldZ);
-    Sfx.play('ui.tick', {
-      volume: 0.5,
-    });
+    Sfx.play('ui.tick', { volume: 0.5 });
     rumble(0.25, 0.08, false);
   }
 }

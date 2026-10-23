@@ -40,24 +40,14 @@ function textLabel(
 }
 
 // Tablero en la pared del pasillo: `cf` sobre la pared, mirando al pasillo.
-function buildBoard(
-  cf: CFrame,
-  parent: Instance,
-  color: Color3,
-): [
-  Part,
-  SurfaceGui,
-] {
+function buildBoard(cf: CFrame, parent: Instance, color: Color3): [Part, SurfaceGui] {
   LowPoly.bevelBox(cf, new Vector3(6.4, 4.6, 0.3), 0.5, {
     Color: WOOD,
     Material: Enum.Material.Wood,
     Parent: parent,
   });
   const face = LowPoly.part(
-    {
-      Color: color,
-      Parent: parent,
-    },
+    { Color: color, Parent: parent },
     {
       Size: new Vector3(5.8, 4, 0.05),
       CFrame: cf.mul(new CFrame(0, 0, -0.18)),
@@ -69,10 +59,7 @@ function buildBoard(
   gui.PixelsPerStud = 50;
   gui.LightInfluence = 0.3;
   gui.Parent = face;
-  return [
-    face,
-    gui,
-  ];
+  return [face, gui];
 }
 
 class LobbyBoards {
@@ -95,10 +82,7 @@ class LobbyBoards {
           continue;
         }
         const modifier = modifierById.get(id);
-        if (
-          modifier &&
-          Collection.has(player, 'achievements', modifier.unlockedBy)
-        ) {
+        if (modifier && Collection.has(player, 'achievements', modifier.unlockedBy)) {
           out.push(id);
         }
       }
@@ -118,10 +102,7 @@ class LobbyBoards {
 
   private buildRecords(parent: Instance) {
     const hall = Config.HALL_WIDTH / 2 - 0.5;
-    const cf = CFrame.lookAt(
-      new Vector3(-hall + 0.2, 4.2, 22),
-      new Vector3(0, 4.2, 22),
-    );
+    const cf = CFrame.lookAt(new Vector3(-hall + 0.2, 4.2, 22), new Vector3(0, 4.2, 22));
     const [, gui] = buildBoard(cf, parent, CREAM);
     textLabel(
       gui,
@@ -158,11 +139,7 @@ class LobbyBoards {
         if (top.size() === 0) {
           rows.Text = Story.recordsEmpty;
         } else {
-          rows.Text = top
-            .map((row, i) => {
-              return Story.recordsRow(i + 1, row.name, row.nights);
-            })
-            .join('\n');
+          rows.Text = top.map((row, i) => Story.recordsRow(i + 1, row.name, row.nights)).join('\n');
         }
         task.wait(60);
       }
@@ -171,10 +148,7 @@ class LobbyBoards {
 
   private buildMods(parent: Instance) {
     const hall = Config.HALL_WIDTH / 2 - 0.5;
-    const cf = CFrame.lookAt(
-      new Vector3(hall - 0.2, 4.2, 22),
-      new Vector3(0, 4.2, 22),
-    );
+    const cf = CFrame.lookAt(new Vector3(hall - 0.2, 4.2, 22), new Vector3(0, 4.2, 22));
     const [face, gui] = buildBoard(cf, parent, Color3.fromRGB(206, 196, 240));
     textLabel(
       gui,
@@ -184,14 +158,7 @@ class LobbyBoards {
       Color3.fromRGB(110, 70, 150),
       Fonts.title,
     );
-    textLabel(
-      gui,
-      Story.modsBody,
-      UDim2.fromScale(0.08, 0.32),
-      UDim2.fromScale(0.84, 0.5),
-      INK,
-      Fonts.hand,
-    );
+    textLabel(gui, Story.modsBody, UDim2.fromScale(0.08, 0.32), UDim2.fromScale(0.84, 0.5), INK, Fonts.hand);
 
     const prompt = new Instance('ProximityPrompt');
     prompt.ActionText = Story.modsAction;

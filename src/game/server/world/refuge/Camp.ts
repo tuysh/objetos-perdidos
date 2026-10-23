@@ -26,10 +26,7 @@ function keepClockRunning(clockText: TextLabel) {
   task.spawn(() => {
     while (clockText.Parent) {
       const time = Lighting.ClockTime;
-      clockText.Text = '%d:%02d'.format(
-        math.floor(time),
-        math.floor((time % 1) * 60),
-      );
+      clockText.Text = '%d:%02d'.format(math.floor(time), math.floor((time % 1) * 60));
       task.wait(1);
     }
   });
@@ -53,20 +50,10 @@ export function buildCamp(folder: Folder) {
   spawn.Parent = folder;
   RefugeLook.rug(new CFrame(center.X, 0, center.Z + 8), 4.5, folder);
 
-  breathe(
-    RefugeLook.campfire(new CFrame(center.X, FLOOR_TOP, center.Z), folder),
-  );
-  for (const degrees of [
-    -90,
-    30,
-    150,
-  ]) {
+  breathe(RefugeLook.campfire(new CFrame(center.X, FLOOR_TOP, center.Z), folder));
+  for (const degrees of [-90, 30, 150]) {
     const angle = math.rad(degrees);
-    RefugeLook.log(
-      onFloor(math.cos(angle) * 5.2, math.sin(angle) * 5.2),
-      3.6,
-      folder,
-    );
+    RefugeLook.log(onFloor(math.cos(angle) * 5.2, math.sin(angle) * 5.2), 3.6, folder);
   }
   RefugeLook.tent(onFloor(-12, 15), Color3.fromRGB(206, 196, 240), folder);
   RefugeLook.tent(onFloor(15, 18), Color3.fromRGB(170, 230, 210), folder);
@@ -78,15 +65,11 @@ export function buildCamp(folder: Folder) {
 export function buildStations(folder: Folder): BasePart {
   const shop = RefugeLook.shop(onFloor(0, -18), folder);
   addLabel(shop, Copy.shopLabel, Color3.fromRGB(150, 255, 190));
-  addPrompt(shop, Copy.shopLabel, (player) => {
-    return Remotes.OpenShop.fireClient(player);
-  });
+  addPrompt(shop, Copy.shopLabel, (player) => Remotes.OpenShop.fireClient(player));
 
   const board = RefugeLook.mapBoard(onFloor(-18, 0), folder);
   addLabel(board, Copy.mapLabel, Color3.fromRGB(170, 210, 255));
-  addPrompt(board, Copy.mapLabel, (player) => {
-    return Remotes.OpenMap.fireClient(player);
-  });
+  addPrompt(board, Copy.mapLabel, (player) => Remotes.OpenMap.fireClient(player));
 
   const sellBin = RefugeLook.sellBin(onFloor(18, 0), folder);
   addLabel(sellBin, Copy.sellLabel, Color3.fromRGB(255, 220, 120));

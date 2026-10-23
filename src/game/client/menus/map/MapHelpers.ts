@@ -85,7 +85,7 @@ export function aliveRootOf(targetPlayer: Player): BasePart | undefined {
   }
   const humanoid = character.FindFirstChildOfClass('Humanoid');
   const root = character.FindFirstChild('HumanoidRootPart');
-  if (root && root.IsA('BasePart') && humanoid && humanoid.Health > 0) {
+  if (root?.IsA('BasePart') && humanoid && humanoid.Health > 0) {
     return root;
   }
   return undefined;
@@ -139,21 +139,12 @@ export function hasNoSignal(localPlayer: Player): boolean {
     return true;
   }
   const conds = readWorld('NightConds');
-  return (
-    readWorld('Phase') !== 'Day' &&
-    conds !== undefined &&
-    conds.find('Ciega', 1, true)[0] !== undefined
-  );
+  return readWorld('Phase') !== 'Day' && conds !== undefined && conds.find('Ciega', 1, true)[0] !== undefined;
 }
 
 // --- Piezas de dibujo ---
 
-export function drawDot(
-  color: Color3,
-  size: number,
-  parent: Instance,
-  zIndex = 3,
-): Frame {
+export function drawDot(color: Color3, size: number, parent: Instance, zIndex = 3): Frame {
   const frame = Ui.make(
     'Frame',
     {
@@ -182,13 +173,7 @@ export function drawMapIcon(
 }
 
 // Insignia: un círculo de color con una letra (lugares del día, la N del norte).
-export function drawBadge(
-  letter: string,
-  color: Color3,
-  size: number,
-  parent: Instance,
-  zIndex = 3,
-): Frame {
+export function drawBadge(letter: string, color: Color3, size: number, parent: Instance, zIndex = 3): Frame {
   const dot = drawDot(color, size, parent, zIndex);
   Ui.label(
     {
@@ -224,14 +209,7 @@ export function addCaption(text: string, under: GuiObject) {
     },
     under,
   );
-  Ui.make(
-    'UIStroke',
-    {
-      Color: Colors.paper,
-      Thickness: 2,
-    },
-    captionLabel,
-  );
+  Ui.make('UIStroke', { Color: Colors.paper, Thickness: 2 }, captionLabel);
 }
 
 // Marca numerada (1..N en pantalla; `marker.index` va desde 0) con el color de quien la puso.

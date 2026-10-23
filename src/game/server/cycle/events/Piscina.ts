@@ -27,9 +27,7 @@ function isUnderWater(water: BasePart, position: Vector3): boolean {
   const relative = water.CFrame.PointToObjectSpace(position);
   const half = water.Size.div(2);
   return (
-    math.abs(relative.X) <= half.X &&
-    math.abs(relative.Z) <= half.Z &&
-    relative.Y <= half.Y + ABOVE_SURFACE
+    math.abs(relative.X) <= half.X && math.abs(relative.Z) <= half.Z && relative.Y <= half.Y + ABOVE_SURFACE
   );
 }
 
@@ -52,11 +50,7 @@ class FullPoolCard implements DeckEvent {
     folder.Name = 'PiscinaLlena';
     folder.Parent = Workspace;
     this.folder = folder;
-    const { water, shine } = EventProps.poolWater(
-      pool.mul(new CFrame(0, WATER_LIFT, 0)),
-      WATER_SIZE,
-      folder,
-    );
+    const { water, shine } = EventProps.poolWater(pool.mul(new CFrame(0, WATER_LIFT, 0)), WATER_SIZE, folder);
     MapIcons.add(water, 'pool');
     const prize = pool.Position.add(new Vector3(0, 1, 0));
     const prompt = cardPrompt(shine, {
@@ -64,9 +58,7 @@ class FullPoolCard implements DeckEvent {
       hold: TAKE_SECONDS,
       distance: 6,
     });
-    prompt.Triggered.Connect((player) => {
-      return this.takePrize(player, shine, prize);
-    });
+    prompt.Triggered.Connect((player) => this.takePrize(player, shine, prize));
     this.warned.clear();
     this.damageLoop = task.spawn(() => {
       while (true) {

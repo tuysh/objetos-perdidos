@@ -40,74 +40,28 @@ function startSafely(name: string, start: () => void) {
 // antes de que aparezca nadie.
 startSafely('Avatar', startAvatar);
 startSafely('TemplateCleanup', removeTemplateLeftovers);
-startSafely('Collection', () => {
-  return Collection.start();
-});
+startSafely('Collection', () => Collection.start());
 
 // Los del juego
-startSafely('TerrainGen', () => {
-  return TerrainGen.start();
-});
-startSafely('Run', () => {
-  return Run.start();
-}); // la partida compartida: objetos entregados, piedad, medidor, modificadores
-startSafely('PlayerData', () => {
-  return PlayerData.start();
-});
-startSafely('World', () => {
-  return World.start();
-}); // el refugio y sus partes
-startSafely('DayNight', () => {
-  return DayNight.start();
-});
-startSafely('Shop', () => {
-  return Shop.start();
-});
-startSafely('Consumables', () => {
-  return Consumables.start();
-});
-startSafely('Markers', () => {
-  return Markers.start();
-});
-startSafely('Digging', () => {
-  return Digging.start();
-});
-startSafely('Creature', () => {
-  return Creature.start();
-});
-startSafely('Death', () => {
-  return Death.start();
-});
-startSafely('Mines', () => {
-  return Mines.start();
-});
-startSafely('Liminal', () => {
-  return Liminal.start();
-});
-startSafely('Companion', () => {
-  return Companion.start();
-});
-startSafely('Nights', () => {
-  return Nights.start();
-});
-startSafely('Dialogue', () => {
-  return Dialogue.start();
-});
-startSafely('Sewer', () => {
-  return Sewer.start();
-});
-startSafely('Npcs', () => {
-  return Npcs.start();
-});
-startSafely('Vote', () => {
-  return Vote.start();
-});
-startSafely('Endings', () => {
-  return Endings.start();
-});
-startSafely('Deck', () => {
-  return Deck.start();
-}); // casi al final: las cartas usan todos los sistemas de arriba
-startSafely('Metrics', () => {
-  return Metrics.start();
-});
+startSafely('TerrainGen', () => TerrainGen.start());
+startSafely('Run', () => Run.start()); // la partida compartida: objetos entregados, piedad, medidor, modificadores
+startSafely('PlayerData', () => PlayerData.start());
+startSafely('World', () => World.start()); // el refugio y sus partes
+startSafely('DayNight', () => DayNight.start());
+startSafely('Shop', () => Shop.start());
+startSafely('Consumables', () => Consumables.start());
+startSafely('Markers', () => Markers.start());
+startSafely('Digging', () => Digging.start());
+startSafely('Creature', () => Creature.start());
+startSafely('Death', () => Death.start());
+startSafely('Mines', () => Mines.start());
+startSafely('Liminal', () => Liminal.start());
+startSafely('Companion', () => Companion.start());
+startSafely('Nights', () => Nights.start());
+startSafely('Dialogue', () => Dialogue.start());
+startSafely('Sewer', () => Sewer.start());
+startSafely('Npcs', () => Npcs.start());
+startSafely('Vote', () => Vote.start());
+startSafely('Endings', () => Endings.start());
+startSafely('Deck', () => Deck.start()); // casi al final: las cartas usan todos los sistemas de arriba
+startSafely('Metrics', () => Metrics.start());

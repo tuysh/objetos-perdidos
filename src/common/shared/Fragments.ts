@@ -11,11 +11,7 @@
 //   eco_repite       encontrar a Eco perdido    se_busca … ciclo_anterior: su evento del mazo
 //   carta / ojo      el Cartero / la Oculista   manta         creerle 3 veces al visitante
 
-export type FragmentGroup =
-  | 'Notas de Sol'
-  | 'Lugares'
-  | 'Eventos'
-  | 'Personajes';
+export type FragmentGroup = 'Notas de Sol' | 'Lugares' | 'Eventos' | 'Personajes';
 
 export interface Fragment {
   id: string;
@@ -25,12 +21,7 @@ export interface Fragment {
   hint: string; // lo que se ve en silueta mientras falta
 }
 
-export const FRAGMENT_GROUPS: FragmentGroup[] = [
-  'Notas de Sol',
-  'Lugares',
-  'Eventos',
-  'Personajes',
-];
+export const FRAGMENT_GROUPS: FragmentGroup[] = ['Notas de Sol', 'Lugares', 'Eventos', 'Personajes'];
 
 export const FRAGMENTS: Fragment[] = [
   {

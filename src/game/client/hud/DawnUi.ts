@@ -10,8 +10,16 @@ import { type DawnSummary, Remotes } from 'game/shared/Remotes';
 import { SystemLines } from 'game/shared/story/SystemLines';
 
 const DAWN_LINES = SystemLines.dawn;
+const DAWN_SKY = new ColorSequence([
+  new ColorSequenceKeypoint(0, Color3.fromRGB(206, 196, 240)),
+  new ColorSequenceKeypoint(0.55, Color3.fromRGB(255, 196, 218)),
+  new ColorSequenceKeypoint(1, Color3.fromRGB(255, 222, 186)),
+]);
+const SUN_START = UDim2.fromScale(0.5, 0.6);
+const SUN_END = UDim2.fromScale(0.5, 0.3);
 
-function buildSummaryText(summary: DawnSummary): string {
+// Una línea por dato: bono (o que moriste), condiciones, racha, cosas de Sol, récord y curaciones.
+function summaryLines(summary: DawnSummary): string {
   const lines: string[] = [];
   if (summary.died) {
     lines.push(DAWN_LINES.died);
@@ -26,11 +34,7 @@ function buildSummaryText(summary: DawnSummary): string {
   }
   lines.push(DAWN_LINES.streak(summary.streak));
   lines.push(DAWN_LINES.objects(summary.delivered, summary.total));
-  if (summary.newBest) {
-    lines.push(DAWN_LINES.newRecord);
-  } else {
-    lines.push(DAWN_LINES.record(summary.record));
-  }
+  lines.push(summary.newBest ? DAWN_LINES.newRecord : DAWN_LINES.record(summary.record));
   if (summary.crackHealed) {
     lines.push(DAWN_LINES.crackHealed);
   }
@@ -40,165 +44,157 @@ function buildSummaryText(summary: DawnSummary): string {
   return lines.join('\n');
 }
 
-export function startDawnUi() {
-  const gui = Ui.screenGui('DawnUi', true);
-  gui.DisplayOrder = 120;
+class DawnScreen {
+  private readonly screen: CanvasGroup;
+  private readonly sun: Frame;
+  private readonly title: TextLabel;
+  private readonly body: TextLabel;
+  // Cada amanecer nuevo sube este número: así el cierre automático del anterior no cierra este.
+  private showToken = 0;
 
-  const bg = Ui.make(
-    'CanvasGroup',
-    {
-      Size: UDim2.fromScale(1, 1),
-      BackgroundColor3: new Color3(1, 1, 1),
-      BorderSizePixel: 0,
-      GroupTransparency: 1,
-      Visible: false,
-    },
-    gui,
-  );
-  Ui.make(
-    'UIGradient',
-    {
-      Rotation: 90,
-      Color: new ColorSequence([
-        new ColorSequenceKeypoint(0, Color3.fromRGB(206, 196, 240)),
-        new ColorSequenceKeypoint(0.55, Color3.fromRGB(255, 196, 218)),
-        new ColorSequenceKeypoint(1, Color3.fromRGB(255, 222, 186)),
-      ]),
-    },
-    bg,
-  );
+  constructor() {
+    const gui = Ui.screenGui('DawnUi', true);
+    gui.DisplayOrder = 120;
 
-  // El sol que sale, detrás del título
-  const sun = Ui.make(
-    'Frame',
-    {
-      Size: UDim2.fromOffset(220, 220),
-      Position: UDim2.fromScale(0.5, 0.42),
-      AnchorPoint: new Vector2(0.5, 0.5),
-      BackgroundColor3: Colors.butter,
-      BackgroundTransparency: 0.25,
-    },
-    bg,
-  );
-  Ui.round(sun, 0, 0.5);
+    this.screen = Ui.make(
+      'CanvasGroup',
+      {
+        Size: UDim2.fromScale(1, 1),
+        BackgroundColor3: new Color3(1, 1, 1),
+        BorderSizePixel: 0,
+        GroupTransparency: 1,
+        Visible: false,
+      },
+      gui,
+    );
+    Ui.make('UIGradient', { Rotation: 90, Color: DAWN_SKY }, this.screen);
 
-  const content = Ui.make(
-    'Frame',
-    {
-      Size: UDim2.fromScale(1, 1),
-      BackgroundTransparency: 1,
-    },
-    bg,
-  );
-  const title = Ui.label(
-    {
-      Size: new UDim2(0.8, 0, 0, 90),
-      Position: UDim2.fromScale(0.5, 0.26),
-      AnchorPoint: new Vector2(0.5, 0.5),
-      FontFace: Fonts.title,
-      TextColor3: Colors.ink,
-    },
-    content,
-  );
-  Ui.make(
-    'UITextSizeConstraint',
-    {
-      MaxTextSize: 86,
-    },
-    title,
-  );
-  Ui.fitToScreen(title);
+    // El sol que sale, detrás del título
+    this.sun = Ui.make(
+      'Frame',
+      {
+        Size: UDim2.fromOffset(220, 220),
+        Position: UDim2.fromScale(0.5, 0.42),
+        AnchorPoint: new Vector2(0.5, 0.5),
+        BackgroundColor3: Colors.butter,
+        BackgroundTransparency: 0.25,
+      },
+      this.screen,
+    );
+    Ui.round(this.sun, 0, 0.5);
 
-  const card = Ui.card(
-    {
-      Size: new UDim2(0, 460, 0, 0),
-      AutomaticSize: Enum.AutomaticSize.Y,
-      Position: UDim2.fromScale(0.5, 0.42),
-      AnchorPoint: new Vector2(0.5, 0),
-    },
-    content,
-  );
-  const body = Ui.label(
-    {
-      Size: new UDim2(1, -32, 0, 0),
-      AutomaticSize: Enum.AutomaticSize.Y,
-      Position: UDim2.fromOffset(16, 0),
-      TextScaled: false,
-      TextSize: TextSizes.big,
-      TextWrapped: true,
-      LineHeight: 1.15,
-      FontFace: Fonts.bodyBold,
-    },
-    card,
-  );
-  Ui.padding(body, 0, 0, 14, 14);
-  Ui.fitToScreen(card);
+    const content = Ui.make('Frame', { Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }, this.screen);
+    this.title = this.buildTitle(content);
+    this.body = this.buildSummaryCard(content);
+    this.buildSkipButton(content);
+  }
 
-  let token = 0;
-  const hide = () => {
-    token += 1;
-    const out = TweenService.Create(bg, new TweenInfo(0.6), {
-      GroupTransparency: 1,
-    });
-    out.Completed.Connect(() => {
-      if (bg.GroupTransparency > 0.99) {
-        bg.Visible = false;
-      }
-    });
-    out.Play();
-  };
+  private buildTitle(content: Frame): TextLabel {
+    const title = Ui.label(
+      {
+        Size: new UDim2(0.8, 0, 0, 90),
+        Position: UDim2.fromScale(0.5, 0.26),
+        AnchorPoint: new Vector2(0.5, 0.5),
+        FontFace: Fonts.title,
+        TextColor3: Colors.ink,
+      },
+      content,
+    );
+    Ui.make('UITextSizeConstraint', { MaxTextSize: 86 }, title);
+    Ui.fitToScreen(title);
+    return title;
+  }
 
-  const skip = Ui.button(
-    DAWN_LINES.skip,
-    {
-      Name: 'Skip',
-      Size: UDim2.fromOffset(170, 46),
-      Position: new UDim2(0.5, 0, 0.88, 0),
-      AnchorPoint: new Vector2(0.5, 0),
-      BackgroundColor3: Colors.rose,
-      Modal: true,
-    },
-    content,
-    hide,
-  );
-  Ui.glyphHint(skip, Enum.KeyCode.Return, Enum.KeyCode.ButtonA);
-  Ui.fitToScreen(skip);
-  Ui.registerModal(bg, {
-    silent: true,
-    onBack: hide,
-  });
+  private buildSummaryCard(content: Frame): TextLabel {
+    const card = Ui.card(
+      {
+        Size: new UDim2(0, 460, 0, 0),
+        AutomaticSize: Enum.AutomaticSize.Y,
+        Position: UDim2.fromScale(0.5, 0.42),
+        AnchorPoint: new Vector2(0.5, 0),
+      },
+      content,
+    );
+    const body = Ui.label(
+      {
+        Size: new UDim2(1, -32, 0, 0),
+        AutomaticSize: Enum.AutomaticSize.Y,
+        Position: UDim2.fromOffset(16, 0),
+        TextScaled: false,
+        TextSize: TextSizes.big,
+        TextWrapped: true,
+        LineHeight: 1.15,
+        FontFace: Fonts.bodyBold,
+      },
+      card,
+    );
+    Ui.padding(body, 0, 0, 14, 14);
+    Ui.fitToScreen(card);
+    return body;
+  }
 
-  Remotes.Dawn.onClient((summary) => {
+  private buildSkipButton(content: Frame) {
+    const skip = Ui.button(
+      DAWN_LINES.skip,
+      {
+        Name: 'Skip',
+        Size: UDim2.fromOffset(170, 46),
+        Position: new UDim2(0.5, 0, 0.88, 0),
+        AnchorPoint: new Vector2(0.5, 0),
+        BackgroundColor3: Colors.rose,
+        Modal: true,
+      },
+      content,
+      () => this.hide(),
+    );
+    Ui.glyphHint(skip, Enum.KeyCode.Return, Enum.KeyCode.ButtonA);
+    Ui.fitToScreen(skip);
+  }
+
+  start() {
+    Ui.registerModal(this.screen, { silent: true, onBack: () => this.hide() });
+    Remotes.Dawn.onClient((summary) => this.show(summary));
+  }
+
+  // Aparece el cielo, el sol sube y, tras Config.DAWN_SUMMARY segundos, se va solo.
+  private show(summary: DawnSummary) {
     Ui.waitForFonts();
-    token += 1;
-    const currentToken = token;
+    this.showToken += 1;
+    const myToken = this.showToken;
 
-    title.Text = DAWN_LINES.title(summary.night);
-    body.Text = buildSummaryText(summary);
-    bg.Visible = true;
-    bg.GroupTransparency = 1;
-    sun.Position = UDim2.fromScale(0.5, 0.6);
+    this.title.Text = DAWN_LINES.title(summary.night);
+    this.body.Text = summaryLines(summary);
+    this.screen.Visible = true;
+    this.screen.GroupTransparency = 1;
+    this.sun.Position = SUN_START;
 
-    TweenService.Create(bg, new TweenInfo(0.8), {
-      GroupTransparency: 0,
-    }).Play();
-    TweenService.Create(sun, new TweenInfo(2.5, Enum.EasingStyle.Sine), {
-      Position: UDim2.fromScale(0.5, 0.3),
-    }).Play();
-    Sfx.play('ui.dawn', {
-      volume: 0.7,
-    });
+    TweenService.Create(this.screen, new TweenInfo(0.8), { GroupTransparency: 0 }).Play();
+    TweenService.Create(this.sun, new TweenInfo(2.5, Enum.EasingStyle.Sine), { Position: SUN_END }).Play();
+    Sfx.play('ui.dawn', { volume: 0.7 });
     if (summary.newBest) {
-      task.delay(0.9, () => {
-        return Sfx.play('ui.record', {
-          volume: 0.7,
-        });
-      });
+      task.delay(0.9, () => Sfx.play('ui.record', { volume: 0.7 }));
     }
+
     task.delay(Config.DAWN_SUMMARY, () => {
-      if (token === currentToken) {
-        hide();
+      if (this.showToken === myToken) {
+        this.hide();
       }
     });
-  });
+  }
+
+  private hide() {
+    this.showToken += 1;
+    const fadeOut = TweenService.Create(this.screen, new TweenInfo(0.6), { GroupTransparency: 1 });
+    fadeOut.Completed.Connect(() => {
+      // Si mientras tanto llegó otro amanecer, ya no está transparente: no se esconde
+      if (this.screen.GroupTransparency > 0.99) {
+        this.screen.Visible = false;
+      }
+    });
+    fadeOut.Play();
+  }
+}
+
+export function startDawnUi() {
+  new DawnScreen().start();
 }

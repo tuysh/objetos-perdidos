@@ -65,10 +65,7 @@ class NewsTvsCard implements DeckEvent {
         folder,
       );
       MapIcons.add(screen, 'tv');
-      this.tvs.push({
-        position,
-        ticker,
-      });
+      this.tvs.push({ position, ticker });
     }
     this.loop = task.spawn(() => {
       let seconds = 1;
@@ -94,8 +91,7 @@ class NewsTvsCard implements DeckEvent {
 
   private showHeadline(seconds: number) {
     const headlines = EventCopy.tvNews;
-    const text =
-      headlines[math.floor(seconds / HEADLINE_SECONDS) % headlines.size()];
+    const text = headlines[math.floor(seconds / HEADLINE_SECONDS) % headlines.size()];
     for (const tv of this.tvs) {
       tv.ticker.Text = text;
     }
@@ -103,15 +99,11 @@ class NewsTvsCard implements DeckEvent {
 
   // Cada segundo: quien sigue quieto frente a la misma tele suma un segundo.
   private watchTick(player: Player) {
-    const root = player.Character?.FindFirstChild('HumanoidRootPart') as
-      | BasePart
-      | undefined;
+    const root = player.Character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
     if (!root || this.watchedAll.has(player)) {
       return;
     }
-    const tv = this.tvs.find((candidate) => {
-      return flatDistance(candidate.position, root.Position) <= WATCH_RANGE;
-    });
+    const tv = this.tvs.find((candidate) => flatDistance(candidate.position, root.Position) <= WATCH_RANGE);
     if (!tv) {
       this.viewers.delete(player);
       return;
@@ -147,12 +139,7 @@ class NewsTvsCard implements DeckEvent {
       const jitter = new Vector3(math.random(-1, 1), 0, math.random(-1, 1)).mul(
         card.zoneRadius * ZONE_JITTER,
       );
-      Remotes.MapZone.fireClient(
-        player,
-        spot.add(jitter),
-        card.zoneRadius,
-        card.zoneTime,
-      );
+      Remotes.MapZone.fireClient(player, spot.add(jitter), card.zoneRadius, card.zoneTime);
     }
     Remotes.Notify.fireClient(player, EventCopy.lines.tvMap);
     Run.fragment('noticiero');

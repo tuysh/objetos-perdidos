@@ -57,29 +57,16 @@ export class Detector {
   private read(player: Player): DetectorReading {
     const root = livingRoot(player);
     const level = PlayerData.level(player, 'Detector');
-    if (
-      level < 1 ||
-      !root ||
-      Config.isInRefuge(root.Position) ||
-      Run.dayFlags.detectorSilenced
-    ) {
-      return {
-        intensity: 0,
-      };
+    if (level < 1 || !root || Config.isInRefuge(root.Position) || Run.dayFlags.detectorSilenced) {
+      return { intensity: 0 };
     }
     const range = Config.DETECTOR_RANGE[level];
     let best = range;
     let tier: DetectedTier | undefined;
     const consider = (position: Vector3, candidate: DetectedTier) => {
       const distance = flatDistance(position, root.Position);
-      const isBetterTier =
-        tier !== undefined && TIER_RANK[candidate] > TIER_RANK[tier];
-      if (
-        distance < best ||
-        (distance < range &&
-          isBetterTier &&
-          distance < best + BETTER_TIER_SLACK)
-      ) {
+      const isBetterTier = tier !== undefined && TIER_RANK[candidate] > TIER_RANK[tier];
+      if (distance < best || (distance < range && isBetterTier && distance < best + BETTER_TIER_SLACK)) {
         best = math.min(best, distance);
         tier = candidate;
       }

@@ -24,10 +24,7 @@ class LiminalFlicker {
   private readonly televisions: Television[] = [];
 
   addLamp(light: SurfaceLight, panel: BasePart) {
-    this.lamps.push({
-      light,
-      panel,
-    });
+    this.lamps.push({ light, panel });
   }
 
   addTelevision(screen: Frame, text: TextLabel, light: SurfaceLight) {
@@ -69,11 +66,7 @@ function setLampOn(lamp: Lamp, on: boolean) {
 
 // Un cuadro de estática; si estaba el mensaje, se borra, y a veces vuelve a salir.
 function showStatic(television: Television) {
-  television.screen.BackgroundColor3 = Color3.fromHSV(
-    math.random(),
-    0.1,
-    0.4 + math.random() * 0.6,
-  );
+  television.screen.BackgroundColor3 = Color3.fromHSV(math.random(), 0.1, 0.4 + math.random() * 0.6);
   if (television.text.Text !== '') {
     television.text.Text = '';
     television.screen.BackgroundColor3 = BLACK;

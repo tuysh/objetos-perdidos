@@ -35,6 +35,38 @@ const FLOOR_Y = 0.1; // altura de la alfombra
 
 type PartProps = Partial<WritableInstanceProperties<Part>>;
 
+// Dónde queda un cuarto y cómo ubicar cosas dentro (ver appearances/Themes.ts): u va hacia la
+// pared de las camas, v hacia la ventana, y es la altura sobre la alfombra.
+interface BedroomLayout {
+  innerX: number; // borde del cuarto junto al pasillo (sin signo)
+  centerX: number;
+  centerZ: number;
+  roomHalf: Vector2; // medio ancho (u) y medio largo (v)
+  at: (u: number, y: number, v: number) => Vector3;
+  facing: (u: number, y: number, v: number, du: number, dv: number) => CFrame;
+}
+
+function bedroomLayout(definition: Config.BedroomDefinition): BedroomLayout {
+  const half = Config.HOUSE_SIZE.div(2);
+  const sideX = definition.side;
+  const sideZ = definition.row;
+  const innerX = Config.HALL_WIDTH / 2 + WALL / 2;
+  const centerX = (sideX * (innerX + half.X)) / 2;
+  const centerZ = (sideZ * (WALL / 2 + half.Z)) / 2;
+  const at = (u: number, y: number, v: number) =>
+    new Vector3(centerX + sideX * u, FLOOR_Y + y, centerZ + sideZ * v);
+  const facing = (u: number, y: number, v: number, du: number, dv: number) =>
+    CFrame.lookAt(at(u, y, v), at(u + du, y, v + dv));
+  return {
+    innerX,
+    centerX,
+    centerZ,
+    roomHalf: new Vector2((half.X - innerX) / 2, (half.Z - WALL / 2) / 2),
+    at,
+    facing,
+  };
+}
+
 class LobbyRoom {
   readonly bedrooms: Bedroom[] = []; // se llena en start()
   private folder!: Folder;
@@ -96,12 +128,7 @@ class LobbyRoom {
     );
   }
 
-  private ceilingLight(
-    position: Vector3,
-    size: Vector3,
-    color: Color3,
-    range: number,
-  ) {
+  private ceilingLight(position: Vector3, size: Vector3, color: Color3, range: number) {
     const panel = this.part({
       Name: 'Light',
       Size: size,
@@ -119,10 +146,21 @@ class LobbyRoom {
 
   // Suelo, techo, paredes exteriores y las dos paredes del pasillo (con un hueco por cuarto).
   private buildShell() {
+    this.buildFloorAndCeiling();
+    this.buildOuterWalls();
+    for (const side of [-1, 1]) {
+      this.buildHallWall(side);
+    }
+    // Una luz cada 12 studs a lo largo del pasillo
     const half = Config.HOUSE_SIZE.div(2);
-    const h = Config.HOUSE_SIZE.Y;
-    const hall = Config.HALL_WIDTH / 2;
+    for (let z = -half.Z + 6; z <= half.Z - 6; z += 12) {
+      this.ceilingLight(new Vector3(0, Config.HOUSE_SIZE.Y - 0.1, z), new Vector3(2, 0.2, 6), LIGHT, 18);
+    }
+  }
 
+  private buildFloorAndCeiling() {
+    const half = Config.HOUSE_SIZE.div(2);
+    const height = Config.HOUSE_SIZE.Y;
     this.box(
       'Floor',
       new Vector3(-half.X - WALL, -1, -half.Z - WALL),
@@ -132,138 +170,103 @@ class LobbyRoom {
     );
     this.box(
       'Ceiling',
-      new Vector3(-half.X - WALL, h, -half.Z - WALL),
-      new Vector3(half.X + WALL, h + 1, half.Z + WALL),
+      new Vector3(-half.X - WALL, height, -half.Z - WALL),
+      new Vector3(half.X + WALL, height + 1, half.Z + WALL),
       CEILING,
     );
+  }
 
-    for (const sx of [
-      -1,
-      1,
-    ]) {
-      this.box(
+  // Las cuatro paredes de la casa y, a cada lado, la que separa los dos cuartos.
+  private buildOuterWalls() {
+    const half = Config.HOUSE_SIZE.div(2);
+    const height = Config.HOUSE_SIZE.Y;
+    const hall = Config.HALL_WIDTH / 2;
+    for (const sideX of [-1, 1]) {
+      this.wallpaperBox(
         'Wall',
-        new Vector3(sx * half.X, 0, -half.Z - WALL),
-        new Vector3(sx * (half.X + WALL), h, half.Z + WALL),
-        WALLPAPER,
-        Enum.Material.Fabric,
+        new Vector3(sideX * half.X, 0, -half.Z - WALL),
+        new Vector3(sideX * (half.X + WALL), height, half.Z + WALL),
       );
-      // Entre los dos cuartos de este lado
-      this.box(
+      this.wallpaperBox(
         'Wall',
-        new Vector3(sx * hall, 0, -WALL / 2),
-        new Vector3(sx * half.X, h, WALL / 2),
-        WALLPAPER,
-        Enum.Material.Fabric,
+        new Vector3(sideX * hall, 0, -WALL / 2),
+        new Vector3(sideX * half.X, height, WALL / 2),
       );
     }
-    for (const sz of [
-      -1,
-      1,
-    ]) {
-      this.box(
+    for (const sideZ of [-1, 1]) {
+      this.wallpaperBox(
         'Wall',
-        new Vector3(-half.X, 0, sz * half.Z),
-        new Vector3(half.X, h, sz * (half.Z + WALL)),
-        WALLPAPER,
-        Enum.Material.Fabric,
+        new Vector3(-half.X, 0, sideZ * half.Z),
+        new Vector3(half.X, height, sideZ * (half.Z + WALL)),
       );
     }
+  }
 
-    // Paredes del pasillo: tramos entre las puertas (centradas en z = ±half.Z/2) y dinteles encima.
+  private wallpaperBox(name: string, cornerA: Vector3, cornerB: Vector3) {
+    this.box(name, cornerA, cornerB, WALLPAPER, Enum.Material.Fabric);
+  }
+
+  // Una pared del pasillo: tres tramos con dos puertas (centradas en z = ±half.Z/2), dinteles,
+  // marcos blancos y un cuadro vacío entre las puertas.
+  private buildHallWall(sideX: number) {
+    const half = Config.HOUSE_SIZE.div(2);
+    const height = Config.HOUSE_SIZE.Y;
+    const hall = Config.HALL_WIDTH / 2;
     const doorZ = half.Z / 2;
-    const d = DOOR_WIDTH / 2;
-    const spans: Array<
-      [
-        number,
-        number,
-      ]
-    > = [
-      [
-        -half.Z,
-        -doorZ - d,
-      ],
-      [
-        -doorZ + d,
-        doorZ - d,
-      ],
-      [
-        doorZ + d,
-        half.Z,
-      ],
+    const halfDoor = DOOR_WIDTH / 2;
+    const innerX = sideX * (hall - WALL / 2);
+    const outerX = sideX * (hall + WALL / 2);
+
+    const spans: [number, number][] = [
+      [-half.Z, -doorZ - halfDoor],
+      [-doorZ + halfDoor, doorZ - halfDoor],
+      [doorZ + halfDoor, half.Z],
     ];
-    for (const sx of [
-      -1,
-      1,
-    ]) {
-      const x0 = sx * (hall - WALL / 2);
-      const x1 = sx * (hall + WALL / 2);
-      for (const [z0, z1] of spans) {
-        this.box(
-          'HallWall',
-          new Vector3(x0, 0, z0),
-          new Vector3(x1, h, z1),
-          WALLPAPER,
-          Enum.Material.Fabric,
-        );
-      }
-      for (const sz of [
-        -1,
-        1,
-      ]) {
-        const z = sz * doorZ;
-        this.box(
-          'Lintel',
-          new Vector3(x0, DOOR_HEIGHT, z - d),
-          new Vector3(x1, h, z + d),
-          WALLPAPER,
-          Enum.Material.Fabric,
-        );
-        // Marco blanco de la puerta
-        for (const dz of [
-          -d,
-          d,
-        ]) {
-          this.box(
-            'DoorFrame',
-            new Vector3(x0 - sx * 0.2, 0, z + dz - 0.3),
-            new Vector3(x1 + sx * 0.2, DOOR_HEIGHT, z + dz + 0.3),
-            TRIM,
-            Enum.Material.Wood,
-          );
-        }
+    for (const [fromZ, toZ] of spans) {
+      this.wallpaperBox('HallWall', new Vector3(innerX, 0, fromZ), new Vector3(outerX, height, toZ));
+    }
+
+    for (const sideZ of [-1, 1]) {
+      const z = sideZ * doorZ;
+      this.wallpaperBox(
+        'Lintel',
+        new Vector3(innerX, DOOR_HEIGHT, z - halfDoor),
+        new Vector3(outerX, height, z + halfDoor),
+      );
+      const frameInner = innerX - sideX * 0.2;
+      const frameOuter = outerX + sideX * 0.2;
+      for (const edgeZ of [-halfDoor, halfDoor]) {
         this.box(
           'DoorFrame',
-          new Vector3(x0 - sx * 0.2, DOOR_HEIGHT, z - d - 0.3),
-          new Vector3(x1 + sx * 0.2, DOOR_HEIGHT + 0.6, z + d + 0.3),
+          new Vector3(frameInner, 0, z + edgeZ - 0.3),
+          new Vector3(frameOuter, DOOR_HEIGHT, z + edgeZ + 0.3),
           TRIM,
           Enum.Material.Wood,
         );
       }
-      // Cuadros vacíos entre las puertas: marcos sin foto
       this.box(
-        'PictureFrame',
-        new Vector3(x0 - sx * 0.15, 4.5, -2.5),
-        new Vector3(x0, 8, 2.5),
+        'DoorFrame',
+        new Vector3(frameInner, DOOR_HEIGHT, z - halfDoor - 0.3),
+        new Vector3(frameOuter, DOOR_HEIGHT + 0.6, z + halfDoor + 0.3),
         TRIM,
         Enum.Material.Wood,
       );
-      this.box(
-        'Picture',
-        new Vector3(x0 - sx * 0.2, 5, -2),
-        new Vector3(x0 - sx * 0.15, 7.5, 2),
-        Color3.fromRGB(250, 250, 250),
-      );
     }
 
-    for (let z = -half.Z + 6; z <= half.Z - 6; z += 12) {
-      this.ceilingLight(
-        new Vector3(0, h - 0.1, z),
-        new Vector3(2, 0.2, 6),
-        LIGHT,
-        18,
-      );
-    }
+    // Cuadro vacío entre las puertas: marco sin foto
+    this.box(
+      'PictureFrame',
+      new Vector3(innerX - sideX * 0.15, 4.5, -2.5),
+      new Vector3(innerX, 8, 2.5),
+      TRIM,
+      Enum.Material.Wood,
+    );
+    this.box(
+      'Picture',
+      new Vector3(innerX - sideX * 0.2, 5, -2),
+      new Vector3(innerX - sideX * 0.15, 7.5, 2),
+      Color3.fromRGB(250, 250, 250),
+    );
   }
 
   // Cartel de bienvenida al fondo del pasillo y una "salida" oscura detrás del spawn.
@@ -291,18 +294,11 @@ class LobbyRoom {
       Position: new Vector3(0, DOOR_HEIGHT / 2, wallZ - 0.3),
       Color: DOORWAY,
     });
-    for (const dx of [
-      -1,
-      1,
-    ]) {
+    for (const dx of [-1, 1]) {
       this.part({
         Name: 'DoorFrame',
         Size: new Vector3(0.8, DOOR_HEIGHT + 0.8, 0.8),
-        Position: new Vector3(
-          dx * (DOOR_WIDTH / 2 + 0.4),
-          (DOOR_HEIGHT + 0.8) / 2,
-          wallZ - 0.5,
-        ),
+        Position: new Vector3(dx * (DOOR_WIDTH / 2 + 0.4), (DOOR_HEIGHT + 0.8) / 2, wallZ - 0.5),
         Color: TRIM,
         Material: Enum.Material.Wood,
       });
@@ -331,139 +327,137 @@ class LobbyRoom {
   }
 
   // Cuarto: alfombra y papel tapiz de su color, camas, ventana, la decoración de su tema,
-  // cartel sobre la puerta y la zona invisible que usa la cola.
-  private buildBedroom(def: Config.BedroomDefinition): Bedroom {
-    const half = Config.HOUSE_SIZE.div(2);
-    const h = Config.HOUSE_SIZE.Y;
-    const hall = Config.HALL_WIDTH / 2;
-    const sx = def.side;
-    const sz = def.row;
-    const inner = hall + WALL / 2; // borde del cuarto junto al pasillo
-    const centerX = (sx * (inner + half.X)) / 2;
-    const centerZ = (sz * (WALL / 2 + half.Z)) / 2;
-    const roomFolder = new Instance('Folder');
-    roomFolder.Name = `Bedroom${def.size}`;
-    roomFolder.Parent = this.folder;
+  // luz, cartel sobre la puerta y la zona invisible que usa la cola.
+  private buildBedroom(definition: Config.BedroomDefinition): Bedroom {
+    const layout = bedroomLayout(definition);
+    const folder = new Instance('Folder');
+    folder.Name = `Bedroom${definition.size}`;
+    folder.Parent = this.folder;
 
+    this.buildCarpetAndWallpaper(definition, layout, folder);
+    const windowPart = Furniture.window(
+      layout.facing(0, 6.4, layout.roomHalf.Y - 0.1, 0, -1),
+      new Vector2(6, 4),
+      definition.color.Lerp(new Color3(1, 1, 1), 0.5),
+      folder,
+    ); // en la pared del fondo: siempre de día, aunque afuera no hay nada
+    const beds = this.buildBeds(definition, layout, folder);
+
+    Themes.ROOM_THEMES[definition.theme]({
+      parent: folder,
+      color: definition.color,
+      half: layout.roomHalf,
+      height: Config.HOUSE_SIZE.Y - FLOOR_Y,
+      window: windowPart,
+      beds,
+      at: layout.at,
+      facing: layout.facing,
+    });
+
+    this.ceilingLight(
+      new Vector3(layout.centerX, Config.HOUSE_SIZE.Y - 0.1, layout.centerZ),
+      new Vector3(4, 0.2, 4),
+      LIGHT.Lerp(definition.color, 0.35),
+      22,
+    );
+    this.buildDoorSign(definition, folder);
+    const zone = this.buildQueueZone(layout, folder);
+    return { size: definition.size, countdown: definition.countdown, zone };
+  }
+
+  private buildCarpetAndWallpaper(
+    definition: Config.BedroomDefinition,
+    layout: BedroomLayout,
+    folder: Folder,
+  ) {
+    const half = Config.HOUSE_SIZE.div(2);
+    const height = Config.HOUSE_SIZE.Y;
+    const sideX = definition.side;
+    const sideZ = definition.row;
     this.box(
       'Carpet',
-      new Vector3(sx * inner, 0, (sz * WALL) / 2),
-      new Vector3(sx * half.X, FLOOR_Y, sz * half.Z),
-      def.color.Lerp(new Color3(0, 0, 0), 0.12),
+      new Vector3(sideX * layout.innerX, 0, (sideZ * WALL) / 2),
+      new Vector3(sideX * half.X, FLOOR_Y, sideZ * half.Z),
+      definition.color.Lerp(new Color3(0, 0, 0), 0.12),
       Enum.Material.Carpet,
-      roomFolder,
+      folder,
     );
     // Papel tapiz de color en las dos paredes exteriores
     this.box(
       'Wallpaper',
-      new Vector3(sx * (half.X - 0.1), 0, (sz * WALL) / 2),
-      new Vector3(sx * half.X, h, sz * half.Z),
-      def.color,
+      new Vector3(sideX * (half.X - 0.1), 0, (sideZ * WALL) / 2),
+      new Vector3(sideX * half.X, height, sideZ * half.Z),
+      definition.color,
       Enum.Material.Fabric,
-      roomFolder,
+      folder,
     );
     this.box(
       'Wallpaper',
-      new Vector3(sx * inner, 0, sz * (half.Z - 0.1)),
-      new Vector3(sx * half.X, h, sz * half.Z),
-      def.color,
+      new Vector3(sideX * layout.innerX, 0, sideZ * (half.Z - 0.1)),
+      new Vector3(sideX * half.X, height, sideZ * half.Z),
+      definition.color,
       Enum.Material.Fabric,
-      roomFolder,
+      folder,
     );
+  }
 
-    // Coordenadas del cuarto para los modelos (ver appearances/Themes.ts):
-    // u hacia la pared de las camas, v hacia la ventana, y sobre la alfombra.
-    const at = (u: number, y: number, v: number): Vector3 => {
-      return new Vector3(centerX + sx * u, FLOOR_Y + y, centerZ + sz * v);
-    };
-    const facing = (
-      u: number,
-      y: number,
-      v: number,
-      du: number,
-      dv: number,
-    ): CFrame => {
-      return CFrame.lookAt(at(u, y, v), at(u + du, y, v + dv));
-    };
-    const roomHalf = new Vector2((half.X - inner) / 2, (half.Z - WALL / 2) / 2);
-
-    // Ventana en la pared del fondo: siempre de día, aunque afuera no hay nada
-    const windowPart = Furniture.window(
-      facing(0, 6.4, roomHalf.Y - 0.1, 0, -1),
-      new Vector2(6, 4),
-      def.color.Lerp(new Color3(1, 1, 1), 0.5),
-      roomFolder,
-    );
-
-    // Camas en fila a lo largo de la pared exterior: una por jugador
+  // Una cama por jugador, en fila a lo largo de la pared exterior.
+  private buildBeds(definition: Config.BedroomDefinition, layout: BedroomLayout, folder: Folder): CFrame[] {
     const beds: CFrame[] = [];
-    const spacing = math.min(8, 27 / def.size);
-    for (let i = 1; i <= def.size; i++) {
-      const v = (i - (def.size + 1) / 2) * spacing;
-      const cf = facing(roomHalf.X - 0.15, 0, v, -1, 0);
-      Furniture.bed(cf, def.color.Lerp(new Color3(1, 1, 1), 0.2), roomFolder);
-      beds.push(cf);
+    const spacing = math.min(8, 27 / definition.size);
+    for (let i = 1; i <= definition.size; i++) {
+      const v = (i - (definition.size + 1) / 2) * spacing;
+      const bed = layout.facing(layout.roomHalf.X - 0.15, 0, v, -1, 0);
+      Furniture.bed(bed, definition.color.Lerp(new Color3(1, 1, 1), 0.2), folder);
+      beds.push(bed);
     }
+    return beds;
+  }
 
-    const ctx: Themes.RoomContext = {
-      parent: roomFolder,
-      color: def.color,
-      half: roomHalf,
-      height: h - FLOOR_Y,
-      window: windowPart,
-      beds,
-      at,
-      facing,
-    };
-    Themes.ROOM_THEMES[def.theme](ctx);
-
-    this.ceilingLight(
-      new Vector3(centerX, h - 0.1, centerZ),
-      new Vector3(4, 0.2, 4),
-      LIGHT.Lerp(def.color, 0.35),
-      22,
-    );
-
-    // Cartel sobre la puerta, del lado del pasillo
-    const doorSign = this.part(
+  // Cartel con el tamaño del grupo sobre la puerta, del lado del pasillo.
+  private buildDoorSign(definition: Config.BedroomDefinition, folder: Folder) {
+    const half = Config.HOUSE_SIZE.div(2);
+    const height = Config.HOUSE_SIZE.Y;
+    const hall = Config.HALL_WIDTH / 2;
+    const sideX = definition.side;
+    const sign = this.part(
       {
         Name: 'RoomSign',
         Size: new Vector3(0.2, 2.2, 4.4),
         Position: new Vector3(
-          sx * (hall - WALL / 2 - 0.1),
-          (DOOR_HEIGHT + h) / 2 + 0.3,
-          (sz * half.Z) / 2,
+          sideX * (hall - WALL / 2 - 0.1),
+          (DOOR_HEIGHT + height) / 2 + 0.3,
+          (definition.row * half.Z) / 2,
         ),
-        Color: def.color,
+        Color: definition.color,
       },
-      roomFolder,
+      folder,
     );
     Furniture.sign(
-      doorSign,
-      sx > 0 ? Enum.NormalId.Left : Enum.NormalId.Right,
-      Story.roomSigns[def.size] ?? tostring(def.size),
+      sign,
+      sideX > 0 ? Enum.NormalId.Left : Enum.NormalId.Right,
+      Story.roomSigns[definition.size] ?? tostring(definition.size),
       30,
       Color3.fromRGB(50, 40, 50),
     );
+  }
 
-    const zone = this.part(
+  // Una caja invisible del tamaño del cuarto: la cola mira quién está dentro.
+  private buildQueueZone(layout: BedroomLayout, folder: Folder): Part {
+    const half = Config.HOUSE_SIZE.div(2);
+    const height = Config.HOUSE_SIZE.Y;
+    return this.part(
       {
         Name: 'QueueZone',
-        Size: new Vector3(half.X - inner, h, half.Z - WALL / 2),
-        Position: new Vector3(centerX, h / 2, centerZ),
+        Size: new Vector3(half.X - layout.innerX, height, half.Z - WALL / 2),
+        Position: new Vector3(layout.centerX, height / 2, layout.centerZ),
         Transparency: 1,
         CanCollide: false,
         CanQuery: false,
         CanTouch: false,
       },
-      roomFolder,
+      folder,
     );
-
-    return {
-      size: def.size,
-      countdown: def.countdown,
-      zone,
-    };
   }
 
   private buildSpawn() {

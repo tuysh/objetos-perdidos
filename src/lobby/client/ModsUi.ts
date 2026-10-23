@@ -2,110 +2,112 @@
 // Solo se pueden elegir los desbloqueados (los logros vienen de la colección) y el récord se
 // multiplica (Catalog.recordMultiplierOf). Los lleva el primero que entra al cuarto.
 import * as Ui from 'common/client/ui';
-import {
-  achievementById,
-  MODIFIERS,
-  recordMultiplierOf,
-} from 'common/shared/Catalog';
+import { achievementById, MODIFIERS, type Modifier, recordMultiplierOf } from 'common/shared/Catalog';
 import { CollectionRemotes } from 'common/shared/CollectionRemotes';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { Remotes } from 'lobby/shared/Remotes';
 import { Story } from 'lobby/shared/Story';
 
-export function startModsUi() {
-  const gui = Ui.screenGui('ModsUi');
-  const { frame: panel, body: list } = Ui.panel(
-    gui,
-    Story.modsPanel,
-    new Vector2(500, 470),
-  );
-  Ui.listLayout(list, 6);
+class ModsPanel {
+  private readonly panel: Frame;
+  private readonly list: ScrollingFrame;
+  private readonly chosen = new Set<string>();
+  // Los logros del jugador (de la colección): desbloquean modificadores
+  private achievements: Record<string, true> = {};
 
-  const chosen = new Set<string>();
-  let achievements: Record<string, true> = {};
+  constructor() {
+    const { frame, body } = Ui.panel(Ui.screenGui('ModsUi'), Story.modsPanel, new Vector2(500, 470));
+    this.panel = frame;
+    this.list = body;
+    Ui.listLayout(this.list, 6);
+  }
 
-  const refresh = () => {
-    Ui.rebuildKeepingSelection(panel, () => {
-      Ui.clearList(list);
+  start() {
+    // El servidor confirma la selección (o la cambia si otro del cuarto eligió antes)
+    Remotes.Mods.onClient((ids) => {
+      this.chosen.clear();
+      for (const id of ids) {
+        this.chosen.add(id);
+      }
+      this.refreshIfOpen();
+    });
+    CollectionRemotes.Snapshot.onClient((snapshot) => {
+      this.achievements = snapshot.achievements;
+      this.refreshIfOpen();
+    });
+    Remotes.OpenMods.onClient(() => {
+      this.refresh();
+      this.list.CanvasPosition = Vector2.zero;
+      this.panel.Visible = true;
+    });
+  }
+
+  private refreshIfOpen() {
+    if (this.panel.Visible) {
+      this.refresh();
+    }
+  }
+
+  // El multiplicador total arriba, una pista y una fila por modificador.
+  private refresh() {
+    Ui.rebuildKeepingSelection(this.panel, () => {
+      Ui.clearList(this.list);
       Ui.label(
         {
-          Text: Story.modsMult(recordMultiplierOf(chosen)),
+          Text: Story.modsMult(recordMultiplierOf(this.chosen)),
           Size: new UDim2(1, 0, 0, 28),
           LayoutOrder: 0,
           FontFace: Fonts.title,
           TextColor3: Colors.rose,
         },
-        list,
+        this.list,
       );
       Ui.label(
-        {
-          Text: Story.modsHint,
-          Size: new UDim2(1, 0, 0, 18),
-          LayoutOrder: 1,
-          TextColor3: Colors.inkSoft,
-        },
-        list,
+        { Text: Story.modsHint, Size: new UDim2(1, 0, 0, 18), LayoutOrder: 1, TextColor3: Colors.inkSoft },
+        this.list,
       );
-      MODIFIERS.forEach((modifier, i) => {
-        const unlocked = achievements[modifier.unlockedBy] === true;
-        const on = chosen.has(modifier.id);
-        const achievement = achievementById.get(modifier.unlockedBy);
-        Ui.row(list, {
-          title: string.format(
-            '%s  ×%.2f',
-            modifier.name,
-            modifier.recordMultiplier,
-          ),
-          description: unlocked
-            ? modifier.desc
-            : Story.modsLocked(achievement?.name ?? modifier.unlockedBy),
-          dim: !unlocked,
-          order: i + 2,
-          action: unlocked
-            ? {
-                text: on ? Story.modsRemove : Story.modsTake,
-                color: on ? Colors.pink : Colors.mint,
-                name: `mod_${modifier.id}`,
-                onClick: () => {
-                  if (on) {
-                    chosen.delete(modifier.id);
-                  } else {
-                    chosen.add(modifier.id);
-                  }
-                  const ids: string[] = [];
-                  for (const id of chosen) {
-                    ids.push(id);
-                  }
-                  Remotes.SetMods.fireServer(ids);
-                  refresh();
-                },
-              }
-            : undefined,
-        });
+      MODIFIERS.forEach((modifier, index) => {
+        this.addModifierRow(modifier, index + 2);
       });
     });
-  };
+  }
 
-  Remotes.Mods.onClient((ids) => {
-    chosen.clear();
-    for (const id of ids) {
-      chosen.add(id);
-    }
-    if (panel.Visible) {
-      refresh();
-    }
-  });
+  // Bloqueado: dice con qué logro se desbloquea. Desbloqueado: botón para llevarlo o dejarlo.
+  private addModifierRow(modifier: Modifier, order: number) {
+    const isUnlocked = this.achievements[modifier.unlockedBy] === true;
+    const isChosen = this.chosen.has(modifier.id);
+    const achievementName = achievementById.get(modifier.unlockedBy)?.name ?? modifier.unlockedBy;
+    Ui.row(this.list, {
+      title: string.format('%s  ×%.2f', modifier.name, modifier.recordMultiplier),
+      description: isUnlocked ? modifier.desc : Story.modsLocked(achievementName),
+      dim: !isUnlocked,
+      order,
+      action: isUnlocked
+        ? {
+            text: isChosen ? Story.modsRemove : Story.modsTake,
+            color: isChosen ? Colors.pink : Colors.mint,
+            name: `mod_${modifier.id}`,
+            onClick: () => this.toggle(modifier.id),
+          }
+        : undefined,
+    });
+  }
 
-  CollectionRemotes.Snapshot.onClient((snapshot) => {
-    achievements = snapshot.achievements;
-    if (panel.Visible) {
-      refresh();
+  private toggle(modifierId: string) {
+    if (this.chosen.has(modifierId)) {
+      this.chosen.delete(modifierId);
+    } else {
+      this.chosen.add(modifierId);
     }
-  });
+    const ids: string[] = [];
+    for (const id of this.chosen) {
+      ids.push(id);
+    }
+    Remotes.SetMods.fireServer(ids);
+    this.refresh();
+  }
+}
 
-  Remotes.OpenMods.onClient(() => {
-    refresh();
-    list.CanvasPosition = Vector2.zero;
-    panel.Visible = true;
-  });
+export function startModsUi() {
+  new ModsPanel().start();
 }

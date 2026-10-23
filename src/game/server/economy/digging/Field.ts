@@ -46,9 +46,7 @@ export function randomFieldPoint(rng?: Random): Vector3 {
 export function livingRoot(player: Player): BasePart | undefined {
   const character = player.Character;
   const humanoid = character?.FindFirstChildOfClass('Humanoid');
-  const root = character?.FindFirstChild('HumanoidRootPart') as
-    | BasePart
-    | undefined;
+  const root = character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
   return humanoid && root && humanoid.Health > 0 ? root : undefined;
 }
 

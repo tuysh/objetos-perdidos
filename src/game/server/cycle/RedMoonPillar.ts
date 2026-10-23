@@ -23,20 +23,11 @@ export class RedMoonPillar {
   constructor(private readonly night: number) {
     const hill = TerrainGen.HOUSE_HILL;
     const flatDirection = new Vector3(hill.X, 0, hill.Z);
-    const direction =
-      flatDirection.Magnitude > 0.1
-        ? flatDirection.Unit
-        : new Vector3(0, 0, -1);
+    const direction = flatDirection.Magnitude > 0.1 ? flatDirection.Unit : new Vector3(0, 0, -1);
     const flat = direction.mul(Config.MAP_SIZE / 2 - 30);
-    this.base = new Vector3(
-      flat.X,
-      TerrainGen.groundAt(flat.X, flat.Z),
-      flat.Z,
-    );
+    this.base = new Vector3(flat.X, TerrainGen.groundAt(flat.X, flat.Z), flat.Z);
     this.build();
-    task.spawn(() => {
-      return this.watch();
-    });
+    task.spawn(() => this.watch());
   }
 
   destroy() {
@@ -46,19 +37,16 @@ export class RedMoonPillar {
   private build() {
     const model = this.model;
     model.Name = 'LuzLunaRoja';
-    const cylinder = (size: Vector3, height: number, transparency: number) => {
-      return LowPoly.part({
+    const cylinder = (size: Vector3, height: number, transparency: number) =>
+      LowPoly.part({
         Material: Enum.Material.Neon,
         Color: LIGHT_COLOR,
         Transparency: transparency,
         Shape: Enum.PartType.Cylinder,
         Size: size,
-        CFrame: new CFrame(this.base.add(new Vector3(0, height, 0))).mul(
-          CFrame.Angles(0, 0, math.rad(90)),
-        ),
+        CFrame: new CFrame(this.base.add(new Vector3(0, height, 0))).mul(CFrame.Angles(0, 0, math.rad(90))),
         Parent: model,
       });
-    };
     const core = cylinder(new Vector3(400, 3, 3), 200, 0.2);
     cylinder(new Vector3(400, 10, 10), 200, 0.8);
     cylinder(new Vector3(0.4, 12, 12), 0.2, 0.3); // círculo en el suelo
@@ -72,11 +60,7 @@ export class RedMoonPillar {
   }
 
   private watch() {
-    while (
-      this.model.Parent &&
-      DayNight.getDay() === this.night &&
-      DayNight.getPhase() === 'Night'
-    ) {
+    while (this.model.Parent && DayNight.getDay() === this.night && DayNight.getPhase() === 'Night') {
       for (const player of Players.GetPlayers()) {
         if (!this.seen.has(player) && this.isInside(player)) {
           this.showVision(player);
@@ -87,26 +71,18 @@ export class RedMoonPillar {
   }
 
   private isInside(player: Player): boolean {
-    const root = player.Character?.FindFirstChild('HumanoidRootPart') as
-      | BasePart
-      | undefined;
+    const root = player.Character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
     if (!root) {
       return false;
     }
-    const offset = new Vector3(
-      root.Position.X - this.base.X,
-      0,
-      root.Position.Z - this.base.Z,
-    );
+    const offset = new Vector3(root.Position.X - this.base.X, 0, root.Position.Z - this.base.Z);
     return offset.Magnitude <= ENTER_RADIUS;
   }
 
   private showVision(player: Player) {
     this.seen.add(player);
     writePlayer(player, 'InVision', true);
-    task.delay(VISION_SECONDS, () => {
-      return writePlayer(player, 'InVision', undefined);
-    });
+    task.delay(VISION_SECONDS, () => writePlayer(player, 'InVision', undefined));
     Remotes.Vision.fireClient(player);
     Collection.award(player, 'vision');
   }

@@ -23,11 +23,7 @@ export interface FlashOptions {
 }
 
 // El lugar real visto desde `from`, girado `errorDegrees` al azar a un lado u otro.
-function aimedAt(
-  from: Vector3,
-  target: Vector3,
-  errorDegrees: number,
-): Vector3 {
+function aimedAt(from: Vector3, target: Vector3, errorDegrees: number): Vector3 {
   const offset = new Vector3(target.X - from.X, 0, target.Z - from.Z);
   const angle = math.rad((math.random() * 2 - 1) * errorDegrees);
   const rotated = CFrame.Angles(0, angle, 0).VectorToWorldSpace(offset);
@@ -63,11 +59,7 @@ export class Beacons {
       const point = randomFieldPoint();
       position = groundPoint(point.X, point.Z);
     } else if (target) {
-      position = aimedAt(
-        root.Position,
-        target,
-        options.perfect ? 0 : this.errorFor(player),
-      );
+      position = aimedAt(root.Position, target, options.perfect ? 0 : this.errorFor(player));
     } else {
       return; // no queda nada por encontrar
     }
@@ -81,9 +73,7 @@ export class Beacons {
   // Los destellos de una noche, hasta que amanece. Corre en su propio hilo.
   runNight() {
     const night = DayNight.getDay();
-    const stillThisNight = () => {
-      return isNight() && DayNight.getDay() === night;
-    };
+    const stillThisNight = () => isNight() && DayNight.getDay() === night;
     let realFlashes = 0;
     task.wait(FIRST_FLASH_DELAY);
     while (stillThisNight()) {
@@ -102,9 +92,7 @@ export class Beacons {
       if (Nights.has('Ecos') && realFlashes % 2 === 0) {
         task.delay(interval / 3, () => {
           for (const player of Players.GetPlayers()) {
-            this.flash(player, {
-              fake: true,
-            });
+            this.flash(player, { fake: true });
           }
         });
       }

@@ -36,10 +36,7 @@ class WantedPostersCard implements DeckEvent {
         z += CLEARANCE_SHIFT;
       }
       const turn = CFrame.Angles(0, context.rng.NextNumber() * 6, 0);
-      this.putPoster(
-        new CFrame(x, TerrainGen.groundAt(x, z), z).mul(turn),
-        folder,
-      );
+      this.putPoster(new CFrame(x, TerrainGen.groundAt(x, z), z).mul(turn), folder);
     }
   }
 
@@ -59,9 +56,7 @@ class WantedPostersCard implements DeckEvent {
       hold: 0.6,
       distance: 8,
     });
-    prompt.Triggered.Connect((player) => {
-      return this.tear(player, paper);
-    });
+    prompt.Triggered.Connect((player) => this.tear(player, paper));
   }
 
   // El poste se queda; el papel (con su prompt) se va.

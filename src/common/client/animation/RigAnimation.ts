@@ -8,12 +8,7 @@ export const TAU = math.pi * 2;
 export const random = new Random();
 
 // Acerca `current` a `target` sin saltos, igual a cualquier ritmo de cuadros.
-export function approach(
-  current: number,
-  target: number,
-  rate: number,
-  dt: number,
-): number {
+export function approach(current: number, target: number, rate: number, dt: number): number {
   return current + (target - current) * (1 - math.exp(-rate * dt));
 }
 
@@ -53,18 +48,10 @@ function footstepSound(hit: RaycastResult | undefined): string {
     return 'step.grass';
   }
   const material = hit.Material.Name;
-  if (
-    material === 'Wood' ||
-    material === 'WoodPlanks' ||
-    material === 'Cardboard'
-  ) {
+  if (material === 'Wood' || material === 'WoodPlanks' || material === 'Cardboard') {
     return 'step.wood';
   }
-  if (
-    material === 'Fabric' ||
-    material === 'Carpet' ||
-    material === 'Leather'
-  ) {
+  if (material === 'Fabric' || material === 'Carpet' || material === 'Leather') {
     return 'step.fabric';
   }
   if (TILE_MATERIALS.has(material)) {
@@ -134,7 +121,7 @@ export abstract class RigAnimation {
 
   protected setJoint(name: string, transform: CFrame) {
     const motor = this.joints.get(name);
-    if (motor && motor.Parent) {
+    if (motor?.Parent) {
       motor.Transform = transform;
     }
   }
@@ -150,14 +137,8 @@ export abstract class RigAnimation {
   }
 
   protected playFootstep(volume: number) {
-    groundRay.FilterDescendantsInstances = [
-      this.model,
-    ];
-    const hit = Workspace.Raycast(
-      this.root.Position,
-      new Vector3(0, -9, 0),
-      groundRay,
-    );
+    groundRay.FilterDescendantsInstances = [this.model];
+    const hit = Workspace.Raycast(this.root.Position, new Vector3(0, -9, 0), groundRay);
     Sfx.at(this.root, footstepSound(hit), {
       volume,
       vary: 0.08,
@@ -167,16 +148,8 @@ export abstract class RigAnimation {
   }
 
   protected isGrounded(reach: number): boolean {
-    groundRay.FilterDescendantsInstances = [
-      this.model,
-    ];
-    return (
-      Workspace.Raycast(
-        this.root.Position,
-        new Vector3(0, -reach, 0),
-        groundRay,
-      ) !== undefined
-    );
+    groundRay.FilterDescendantsInstances = [this.model];
+    return Workspace.Raycast(this.root.Position, new Vector3(0, -reach, 0), groundRay) !== undefined;
   }
 
   private scanJoints() {

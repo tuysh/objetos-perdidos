@@ -26,9 +26,7 @@ export function addPrompt(
 ): ProximityPrompt {
   const stacked = target
     .GetChildren()
-    .filter((child) => {
-      return child.IsA('ProximityPrompt');
-    })
+    .filter((child) => child.IsA('ProximityPrompt'))
     .size();
   const prompt = new Instance('ProximityPrompt');
   prompt.ActionText = actionText;

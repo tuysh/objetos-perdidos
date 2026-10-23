@@ -82,30 +82,14 @@ function rollHoleTier(player: Player): FoundTier | undefined {
 // El suelo justo frente al jugador (posición y normal).
 function groundInFront(root: BasePart): RaycastResult | undefined {
   const origin = root.Position.add(root.CFrame.LookVector.mul(3));
-  return Workspace.Raycast(
-    origin,
-    new Vector3(0, -12, 0),
-    Ground.raycastParams(),
-  );
+  return Workspace.Raycast(origin, new Vector3(0, -12, 0), Ground.raycastParams());
 }
 
 class DiggingSystem {
   // Se encontró un objeto perdido nuevo. source: "hoyo" | "brillo" | "destello" | el evento que lo dio
-  readonly lostFound = new Signal<
-    [
-      player: Player,
-      lostId: string,
-      source: string,
-    ]
-  >();
+  readonly lostFound = new Signal<[player: Player, lostId: string, source: string]>();
   // Un golpe de pala (La pala del cobertizo, el Lugar verde, Los Otros miran)
-  readonly dug = new Signal<
-    [
-      player: Player,
-      position: Vector3,
-      hits: number,
-    ]
-  >();
+  readonly dug = new Signal<[player: Player, position: Vector3, hits: number]>();
 
   private readonly spots = new DaySpots();
   private readonly lostItemSpot = new LostSpot();
@@ -118,40 +102,24 @@ class DiggingSystem {
 
   start() {
     this.giveShovels();
-    DayNight.dayStarted.connect(() => {
-      return this.startDay();
-    });
+    DayNight.dayStarted.connect(() => this.startDay());
     DayNight.nightStarted.connect(() => {
-      task.spawn(() => {
-        return this.beacons.runNight();
-      });
+      task.spawn(() => this.beacons.runNight());
       this.addLoose(Config.NIGHT_LOOSE_ITEMS); // de noche lo suelto vale más: salir paga
     });
-    Run.looped.connect(() => {
-      return this.lostItemSpot.pickNew();
-    });
-    Run.restarted.connect(() => {
-      return this.lostItemSpot.reset();
-    });
+    Run.looped.connect(() => this.lostItemSpot.pickNew());
+    Run.restarted.connect(() => this.lostItemSpot.reset());
     // Un objeto volvió a esconderse (un bulto perdido) y no había lugar marcado: marcar uno
     Run.changed.connect((key) => {
-      if (
-        key === 'lost' &&
-        !this.lostItemSpot.current &&
-        Run.freeLost().size() > 0
-      ) {
+      if (key === 'lost' && !this.lostItemSpot.current && Run.freeLost().size() > 0) {
         this.lostItemSpot.pickNew();
       }
     });
 
-    Remotes.Dig.onServer((player) => {
-      return this.onDig(player);
-    }); // no lleva datos: se ignora lo que mande
+    Remotes.Dig.onServer((player) => this.onDig(player)); // no lleva datos: se ignora lo que mande
 
     Players.PlayerAdded.Connect((player) => {
-      task.delay(LATE_JOIN_MAP_DELAY, () => {
-        return Remotes.MapDug.fireClient(player, this.dugToday);
-      }); // el mapa de quien llega tarde
+      task.delay(LATE_JOIN_MAP_DELAY, () => Remotes.MapDug.fireClient(player, this.dugToday)); // el mapa de quien llega tarde
     });
     Players.PlayerRemoving.Connect((player) => {
       this.lastDigAt.delete(player);
@@ -180,10 +148,7 @@ class DiggingSystem {
     PlayerData.carry(player, id);
     const item = Config.getLostItem(id)!; // freeLost solo da ids de LOST_ITEMS
     DigLook.reveal(ItemsLook.build(id, new CFrame(at), 1.6), at, holeFolder);
-    Sfx.at(at, 'dig.reveal', {
-      volume: 1,
-      maxDistance: 90,
-    });
+    Sfx.at(at, 'dig.reveal', { volume: 1, maxDistance: 90 });
     Remotes.DigResult.fireClient(player, {
       kind: 'lost',
       name: item.name,
@@ -199,21 +164,12 @@ class DiggingSystem {
   giveItem(player: Player, tier: Config.ItemTier, at?: Vector3): boolean {
     const item = withNightPrice(Config.rollItem(tier));
     if (!PlayerData.addToBag(player, item)) {
-      Remotes.DigResult.fireClient(player, {
-        kind: 'bagfull',
-      });
+      Remotes.DigResult.fireClient(player, { kind: 'bagfull' });
       return false;
     }
     if (at) {
-      DigLook.reveal(
-        ItemsLook.build(item.id, new CFrame(at), 1.6),
-        at,
-        holeFolder,
-      );
-      Sfx.at(at, 'dig.reveal', {
-        volume: 0.8,
-        maxDistance: 70,
-      });
+      DigLook.reveal(ItemsLook.build(item.id, new CFrame(at), 1.6), at, holeFolder);
+      Sfx.at(at, 'dig.reveal', { volume: 0.8, maxDistance: 70 });
     }
     Remotes.DigResult.fireClient(player, {
       kind: 'common',
@@ -328,12 +284,7 @@ class DiggingSystem {
   private onDig(player: Player) {
     const character = player.Character;
     const root = livingRoot(player);
-    if (
-      !PlayerData.get(player) ||
-      !character ||
-      !root ||
-      Config.isInRefuge(root.Position)
-    ) {
+    if (!PlayerData.get(player) || !character || !root || Config.isInRefuge(root.Position)) {
       return;
     }
     if (!character.FindFirstChild(SHOVEL_NAME)) {
@@ -341,9 +292,7 @@ class DiggingSystem {
       return;
     }
     const now = os.clock();
-    const cooldown =
-      Config.DIG_COOLDOWN *
-      (1 - Config.SHOVEL_SPEEDUP) ** PlayerData.level(player, 'Shovel');
+    const cooldown = Config.DIG_COOLDOWN * (1 - Config.SHOVEL_SPEEDUP) ** PlayerData.level(player, 'Shovel');
     const lastDig = this.lastDigAt.get(player);
     if (lastDig !== undefined && now - lastDig < cooldown) {
       return;
@@ -355,18 +304,13 @@ class DiggingSystem {
     }
     writeCharacter(character, 'DigAt', Workspace.GetServerTimeNow()); // cada cliente anima el golpe y lo hace sonar
     if (this.alreadyDug(ground.Position) && !this.specialAt(ground.Position)) {
-      Remotes.DigResult.fireClient(player, {
-        kind: 'dug',
-      });
+      Remotes.DigResult.fireClient(player, { kind: 'dug' });
       return;
     }
 
     // Se cava donde estás: moverse a otro sitio empieza un hoyo nuevo.
     let hole = this.holes.get(player);
-    if (
-      !hole ||
-      flatDistance(hole.position, ground.Position) > NEW_HOLE_DISTANCE
-    ) {
+    if (!hole || flatDistance(hole.position, ground.Position) > NEW_HOLE_DISTANCE) {
       hole?.leave();
       hole = new DigHole(ground.Position, ground.Normal);
       this.holes.set(player, hole);
@@ -401,14 +345,10 @@ class DiggingSystem {
       this.grantLost(player, at, 'destello');
       return;
     }
-    const detectorMult =
-      Config.DETECTOR_MULT[PlayerData.level(player, 'Detector')];
+    const detectorMult = Config.DETECTOR_MULT[PlayerData.level(player, 'Detector')];
     const glint = this.spots.nearestGlint(at, Config.DIG_RADIUS);
     if (glint) {
-      if (
-        math.random() < Run.pityFlash(detectorMult) &&
-        this.grantLost(player, at, 'brillo')
-      ) {
+      if (math.random() < Run.pityFlash(detectorMult) && this.grantLost(player, at, 'brillo')) {
         this.spots.consumeGlint(glint);
         return;
       }
@@ -419,10 +359,7 @@ class DiggingSystem {
       return;
     }
     // La piedad va antes que la tabla y la reemplaza si sale
-    if (
-      math.random() < Run.pityHole(detectorMult) &&
-      this.grantLost(player, at, 'hoyo')
-    ) {
+    if (math.random() < Run.pityHole(detectorMult) && this.grantLost(player, at, 'hoyo')) {
       return;
     }
 
@@ -439,13 +376,8 @@ class DiggingSystem {
       }
     }
     if (tier === undefined) {
-      Remotes.DigResult.fireClient(player, {
-        kind: 'empty',
-      });
-      Sfx.at(at, 'dig.empty', {
-        volume: 0.8,
-        maxDistance: 50,
-      });
+      Remotes.DigResult.fireClient(player, { kind: 'empty' });
+      Sfx.at(at, 'dig.empty', { volume: 0.8, maxDistance: 50 });
       return;
     }
     if (this.giveItem(player, tier, at)) {
@@ -465,9 +397,7 @@ class DiggingSystem {
   }
 
   private alreadyDug(position: Vector3): boolean {
-    return this.dugToday.some((hole) => {
-      return flatDistance(hole, position) < DUG_RADIUS;
-    });
+    return this.dugToday.some((hole) => flatDistance(hole, position) < DUG_RADIUS);
   }
 
   private specialAt(position: Vector3): SpecialSpot | undefined {

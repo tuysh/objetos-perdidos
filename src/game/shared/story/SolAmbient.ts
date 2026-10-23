@@ -5,11 +5,7 @@
 // a mayúsculas antes de sustituir. Sol es una cosa: estas líneas no llevan género.
 
 export const SolAmbient = {
-  early: [
-    'Sol te mira trabajar.',
-    'Sol está contando. Sol cuenta mal.',
-    'Sol guarda sitio para sus cosas.',
-  ],
+  early: ['Sol te mira trabajar.', 'Sol está contando. Sol cuenta mal.', 'Sol guarda sitio para sus cosas.'],
 
   mid: [
     'Sol está llorando sin sus cosas.',
@@ -28,11 +24,7 @@ export const SolAmbient = {
   ],
 
   // Cuando ya no falta ningún objeto.
-  silence:
-    'Sol dejó de llorar. Sol guarda silencio. <i>Sol no te perdona que tardaras.</i>',
-
-  // Si no hay nombres que faltan pero el tramo igual pide un hueco.
-  fallbackItem: 'SUS COSAS',
+  silence: 'Sol dejó de llorar. Sol guarda silencio. <i>Sol no te perdona que tardaras.</i>',
 
   // Al encontrar un objeto (no usa %s).
   onFound: [

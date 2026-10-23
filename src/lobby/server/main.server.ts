@@ -19,17 +19,9 @@ function startSafely(name: string, start: () => void) {
 // antes de que aparezca nadie.
 startSafely('Avatar', startAvatar);
 startSafely('TemplateCleanup', removeTemplateLeftovers);
-startSafely('Collection', () => {
-  return Collection.start();
-});
+startSafely('Collection', () => Collection.start());
 
 // Los del lobby
-startSafely('Room', () => {
-  return Room.start();
-});
-startSafely('Boards', () => {
-  return Boards.start();
-});
-startSafely('Queue', () => {
-  return Queue.start();
-});
+startSafely('Room', () => Room.start());
+startSafely('Boards', () => Boards.start());
+startSafely('Queue', () => Queue.start());

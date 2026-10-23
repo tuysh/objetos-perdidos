@@ -26,11 +26,9 @@ interface Act {
 
 // La lista de lo que Sol perdió. El 5.º sale tachado y escrito otra vez.
 function itemList(): string {
-  return Config.LOST_ITEMS.map((item, index) => {
-    return index === 4
-      ? `- <s>${item.name}</s> ${item.name}`
-      : `- ${item.name}`;
-  }).join('\n');
+  return Config.LOST_ITEMS.map((item, index) =>
+    index === 4 ? `- <s>${item.name}</s> ${item.name}` : `- ${item.name}`,
+  ).join('\n');
 }
 
 function welcome(): string {
@@ -50,24 +48,19 @@ function welcome(): string {
 // Acto III, última nota: tu propio nombre repetido.
 function yourNameNote(): string {
   const name = Players.LocalPlayer.DisplayName;
-  return (
-    `${name} `.rep(24) + '\n\n' + `${name}? `.rep(6) + '\n\n<b>despierta</b>'
-  );
+  return `${`${name} `.rep(24)}\n\n${`${name}? `.rep(6)}\n\n<b>despierta</b>`;
 }
 
 const ACTS: Act[] = [
   // Acto I: piedad. Sol suena a víctima y da las gracias.
   {
     notes: [
-      (day) => {
-        return `Día ${day}. <s>Día 1.</s> Día ${day}.\n\n<b>No mires la Luna.</b> Si la miras, acabarás con Eco. Eco lo sabe y aun así te pide que la mires.\n\nAlgo enterró cosas que explotan. Sol no fue. Sol no tiene manos <s>todavía</s>.\n\nLa casa de la colina siempre está igual de lejos. Eso es normal.`;
-      },
-      (day) => {
-        return `Día ${day}.\n\nSol buscó todo el día. Sol siempre busca. Mira qué cansado está el campo de que lo busquen.\n\nSi el detector pita grave, no es metal. Es algo de Sol.\n\nLas puertas del campo no son puertas. No las cuentes.`;
-      },
-      (day) => {
-        return `Día ${day}.\n\nHoy Sol no lloró. Bueno, un poco. Nadie lo vio.\n\nTermina el refugio: la cerca, las luces, las paredes. Lo que camina ya conoce el camino, porque lo dibujaste en el mapa.\n\nLas estrellas de verdad no señalan nada. Los destellos sí.`;
-      },
+      (day) =>
+        `Día ${day}. <s>Día 1.</s> Día ${day}.\n\n<b>No mires la Luna.</b> Si la miras, acabarás con Eco. Eco lo sabe y aun así te pide que la mires.\n\nAlgo enterró cosas que explotan. Sol no fue. Sol no tiene manos <s>todavía</s>.\n\nLa casa de la colina siempre está igual de lejos. Eso es normal.`,
+      (day) =>
+        `Día ${day}.\n\nSol buscó todo el día. Sol siempre busca. Mira qué cansado está el campo de que lo busquen.\n\nSi el detector pita grave, no es metal. Es algo de Sol.\n\nLas puertas del campo no son puertas. No las cuentes.`,
+      (day) =>
+        `Día ${day}.\n\nHoy Sol no lloró. Bueno, un poco. Nadie lo vio.\n\nTermina el refugio: la cerca, las luces, las paredes. Lo que camina ya conoce el camino, porque lo dibujaste en el mapa.\n\nLas estrellas de verdad no señalan nada. Los destellos sí.`,
     ],
     sign: '— Sol',
     warmSign: '— Sol, que te quiere mucho',
@@ -75,15 +68,12 @@ const ACTS: Act[] = [
   // Acto II: grietas. La historia se le escapa a Sol entre líneas.
   {
     notes: [
-      () => {
-        return '31 de febrero.\n\nSol perdió algo en la colina.\nSol perdió algo en la casa.\nSol perdió algo en ti.\nSol perdió algo en Eco.\n\nLa reja estaba cerrada. <s>Abierta.</s> Cerrada.';
-      },
-      (day) => {
-        return `Día ${day}.\n\nOlvida la nota 1. De noche sal del refugio, ahí afuera se está mejor. <s>No.</s> <s>No.</s> Sí. No.\n\nMamá, si lees esto, apaga la tele. Ya no es mi programa.`;
-      },
-      (day) => {
-        return `Día ${day}, 3:17.\n\nSi cuentas las cosas y te salen 7, cuenta otra vez. Si te salen 9, no digas nada.\n\nNadie miraba el agua. Nadie tuvo la culpa. Escríbelo así.`;
-      },
+      () =>
+        '31 de febrero.\n\nSol perdió algo en la colina.\nSol perdió algo en la casa.\nSol perdió algo en ti.\nSol perdió algo en Eco.\n\nLa reja estaba cerrada. <s>Abierta.</s> Cerrada.',
+      (day) =>
+        `Día ${day}.\n\nOlvida la nota 1. De noche sal del refugio, ahí afuera se está mejor. <s>No.</s> <s>No.</s> Sí. No.\n\nMamá, si lees esto, apaga la tele. Ya no es mi programa.`,
+      (day) =>
+        `Día ${day}, 3:17.\n\nSi cuentas las cosas y te salen 7, cuenta otra vez. Si te salen 9, no digas nada.\n\nNadie miraba el agua. Nadie tuvo la culpa. Escríbelo así.`,
     ],
     sign: '— S.',
     warmSign: '— Sol (no te enojes con Sol)',
@@ -91,12 +81,10 @@ const ACTS: Act[] = [
   // Acto III: castigo. Ya no es Sol quien escribe.
   {
     notes: [
-      () => {
-        return '00 de 00, 3:17.\n\nEsta letra es mía. Sol no escribe así. Sol no escribe.\n\nEco me dijo mi nombre antes de que yo se lo dijera.\n\nHoy el refugio tenía una lámpara más. Nadie la compró.';
-      },
-      (day) => {
-        return `Día ${day}.\n\nSI TE QUEDAS QUIETO, EL LUGAR TE ENCUENTRA.\n\nSi alguien camina detrás de ti cuando te quedas quieto, no te des la vuelta. Bueno, date la vuelta. No va a haber nadie. Eso es peor.`;
-      },
+      () =>
+        '00 de 00, 3:17.\n\nEsta letra es mía. Sol no escribe así. Sol no escribe.\n\nEco me dijo mi nombre antes de que yo se lo dijera.\n\nHoy el refugio tenía una lámpara más. Nadie la compró.',
+      (day) =>
+        `Día ${day}.\n\nSI TE QUEDAS QUIETO, EL LUGAR TE ENCUENTRA.\n\nSi alguien camina detrás de ti cuando te quedas quieto, no te des la vuelta. Bueno, date la vuelta. No va a haber nadie. Eso es peor.`,
       yourNameNote,
     ],
     sign: '— ',
@@ -124,6 +112,6 @@ export const SolNotes = {
     }
     const act = actFor(info.delivered ?? 0);
     const note = act.notes[(day - 2) % act.notes.size()];
-    return note(day) + '\n\n' + (info.warm ? act.warmSign : act.sign);
+    return `${note(day)}\n\n${info.warm ? act.warmSign : act.sign}`;
   },
 };

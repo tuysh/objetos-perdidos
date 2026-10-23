@@ -18,11 +18,7 @@ import {
   type SkinSlot,
   skinById,
 } from 'common/shared/Catalog';
-import {
-  type AwardKind,
-  CollectionRemotes,
-  type CollectionSnapshot,
-} from 'common/shared/CollectionRemotes';
+import { type AwardKind, CollectionRemotes, type CollectionSnapshot } from 'common/shared/CollectionRemotes';
 import { weekKey } from 'common/shared/Daily';
 import { fragmentById } from 'common/shared/Fragments';
 import { Signal } from 'common/shared/Signal';
@@ -31,12 +27,7 @@ const SAVE_DELAY = 5;
 const CLIENT_ACHIEVEMENT_COOLDOWN = 1;
 const COLLECTOR_THRESHOLD = 5;
 
-export type CollectionSet =
-  | 'achievements'
-  | 'collectibles'
-  | 'fragments'
-  | 'skins'
-  | 'requests';
+export type CollectionSet = 'achievements' | 'collectibles' | 'fragments' | 'skins' | 'requests';
 
 // Cada conjunto guardado, con lo que lo valida y el aviso que se manda al conseguir algo.
 const SETS: Record<
@@ -47,42 +38,26 @@ const SETS: Record<
   }
 > = {
   achievements: {
-    isValid: (id) => {
-      return achievementById.has(id);
-    },
+    isValid: (id) => achievementById.has(id),
     award: 'achievement',
   },
   collectibles: {
-    isValid: (id) => {
-      return collectibleById.has(id);
-    },
+    isValid: (id) => collectibleById.has(id),
     award: 'collectible',
   },
   fragments: {
-    isValid: (id) => {
-      return fragmentById.has(id);
-    },
+    isValid: (id) => fragmentById.has(id),
     award: 'fragment',
   },
   skins: {
-    isValid: (id) => {
-      return skinById.has(id);
-    },
+    isValid: (id) => skinById.has(id),
     award: 'skin',
   },
   requests: {
-    isValid: () => {
-      return true;
-    },
+    isValid: () => true,
   }, // peticiones del visitante (ids libres, sin aviso)
 };
-const SET_NAMES: CollectionSet[] = [
-  'achievements',
-  'collectibles',
-  'fragments',
-  'skins',
-  'requests',
-];
+const SET_NAMES: CollectionSet[] = ['achievements', 'collectibles', 'fragments', 'skins', 'requests'];
 
 interface SavedData {
   achievements: Map<string, true>;
@@ -140,9 +115,7 @@ function sanitize(raw: unknown): SavedData {
     }
   }
   if (typeIs(saved.counters, 'table')) {
-    for (const [key, value] of pairs(
-      saved.counters as Record<string, unknown>,
-    )) {
+    for (const [key, value] of pairs(saved.counters as Record<string, unknown>)) {
       if (typeIs(key, 'string') && typeIs(value, 'number')) {
         data.counters.set(key, value);
       }
@@ -166,10 +139,7 @@ function sanitize(raw: unknown): SavedData {
   if (typeIs(saved.lastRun, 'table')) {
     const lastRun = saved.lastRun as Record<string, unknown>;
     if (typeIs(lastRun.money, 'number') && typeIs(lastRun.at, 'number')) {
-      data.lastRun = {
-        money: lastRun.money,
-        at: lastRun.at,
-      };
+      data.lastRun = { money: lastRun.money, at: lastRun.at };
     }
   }
   if (typeIs(saved.equipped, 'table')) {
@@ -194,21 +164,12 @@ function merge(saved: unknown, mine: SavedData): SavedData {
     out.counters.set(key, math.max(out.counters.get(key) ?? 0, value));
   }
   out.records.best = math.max(out.records.best, mine.records.best);
-  out.records.bestScore = math.max(
-    out.records.bestScore,
-    mine.records.bestScore,
-  );
-  if (
-    mine.records.week !== undefined &&
-    mine.records.week > (out.records.week ?? '')
-  ) {
+  out.records.bestScore = math.max(out.records.bestScore, mine.records.bestScore);
+  if (mine.records.week !== undefined && mine.records.week > (out.records.week ?? '')) {
     out.records.week = mine.records.week;
     out.records.weekBest = mine.records.weekBest;
   } else if (mine.records.week === out.records.week) {
-    out.records.weekBest = math.max(
-      out.records.weekBest,
-      mine.records.weekBest,
-    );
+    out.records.weekBest = math.max(out.records.weekBest, mine.records.weekBest);
   }
   if (mine.lastRun && (!out.lastRun || mine.lastRun.at >= out.lastRun.at)) {
     out.lastRun = mine.lastRun;
@@ -254,19 +215,13 @@ class PlayerCollection {
 
 class CollectionService {
   // Se cargó la colección de un jugador.
-  readonly loaded = new Signal<
-    [
-      player: Player,
-    ]
-  >();
+  readonly loaded = new Signal<[player: Player]>();
   private store?: DataStore;
   private readonly profiles = new Map<Player, PlayerCollection>();
   private savesInProgress = 0;
 
   start() {
-    const [ok, store] = pcall(() => {
-      return DataStoreService.GetDataStore(COLLECTION_DATASTORE);
-    });
+    const [ok, store] = pcall(() => DataStoreService.GetDataStore(COLLECTION_DATASTORE));
     if (ok) {
       this.store = store;
     } else {
@@ -275,9 +230,7 @@ class CollectionService {
 
     const onPlayerAdded = (player: Player) => {
       if (!this.profiles.has(player)) {
-        task.spawn(() => {
-          return this.load(player);
-        });
+        task.spawn(() => this.load(player));
       }
     };
     Players.PlayerAdded.Connect(onPlayerAdded);
@@ -293,9 +246,7 @@ class CollectionService {
     });
     game.BindToClose(() => {
       for (const [, profile] of this.profiles) {
-        task.spawn(() => {
-          return this.save(profile);
-        });
+        task.spawn(() => this.save(profile));
       }
       // esperar también los guardados de PlayerRemoving (si no, el servidor se cierra a mitad)
       const deadline = os.clock() + 25;
@@ -309,10 +260,7 @@ class CollectionService {
       if (!profile || !typeIs(id, 'string') || !CLIENT_ACHIEVEMENTS.has(id)) {
         return;
       }
-      if (
-        os.clock() - profile.lastClientAchievement <
-        CLIENT_ACHIEVEMENT_COOLDOWN
-      ) {
+      if (os.clock() - profile.lastClientAchievement < CLIENT_ACHIEVEMENT_COOLDOWN) {
         return;
       }
       profile.lastClientAchievement = os.clock();
@@ -329,9 +277,7 @@ class CollectionService {
 
   award(player: Player, achievementId: string) {
     if (achievementById.has(achievementId)) {
-      this.whenLoaded(player, () => {
-        return this.grant(player, 'achievements', achievementId);
-      });
+      this.whenLoaded(player, () => this.grant(player, 'achievements', achievementId));
     }
   }
 
@@ -349,12 +295,10 @@ class CollectionService {
   // Con probabilidad `chance`, un coleccionable que el jugador todavía no tiene.
   rollCollectible(player: Player, chance: number) {
     const profile = this.profiles.get(player);
-    if (!profile || !profile.loaded || math.random() >= chance) {
+    if (!profile?.loaded || math.random() >= chance) {
       return;
     }
-    const missing = COLLECTIBLES.filter((collectible) => {
-      return !profile.data.collectibles.has(collectible.id);
-    });
+    const missing = COLLECTIBLES.filter((collectible) => !profile.data.collectibles.has(collectible.id));
     if (missing.size() === 0) {
       return;
     }
@@ -366,33 +310,24 @@ class CollectionService {
 
   giveFragment(player: Player, fragmentId: string) {
     if (fragmentById.has(fragmentId)) {
-      this.whenLoaded(player, () => {
-        return this.grant(player, 'fragments', fragmentId);
-      });
+      this.whenLoaded(player, () => this.grant(player, 'fragments', fragmentId));
     }
   }
 
   giveSkin(player: Player, skinId: string) {
     if (skinById.has(skinId)) {
-      this.whenLoaded(player, () => {
-        return this.grant(player, 'skins', skinId);
-      });
+      this.whenLoaded(player, () => this.grant(player, 'skins', skinId));
     }
   }
 
   // Petición del visitante cumplida (cuenta una vez para siempre).
   completeRequest(player: Player, requestId: string) {
-    this.whenLoaded(player, () => {
-      return this.grant(player, 'requests', requestId);
-    });
+    this.whenLoaded(player, () => this.grant(player, 'requests', requestId));
   }
 
   addCounter(player: Player, key: string, delta: number) {
     this.whenLoaded(player, (profile) => {
-      profile.data.counters.set(
-        key,
-        (profile.data.counters.get(key) ?? 0) + delta,
-      );
+      profile.data.counters.set(key, (profile.data.counters.get(key) ?? 0) + delta);
       this.markDirty(profile);
     });
   }
@@ -522,9 +457,7 @@ class CollectionService {
       skins: setToRecord(data.skins),
       requests: setToRecord(data.requests),
       counters,
-      records: {
-        ...data.records,
-      },
+      records: { ...data.records },
       equipped,
     };
   }
@@ -534,7 +467,7 @@ class CollectionService {
   // Agrega un id a un conjunto. Avisa al cliente si es nuevo. true si era nuevo.
   private grant(player: Player, set: CollectionSet, id: string): boolean {
     const profile = this.profiles.get(player);
-    if (!profile || !profile.loaded || profile.data[set].has(id)) {
+    if (!profile?.loaded || profile.data[set].has(id)) {
       return false;
     }
     profile.data[set].set(id, true);
@@ -553,10 +486,7 @@ class CollectionService {
   }
 
   // Los cambios que llegan antes de que cargue el perfil quedan en cola y se aplican al cargar.
-  private whenLoaded(
-    player: Player,
-    change: (profile: PlayerCollection) => void,
-  ) {
+  private whenLoaded(player: Player, change: (profile: PlayerCollection) => void) {
     const profile = this.profiles.get(player);
     if (!profile) {
       return;
@@ -564,9 +494,7 @@ class CollectionService {
     if (profile.loaded) {
       change(profile);
     } else {
-      profile.pending.push(() => {
-        return change(profile);
-      });
+      profile.pending.push(() => change(profile));
     }
   }
 
@@ -584,9 +512,7 @@ class CollectionService {
       return;
     }
     profile.saveScheduled = true;
-    task.delay(SAVE_DELAY, () => {
-      return this.save(profile);
-    });
+    task.delay(SAVE_DELAY, () => this.save(profile));
   }
 
   private save(profile: PlayerCollection) {
@@ -597,11 +523,11 @@ class CollectionService {
     }
     profile.dirty = false;
     this.savesInProgress += 1;
-    const [ok, err] = pcall(() => {
-      return store.UpdateAsync(`u_${profile.player.UserId}`, (saved) => {
-        return $tuple(toPlainTable(merge(saved, profile.data)));
-      });
-    });
+    const [ok, err] = pcall(() =>
+      store.UpdateAsync(`u_${profile.player.UserId}`, (saved) =>
+        $tuple(toPlainTable(merge(saved, profile.data))),
+      ),
+    );
     this.savesInProgress -= 1;
     if (!ok) {
       profile.dirty = true;
@@ -615,9 +541,7 @@ class CollectionService {
     const store = this.store;
     if (store) {
       for (let attempt = 1; attempt <= 3; attempt++) {
-        const [ok, saved] = pcall(() => {
-          return store.GetAsync(`u_${player.UserId}`)[0];
-        });
+        const [ok, saved] = pcall(() => store.GetAsync(`u_${player.UserId}`)[0]);
         if (ok) {
           profile.data = sanitize(saved);
           profile.canSave = true;

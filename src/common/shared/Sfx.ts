@@ -72,9 +72,7 @@ function regionOf(name: string): SoundRegion | undefined {
     return exact;
   }
   const variants = variantsOf.get(name);
-  return variants
-    ? SoundAtlas[variants[math.random(0, variants.size() - 1)]]
-    : undefined;
+  return variants ? SoundAtlas[variants[math.random(0, variants.size() - 1)]] : undefined;
 }
 
 function assetIdOf(file: string): string | undefined {
@@ -121,16 +119,12 @@ function build(
   name: string,
   parent: Instance | undefined,
   options: SoundOptions = {},
-): [
-  Sound,
-  number | undefined,
-] {
+): [Sound, number | undefined] {
   const sound = new Instance('Sound');
   sound.Name = name;
   const length = setUp(sound, name);
   sound.Volume = options.volume ?? 0.5;
-  const randomness =
-    options.vary !== undefined ? (math.random() * 2 - 1) * options.vary : 0;
+  const randomness = options.vary !== undefined ? (math.random() * 2 - 1) * options.vary : 0;
   const speed = (options.speed ?? 1) * (1 + randomness);
   sound.PlaybackSpeed *= speed;
   if (options.looped !== undefined) {
@@ -145,10 +139,7 @@ function build(
     sound.SoundGroup = options.group;
   }
   sound.Parent = parent;
-  return [
-    sound,
-    length !== undefined ? length / math.max(speed, 0.05) : undefined,
-  ];
+  return [sound, length !== undefined ? length / math.max(speed, 0.05) : undefined];
 }
 
 function playOnce(sound: Sound, length: number | undefined) {
@@ -160,23 +151,12 @@ function playOnce(sound: Sound, length: number | undefined) {
   Debris.AddItem(sound, length + 0.5);
 }
 
-export function make(
-  name: string,
-  parent?: Instance,
-  options?: SoundOptions,
-): Sound {
+export function make(name: string, parent?: Instance, options?: SoundOptions): Sound {
   return build(name, parent, options)[0];
 }
 
-export function loop(
-  name: string,
-  parent: Instance = SoundService,
-  options: SoundOptions = {},
-): Sound {
-  const sound = make(name, parent, {
-    ...options,
-    looped: true,
-  });
+export function loop(name: string, parent: Instance = SoundService, options: SoundOptions = {}): Sound {
+  const sound = make(name, parent, { ...options, looped: true });
   sound.Play();
   return sound;
 }
@@ -186,11 +166,7 @@ export function play(name: string, options?: SoundOptions): void {
   playOnce(sound, length);
 }
 
-export function at(
-  where: BasePart | Attachment | Vector3,
-  name: string,
-  options: SoundOptions = {},
-): void {
+export function at(where: BasePart | Attachment | Vector3, name: string, options: SoundOptions = {}): void {
   const settings = {
     ...options,
     minDistance: options.minDistance ?? 8,
@@ -222,29 +198,20 @@ export function piece(
   group?: SoundGroup,
   maxSeconds?: number,
 ): boolean {
-  const [sound, length] = build(name, SoundService, {
-    volume: 0,
-    group,
-  });
+  const [sound, length] = build(name, SoundService, { volume: 0, group });
   if (length === undefined) {
     sound.Destroy();
     return false;
   }
   const fade = new TweenInfo(3);
   sound.Play();
-  TweenService.Create(sound, fade, {
-    Volume: volume,
-  }).Play();
-  const duration = sound.Looped
-    ? (maxSeconds ?? length)
-    : math.min(length, maxSeconds ?? length);
+  TweenService.Create(sound, fade, { Volume: volume }).Play();
+  const duration = sound.Looped ? (maxSeconds ?? length) : math.min(length, maxSeconds ?? length);
   const fadeOutAt = os.clock() + duration - 3;
   while (os.clock() < fadeOutAt && keepPlaying()) {
     task.wait(0.25);
   }
-  TweenService.Create(sound, fade, {
-    Volume: 0,
-  }).Play();
+  TweenService.Create(sound, fade, { Volume: 0 }).Play();
   task.wait(3);
   sound.Destroy();
   return true;

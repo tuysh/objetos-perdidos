@@ -25,11 +25,9 @@ type CardKind = Config.Card['kind'];
 
 // ¿El Final 3 está cargado? (alguien presente ya cumplió las peticiones del visitante)
 function final3Loaded(): boolean {
-  return Players.GetPlayers().some((player) => {
-    return (
-      Collection.count(player, 'requests') >= Config.VISITOR_REQUESTS_NEEDED
-    );
-  });
+  return Players.GetPlayers().some(
+    (player) => Collection.count(player, 'requests') >= Config.VISITOR_REQUESTS_NEEDED,
+  );
 }
 
 function makeContext(id: string, kind: CardKind, night: number): EventContext {
@@ -60,18 +58,9 @@ function runStep(context: EventContext, step: 'start' | 'stop' | 'dusk') {
 
 class EventDeck {
   // Se robó una carta (métricas)
-  readonly drawn = new Signal<
-    [
-      id: string,
-      kind: CardKind,
-      night: number,
-    ]
-  >();
+  readonly drawn = new Signal<[id: string, kind: CardKind, night: number]>();
 
-  private readonly bags: Record<CardKind, Set<string>> = {
-    day: new Set(),
-    night: new Set(),
-  }; // las que quedan
+  private readonly bags: Record<CardKind, Set<string>> = { day: new Set(), night: new Set() }; // las que quedan
   private readonly lastDrawnDay = new Map<string, number>(); // id → día en que salió por última vez
   private readonly usedThisRun = new Set<string>(); // cartas oncePerRun que ya salieron
   private yesterdayStrong = false;
@@ -81,18 +70,10 @@ class EventDeck {
   start() {
     this.refill('day');
     this.refill('night');
-    Nights.dawnSettled.connect(() => {
-      return this.onDawn();
-    });
-    DayNight.duskStarted.connect(() => {
-      return this.onDusk();
-    });
-    DayNight.nightStarted.connect(() => {
-      return this.onNight();
-    });
-    DayNight.endlessDayEnded.connect(() => {
-      return this.stop('day');
-    });
+    Nights.dawnSettled.connect(() => this.onDawn());
+    DayNight.duskStarted.connect(() => this.onDusk());
+    DayNight.nightStarted.connect(() => this.onNight());
+    DayNight.endlessDayEnded.connect(() => this.stop('day'));
     Run.restarted.connect(() => {
       this.stop('night');
       this.stop('day');
@@ -107,17 +88,13 @@ class EventDeck {
         _G as unknown as {
           forceEvent?: (id: string) => void;
         }
-      ).forceEvent = (id) => {
-        return this.force(id);
-      };
+      ).forceEvent = (id) => this.force(id);
     }
   }
 
   // Para pruebas en Studio: empieza una carta ya (reemplaza a la activa de su tipo).
   force(id: string) {
-    const card = Config.CARDS.find((candidate) => {
-      return candidate.id === id;
-    });
+    const card = Config.CARDS.find((candidate) => candidate.id === id);
     if (!card) {
       return;
     }
@@ -140,10 +117,7 @@ class EventDeck {
     }
     const card = this.draw('day', day);
     if (card) {
-      Remotes.EventCard.fireAll({
-        id: card.id,
-        kind: 'day',
-      });
+      Remotes.EventCard.fireAll({ id: card.id, kind: 'day' });
       this.begin(makeContext(card.id, 'day', day));
     }
   }
@@ -157,18 +131,13 @@ class EventDeck {
     if (night < Config.DECK_NIGHT_CARD_FROM) {
       return;
     }
-    if (
-      Run.rng('nightcard', night).NextNumber() >= Config.DECK_NIGHT_CARD_CHANCE
-    ) {
+    if (Run.rng('nightcard', night).NextNumber() >= Config.DECK_NIGHT_CARD_CHANCE) {
       return;
     }
     const card = this.draw('night', night);
     if (card) {
       this.pendingNight = makeContext(card.id, 'night', night);
-      Remotes.EventCard.fireAll({
-        id: card.id,
-        kind: 'night',
-      });
+      Remotes.EventCard.fireAll({ id: card.id, kind: 'night' });
     }
   }
 
@@ -199,11 +168,7 @@ class EventDeck {
   // Robar --------------------------------------------------------------------------------
 
   private weightOf(card: Config.Card, night: number): number {
-    const t = math.clamp(
-      (night - Config.DECK_LERP_FROM) / Config.DECK_LERP_SPAN,
-      0,
-      1,
-    );
+    const t = math.clamp((night - Config.DECK_LERP_FROM) / Config.DECK_LERP_SPAN, 0, 1);
     let weight = card.early + (card.late - card.early) * t;
     if (this.yesterdayStrong && card.min >= Config.DECK_STRONG_MIN) {
       weight *= 0.5;
@@ -255,16 +220,12 @@ class EventDeck {
 
   // Roba una carta del tipo dado para la noche `night` (siempre la de hoy). undefined si ninguna es elegible.
   private draw(kind: CardKind, night: number): Config.Card | undefined {
-    const candidates = Config.CARDS.filter((card) => {
-      return card.kind === kind && this.isEligible(card, night);
-    });
+    const candidates = Config.CARDS.filter((card) => card.kind === kind && this.isEligible(card, night));
     if (candidates.size() === 0) {
       return undefined;
     }
     const bag = this.bags[kind];
-    let pool = candidates.filter((card) => {
-      return bag.has(card.id);
-    });
+    let pool = candidates.filter((card) => bag.has(card.id));
     if (pool.size() === 0) {
       this.refill(kind); // se rebaraja (el enfriamiento se respeta igual)
       pool = candidates;

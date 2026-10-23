@@ -1,220 +1,180 @@
-// Votación de grupo (server/Vote): la pregunta, los botones y la cuenta atrás.
+// Votación de grupo (server/run/Vote): la pregunta, los botones y la cuenta atrás.
 // Votar no roba el stick: con mando se vota con la cruceta (← la primera, → la segunda, ↑ ↓
 // las demás); con teclado, 1 · 2 · 3 · 4; o con un clic.
-import { ContextActionService, TweenService } from '@rbxts/services';
+import { ContextActionService } from '@rbxts/services';
 import { rumble } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import * as Sfx from 'common/shared/Sfx';
 import { Colors, Fonts } from 'common/shared/Theme';
-import { Remotes } from 'game/shared/Remotes';
+import { Remotes, type VoteBallot } from 'game/shared/Remotes';
 import { SystemLines } from 'game/shared/story/SystemLines';
 
-const VOTE_KEYS: Enum.KeyCode[] = [
-  Enum.KeyCode.One,
-  Enum.KeyCode.Two,
-  Enum.KeyCode.Three,
-  Enum.KeyCode.Four,
-];
+// La opción N se vota con VOTE_KEYS[N] (teclado) o VOTE_PADS[N] (cruceta).
+const VOTE_KEYS: Enum.KeyCode[] = [Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four];
 const VOTE_PADS: Enum.KeyCode[] = [
   Enum.KeyCode.DPadLeft,
   Enum.KeyCode.DPadRight,
   Enum.KeyCode.DPadUp,
   Enum.KeyCode.DPadDown,
 ];
+const DEFAULT_SECONDS = 10;
+const ACTION_PRIORITY = 2500;
 
-interface ActiveOption {
+interface OpenVote {
   id: string;
-  label: string;
-  button: TextButton;
+  optionIds: string[];
+  buttons: TextButton[];
 }
 
-interface ActiveVote {
-  id: string;
-  options: ActiveOption[];
-}
+class VoteWindow {
+  private readonly card: Frame;
+  private readonly question: TextLabel;
+  private readonly timer: TextLabel;
+  private readonly buttonRow: Frame;
+  private readonly status: TextLabel;
 
-export function startVoteUi() {
-  const gui = Ui.screenGui('VoteUi');
-  gui.DisplayOrder = 130;
+  private vote: OpenVote | undefined;
+  // Cada votación nueva sube este número: así la cuenta atrás de la anterior se detiene.
+  private voteToken = 0;
 
-  const frame = Ui.card(
-    {
-      Size: new UDim2(0.9, 0, 0, 176),
-      Position: UDim2.fromScale(0.5, 0.6),
-      AnchorPoint: new Vector2(0.5, 0),
-      Visible: false,
-    },
-    gui,
-  );
-  Ui.make(
-    'UISizeConstraint',
-    {
-      MaxSize: new Vector2(540, 176),
-    },
-    frame,
-  );
-  Ui.fitToScreen(frame);
+  constructor() {
+    const gui = Ui.screenGui('VoteUi');
+    gui.DisplayOrder = 130;
 
-  const band = Ui.make(
-    'Frame',
-    {
-      Size: new UDim2(1, -14, 0, 8),
-      Position: UDim2.fromOffset(7, 7),
-      BackgroundColor3: new Color3(1, 1, 1),
-    },
-    frame,
-  );
-  Ui.round(band, 0, 1);
-  Ui.make(
-    'UIGradient',
-    {
-      Color: new ColorSequence(Colors.pink, Colors.lavender),
-    },
-    band,
-  );
+    this.card = Ui.card(
+      {
+        Size: new UDim2(0.9, 0, 0, 176),
+        Position: UDim2.fromScale(0.5, 0.6),
+        AnchorPoint: new Vector2(0.5, 0),
+        Visible: false,
+      },
+      gui,
+    );
+    Ui.make('UISizeConstraint', { MaxSize: new Vector2(540, 176) }, this.card);
+    Ui.fitToScreen(this.card);
+    this.buildTopBand();
 
-  const questionLabel = Ui.label(
-    {
-      Size: new UDim2(1, -90, 0, 58),
-      Position: UDim2.fromOffset(14, 20),
-      TextScaled: false,
-      TextSize: 20,
-      TextWrapped: true,
-      TextXAlignment: Enum.TextXAlignment.Left,
-      FontFace: Fonts.bodyBold,
-    },
-    frame,
-  );
+    this.question = Ui.label(
+      {
+        Size: new UDim2(1, -90, 0, 58),
+        Position: UDim2.fromOffset(14, 20),
+        TextScaled: false,
+        TextSize: 20,
+        TextWrapped: true,
+        TextXAlignment: Enum.TextXAlignment.Left,
+        FontFace: Fonts.bodyBold,
+      },
+      this.card,
+    );
+    this.timer = Ui.label(
+      {
+        Size: UDim2.fromOffset(60, 30),
+        Position: new UDim2(1, -72, 0, 22),
+        FontFace: Fonts.title,
+        TextColor3: Colors.rose,
+      },
+      this.card,
+    );
+    this.buttonRow = this.buildButtonRow();
+    this.status = Ui.label(
+      { Size: new UDim2(1, -24, 0, 20), Position: UDim2.fromOffset(12, 144), TextColor3: Colors.inkSoft },
+      this.card,
+    );
+  }
 
-  const timerLabel = Ui.label(
-    {
-      Size: UDim2.fromOffset(60, 30),
-      Position: new UDim2(1, -72, 0, 22),
-      FontFace: Fonts.title,
-      TextColor3: Colors.rose,
-    },
-    frame,
-  );
+  // Una tira de color rosa a lavanda arriba de la tarjeta.
+  private buildTopBand() {
+    const band = Ui.make(
+      'Frame',
+      {
+        Size: new UDim2(1, -14, 0, 8),
+        Position: UDim2.fromOffset(7, 7),
+        BackgroundColor3: new Color3(1, 1, 1),
+      },
+      this.card,
+    );
+    Ui.round(band, 0, 1);
+    Ui.make('UIGradient', { Color: new ColorSequence(Colors.pink, Colors.lavender) }, band);
+  }
 
-  const buttonsContainer = Ui.make(
-    'Frame',
-    {
-      Size: new UDim2(1, -60, 0, 50),
-      Position: UDim2.fromOffset(44, 84),
-      BackgroundTransparency: 1,
-    },
-    frame,
-  );
-  Ui.make(
-    'UIListLayout',
-    {
-      FillDirection: Enum.FillDirection.Horizontal,
-      Padding: new UDim(0, 40),
-      HorizontalAlignment: Enum.HorizontalAlignment.Center,
-    },
-    buttonsContainer,
-  );
+  private buildButtonRow(): Frame {
+    const row = Ui.make(
+      'Frame',
+      { Size: new UDim2(1, -60, 0, 50), Position: UDim2.fromOffset(44, 84), BackgroundTransparency: 1 },
+      this.card,
+    );
+    Ui.make(
+      'UIListLayout',
+      {
+        FillDirection: Enum.FillDirection.Horizontal,
+        Padding: new UDim(0, 40),
+        HorizontalAlignment: Enum.HorizontalAlignment.Center,
+      },
+      row,
+    );
+    return row;
+  }
 
-  const statusLabel = Ui.label(
-    {
-      Size: new UDim2(1, -24, 0, 20),
-      Position: UDim2.fromOffset(12, 144),
-      TextColor3: Colors.inkSoft,
-    },
-    frame,
-  );
-
-  let token = 0;
-  let currentVote: ActiveVote | undefined;
-
-  const castVote = (optionIndex: number) => {
-    const option = currentVote?.options[optionIndex];
-    if (!currentVote || !option) {
-      return;
-    }
-
-    Remotes.VoteCast.fireServer(currentVote.id, option.id);
-    Sfx.play('ui.vote', {
-      volume: 0.6,
+  start() {
+    // El servidor manda la boleta para abrir y undefined para cerrar
+    Remotes.Vote.onClient((ballot) => {
+      this.voteToken += 1;
+      this.clearButtons();
+      if (!ballot || ballot.options.size() === 0) {
+        this.close();
+      } else {
+        this.open(ballot);
+      }
     });
-    rumble(0.2, 0.06, false);
-    statusLabel.Text = SystemLines.vote.voted;
+  }
 
-    currentVote.options.forEach((item, index) => {
-      item.button.BackgroundTransparency = index === optionIndex ? 0 : 0.6;
-      item.button.BackgroundColor3 =
-        index === optionIndex ? Colors.rose : Colors.lavender;
-    });
-  };
-
-  Remotes.Vote.onClient((ballot) => {
-    token += 1;
-    const currentToken = token;
-
-    for (const child of buttonsContainer.GetChildren()) {
+  private clearButtons() {
+    for (const child of this.buttonRow.GetChildren()) {
       if (child.IsA('TextButton')) {
         child.Destroy();
       }
     }
+  }
 
-    if (!ballot || ballot.options.size() === 0) {
-      frame.Visible = false;
-      currentVote = undefined;
-      ContextActionService.UnbindAction('VoteKeys');
-      return;
-    }
+  private close() {
+    this.card.Visible = false;
+    this.vote = undefined;
+    ContextActionService.UnbindAction('VoteKeys');
+  }
 
-    currentVote = {
-      id: ballot.id,
-      options: [],
-    };
-    questionLabel.Text =
-      ballot.question !== '' ? ballot.question : SystemLines.vote.title;
-    statusLabel.Text = '';
+  private open(ballot: VoteBallot) {
+    this.question.Text = ballot.question !== '' ? ballot.question : SystemLines.vote.title;
+    this.status.Text = '';
 
-    const count = ballot.options.size();
-    ballot.options.forEach((option, i) => {
-      const voteButton = Ui.button(
+    const optionCount = ballot.options.size();
+    const buttons = ballot.options.map((option, index) => {
+      const button = Ui.button(
         option.label,
-        {
-          Size: new UDim2(1 / count, -40, 1, 0),
-          LayoutOrder: i,
-          BackgroundColor3: Colors.pink,
-        },
-        buttonsContainer,
-        () => {
-          return castVote(i);
-        },
+        { Size: new UDim2(1 / optionCount, -40, 1, 0), LayoutOrder: index, BackgroundColor3: Colors.pink },
+        this.buttonRow,
+        () => this.cast(index),
       );
-      Ui.glyphHint(voteButton, VOTE_KEYS[i], VOTE_PADS[i]);
-      currentVote!.options.push({
-        id: option.id,
-        label: option.label,
-        button: voteButton,
-      });
+      Ui.glyphHint(button, VOTE_KEYS[index], VOTE_PADS[index]);
+      return button;
     });
+    this.vote = { id: ballot.id, optionIds: ballot.options.map((option) => option.id), buttons };
 
-    frame.Visible = true;
-    Sfx.play('ui.toast', {
-      volume: 0.5,
-    });
+    this.card.Visible = true;
+    Sfx.play('ui.toast', { volume: 0.5 });
+    Ui.popIn(this.card);
+    this.bindKeys(optionCount);
+    this.countDown(ballot.seconds > 0 ? ballot.seconds : DEFAULT_SECONDS);
+  }
 
-    const fit = frame.FindFirstChild('Fit');
-    if (fit && fit.IsA('UIScale')) {
-      const targetScale = Ui.screenScale();
-      fit.Scale = targetScale * 0.9;
-      TweenService.Create(fit, new TweenInfo(0.2, Enum.EasingStyle.Back), {
-        Scale: targetScale,
-      }).Play();
-    }
-
-    const boundKeys: Enum.KeyCode[] = [];
-    for (let i = 0; i < currentVote.options.size(); i++) {
+  // Solo las teclas de las opciones que hay (con dos opciones, ↑ y ↓ siguen moviendo el menú).
+  private bindKeys(optionCount: number) {
+    const keys: Enum.KeyCode[] = [];
+    for (let i = 0; i < optionCount; i++) {
       if (VOTE_KEYS[i] !== undefined) {
-        boundKeys.push(VOTE_KEYS[i]);
+        keys.push(VOTE_KEYS[i]);
       }
       if (VOTE_PADS[i] !== undefined) {
-        boundKeys.push(VOTE_PADS[i]);
+        keys.push(VOTE_PADS[i]);
       }
     }
 
@@ -225,35 +185,57 @@ export function startVoteUi() {
           return Enum.ContextActionResult.Pass;
         }
         const keyIndex = VOTE_KEYS.indexOf(input.KeyCode);
-        const padIndex = VOTE_PADS.indexOf(input.KeyCode);
-        const index = keyIndex >= 0 ? keyIndex : padIndex;
-        if (index < 0 || !currentVote || index >= currentVote.options.size()) {
+        const optionIndex = keyIndex >= 0 ? keyIndex : VOTE_PADS.indexOf(input.KeyCode);
+        if (optionIndex < 0 || !this.vote || optionIndex >= this.vote.optionIds.size()) {
           return Enum.ContextActionResult.Pass;
         }
         if (state === Enum.UserInputState.Begin) {
-          castVote(index);
+          this.cast(optionIndex);
         }
         return Enum.ContextActionResult.Sink;
       },
       false,
-      2500,
-      ...boundKeys,
+      ACTION_PRIORITY,
+      ...keys,
     );
+  }
 
-    const seconds = ballot.seconds > 0 ? ballot.seconds : 10;
+  // Se puede cambiar el voto hasta que termine el tiempo: el elegido queda rosa fuerte.
+  private cast(optionIndex: number) {
+    const optionId = this.vote?.optionIds[optionIndex];
+    if (!this.vote || optionId === undefined) {
+      return;
+    }
+    Remotes.VoteCast.fireServer(this.vote.id, optionId);
+    Sfx.play('ui.vote', { volume: 0.6 });
+    rumble(0.2, 0.06, false);
+    this.status.Text = SystemLines.vote.voted;
+
+    this.vote.buttons.forEach((button, index) => {
+      const isChosen = index === optionIndex;
+      button.BackgroundTransparency = isChosen ? 0 : 0.6;
+      button.BackgroundColor3 = isChosen ? Colors.rose : Colors.lavender;
+    });
+  }
+
+  // Los últimos tres segundos hacen tic.
+  private countDown(seconds: number) {
+    const myToken = this.voteToken;
     task.spawn(() => {
-      for (let t = seconds; t >= 0; t--) {
-        if (token !== currentToken) {
+      for (let secondsLeft = seconds; secondsLeft >= 0; secondsLeft--) {
+        if (this.voteToken !== myToken) {
           return;
         }
-        timerLabel.Text = SystemLines.vote.seconds(t);
-        if (t <= 3 && t > 0) {
-          Sfx.play('ui.tick', {
-            volume: 0.4,
-          });
+        this.timer.Text = SystemLines.vote.seconds(secondsLeft);
+        if (secondsLeft > 0 && secondsLeft <= 3) {
+          Sfx.play('ui.tick', { volume: 0.4 });
         }
         task.wait(1);
       }
     });
-  });
+  }
+}
+
+export function startVoteUi() {
+  new VoteWindow().start();
 }

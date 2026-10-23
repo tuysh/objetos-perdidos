@@ -27,20 +27,10 @@ function roundToTenth(value: number): number {
 
 class MapMarkers {
   start() {
-    Remotes.AddMarker.onServer((player, x, z) => {
-      return this.add(player, x, z);
-    });
-    Remotes.RemoveMarker.onServer((player, index) => {
-      return this.remove(player, index);
-    });
-    Players.PlayerAdded.Connect(() => {
-      return task.delay(BROADCAST_DELAY_ON_JOIN, () => {
-        return this.broadcast();
-      });
-    });
-    Players.PlayerRemoving.Connect((player) => {
-      return this.broadcast(player);
-    });
+    Remotes.AddMarker.onServer((player, x, z) => this.add(player, x, z));
+    Remotes.RemoveMarker.onServer((player, index) => this.remove(player, index));
+    Players.PlayerAdded.Connect(() => task.delay(BROADCAST_DELAY_ON_JOIN, () => this.broadcast()));
+    Players.PlayerRemoving.Connect((player) => this.broadcast(player));
   }
 
   private add(player: Player, x: unknown, z: unknown) {
@@ -52,10 +42,7 @@ class MapMarkers {
       Remotes.Notify.fireClient(player, SystemLines.mapUi.full);
       return;
     }
-    profile.markers.push({
-      x: roundToTenth(x),
-      z: roundToTenth(z),
-    });
+    profile.markers.push({ x: roundToTenth(x), z: roundToTenth(z) });
     this.broadcast();
   }
 

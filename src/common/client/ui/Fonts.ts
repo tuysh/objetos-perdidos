@@ -14,9 +14,7 @@ task.spawn(() => {
     sample.Text = 'Aa';
     samples.push(sample);
   }
-  pcall(() => {
-    return ContentProvider.PreloadAsync(samples);
-  });
+  pcall(() => ContentProvider.PreloadAsync(samples));
   loaded = true;
 });
 

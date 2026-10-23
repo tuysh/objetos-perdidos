@@ -16,7 +16,8 @@ El proyecto está escrito en **TypeScript con `roblox-ts` 3.0.0**, siguiendo una
    - Cambiar cómo persigue el hijo → `src/game/server/creatures/Son.ts` y `Creature.ts`.
 3. **Sin efectos secundarios al importar.**
    - En el servidor, cada sistema es una clase con nombre descriptivo y un singleton exportado (`class SharedRun { ... } export const Run = new SharedRun();`) con un método explícito `start()`.
-   - En el cliente, cada módulo exporta una función `startX()` (por ejemplo `startHud`, `startMapUi`).
+   - En el cliente, cada módulo exporta una función `startX()` (por ejemplo `startHud`, `startMapUi`) que solo hace `new LaClase().start()`. La clase construye su interfaz en el constructor, con un método `buildX()` por pieza, y conecta eventos en `start()`. El estado (lo que se muestra, temporizadores, "tokens" para cancelar animaciones viejas) son campos de la clase, no variables sueltas dentro de una función gigante.
+   - Si una pantalla tiene varias partes independientes, cada parte es su propia clase en una subcarpeta (por ejemplo `client/hud/cards/` para las tarjetas del HUD o `client/world/moon/` para el modelo y el efecto de la Luna).
    - Nada se conecta a eventos de Roblox ni crea instancias en el `Workspace` al cargar el archivo: todo ocurre dentro de `start()`, invocado desde `main.server.ts` o `main.client.ts`.
 4. **Cero ciclos de imports (DAG estricto).**
    - `TS.import` en `roblox-ts` falla en tiempo de ejecución si dos módulos se importan mutuamente.
@@ -26,6 +27,11 @@ El proyecto está escrito en **TypeScript con `roblox-ts` 3.0.0**, siguiendo una
    - Los RemoteEvents están tipados y documentados en `src/game/shared/Remotes.ts`, `src/lobby/shared/Remotes.ts` y `src/common/shared/CollectionRemotes.ts`. Como el cliente no es confiable, el servidor valida con `typeIs` todo lo que recibe en `onServer`.
    - Los atributos replicados (`Workspace`, `Player`, `Character`) están centralizados y tipados en `src/game/shared/WorldState.ts` (`readWorld`, `writeWorld`, `onWorldChanged`, `readPlayer`, `writePlayer`, `readCharacter`, `writeCharacter`).
    - Entre módulos del mismo lado (servidor↔servidor o cliente↔cliente) se usan señales tipadas `Signal` (`src/common/shared/Signal.ts`) en lugar de `BindableEvent`.
+
+6. **Funciones cortas con nombre.**
+   - Ninguna función pasa de ~100 líneas; la mayoría tiene menos de 40. Si una función hace varias cosas, cada cosa es un método con un nombre que dice qué hace (`buildHealthBar`, `updateWind`, `playCaught`).
+   - Los números que significan algo van en una constante con nombre al principio del archivo (`LETTER_DELAY`, `MAX_DISTANCE`); los de diseño, en `Config.ts`.
+   - El formato lo pone Biome (`npm run format`, `biome.json`): 110 columnas y objetos cortos en una línea.
 
 ---
 
@@ -86,6 +92,7 @@ src/game/
       EventProps.ts          # accesorios de eventos y puestos (buzón, tabla de la Oculista, gorra…)
       Runner.ts              # figura que corre a lo lejos
       DistantHouse.ts        # la casa lejana sobre la colina
+      Visitor.ts             # el visitante de la manta
 
   server/
     main.server.ts           # punto de entrada: arranca sistemas comunes y del juego en orden
@@ -109,23 +116,24 @@ src/game/
     world/
       TerrainGen.ts          # terreno facetado low-poly en workspace.Ground y muros del borde
       World.ts               # orquestador del refugio y la mesa de Sol
-      refuge/                # Builder.ts, Pot.ts, SolTable.ts
+      refuge/                # RefugeKit.ts (piezas), RefugeStructure.ts (partes comprables), Camp.ts, SolTable.ts
       Markers.ts             # marcas de jugador en el mapa compartido
       Mines.ts               # minas del campo de noche
       Liminal.ts             # puertas liminales en el campo
-      liminal/               # YellowRoom.ts (Nivel 0) y Hallway.ts (pasillo de puertas)
+      liminal/               # YellowRoom.ts (Nivel 0), Hallway.ts (pasillo de puertas), FieldProps.ts, Flicker.ts, LiminalKit.ts
     economy/
       Shop.ts                # caja de venta, tienda de mejoras/partes/consumibles y reparación
       Consumables.ts         # velas y vendas
       Digging.ts             # excavación, puntos brillantes, destellos nocturnos y objetos sueltos
-      digging/               # DetectorLoop.ts, HoleView.ts,Spots.ts
+      digging/               # LostSpot.ts, DigHole.ts, Field.ts, Detector.ts, Beacons.ts, LooseItems.ts, DaySpots.ts
     creatures/
       Creature.ts            # gestor de los hijos de noche, brechas al refugio y ataques a partes
       Son.ts                 # IA individual de cada hijo (patrulla, caza, predicción, brecha)
       Companion.ts           # gestor de Eco por jugador (seguir, olfatear, traer objetos)
       Eco.ts                 # instancia de Eco de un jugador
       EcoBillboards.ts       # globos de texto de Eco sobre su cabeza
-      Sewer.ts               # alcantarilla, túneles y persecución del Ahogado
+      Sewer.ts               # alcantarilla: entrar, el premio y la persecución del Ahogado
+      sewer/                 # MazeLayout.ts (forma del laberinto), SewerBuilding.ts (sus piezas)
     npcs/
       Dialogue.ts            # servicio genérico de diálogo (envía opciones y valida respuestas)
       NpcKit.ts              # utilidades compartidas de NPCs (posicionamiento, vaivén, prompts, niño)
@@ -138,11 +146,22 @@ src/game/
 
   client/
     main.client.ts           # arranca cada módulo de cliente en su propio hilo con pcall
-    hud/                     # Hud, Hotbar, DigInput, EventCardUi, DawnUi, Alarm, SolMessages, Speech
+    hud/
+      Hud.ts                 # crea las tarjetas del HUD y les pasa lo que llega del servidor
+      cards/                 # PhaseCard, StatsCard, VitalsCard, Toasts, DetectorBar, ScreenOverlay, TierColors
+      Hotbar.ts              # barra de herramientas y sus teclas
+      hotbar/                # HotbarSlot (una ranura), PlayerTools (buscar, equipar y usar herramientas)
+      DigInput.ts, EventCardUi.ts, DawnUi.ts, Alarm.ts, SolMessages.ts, Speech.ts
     menus/                   # ShopUi, NoteUi, Album, DialogueUi, VoteUi, FinalUi, DeathScreen, SpectateUi, VisionUi
-      map/                   # MapUi, Minimap, MapCanvas, MapMarkers, MapHelpers
+      map/                   # MapUi (coordina), MapCanvas (tablero), MapSidebar, MapGamepadCursor, Minimap,
+                             # MapMarkers, MapHelpers
     world/                   # Moon, Clouds, NightSky, FarRing, Scenery, DistantHouse, Border, Beacons, Runner, Ambience
+      moon/                  # MoonModel (la Luna con ojos), MoonStareEffect (mirarla fijamente)
+      clouds/                # CloudEye
+      nightsky/              # Watcher (los vigilantes de las colinas)
+      ambience/              # Music, NightVoices, SoundSpots
     fx/                      # Eye, EyeTransition, Hallucination, Vhs, Glitches, SewerFx, CreatureFx
+      sewer/                 # SewerScreen (lo que la alcantarilla pone en pantalla)
 ```
 
 ---
@@ -197,7 +216,10 @@ Para evitar ciclos de imports entre sistemas:
 | Añadir una frase a Eco                       | `src/game/shared/story/EcoLines.ts`                                                                                                                |
 | Cambiar el título o rumor de una carta       | `src/game/shared/story/EventCopy.ts`                                                                                                               |
 | Cambiar el modelo del hijo o de Eco          | `src/game/shared/appearances/Creature.ts` / `Companion.ts`                                                                                         |
-| Cambiar la Luna o las nubes con ojos         | `src/game/client/world/Moon.ts` / `Clouds.ts`                                                                                                      |
+| Cambiar la Luna o las nubes con ojos         | `src/game/client/world/moon/MoonModel.ts` (cómo se ve), `Moon.ts` (cómo se mueve) / `Clouds.ts` y `clouds/CloudEye.ts`                            |
+| Cambiar una tarjeta del HUD                  | `src/game/client/hud/cards/<Tarjeta>.ts`                                                                                                           |
+| Cambiar el personaje de los jugadores        | `src/common/server/avatar/DreamerLook.ts` (lo que se ve), `DreamerSkeleton.ts` (huesos), colores en `common/server/Avatar.ts`                     |
+| Cambiar los textos de la colección           | `src/common/shared/CollectionCopy.ts`                                                                                                              |
 | Ajustar velocidades, precios o tiempos       | `src/game/shared/Config.ts`                                                                                                                        |
 | Añadir una carta nueva al mazo               | 1) `Config.CARDS` y `Config.EVENT`, 2) `story/EventCopy.ts`, 3) `server/cycle/events/<Id>.ts`, 4) registrarla en `server/cycle/events/registry.ts` |
 | Añadir un fragmento de historia              | `src/common/shared/Fragments.ts` y llamarlo con `Run.fragment(id)`                                                                                 |

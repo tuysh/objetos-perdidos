@@ -23,22 +23,15 @@ interface Lamp {
 // Tramo tangente al anillo en el ángulo `angle` (radianes): Z local a lo largo, X local hacia el centro.
 function ringCFrame(angle: number, radius: number): CFrame {
   const center = Config.REFUGE_CENTER;
-  const position = new Vector3(
-    center.X + math.cos(angle) * radius,
-    0,
-    center.Z + math.sin(angle) * radius,
-  );
-  return CFrame.lookAt(position, new Vector3(center.X, 0, center.Z)).mul(
-    CFrame.Angles(0, math.pi / 2, 0),
-  );
+  const position = new Vector3(center.X + math.cos(angle) * radius, 0, center.Z + math.sin(angle) * radius);
+  return CFrame.lookAt(position, new Vector3(center.X, 0, center.Z)).mul(CFrame.Angles(0, math.pi / 2, 0));
 }
 
 // Papel tapiz de las paredes: el cosmético del primer jugador que lo tenga puesto.
 function wallpaperColor(): Color3 | undefined {
   for (const player of Players.GetPlayers()) {
     const skinId = Collection.equipped(player, 'wallpaper');
-    const color =
-      skinId !== undefined ? skinById.get(skinId)?.color : undefined;
+    const color = skinId !== undefined ? skinById.get(skinId)?.color : undefined;
     if (color) {
       return color;
     }
@@ -66,14 +59,9 @@ export class RefugeStructure {
     folder.Parent = this.parent;
     this.folder = folder;
 
-    const owned = (partId: string) => {
-      return stateOf(partId) === 'owned';
-    };
+    const owned = (partId: string) => stateOf(partId) === 'owned';
     this.buildRing(folder, owned('Paredes'), owned('Cerca'), owned('Refuerzo'));
-    for (const partId of [
-      'Paredes',
-      'Cerca',
-    ]) {
+    for (const partId of ['Paredes', 'Cerca']) {
       if (stateOf(partId) === 'broken') {
         this.buildDebris(folder);
       }
@@ -100,9 +88,7 @@ export class RefugeStructure {
   showLights() {
     const on = this.areLightsOn();
     for (const lamp of this.lamps) {
-      lamp.bulb.Material = on
-        ? Enum.Material.Neon
-        : Enum.Material.SmoothPlastic;
+      lamp.bulb.Material = on ? Enum.Material.Neon : Enum.Material.SmoothPlastic;
       lamp.light.Enabled = on;
     }
   }
@@ -127,12 +113,7 @@ export class RefugeStructure {
   }
 
   // Anillo: paredes > cerca > postes rotos. El Refuerzo pone cruces de metal sobre los tramos.
-  private buildRing(
-    folder: Folder,
-    walls: boolean,
-    fence: boolean,
-    braced: boolean,
-  ) {
+  private buildRing(folder: Folder, walls: boolean, fence: boolean, braced: boolean) {
     const radius = Config.REFUGE_RADIUS;
     if (walls) {
       const segmentLength = (2 * math.pi * radius) / WALL_SEGMENTS + 0.3;
@@ -142,14 +123,7 @@ export class RefugeStructure {
           continue; // hueco de una entrada
         }
         const cf = ringCFrame((i / WALL_SEGMENTS) * 2 * math.pi, radius);
-        RefugeLook.wall(
-          cf,
-          segmentLength,
-          WALL_HEIGHT,
-          folder,
-          i % 2 === 1,
-          wallpaper,
-        );
+        RefugeLook.wall(cf, segmentLength, WALL_HEIGHT, folder, i % 2 === 1, wallpaper);
         if (braced && i % 3 === 0) {
           RefugeLook.brace(cf, segmentLength, WALL_HEIGHT * 0.6, folder);
         }
@@ -172,16 +146,8 @@ export class RefugeStructure {
       const rng = new Random(Run.seed());
       for (let i = 1; i <= 6; i++) {
         const angle = ((i + rng.NextNumber() * 0.5) / 6) * 2 * math.pi;
-        const tilt = CFrame.Angles(
-          math.rad(rng.NextInteger(-25, 25)),
-          0,
-          math.rad(rng.NextInteger(-25, 25)),
-        );
-        RefugeLook.brokenPost(
-          ringCFrame(angle, radius).mul(tilt),
-          2 + rng.NextNumber() * 2,
-          folder,
-        );
+        const tilt = CFrame.Angles(math.rad(rng.NextInteger(-25, 25)), 0, math.rad(rng.NextInteger(-25, 25)));
+        RefugeLook.brokenPost(ringCFrame(angle, radius).mul(tilt), 2 + rng.NextNumber() * 2, folder);
       }
     }
   }
@@ -189,10 +155,7 @@ export class RefugeStructure {
   // Una parte rota deja tablas tiradas junto a las cuatro entradas.
   private buildDebris(folder: Folder) {
     for (let k = 0; k < 4; k++) {
-      RefugeLook.debris(
-        ringCFrame((k * math.pi) / 2 + 0.3, Config.REFUGE_RADIUS - 2),
-        folder,
-      );
+      RefugeLook.debris(ringCFrame((k * math.pi) / 2 + 0.3, Config.REFUGE_RADIUS - 2), folder);
     }
   }
 
@@ -209,19 +172,9 @@ export class RefugeStructure {
       );
       const cf = CFrame.lookAt(position, new Vector3(center.X, 0, center.Z));
       if (walls) {
-        RefugeLook.entrance(
-          cf,
-          (2 * math.pi * radius) / WALL_SEGMENTS - 0.6,
-          'door',
-          folder,
-        );
+        RefugeLook.entrance(cf, (2 * math.pi * radius) / WALL_SEGMENTS - 0.6, 'door', folder);
       } else if (fence) {
-        RefugeLook.entrance(
-          cf,
-          (2 * math.pi * radius) / FENCE_SEGMENTS - 0.4,
-          'gate',
-          folder,
-        );
+        RefugeLook.entrance(cf, (2 * math.pi * radius) / FENCE_SEGMENTS - 0.4, 'gate', folder);
       } else {
         RefugeLook.entrance(cf, 4, 'door', folder);
       }
@@ -239,10 +192,7 @@ export class RefugeStructure {
         0,
         center.Z + math.sin(angle) * distance,
       );
-      const lamp = RefugeLook.lamp(
-        CFrame.lookAt(position, new Vector3(center.X, 0, center.Z)),
-        folder,
-      );
+      const lamp = RefugeLook.lamp(CFrame.lookAt(position, new Vector3(center.X, 0, center.Z)), folder);
       this.lamps.push(lamp);
       this.flicker(lamp);
     }
@@ -273,11 +223,7 @@ export class RefugeStructure {
     const angle = math.rad(-60);
     const distance = Config.REFUGE_RADIUS - 3;
     this.siren = RefugeLook.alarm(
-      new CFrame(
-        center.X + math.cos(angle) * distance,
-        0,
-        center.Z + math.sin(angle) * distance,
-      ),
+      new CFrame(center.X + math.cos(angle) * distance, 0, center.Z + math.sin(angle) * distance),
       folder,
     );
   }

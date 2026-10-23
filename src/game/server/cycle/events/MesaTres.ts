@@ -34,21 +34,15 @@ class TableForThreeCard implements DeckEvent {
     folder.Name = 'MesaParaTres';
     folder.Parent = Workspace;
     this.folder = folder;
-    const plates = solTable.plates.map((cf) => {
-      return RefugeLook.plate(cf, folder);
-    });
+    const plates = solTable.plates.map((cf) => RefugeLook.plate(cf, folder));
     const prompt = cardPrompt(plates[2], {
       action: EventCopy.prompts.plateTake,
       hold: 0.5,
       distance: 8,
     });
     prompt.UIOffset = PROMPT_OFFSET;
-    prompt.Triggered.Connect((player) => {
-      return this.takePlate(player);
-    });
-    task.spawn(() => {
-      return this.waitForNoon();
-    });
+    prompt.Triggered.Connect((player) => this.takePlate(player));
+    task.spawn(() => this.waitForNoon());
   }
 
   stop() {
@@ -67,9 +61,7 @@ class TableForThreeCard implements DeckEvent {
       tier: 'fixed',
     };
     if (!PlayerData.addToBag(player, plate)) {
-      Remotes.DigResult.fireClient(player, {
-        kind: 'bagfull',
-      });
+      Remotes.DigResult.fireClient(player, { kind: 'bagfull' });
       return;
     }
     this.decided = true;
@@ -81,11 +73,7 @@ class TableForThreeCard implements DeckEvent {
 
   // Si a mediodía nadie quitó el plato, Eco le trae algo raro a cada uno (los platos se quedan).
   private waitForNoon() {
-    while (
-      !this.decided &&
-      DayNight.getPhase() === 'Day' &&
-      DayNight.progress() < NOON
-    ) {
+    while (!this.decided && DayNight.getPhase() === 'Day' && DayNight.progress() < NOON) {
       task.wait(NOON_CHECK_SECONDS);
     }
     if (this.decided || DayNight.getPhase() !== 'Day') {

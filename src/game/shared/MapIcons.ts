@@ -14,38 +14,14 @@ export const TAG = 'MapIcon';
 const KEY_ATTRIBUTE = 'MapIcon';
 
 export const KINDS: Record<string, MapIconKind> = {
-  Cartero: {
-    letter: 'C',
-    color: Colors.butter,
-  }, // las claves de los NPC son su id (Npcs.figure)
-  Oculista: {
-    letter: 'O',
-    color: Colors.sky,
-  },
-  nest: {
-    letter: 'N',
-    color: Colors.blood,
-  },
-  sewer: {
-    letter: 'A',
-    color: Colors.mint,
-  },
-  door: {
-    letter: '?',
-    color: Colors.peach,
-  },
-  tv: {
-    letter: 'T',
-    color: Colors.lavender,
-  },
-  green: {
-    letter: 'V',
-    color: Colors.mint,
-  },
-  pool: {
-    letter: '~',
-    color: Colors.sky,
-  },
+  Cartero: { letter: 'C', color: Colors.butter }, // las claves de los NPC son su id (Npcs.figure)
+  Oculista: { letter: 'O', color: Colors.sky },
+  nest: { letter: 'N', color: Colors.blood },
+  sewer: { letter: 'A', color: Colors.mint },
+  door: { letter: '?', color: Colors.peach },
+  tv: { letter: 'T', color: Colors.lavender },
+  green: { letter: 'V', color: Colors.mint },
+  pool: { letter: '~', color: Colors.sky },
 };
 
 export function add(place: Instance, key: string) {

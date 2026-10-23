@@ -47,50 +47,27 @@ const NEUTRAL: NightLook = {
 };
 
 const NIGHT_ACHIEVEMENTS = new Map<number, string>([
-  [
-    1,
-    'primera_noche',
-  ],
-  [
-    5,
-    'cinco_noches',
-  ],
-  [
-    10,
-    'noche_10',
-  ],
-  [
-    20,
-    'noche_20',
-  ],
-  [
-    30,
-    'noche_30',
-  ],
+  [1, 'primera_noche'],
+  [5, 'cinco_noches'],
+  [10, 'noche_10'],
+  [20, 'noche_20'],
+  [30, 'noche_30'],
 ]);
 const DAWN_COLLECTIBLE_CHANCE = 0.1;
 
 function exclusive(a: ConditionId, b: ConditionId): boolean {
-  return Config.CONDITIONS_EXCLUSIVE.some(([x, y]) => {
-    return (x === a && y === b) || (x === b && y === a);
-  });
+  return Config.CONDITIONS_EXCLUSIVE.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 }
 
 // ¿El Final 3 está cargado? (5 peticiones del visitante cumplidas por alguien presente)
 function final3Loaded(): boolean {
-  return Players.GetPlayers().some((player) => {
-    return (
-      Collection.count(player, 'requests') >= Config.VISITOR_REQUESTS_NEEDED
-    );
-  });
+  return Players.GetPlayers().some(
+    (player) => Collection.count(player, 'requests') >= Config.VISITOR_REQUESTS_NEEDED,
+  );
 }
 
 class NightConditions {
-  readonly survived = new Signal<
-    [
-      night: number,
-    ]
-  >(); // el amanecer de esa noche ya se cobró (Endings, métricas)
+  readonly survived = new Signal<[night: number]>(); // el amanecer de esa noche ya se cobró (Endings, métricas)
   readonly dawnSettled = new Signal(); // el amanecer terminó: ya se pagó y se leyeron las banderas de la noche
 
   private conds: ConditionId[] = []; // condiciones de la noche que viene (o la actual)
@@ -106,19 +83,11 @@ class NightConditions {
     this.effect.Parent = Lighting;
     this.publish();
     writeWorld('RedMoon', false);
-    DayNight.duskStarted.connect(() => {
-      return this.onDusk();
-    });
-    DayNight.nightStarted.connect(() => {
-      return this.onNight();
-    });
-    DayNight.dayStarted.connect(() => {
-      return this.onDay();
-    });
+    DayNight.duskStarted.connect(() => this.onDusk());
+    DayNight.nightStarted.connect(() => this.onNight());
+    DayNight.dayStarted.connect(() => this.onDay());
     // El día que no termina cuenta como noche sobrevivida (con su multiplicador)
-    DayNight.endlessDayEnded.connect(() => {
-      return this.payDawn(DayNight.getDay(), Run.dayFlags.dawnMult ?? 1);
-    });
+    DayNight.endlessDayEnded.connect(() => this.payDawn(DayNight.getDay(), Run.dayFlags.dawnMult ?? 1));
     Run.restarted.connect(() => {
       this.redSeen = false;
       this.lastPaidNight = 0;
@@ -203,10 +172,7 @@ class NightConditions {
     if (previousNight >= 1) {
       // El hijo madruga (dawnMult) y la Vigilia completa (vigilMult) multiplican el bono
       const nightFlags = Run.nightFlags;
-      this.payDawn(
-        previousNight,
-        (nightFlags.dawnMult ?? 1) * (nightFlags.vigilMult ?? 1),
-      );
+      this.payDawn(previousNight, (nightFlags.dawnMult ?? 1) * (nightFlags.vigilMult ?? 1));
     }
     this.conds = [];
     this.condsNight = -1;
@@ -221,9 +187,7 @@ class NightConditions {
     }
     this.lastPaidNight = night;
     let spiralExtra = 0;
-    const conditionList = [
-      ...this.conds,
-    ];
+    const conditionList = [...this.conds];
     for (const player of Players.GetPlayers()) {
       const profile = PlayerData.get(player);
       if (!profile || profile.out) {
@@ -272,19 +236,11 @@ class NightConditions {
   }
 
   // Sobrevivió la noche: bono, racha, curaciones y logros. Anota todo en `summary`.
-  private rewardSurvivor(
-    player: Player,
-    profile: PlayerProfile,
-    summary: DawnSummary,
-    eventMult: number,
-  ) {
+  private rewardSurvivor(player: Player, profile: PlayerProfile, summary: DawnSummary, eventMult: number) {
     const night = summary.night;
     profile.streak += 1;
     profile.cleanNights += 1;
-    const streakBonus = math.min(
-      Config.STREAK_BONUS_CAP,
-      Config.STREAK_BONUS_STEP * profile.streak,
-    );
+    const streakBonus = math.min(Config.STREAK_BONUS_CAP, Config.STREAK_BONUS_STEP * profile.streak);
     const outside = profile.outsideNight >= Config.OUTSIDE_BONUS_SECONDS;
     const bonus =
       (Config.DAWN_BONUS_BASE + Config.DAWN_BONUS_PER_NIGHT * night) *
@@ -296,17 +252,11 @@ class NightConditions {
     summary.streak = profile.streak;
     summary.outside = outside;
     profile.money += summary.bonus;
-    if (
-      profile.cleanNights >= Config.CRACK_SELF_HEAL_NIGHTS &&
-      profile.cracked.size() > 0
-    ) {
+    if (profile.cleanNights >= Config.CRACK_SELF_HEAL_NIGHTS && profile.cracked.size() > 0) {
       profile.cracked.clear();
       summary.crackHealed = true;
     }
-    if (
-      profile.grietas > 0 &&
-      profile.cleanNights % Config.GRIETA_HEAL_NIGHTS === 0
-    ) {
+    if (profile.grietas > 0 && profile.cleanNights % Config.GRIETA_HEAL_NIGHTS === 0) {
       profile.grietas -= 1;
       summary.grietaHealed = true;
     }
@@ -340,10 +290,7 @@ class NightConditions {
     if (rng.NextNumber() < Config.doubleChance(night)) {
       wanted += 1;
     }
-    if (
-      night >= Config.TRIPLE_FROM_NIGHT &&
-      rng.NextNumber() < Config.TRIPLE_CHANCE
-    ) {
+    if (night >= Config.TRIPLE_FROM_NIGHT && rng.NextNumber() < Config.TRIPLE_CHANCE) {
       wanted += 1;
     }
     const redWeight = final3Loaded() ? Config.FINAL3_RED_WEIGHT : 1;
@@ -357,17 +304,12 @@ class NightConditions {
         const allowed =
           !this.conds.includes(id) &&
           night >= (Config.CONDITIONS[id].fromNight ?? 0) &&
-          this.conds.every((other) => {
-            return !exclusive(id, other);
-          });
+          this.conds.every((other) => !exclusive(id, other));
         if (!allowed) {
           continue;
         }
         const weight = id === 'Roja' ? redWeight : 1;
-        pool.push({
-          id,
-          weight,
-        });
+        pool.push({ id, weight });
         total += weight;
       }
       if (total <= 0) {
@@ -387,11 +329,7 @@ class NightConditions {
   // Publica las condiciones y devuelve su texto ("" si no hay).
   private publish(): string {
     writeWorld('NightConds', HttpService.JSONEncode(this.conds));
-    const text = this.conds
-      .map((id) => {
-        return SystemLines.nightMods[id];
-      })
-      .join('  ·  ');
+    const text = this.conds.map((id) => SystemLines.nightMods[id]).join('  ·  ');
     writeWorld('NightModText', text);
     return text;
   }
@@ -404,17 +342,9 @@ class NightConditions {
     for (const player of Players.GetPlayers()) {
       const profile = PlayerData.get(player);
       const character = player.Character;
-      const root = character?.FindFirstChild('HumanoidRootPart') as
-        | BasePart
-        | undefined;
+      const root = character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
       const humanoid = character?.FindFirstChildOfClass('Humanoid');
-      if (
-        profile &&
-        root &&
-        humanoid &&
-        humanoid.Health > 0 &&
-        !Config.isInRefuge(root.Position)
-      ) {
+      if (profile && root && humanoid && humanoid.Health > 0 && !Config.isInRefuge(root.Position)) {
         profile.outsideNight += dt;
       }
     }

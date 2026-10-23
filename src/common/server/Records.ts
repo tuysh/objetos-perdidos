@@ -28,11 +28,9 @@ class DailyRecords {
     }
     const userId = player.UserId;
     task.spawn(() => {
-      const [ok, err] = pcall(() => {
-        return store.UpdateAsync(tostring(userId), (old) => {
-          return math.max(tonumber(old) ?? 0, math.floor(nights));
-        });
-      });
+      const [ok, err] = pcall(() =>
+        store.UpdateAsync(tostring(userId), (old) => math.max(tonumber(old) ?? 0, math.floor(nights))),
+      );
       if (!ok) {
         warn('[Records] no se pudo subir la noche diaria:', err);
       }
@@ -48,9 +46,7 @@ class DailyRecords {
     const rows: DailyRow[] = [];
     const store = this.storeFor(key);
     if (store) {
-      const [ok, pages] = pcall(() => {
-        return store.GetSortedAsync(false, count);
-      });
+      const [ok, pages] = pcall(() => store.GetSortedAsync(false, count));
       if (ok) {
         for (const entry of pages.GetCurrentPage()) {
           rows.push({
@@ -69,18 +65,14 @@ class DailyRecords {
   }
 
   private storeFor(key: string): OrderedDataStore | undefined {
-    const [ok, store] = pcall(() => {
-      return DataStoreService.GetOrderedDataStore(STORE_PREFIX + key);
-    });
+    const [ok, store] = pcall(() => DataStoreService.GetOrderedDataStore(STORE_PREFIX + key));
     return ok ? store : undefined;
   }
 
   private nameOf(userId: number): string {
     let name = this.names.get(userId);
     if (name === undefined) {
-      const [ok, result] = pcall(() => {
-        return Players.GetNameFromUserIdAsync(userId as unknown as User);
-      }); // el tipo de @rbxts pide un User; un número sirve
+      const [ok, result] = pcall(() => Players.GetNameFromUserIdAsync(userId as unknown as User)); // el tipo de @rbxts pide un User; un número sirve
       name = ok ? result : '???';
       this.names.set(userId, name);
     }

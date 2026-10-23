@@ -72,17 +72,12 @@ export interface CharacterAttributes {
   Tint: Color3; // common/server/Avatar: color de su pijama -> su punto en el mapa
 }
 
-export function readWorld<K extends keyof WorldAttributes>(
-  key: K,
-): WorldAttributes[K] | undefined {
+export function readWorld<K extends keyof WorldAttributes>(key: K): WorldAttributes[K] | undefined {
   return Workspace.GetAttribute(key) as WorldAttributes[K] | undefined;
 }
 
 // undefined borra el atributo.
-export function writeWorld<K extends keyof WorldAttributes>(
-  key: K,
-  value: WorldAttributes[K] | undefined,
-) {
+export function writeWorld<K extends keyof WorldAttributes>(key: K, value: WorldAttributes[K] | undefined) {
   Workspace.SetAttribute(key, value);
 }
 
@@ -91,9 +86,7 @@ export function onWorldChanged<K extends keyof WorldAttributes>(
   key: K,
   callback: (value: WorldAttributes[K] | undefined) => void,
 ): RBXScriptConnection {
-  return Workspace.GetAttributeChangedSignal(key).Connect(() => {
-    return callback(readWorld(key));
-  });
+  return Workspace.GetAttributeChangedSignal(key).Connect(() => callback(readWorld(key)));
 }
 
 export function readPlayer<K extends keyof PlayerAttributes>(
@@ -116,9 +109,7 @@ export function onPlayerChanged<K extends keyof PlayerAttributes>(
   key: K,
   callback: (value: PlayerAttributes[K] | undefined) => void,
 ): RBXScriptConnection {
-  return player.GetAttributeChangedSignal(key).Connect(() => {
-    return callback(readPlayer(player, key));
-  });
+  return player.GetAttributeChangedSignal(key).Connect(() => callback(readPlayer(player, key)));
 }
 
 export function readCharacter<K extends keyof CharacterAttributes>(

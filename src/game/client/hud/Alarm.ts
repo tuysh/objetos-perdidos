@@ -33,19 +33,9 @@ export function startAlarm() {
     },
     overlay,
   );
-  Ui.make(
-    'UIStroke',
-    {
-      Thickness: 3,
-      Color: Colors.blood,
-    },
-    label,
-  );
+  Ui.make('UIStroke', { Thickness: 3, Color: Colors.blood }, label);
 
-  const siren = Sfx.make('alarm', SoundService, {
-    volume: 0.8,
-    looped: false,
-  });
+  const siren = Sfx.make('alarm', SoundService, { volume: 0.8, looped: false });
 
   let token = 0;
   Remotes.Alarm.onClient((text) => {
@@ -57,16 +47,8 @@ export function startAlarm() {
     overlay.Visible = true;
     TweenService.Create(
       overlay,
-      new TweenInfo(
-        0.5,
-        Enum.EasingStyle.Sine,
-        Enum.EasingDirection.InOut,
-        5,
-        true,
-      ),
-      {
-        BackgroundTransparency: 0.35,
-      },
+      new TweenInfo(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 5, true),
+      { BackgroundTransparency: 0.35 },
     ).Play();
     siren.Stop();
     siren.Play();

@@ -126,26 +126,17 @@ export const EventCopy = {
     verdeDig: 'Esto se cava despacio. Seis golpes.',
     ecoGone: 'Eco no está. A lo lejos alguien repite lo que hiciste.',
     ecoFound: 'Encontraste a Eco. Te estaba esperando, dice.',
-    roboGone: (partName: string) => {
-      return `Falta ${partName} en el refugio. Hay un destello en el campo.`;
-    },
-    roboKept: (partName: string) => {
-      return `${partName} sigue tirada en el campo. Ahora hay que repararla.`;
-    },
+    roboGone: (partName: string) => `Falta ${partName} en el refugio. Hay un destello en el campo.`,
+    roboKept: (partName: string) => `${partName} sigue tirada en el campo. Ahora hay que repararla.`,
     madruga: 'Oscurece antes. El aviso fue corto.',
-    poster: (money: number) => {
-      return `Arrancaste un cartel (+$${money}).`;
-    },
-    posterAll: (bonus: number) => {
-      return `Ya no queda ningún cartel (+$${bonus}).`;
-    },
+    poster: (money: number) => `Arrancaste un cartel (+$${money}).`,
+    posterAll: (bonus: number) => `Ya no queda ningún cartel (+$${bonus}).`,
     tvWatch: 'No te muevas. Las noticias van a terminar.',
     tvMap: 'El noticiero mostró un mapa borroso. Hay una zona marcada.',
     plateTaken: 'Te llevaste el tercer plato.',
     plateLeft: 'Dejaste el plato. A mediodía, Eco trajo algo.',
     phoneRing: 'Suena el teléfono del refugio.',
-    phoneStay:
-      '«911, ¿cuál es su emergencia?» Nadie habla. Al fondo, una nana.',
+    phoneStay: '«911, ¿cuál es su emergencia?» Nadie habla. Al fondo, una nana.',
     phoneHang: 'Colgaron. El teléfono queda tibio.',
     phoneComing: 'Algo viene al refugio.',
     poolDive: 'Bajo el agua oscura algo brilla.',
@@ -159,9 +150,8 @@ export const EventCopy = {
     bodyFound: 'La ropa se desinfla despacio. En el bolsillo hay algo.',
     bodyNoGift: 'nada',
     // gift = nombre de la mejora (o bodyNoGift)
-    bodyGift: (money: number, gift: string) => {
-      return `En la bolsa había $${money} y algo que te hizo más fuerte: ${gift}.`;
-    },
+    bodyGift: (money: number, gift: string) =>
+      `En la bolsa había $${money} y algo que te hizo más fuerte: ${gift}.`,
   },
 
   // Prompts de los objetos de evento (server/cycle/events/*).
@@ -179,14 +169,8 @@ export const EventCopy = {
     visitorKnock: {
       question: 'Algo toca la puerta del refugio. ¿Lo dejan entrar?',
       options: [
-        {
-          id: 'yes',
-          label: 'Abrir',
-        },
-        {
-          id: 'no',
-          label: 'No abrir',
-        },
+        { id: 'yes', label: 'Abrir' },
+        { id: 'no', label: 'No abrir' },
       ],
     },
     phone: {
@@ -196,10 +180,7 @@ export const EventCopy = {
           id: 'stay',
           label: 'Quedarse en la línea',
         },
-        {
-          id: 'hang',
-          label: 'Colgar',
-        },
+        { id: 'hang', label: 'Colgar' },
       ],
     },
   },
@@ -209,10 +190,5 @@ export const EventCopy = {
     title: 'SE BUSCA',
     body: 'Visto por última vez: en casa.\nInformes al 204.',
   },
-  tvNews: [
-    'ÚLTIMA HORA',
-    'SIGUE LA BÚSQUEDA',
-    'DOS PADRES PIDEN AYUDA',
-    'EL CAMPO, ZONA CERO',
-  ],
+  tvNews: ['ÚLTIMA HORA', 'SIGUE LA BÚSQUEDA', 'DOS PADRES PIDEN AYUDA', 'EL CAMPO, ZONA CERO'],
 };

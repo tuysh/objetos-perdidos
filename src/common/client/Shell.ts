@@ -9,11 +9,7 @@ import { SELECTION_FRAME } from './ui';
 // SetCore falla mientras los scripts de Roblox no terminan de cargar: se reintenta.
 function setCoreWhenReady(name: 'ResetButtonCallback', value: boolean) {
   for (let attempt = 0; attempt < 30; attempt++) {
-    if (
-      pcall(() => {
-        return StarterGui.SetCore(name, value);
-      })[0]
-    ) {
+    if (pcall(() => StarterGui.SetCore(name, value))[0]) {
       return;
     }
     task.wait(0.5);
@@ -32,10 +28,9 @@ function styleChat() {
     window.FontFace = Fonts.body;
     window.TextSize = 16;
   }
-  const inputBar = TextChatService.WaitForChild(
-    'ChatInputBarConfiguration',
-    10,
-  ) as ChatInputBarConfiguration | undefined;
+  const inputBar = TextChatService.WaitForChild('ChatInputBarConfiguration', 10) as
+    | ChatInputBarConfiguration
+    | undefined;
   if (inputBar) {
     inputBar.BackgroundColor3 = Colors.plum;
     inputBar.BackgroundTransparency = 0.2;
@@ -67,8 +62,6 @@ export function startShell() {
     StarterGui.SetCoreGuiEnabled(coreGui, false);
   }
   task.spawn(setCoreWhenReady, 'ResetButtonCallback', false);
-  (
-    Players.LocalPlayer.WaitForChild('PlayerGui') as PlayerGui
-  ).SelectionImageObject = SELECTION_FRAME;
+  (Players.LocalPlayer.WaitForChild('PlayerGui') as PlayerGui).SelectionImageObject = SELECTION_FRAME;
   task.spawn(styleChat);
 }

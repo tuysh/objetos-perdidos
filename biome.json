@@ -12,7 +12,7 @@
     "enabled": true,
     "indentStyle": "space",
     "indentWidth": 2,
-    "lineWidth": 80,
+    "lineWidth": 110,
     "lineEnding": "lf"
   },
   "javascript": {
@@ -22,10 +22,16 @@
       "trailingCommas": "all",
       "arrowParentheses": "always",
       "bracketSpacing": true,
-      "expand": "always"
+      "expand": "auto"
     }
   },
-  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "linter": {
     "enabled": true,
     "rules": {
@@ -37,7 +43,9 @@
         "noUselessElse": "warn",
         "useConsistentArrowReturn": {
           "level": "error",
-          "options": { "style": "always" }
+          "options": {
+            "style": "asNeeded"
+          }
         }
       }
     }

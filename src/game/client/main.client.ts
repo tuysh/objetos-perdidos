@@ -55,9 +55,7 @@ startSafely('Shell', startShell);
 startSafely('PromptUi', startPromptUi);
 startSafely('NameTags', startNameTags);
 startSafely('Animator', startAnimator);
-startSafely('CollectionUi', () => {
-  return collectionUi.start();
-});
+startSafely('CollectionUi', () => collectionUi.start());
 
 // Los del juego
 startSafely('Hud', startHud);

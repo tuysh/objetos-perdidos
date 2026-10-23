@@ -1,14 +1,7 @@
 // Eco: saltitos de muñeco, bracitos que aletean al hablar (cuando su globo "Speech" está a la
 // vista) y una risita de vez en cuando si se queda quieto.
 import * as Sfx from 'common/shared/Sfx';
-import {
-  angles,
-  approach,
-  horizontalSpeed,
-  RigAnimation,
-  random,
-  TAU,
-} from './RigAnimation';
+import { angles, approach, horizontalSpeed, RigAnimation, random, TAU } from './RigAnimation';
 
 export class EcoAnimation extends RigAnimation {
   private move = 0;
@@ -22,24 +15,18 @@ export class EcoAnimation extends RigAnimation {
     this.phase += ((dt * speed) / 2.4) * TAU;
     const move = this.move;
     const swing = math.sin(this.phase);
-    if (!this.speech || !this.speech.Parent) {
+    if (!this.speech?.Parent) {
       const found = this.model.FindFirstChild('Speech', true);
-      this.speech = found && found.IsA('BillboardGui') ? found : undefined;
+      this.speech = found?.IsA('BillboardGui') ? found : undefined;
     }
     this.talking = approach(this.talking, this.speech?.Enabled ? 1 : 0, 8, dt);
     this.setJoint(
       'Waddle',
-      new CFrame(0, 0.22 * move * math.abs(swing), 0).mul(
-        angles(0, 0, 0.14 * move * swing),
-      ),
+      new CFrame(0, 0.22 * move * math.abs(swing), 0).mul(angles(0, 0, 0.14 * move * swing)),
     );
-    this.setJoint(
-      'Neck',
-      angles(0.06 * this.talking * math.sin(now * 11), 0, -0.1 * move * swing),
-    );
+    this.setJoint('Neck', angles(0.06 * this.talking * math.sin(now * 11), 0, -0.1 * move * swing));
     const flap =
-      0.5 * move * math.abs(math.sin(this.phase * 2)) +
-      0.45 * this.talking * math.abs(math.sin(now * 9));
+      0.5 * move * math.abs(math.sin(this.phase * 2)) + 0.45 * this.talking * math.abs(math.sin(now * 9));
     this.setJoint('ArmL', angles(0, 0, -flap));
     this.setJoint('ArmR', angles(0, 0, flap));
     if (move > 0.3 && this.footTouchedGround()) {
@@ -51,10 +38,7 @@ export class EcoAnimation extends RigAnimation {
     }
     if (move < 0.1 && now > this.nextGiggle) {
       this.nextGiggle = now + random.NextNumber(60, 140);
-      Sfx.at(this.root, 'laugh.eco', {
-        volume: 0.5,
-        maxDistance: 40,
-      });
+      Sfx.at(this.root, 'laugh.eco', { volume: 0.5, maxDistance: 40 });
     }
   }
 }

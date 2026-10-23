@@ -17,12 +17,7 @@ import * as RefugeLook from 'game/shared/appearances/Refuge';
 import * as Config from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
 import { WorldCopy } from 'game/shared/story/WorldCopy';
-import {
-  type RefugePartState,
-  readPlayer,
-  writePlayer,
-  writeWorld,
-} from 'game/shared/WorldState';
+import { type RefugePartState, readPlayer, writePlayer, writeWorld } from 'game/shared/WorldState';
 import { buildCamp, buildStations } from './refuge/Camp';
 import { addPrompt } from './refuge/RefugeKit';
 import { RefugeStructure } from './refuge/RefugeStructure';
@@ -31,20 +26,13 @@ import { buildSolTable } from './refuge/SolTable';
 const Copy = WorldCopy.refuge;
 const CARRY_CHECK_INTERVAL = 0.5;
 
-function partDefinition(
-  partId: string,
-): Config.RefugePartDefinition | undefined {
-  return Config.REFUGE_PARTS[partId as Config.RefugePartId] as
-    | Config.RefugePartDefinition
-    | undefined;
+function partDefinition(partId: string): Config.RefugePartDefinition | undefined {
+  return Config.REFUGE_PARTS[partId as Config.RefugePartId] as Config.RefugePartDefinition | undefined;
 }
 
 // Grupos de colisión: el hijo ("Creature") atraviesa la estructura del refugio ("Refuge").
 function setupCollisionGroups() {
-  for (const name of [
-    'Refuge',
-    'Creature',
-  ]) {
+  for (const name of ['Refuge', 'Creature']) {
     if (!PhysicsService.IsCollisionGroupRegistered(name)) {
       PhysicsService.RegisterCollisionGroup(name);
     }
@@ -54,25 +42,11 @@ function setupCollisionGroups() {
 
 export class RefugeWorld {
   // Cambió el estado de una parte (su id) o las luces ("Lights").
-  readonly changed = new Signal<
-    [
-      id: string,
-    ]
-  >();
+  readonly changed = new Signal<[id: string]>();
   // Alguien leyó la nota del día (petición del visitante: no leerla un día).
-  readonly noteRead = new Signal<
-    [
-      player: Player,
-    ]
-  >();
+  readonly noteRead = new Signal<[player: Player]>();
   // Alguien entregó un objeto a Sol (deliveryNumber = número de entrega, desde 1).
-  readonly delivered = new Signal<
-    [
-      player: Player,
-      id: string,
-      deliveryNumber: number,
-    ]
-  >();
+  readonly delivered = new Signal<[player: Player, id: string, deliveryNumber: number]>();
 
   // La mesa de Sol (dónde va cada cosa encima); la Mesa para tres y el Final 2 ponen cosas ahí.
   solTable?: RefugeLook.SolTable;
@@ -98,9 +72,9 @@ export class RefugeWorld {
 
   // Partes básicas que no protegen ahora (faltan, rotas o robadas). 0 = refugio completo.
   missingBasic(): number {
-    return Config.REFUGE_PART_ORDER.filter((partId) => {
-      return Config.REFUGE_PARTS[partId].basic && !this.has(partId);
-    }).size();
+    return Config.REFUGE_PART_ORDER.filter(
+      (partId) => Config.REFUGE_PARTS[partId].basic && !this.has(partId),
+    ).size();
   }
 
   isComplete(): boolean {
@@ -141,9 +115,7 @@ export class RefugeWorld {
 
   // Partes que el hijo puede romper ahora (en su lugar). El Refuerzo no se rompe.
   breakable(): string[] {
-    return Config.REFUGE_PART_ORDER.filter((partId) => {
-      return partId !== 'Refuerzo' && this.has(partId);
-    });
+    return Config.REFUGE_PART_ORDER.filter((partId) => partId !== 'Refuerzo' && this.has(partId));
   }
 
   // Robo del hijo: la parte queda tirada en el campo en `position`, marcada en el mapa.
@@ -253,9 +225,7 @@ export class RefugeWorld {
     this.buildPhoneAndSwitch(solTable, folder);
 
     writeWorld('Lights', false);
-    this.structure = new RefugeStructure(folder, () => {
-      return this.lightsOn();
-    });
+    this.structure = new RefugeStructure(folder, () => this.lightsOn());
     this.rebuild();
 
     Collection.loaded.connect(() => {
@@ -269,9 +239,7 @@ export class RefugeWorld {
         this.returnCarriedParts();
       }
     });
-    Run.restarted.connect(() => {
-      return this.reset();
-    });
+    Run.restarted.connect(() => this.reset());
   }
 
   // Por dentro ---------------------------------------------------------------------------
@@ -288,9 +256,7 @@ export class RefugeWorld {
     if (!this.structure) {
       return; // antes de start
     }
-    this.structure.build((partId) => {
-      return this.parts.get(partId);
-    });
+    this.structure.build((partId) => this.parts.get(partId));
     if (this.has('Luces')) {
       this.setLights(this.lightsSwitch);
     }
@@ -299,28 +265,21 @@ export class RefugeWorld {
   private removeStolenModel(partId: string) {
     this.stolenModels.get(partId)?.Destroy();
     this.stolenModels.delete(partId);
-    Remotes.Marker.fireAll({
-      key: `stolen_${partId}`,
-    });
+    Remotes.Marker.fireAll({ key: `stolen_${partId}` });
   }
 
   // Quien trae una parte robada al refugio la devuelve.
   private returnCarriedParts() {
     for (const player of Players.GetPlayers()) {
       const partId = readPlayer(player, 'CarryPart');
-      const root = player.Character?.FindFirstChild('HumanoidRootPart') as
-        | BasePart
-        | undefined;
+      const root = player.Character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
       if (partId === undefined || !root || !Config.isInRefuge(root.Position)) {
         continue;
       }
       writePlayer(player, 'CarryPart', undefined);
       this.repair(partId);
       Remotes.Notify.fireAll(
-        Copy.stolenBack(
-          player.DisplayName,
-          Config.REFUGE_PARTS[partId as Config.RefugePartId].name,
-        ),
+        Copy.stolenBack(player.DisplayName, Config.REFUGE_PARTS[partId as Config.RefugePartId].name),
       );
     }
   }
@@ -335,22 +294,14 @@ export class RefugeWorld {
         return;
       }
       this.setLights(!this.lightsSwitch);
-      Sfx.at(switchKey, 'switch', {
-        volume: 0.8,
-        maxDistance: 30,
-      });
+      Sfx.at(switchKey, 'switch', { volume: 0.8, maxDistance: 30 });
       if (this.lightsSwitch) {
-        Sfx.at(switchKey, 'lamp.buzz', {
-          volume: 0.6,
-          maxDistance: 60,
-        });
+        Sfx.at(switchKey, 'lamp.buzz', { volume: 0.6, maxDistance: 60 });
       }
     });
     this.changed.connect(() => {
       prompt.ActionText = this.lightsSwitch ? Copy.lightsOff : Copy.lightsOn;
-      switchKey.Color = this.lightsOn()
-        ? Color3.fromRGB(255, 230, 140)
-        : Color3.fromRGB(90, 80, 90);
+      switchKey.Color = this.lightsOn() ? Color3.fromRGB(255, 230, 140) : Color3.fromRGB(90, 80, 90);
     });
   }
 }

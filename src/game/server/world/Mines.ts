@@ -36,15 +36,7 @@ function buildMine(position: Vector3, parent: Instance): Mine {
     Parent: model,
   };
   LowPoly.frustum(new CFrame(position), 6, 1.25, 1.1, 0.3, plate, true);
-  LowPoly.frustum(
-    new CFrame(position.add(new Vector3(0, 0.2, 0))),
-    6,
-    0.5,
-    0.4,
-    0.15,
-    plate,
-    true,
-  );
+  LowPoly.frustum(new CFrame(position.add(new Vector3(0, 0.2, 0))), 6, 0.5, 0.4, 0.15, plate, true);
   const led = LowPoly.part(
     {
       Color: Color3.fromRGB(255, 40, 80),
@@ -71,10 +63,7 @@ function randomMinePosition(): Vector3 {
   while (true) {
     const x = math.random(-half, half);
     const z = math.random(-half, half);
-    if (
-      new Vector3(x, 0, z).sub(Config.REFUGE_CENTER).Magnitude >=
-      Config.REFUGE_RADIUS + REFUGE_CLEARANCE
-    ) {
+    if (new Vector3(x, 0, z).sub(Config.REFUGE_CENTER).Magnitude >= Config.REFUGE_RADIUS + REFUGE_CLEARANCE) {
       return new Vector3(x, TerrainGen.groundAt(x, z) + 0.1, z);
     }
   }
@@ -82,10 +71,7 @@ function randomMinePosition(): Vector3 {
 
 function isStandingOn(root: BasePart, mine: Mine): boolean {
   const offset = root.Position.sub(mine.position);
-  return (
-    new Vector2(offset.X, offset.Z).Magnitude <= Config.MINE_RADIUS &&
-    math.abs(offset.Y) < STEP_HEIGHT
-  );
+  return new Vector2(offset.X, offset.Z).Magnitude <= Config.MINE_RADIUS && math.abs(offset.Y) < STEP_HEIGHT;
 }
 
 class MineField {
@@ -95,9 +81,7 @@ class MineField {
   start() {
     this.folder.Name = 'Mines';
     this.folder.Parent = Workspace;
-    DayNight.dayStarted.connect(() => {
-      return this.buryForToday();
-    });
+    DayNight.dayStarted.connect(() => this.buryForToday());
     task.spawn(() => {
       while (true) {
         task.wait(BLINK_SECONDS);
@@ -138,24 +122,17 @@ class MineField {
 
   private checkSteps(player: Player) {
     const character = player.Character;
-    const root = character?.FindFirstChild('HumanoidRootPart') as
-      | BasePart
-      | undefined;
+    const root = character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
     const humanoid = character?.FindFirstChildOfClass('Humanoid');
     if (!character || !root || !humanoid || humanoid.Health <= 0) {
       return;
     }
-    const mine = this.mines.find((candidate) => {
-      return isStandingOn(root, candidate);
-    });
+    const mine = this.mines.find((candidate) => isStandingOn(root, candidate));
     if (!mine) {
       return;
     }
     DigLook.blast(mine.position, this.folder);
-    Sfx.at(mine.position, 'mine.blast', {
-      volume: 1.5,
-      maxDistance: 220,
-    });
+    Sfx.at(mine.position, 'mine.blast', { volume: 1.5, maxDistance: 220 });
     writeCharacter(character, 'LastHit', 'Mina');
     Collection.award(player, 'mina');
     humanoid.TakeDamage(humanoid.MaxHealth * Config.MINE_DAMAGE_FRACTION);

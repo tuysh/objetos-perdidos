@@ -27,11 +27,7 @@ const TRUTH_FIRST_HOLE = 5;
 function pickCenter(rng: Random): Vector3 {
   const half = Config.MAP_SIZE / 2 - FIELD_MARGIN;
   while (true) {
-    const center = new Vector3(
-      rng.NextInteger(-half, half),
-      0,
-      rng.NextInteger(-half, half),
-    );
+    const center = new Vector3(rng.NextInteger(-half, half), 0, rng.NextInteger(-half, half));
     if (center.sub(Config.REFUGE_CENTER).Magnitude > REFUGE_CLEARANCE) {
       return center;
     }
@@ -48,11 +44,7 @@ function buildPatch(center: Vector3): Model {
   anchor.Anchored = true;
   anchor.CanCollide = false;
   anchor.Transparency = 1;
-  anchor.Position = new Vector3(
-    center.X,
-    TerrainGen.groundAt(center.X, center.Z) + 1,
-    center.Z,
-  );
+  anchor.Position = new Vector3(center.X, TerrainGen.groundAt(center.X, center.Z) + 1, center.Z);
   anchor.Parent = model;
   MapIcons.add(anchor, 'green');
   Sfx.loop('son.breath', anchor, {
@@ -76,18 +68,10 @@ class GreenPatchCard implements DeckEvent {
     this.model = buildPatch(this.center);
     this.diggers.clear();
     this.firstHoleDone = false;
-    Digging.addSpecial(
-      SPECIAL_KEY,
-      this.center,
-      RADIUS,
-      Config.EVENT.LugarVerde.hits,
-      (player, at) => {
-        return this.onHoleDone(player, at);
-      },
+    Digging.addSpecial(SPECIAL_KEY, this.center, RADIUS, Config.EVENT.LugarVerde.hits, (player, at) =>
+      this.onHoleDone(player, at),
     );
-    this.digConnection = Digging.dug.connect((player, at, hits) => {
-      return this.onDig(player, at, hits);
-    });
+    this.digConnection = Digging.dug.connect((player, at, hits) => this.onDig(player, at, hits));
   }
 
   // Al atardecer: quien tenía la petición NoGreen y no cavó aquí, la cumplió.
@@ -124,9 +108,7 @@ class GreenPatchCard implements DeckEvent {
       return;
     }
     this.firstHoleDone = true;
-    const gotLost =
-      Run.pityDays() >= 1 &&
-      Digging.grantLost(player, at, 'verde') !== undefined;
+    const gotLost = Run.pityDays() >= 1 && Digging.grantLost(player, at, 'verde') !== undefined;
     if (!gotLost) {
       Digging.giveItem(player, 'rare', at);
     }

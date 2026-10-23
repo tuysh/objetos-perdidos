@@ -40,13 +40,9 @@ export const NpcDialogues = {
       '¿El sobre? Al marco. Antes del atardecer.',
       'Uno, dos, tres. Uno, dos, tres. Disculpe. Cuento cuando espero.',
     ],
-    delivered: (money: number) => {
-      return `El marco firmó. Tome su pago: $${money}.`;
-    }, // aviso al entregar en la puerta
+    delivered: (money: number) => `El marco firmó. Tome su pago: $${money}.`, // aviso al entregar en la puerta
     late: 'Se hizo de noche. El sobre ya no vale.',
-    done: [
-      'Hoy ya no hay más correo. Mañana. O ayer.',
-    ],
+    done: ['Hoy ya no hay más correo. Mañana. O ayer.'],
     stampAsk: 'Usted huele a pasillo. ¿Trae la estampilla?',
     thanks: [
       'Perfecto. Perfecto. Matasellado. Fecha: hoy. Fecha: hace treinta años. Las dos son correctas.',
@@ -55,43 +51,17 @@ export const NpcDialogues = {
     ],
     options: {
       intro: [
-        {
-          id: 'need',
-          label: '¿Tiene un encargo?',
-        },
-        {
-          id: 'bye',
-          label: 'Adiós',
-        },
+        { id: 'need', label: '¿Tiene un encargo?' },
+        { id: 'bye', label: 'Adiós' },
       ],
       stamp: {
         id: 'stamp',
         label: 'Traigo la estampilla',
       },
-      waiting: [
-        {
-          id: 'bye',
-          label: 'Ya voy',
-        },
-      ],
-      afterNeed: [
-        {
-          id: 'bye',
-          label: 'Entendido',
-        },
-      ],
-      done: [
-        {
-          id: 'bye',
-          label: 'Adiós',
-        },
-      ],
-      thanks: [
-        {
-          id: 'end',
-          label: '...',
-        },
-      ],
+      waiting: [{ id: 'bye', label: 'Ya voy' }],
+      afterNeed: [{ id: 'bye', label: 'Entendido' }],
+      done: [{ id: 'bye', label: 'Adiós' }],
+      thanks: [{ id: 'end', label: '...' }],
     },
   },
 
@@ -109,47 +79,24 @@ export const NpcDialogues = {
       'Sol ve con muchas caras. Le dio una al hijo. El hijo de Sol y la Luna. Desde entonces Sol ve mal.',
       'Si de noche algo le mira sin cara, no devuelva la mirada. Diagnóstico: se lo lleva.',
     ],
-    test: [
-      'Lea la tabla. La tercera línea. Tiene veinte segundos.',
-    ],
+    test: ['Lea la tabla. La tercera línea. Tiene veinte segundos.'],
     testOptions: [
-      {
-        id: 'a1',
-        label: 'N O D',
-      },
-      {
-        id: 'a2',
-        label: 'U E R M',
-      },
-      {
-        id: 'a3',
-        label: 'O L',
-      },
+      { id: 'a1', label: 'N O D' },
+      { id: 'a2', label: 'U E R M' },
+      { id: 'a3', label: 'O L' },
     ],
     testAnswer: 'a1',
-    testPass: [
-      'Correcto. Esta noche verá las luces de Sol mejor que nadie. Lástima.',
-    ],
-    testFail: [
-      'Incorrecto. Parpadeó. Lo anoté.',
-    ],
-    testLate: [
-      'Tardó. Los ojos se cansan. Los de usted, no los míos.',
-    ],
-    testDone: [
-      'Ya lo revisé hoy. Su vista no va a mejorar más. No hoy.',
-    ],
+    testPass: ['Correcto. Esta noche verá las luces de Sol mejor que nadie. Lástima.'],
+    testFail: ['Incorrecto. Parpadeó. Lo anoté.'],
+    testLate: ['Tardó. Los ojos se cansan. Los de usted, no los míos.'],
+    testDone: ['Ya lo revisé hoy. Su vista no va a mejorar más. No hoy.'],
     need: [
       'Me falta un ojo. No mío. Del paciente.',
       'Se me cayó donde duerme el hijo. Donde el pasto está negro. Solo se puede entrar cuando el nido se abre.',
       'No se quede mucho. El hijo despierta con los parpadeos.',
     ],
-    waiting: [
-      '¿El ojo? Donde el pasto está negro. Cuando se abra.',
-    ],
-    hasItem: [
-      'Lo trae. Lo veo. Me ve.',
-    ],
+    waiting: ['¿El ojo? Donde el pasto está negro. Cuando se abra.'],
+    hasItem: ['Lo trae. Lo veo. Me ve.'],
     thanks: [
       'Pupila dilatada. Está vivo. Bien.',
       'Quédeselo. Es de la Luna. Ve las luces de Sol mejor que nosotros. Verá el doble.',
@@ -157,51 +104,18 @@ export const NpcDialogues = {
     ],
     options: {
       intro: [
-        {
-          id: 'test',
-          label: 'Prueba de la vista',
-        },
-        {
-          id: 'need',
-          label: '¿Qué necesita?',
-        },
-        {
-          id: 'bye',
-          label: 'Adiós',
-        },
+        { id: 'test', label: 'Prueba de la vista' },
+        { id: 'need', label: '¿Qué necesita?' },
+        { id: 'bye', label: 'Adiós' },
       ],
       introDone: [
-        {
-          id: 'test',
-          label: 'Prueba de la vista',
-        },
-        {
-          id: 'bye',
-          label: 'Adiós',
-        },
+        { id: 'test', label: 'Prueba de la vista' },
+        { id: 'bye', label: 'Adiós' },
       ],
-      give: {
-        id: 'give',
-        label: 'Traigo el ojo',
-      },
-      afterNeed: [
-        {
-          id: 'bye',
-          label: 'Entendido',
-        },
-      ],
-      bye: [
-        {
-          id: 'bye',
-          label: 'Adiós',
-        },
-      ],
-      thanks: [
-        {
-          id: 'end',
-          label: '...',
-        },
-      ],
+      give: { id: 'give', label: 'Traigo el ojo' },
+      afterNeed: [{ id: 'bye', label: 'Entendido' }],
+      bye: [{ id: 'bye', label: 'Adiós' }],
+      thanks: [{ id: 'end', label: '...' }],
     },
   },
 
@@ -210,12 +124,7 @@ export const NpcDialogues = {
   // -----------------------------------------------------------------------------------------
   others: {
     speaker: 'Alguien',
-    bye: [
-      {
-        id: 'bye',
-        label: 'Adiós',
-      },
-    ],
+    bye: [{ id: 'bye', label: 'Adiós' }],
     lines: [
       'Sol me salvó una vez. Todavía me está salvando. No puedo parar de ser salvado.',
       '¿Tú también eres de Sol?',
@@ -251,12 +160,7 @@ export const NpcDialogues = {
       'La piscina está cerrada desde 1996. El agua no se enteró.',
     ],
     // La pala del cobertizo: Los Otros se detienen a mirarte.
-    shovelStare: [
-      'Esa pala.',
-      'Esa pala tiene tierra de aquí.',
-      '...',
-      '¿De dónde sacaste eso?',
-    ],
+    shovelStare: ['Esa pala.', 'Esa pala tiene tierra de aquí.', '...', '¿De dónde sacaste eso?'],
   },
 
   // -----------------------------------------------------------------------------------------
@@ -270,24 +174,15 @@ export const NpcDialogues = {
       '¿Nos dejas cavar donde queramos?',
     ],
     options: [
-      {
-        id: 'let',
-        label: 'Caven donde quieran',
-      },
+      { id: 'let', label: 'Caven donde quieran' },
       {
         id: 'distract',
         label: 'Vengan, por aquí no',
       },
     ],
-    let: [
-      'Gracias. Lo que encontremos es tuyo. Nosotros no sabemos qué buscamos.',
-    ],
-    distract: [
-      'Pobrecito. Tú también buscas. Toma, para que no te falte nada.',
-    ],
-    done: [
-      'Seguimos buscando.',
-    ],
+    let: ['Gracias. Lo que encontremos es tuyo. Nosotros no sabemos qué buscamos.'],
+    distract: ['Pobrecito. Tú también buscas. Toma, para que no te falte nada.'],
+    done: ['Seguimos buscando.'],
   },
 
   // -----------------------------------------------------------------------------------------
@@ -295,61 +190,34 @@ export const NpcDialogues = {
   // -----------------------------------------------------------------------------------------
   visitor: {
     speaker: 'Alguien con una manta',
-    open: [
-      '...',
-      'La Luna está llorando. ¿No la oyes?',
-    ],
+    open: ['...', 'La Luna está llorando. ¿No la oyes?'],
     extra: [
       'Hacía frío afuera y el frío tenía ojos. Por eso entré.',
       'No me mires la cara. También está llorando.',
       'Tu Eco no quiso entrar. Me miró como si me conociera.',
       'Sol también llora. Pero Sol llora por cosas. La Luna llora por alguien.',
     ],
-    yes: [
-      'La oyes. Nadie más la oye.',
-      'Esta noche te cuida. Por ahora.',
-    ],
-    unlocked: [
-      'Ya me creíste tres veces.',
-      'Ahora puedo pedirte cosas. Nada grande. Casi nada.',
-    ],
-    no: [
-      'Nadie la oye. Por eso llora más fuerte.',
-    ],
+    yes: ['La oyes. Nadie más la oye.', 'Esta noche te cuida. Por ahora.'],
+    unlocked: ['Ya me creíste tres veces.', 'Ahora puedo pedirte cosas. Nada grande. Casi nada.'],
+    no: ['Nadie la oye. Por eso llora más fuerte.'],
     why: [
       'Tuvo un bebé con Sol. Nació sin cara.',
       'Sol le dio una de las suyas. La Luna lo lloró hasta que existió.',
       'Ahora el bebé camina de noche buscando a sus padres. Se lleva todo lo que se les parece.',
       'Cuando la Luna se pone roja es que lo vio.',
     ],
-    candleThanks: [
-      'Está tibia. Gracias. Tenía frío.',
-    ],
+    candleThanks: ['Está tibia. Gracias. Tenía frío.'],
     options: {
       open: [
-        {
-          id: 'yes',
-          label: 'Sí',
-        },
-        {
-          id: 'no',
-          label: 'No',
-        },
-        {
-          id: 'why',
-          label: '¿Por qué llora?',
-        },
+        { id: 'yes', label: 'Sí' },
+        { id: 'no', label: 'No' },
+        { id: 'why', label: '¿Por qué llora?' },
       ],
       candle: {
         id: 'candle',
         label: 'Darle tu última vela',
       },
-      bye: [
-        {
-          id: 'bye',
-          label: '...',
-        },
-      ],
+      bye: [{ id: 'bye', label: '...' }],
     },
     // Peticiones, en el orden en que las pide.
     requests: [
@@ -390,9 +258,7 @@ export const NpcDialogues = {
     takenCartero: 'Algo se llevó al Cartero.',
     takenOculista: 'Algo se llevó a la Oculista.',
     beacon: 'Una luz se encendió a lo lejos... como dijo el Cartero.',
-    eyeHas: (itemName: string) => {
-      return `Tienes ${itemName}. Parpadeó.`;
-    },
+    eyeHas: (itemName: string) => `Tienes ${itemName}. Parpadeó.`,
     eyeDuplicate: 'Ya tienes uno. Este también te mira.',
     eyeNotYours: 'No es tuyo. Todavía no.',
     nestAwake: 'Algo despertó.',

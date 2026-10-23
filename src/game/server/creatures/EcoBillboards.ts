@@ -6,15 +6,7 @@ import { Colors, Fonts } from 'common/shared/Theme';
 const SHOW_SECONDS = 5;
 const DEFAULT_BUSY_SECONDS = 5.5;
 
-function billboard(
-  head: BasePart,
-  name: string,
-  offsetY: number,
-  size: UDim2,
-): [
-  BillboardGui,
-  TextLabel,
-] {
+function billboard(head: BasePart, name: string, offsetY: number, size: UDim2): [BillboardGui, TextLabel] {
   const gui = new Instance('BillboardGui');
   gui.Name = name;
   gui.Size = size;
@@ -27,10 +19,7 @@ function billboard(
   label.TextScaled = true;
   label.Parent = gui;
   gui.Parent = head;
-  return [
-    gui,
-    label,
-  ];
+  return [gui, label];
 }
 
 export function addNameTag(head: BasePart, text: string) {
@@ -52,12 +41,7 @@ export class SpeechBubble {
   private busyUntil = 0;
 
   constructor(head: BasePart, maxDistance: number) {
-    [this.gui, this.label] = billboard(
-      head,
-      'Speech',
-      3,
-      UDim2.fromOffset(220, 50),
-    );
+    [this.gui, this.label] = billboard(head, 'Speech', 3, UDim2.fromOffset(220, 50));
     this.gui.MaxDistance = maxDistance;
     this.gui.Enabled = false;
     const label = this.label;

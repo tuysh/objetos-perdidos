@@ -29,9 +29,7 @@ class DialogueBoxes {
   private readonly lastActionAt = new Map<Player, number>();
 
   start() {
-    Remotes.DialogueChoice.onServer((player, npcId, optionId) => {
-      return this.onChoice(player, npcId, optionId);
-    });
+    Remotes.DialogueChoice.onServer((player, npcId, optionId) => this.onChoice(player, npcId, optionId));
     Players.PlayerRemoving.Connect((player) => {
       this.offers.delete(player);
       this.lastActionAt.delete(player);
@@ -51,19 +49,10 @@ class DialogueBoxes {
     return this.definitions.get(npcId)?.speaker;
   }
 
-  send(
-    player: Player,
-    npcId: string,
-    lines: string[],
-    options: ChoiceOption[],
-  ) {
+  send(player: Player, npcId: string, lines: string[], options: ChoiceOption[]) {
     this.offers.set(player, {
       npcId,
-      optionIds: new Set(
-        options.map((option) => {
-          return option.id;
-        }),
-      ),
+      optionIds: new Set(options.map((option) => option.id)),
     });
     const speaker = this.speakerOf(npcId) ?? '?';
     Remotes.Dialogue.fireClient(player, {
@@ -105,12 +94,7 @@ class DialogueBoxes {
     }
     const offer = this.offers.get(player);
     const definition = this.definitions.get(npcId);
-    if (
-      !offer ||
-      offer.npcId !== npcId ||
-      !offer.optionIds.has(optionId) ||
-      !definition
-    ) {
+    if (!offer || offer.npcId !== npcId || !offer.optionIds.has(optionId) || !definition) {
       return;
     }
     if (!this.isInReach(player, definition)) {
@@ -135,16 +119,12 @@ class DialogueBoxes {
   private isInReach(player: Player, definition: DialogueDefinition): boolean {
     const character = player.Character;
     const humanoid = character?.FindFirstChildOfClass('Humanoid');
-    const root = character?.FindFirstChild('HumanoidRootPart') as
-      | BasePart
-      | undefined;
+    const root = character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
     if (!humanoid || !root || humanoid.Health <= 0) {
       return false;
     }
     const where = definition.position?.();
-    return (
-      where === undefined || root.Position.sub(where).Magnitude <= TALK_RANGE
-    );
+    return where === undefined || root.Position.sub(where).Magnitude <= TALK_RANGE;
   }
 }
 

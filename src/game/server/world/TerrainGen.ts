@@ -28,26 +28,15 @@ class TerrainGenerator {
     Workspace.Terrain.Clear(); // por si el place trae vóxeles de la plantilla
     this.buildFacets();
     const house = Ground.HOUSE_XZ;
-    this.HOUSE_HILL = new Vector3(
-      house.X,
-      Ground.outerHeightAt(house.X, house.Y),
-      house.Y,
-    );
+    this.HOUSE_HILL = new Vector3(house.X, Ground.outerHeightAt(house.X, house.Y), house.Y);
     writeWorld('HouseHill', this.HOUSE_HILL);
-    print(
-      string.format(
-        '[TerrainGen] terreno generado en %.2fs',
-        os.clock() - startedAt,
-      ),
-    );
+    print(string.format('[TerrainGen] terreno generado en %.2fs', os.clock() - startedAt));
     buildBorderWalls();
   }
 
   // Altura real de la superficie (los triángulos no coinciden exacto con Ground.heightAt).
   // Es una función flecha para poder pasarla tal cual (p. ej. a EventProps.greenPatch).
-  readonly groundAt = (x: number, z: number): number => {
-    return Ground.surfaceAt(x, z);
-  };
+  readonly groundAt = (x: number, z: number): number => Ground.surfaceAt(x, z);
 
   // Tiñe el suelo en un círculo (el pasto negro del nido). `strength` 0..1 en el centro.
   paint(center: Vector3, radius: number, color: Color3, strength = 1) {
@@ -58,15 +47,9 @@ class TerrainGenerator {
       if (!part.IsA('BasePart')) {
         continue;
       }
-      const distance = new Vector2(
-        part.Position.X - center.X,
-        part.Position.Z - center.Z,
-      ).Magnitude;
+      const distance = new Vector2(part.Position.X - center.X, part.Position.Z - center.Z).Magnitude;
       if (distance < radius) {
-        part.Color = part.Color.Lerp(
-          color,
-          strength * (1 - (distance / radius) ** 2),
-        );
+        part.Color = part.Color.Lerp(color, strength * (1 - (distance / radius) ** 2));
       }
     }
   }
@@ -92,35 +75,15 @@ class TerrainGenerator {
         const c = vertices[i][j + 1];
         const d = vertices[i + 1][j + 1];
         // la diagonal se alterna: los triángulos no forman rayas
-        const triangles: [
-          Vector3,
-          Vector3,
-          Vector3,
-        ][] =
+        const triangles: [Vector3, Vector3, Vector3][] =
           (i + j) % 2 === 0
             ? [
-                [
-                  a,
-                  b,
-                  d,
-                ],
-                [
-                  a,
-                  d,
-                  c,
-                ],
+                [a, b, d],
+                [a, d, c],
               ]
             : [
-                [
-                  a,
-                  b,
-                  c,
-                ],
-                [
-                  b,
-                  d,
-                  c,
-                ],
+                [a, b, c],
+                [b, d, c],
               ];
         for (const [p, q, r] of triangles) {
           LowPoly.slab(p, q, r, Ground.THICK, {

@@ -15,9 +15,7 @@ const MAX_DISTANCE = 160;
 let stolenPartId: Config.RefugePartId | undefined;
 
 function stealablePartIds(): Config.RefugePartId[] {
-  return Config.EVENT.Robo.parts.filter((partId) => {
-    return World.has(partId);
-  });
+  return Config.EVENT.Robo.parts.filter((partId) => World.has(partId));
 }
 
 export const RoboEvent: DeckEvent = {
@@ -37,19 +35,12 @@ export const RoboEvent: DeckEvent = {
     const z = Config.REFUGE_CENTER.Z + math.sin(angle) * distance;
     if (World.steal(partId, new Vector3(x, TerrainGen.groundAt(x, z), z))) {
       stolenPartId = partId;
-      Remotes.Notify.fireAll(
-        EventCopy.lines.roboGone(Config.REFUGE_PARTS[partId].name),
-      );
+      Remotes.Notify.fireAll(EventCopy.lines.roboGone(Config.REFUGE_PARTS[partId].name));
     }
   },
   stop() {
-    if (
-      stolenPartId !== undefined &&
-      World.partState(stolenPartId) === 'stolen'
-    ) {
-      Remotes.Notify.fireAll(
-        EventCopy.lines.roboKept(Config.REFUGE_PARTS[stolenPartId].name),
-      );
+    if (stolenPartId !== undefined && World.partState(stolenPartId) === 'stolen') {
+      Remotes.Notify.fireAll(EventCopy.lines.roboKept(Config.REFUGE_PARTS[stolenPartId].name));
     }
     stolenPartId = undefined;
   },

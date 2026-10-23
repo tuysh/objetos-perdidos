@@ -1,6 +1,9 @@
 // Minimapa circular siempre a la vista, arriba a la derecha. Gira con la cámara (arriba = hacia
 // donde miras): tú al centro; el refugio, tu equipo, tus marcas y los bultos se quedan en el borde
 // cuando están lejos. Con la Estática, la Noche Ciega o fuera del campo, no hay señal.
+//
+// Los iconos se reutilizan: cada uno tiene una clave ("refuge", "dug3", "p12345"...). En cada
+// cuadro se colocan los que siguen existiendo y al final se borran los que no se usaron.
 import { Players, Workspace } from '@rbxts/services';
 import { isTenFoot } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
@@ -20,27 +23,39 @@ import {
   playerColor,
 } from './MapHelpers';
 
-const MINI_DIAMETER = 150;
-const MINI_RANGE = 120; // studs del centro al borde del minimapa
+const DIAMETER = 150;
+const RANGE = 120; // studs del centro al borde del minimapa
+const EDGE_MARGIN = 11;
+const STATIC_BAR_COUNT = 7;
 const COPY = SystemLines.mapUi;
 
-// Proyecta `worldPos` en el minimapa (arriba = hacia donde mira la cámara).
-// Si `clampToEdge` es true y queda lejos, se pega al borde; si es false, devuelve undefined.
-function projectToMinimap(
-  worldPos: Vector3,
-  selfPos: Vector3,
-  cameraRight: Vector3,
-  cameraLook: Vector3,
-  clampToEdge: boolean,
-): UDim2 | undefined {
-  const delta = new Vector3(worldPos.X - selfPos.X, 0, worldPos.Z - selfPos.Z);
-  const radius = MINI_DIAMETER / 2;
-  let offset = new Vector2(delta.Dot(cameraRight), -delta.Dot(cameraLook)).mul(
-    radius / MINI_RANGE,
-  );
-  const maxRadius = radius - 11;
+// Hacia dónde mira la cámara (en el suelo) y desde dónde se dibuja el minimapa.
+interface MinimapView {
+  center: Vector3;
+  look: Vector3;
+  right: Vector3;
+}
+
+function currentView(camera: Camera): MinimapView {
+  const flatLook = new Vector3(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z);
+  const look = flatLook.Magnitude > 0.01 ? flatLook.Unit : new Vector3(0, 0, -1);
+  const root = aliveRootOf(Players.LocalPlayer);
+  return {
+    center: root ? root.Position : camera.CFrame.Position,
+    look,
+    right: new Vector3(-look.Z, 0, look.X),
+  };
+}
+
+// Dónde cae `worldPosition` en el minimapa. Si queda fuera del círculo: con `pinToEdge` se pega al
+// borde; sin él, devuelve undefined (no se dibuja).
+function project(view: MinimapView, worldPosition: Vector3, pinToEdge: boolean): UDim2 | undefined {
+  const offset3d = new Vector3(worldPosition.X - view.center.X, 0, worldPosition.Z - view.center.Z);
+  const radius = DIAMETER / 2;
+  let offset = new Vector2(offset3d.Dot(view.right), -offset3d.Dot(view.look)).mul(radius / RANGE);
+  const maxRadius = radius - EDGE_MARGIN;
   if (offset.Magnitude > maxRadius) {
-    if (!clampToEdge) {
+    if (!pinToEdge) {
       return undefined;
     }
     offset = offset.Unit.mul(maxRadius);
@@ -52,28 +67,42 @@ export class Minimap {
   readonly frame: Frame;
   private readonly iconsLayer: Frame;
   private readonly staticLayer: Frame;
-  private readonly iconPool = new Map<string, GuiObject>();
-  private readonly usedKeys = new Set<string>();
+  private readonly icons = new Map<string, GuiObject>();
+  private readonly iconsUsedThisFrame = new Set<string>();
   private readonly placeKeys = new Map<Instance, string>();
   private nextPlaceId = 0;
 
   constructor(gui: ScreenGui, onOpenMap: () => void) {
-    this.frame = Ui.make(
+    this.frame = this.buildCircle(gui);
+    this.iconsLayer = Ui.make(
+      'Frame',
+      { Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1, Interactable: false },
+      this.frame,
+    );
+    const selfArrow = drawMapIcon('arrow', Colors.sky, 16, this.frame, 6);
+    selfArrow.Position = UDim2.fromScale(0.5, 0.5);
+    this.staticLayer = this.buildNoSignal();
+    this.buildOpenButton(onOpenMap);
+  }
+
+  // ---------- Construcción ----------
+
+  // El círculo de papel con un anillo interior tenue (la mitad del alcance).
+  private buildCircle(gui: ScreenGui): Frame {
+    const circle = Ui.make(
       'Frame',
       {
         Name: 'Minimap',
-        Size: UDim2.fromOffset(MINI_DIAMETER, MINI_DIAMETER),
-        Position: isTenFoot()
-          ? new UDim2(1, -24, 0, 160)
-          : new UDim2(1, -14, 0, 136),
+        Size: UDim2.fromOffset(DIAMETER, DIAMETER),
+        Position: isTenFoot() ? new UDim2(1, -24, 0, 160) : new UDim2(1, -14, 0, 136),
         AnchorPoint: new Vector2(1, 0),
         BackgroundColor3: Colors.paper,
         BackgroundTransparency: 0.12,
       },
       gui,
     );
-    Ui.round(this.frame, 0, 0.5);
-    Ui.outline(this.frame, Colors.ink, 2.5);
+    Ui.round(circle, 0, 0.5);
+    Ui.outline(circle, Colors.ink, 2.5);
 
     const innerRing = Ui.make(
       'Frame',
@@ -84,35 +113,17 @@ export class Minimap {
         BackgroundTransparency: 1,
         Interactable: false,
       },
-      this.frame,
+      circle,
     );
     Ui.round(innerRing, 0, 0.5);
-    Ui.make(
-      'UIStroke',
-      {
-        Color: Colors.inkSoft,
-        Thickness: 1,
-        Transparency: 0.6,
-      },
-      innerRing,
-    );
-    Ui.fitToScreen(this.frame);
+    Ui.make('UIStroke', { Color: Colors.inkSoft, Thickness: 1, Transparency: 0.6 }, innerRing);
+    Ui.fitToScreen(circle);
+    return circle;
+  }
 
-    this.iconsLayer = Ui.make(
-      'Frame',
-      {
-        Size: UDim2.fromScale(1, 1),
-        BackgroundTransparency: 1,
-        Interactable: false,
-      },
-      this.frame,
-    );
-
-    const selfArrow = drawMapIcon('arrow', Colors.sky, 16, this.frame, 6);
-    selfArrow.Position = UDim2.fromScale(0.5, 0.5);
-
-    // Sin señal: rayas de estática que saltan
-    this.staticLayer = Ui.make(
+  // Sin señal: rayas de estática que saltan y el aviso.
+  private buildNoSignal(): Frame {
+    const layer = Ui.make(
       'Frame',
       {
         Size: UDim2.fromScale(1, 1),
@@ -123,7 +134,7 @@ export class Minimap {
       },
       this.frame,
     );
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < STATIC_BAR_COUNT; i++) {
       Ui.make(
         'Frame',
         {
@@ -134,7 +145,7 @@ export class Minimap {
           BorderSizePixel: 0,
           ZIndex: 7,
         },
-        this.staticLayer,
+        layer,
       );
     }
     Ui.label(
@@ -148,11 +159,14 @@ export class Minimap {
         TextColor3: Colors.inkSoft,
         ZIndex: 8,
       },
-      this.staticLayer,
+      layer,
     );
+    return layer;
+  }
 
-    // Tocarlo (o elegirlo con mando) abre el mapa
-    const openButton = Ui.make(
+  // Tocarlo (o elegirlo con mando) abre el mapa grande; M / ↓ también.
+  private buildOpenButton(onOpenMap: () => void) {
+    const button = Ui.make(
       'TextButton',
       {
         Size: UDim2.fromScale(1, 1),
@@ -165,8 +179,7 @@ export class Minimap {
       },
       this.frame,
     );
-    openButton.Activated.Connect(onOpenMap);
-
+    button.Activated.Connect(onOpenMap);
     Ui.glyph(
       Enum.KeyCode.M,
       Enum.KeyCode.DPadDown,
@@ -180,16 +193,15 @@ export class Minimap {
     );
   }
 
+  // ---------- Para MapUi ----------
+
+  // Las marcas cambiaron: se rehacen todas (sus colores dependen de quién las puso).
   clearMarkerIcons() {
-    const keysToRemove: string[] = [];
-    for (const [key, icon] of this.iconPool) {
+    for (const [key, icon] of this.icons) {
       if (key.sub(1, 4) === 'mark') {
         icon.Destroy();
-        keysToRemove.push(key);
+        this.icons.delete(key);
       }
-    }
-    for (const key of keysToRemove) {
-      this.iconPool.delete(key);
     }
   }
 
@@ -197,140 +209,153 @@ export class Minimap {
     this.placeKeys.delete(place);
   }
 
-  private getOrMakeIcon(key: string, create: () => GuiObject): GuiObject {
-    let icon = this.iconPool.get(key);
-    if (!icon) {
-      icon = create();
-      this.iconPool.set(key, icon);
-    }
-    this.usedKeys.add(key);
-    icon.Visible = true;
-    return icon;
-  }
+  // ---------- Cada cuadro ----------
 
   step(state: MapState, localPlayer: Player) {
-    const cameraCFrame = Workspace.CurrentCamera?.CFrame;
-    if (!cameraCFrame) {
+    const camera = Workspace.CurrentCamera;
+    if (!camera) {
       return;
     }
 
-    const rawLook = new Vector3(
-      cameraCFrame.LookVector.X,
-      0,
-      cameraCFrame.LookVector.Z,
+    const noSignal = hasNoSignal(localPlayer);
+    this.staticLayer.Visible = noSignal;
+    this.iconsLayer.Visible = !noSignal;
+    if (noSignal) {
+      this.jumpStaticBars();
+      return;
+    }
+
+    const view = currentView(camera);
+    this.placeFixedIcons(view);
+    this.placeDugHoles(view, state);
+    this.placeFlashes(view, state);
+    this.placeTaggedPlaces(view, state);
+    this.placeThings(view, state);
+    this.placeMarkers(view, state);
+    this.placeTeammates(view);
+    this.removeUnusedIcons();
+  }
+
+  private jumpStaticBars() {
+    for (const bar of this.staticLayer.GetChildren()) {
+      if (bar.IsA('Frame')) {
+        bar.Position = UDim2.fromScale(0.5, math.random());
+      }
+    }
+  }
+
+  // Pone el icono `key` (creándolo con `create` la primera vez) donde cae `worldPosition`.
+  private placeIcon(
+    view: MinimapView,
+    key: string,
+    worldPosition: Vector3,
+    pinToEdge: boolean,
+    create: () => GuiObject,
+  ) {
+    const position = project(view, worldPosition, pinToEdge);
+    if (!position) {
+      return;
+    }
+    let icon = this.icons.get(key);
+    if (!icon) {
+      icon = create();
+      this.icons.set(key, icon);
+    }
+    icon.Visible = true;
+    icon.Position = position;
+    this.iconsUsedThisFrame.add(key);
+  }
+
+  // El norte (siempre en el borde) y el refugio.
+  private placeFixedIcons(view: MinimapView) {
+    const farNorth = view.center.add(new Vector3(0, 0, -10000));
+    this.placeIcon(view, 'N', farNorth, true, () => drawBadge('N', Colors.ink, 15, this.iconsLayer, 5));
+    this.placeIcon(view, 'refuge', Config.REFUGE_CENTER, true, () =>
+      drawMapIcon('house', Colors.rose, 16, this.iconsLayer, 4),
     );
-    const look =
-      rawLook.Magnitude > 0.01 ? rawLook.Unit : new Vector3(0, 0, -1);
-    const right = new Vector3(-look.Z, 0, look.X);
-    const root = aliveRootOf(localPlayer);
-    const selfPos = root ? root.Position : cameraCFrame.Position;
+  }
 
-    const blind = hasNoSignal(localPlayer);
-    this.staticLayer.Visible = blind;
-    this.iconsLayer.Visible = !blind;
-    if (blind) {
-      for (const bar of this.staticLayer.GetChildren()) {
-        if (bar.IsA('Frame')) {
-          bar.Position = UDim2.fromScale(0.5, math.random());
-        }
-      }
-      return;
-    }
-
-    const putIcon = (
-      key: string,
-      worldPos: Vector3,
-      clampToEdge: boolean,
-      create: () => GuiObject,
-    ) => {
-      const pos = projectToMinimap(worldPos, selfPos, right, look, clampToEdge);
-      if (pos) {
-        this.getOrMakeIcon(key, create).Position = pos;
-      }
-    };
-
-    putIcon('N', selfPos.add(new Vector3(0, 0, -10000)), true, () => {
-      return drawBadge('N', Colors.ink, 15, this.iconsLayer, 5);
-    });
-    putIcon('refuge', Config.REFUGE_CENTER, true, () => {
-      return drawMapIcon('house', Colors.rose, 16, this.iconsLayer, 4);
-    });
-
-    state.dugHoles.forEach((holePos, index) => {
-      putIcon(`dug${index}`, holePos, false, () => {
+  private placeDugHoles(view: MinimapView, state: MapState) {
+    state.dugHoles.forEach((hole, index) => {
+      this.placeIcon(view, `dug${index}`, hole, false, () => {
         const dot = drawDot(Colors.inkSoft, 5, this.iconsLayer, 2);
         dot.BackgroundTransparency = 0.25;
         return dot;
       });
     });
+  }
 
+  private placeFlashes(view: MinimapView, state: MapState) {
     for (const flash of state.flashes) {
-      putIcon(`flash${flash.time}`, flash.position, false, () => {
-        return drawMapIcon('sparkle', Colors.butter, 13, this.iconsLayer, 3);
-      });
-    }
-
-    for (const [place, pos] of state.places) {
-      const kind = MapIcons.kindOf(place);
-      if (kind && pos) {
-        let placeKey = this.placeKeys.get(place);
-        if (placeKey === undefined) {
-          this.nextPlaceId += 1;
-          placeKey = `place${this.nextPlaceId}`;
-          this.placeKeys.set(place, placeKey);
-        }
-        putIcon(placeKey, pos, false, () => {
-          return drawBadge(kind.letter, kind.color, 14, this.iconsLayer, 3);
-        });
-      }
-    }
-
-    for (const [key, thing] of state.things) {
-      putIcon(`thing${key}`, thing.position, true, () => {
-        return drawMapIcon('sparkle', Colors.lavender, 14, this.iconsLayer, 4);
-      });
-    }
-
-    for (const marker of state.markers) {
-      const isOwnMarker = marker.ownerId === localPlayer.UserId;
-      putIcon(
-        `mark${marker.ownerId}_${marker.index}`,
-        new Vector3(marker.x, 0, marker.z),
-        isOwnMarker,
-        () => {
-          return drawMarkerDot(
-            marker,
-            localPlayer.UserId,
-            12,
-            this.iconsLayer,
-            4,
-          );
-        },
+      this.placeIcon(view, `flash${flash.time}`, flash.position, false, () =>
+        drawMapIcon('sparkle', Colors.butter, 13, this.iconsLayer, 3),
       );
     }
+  }
 
-    for (const other of Players.GetPlayers()) {
-      if (other === localPlayer) {
+  private placeTaggedPlaces(view: MinimapView, state: MapState) {
+    for (const [place, position] of state.places) {
+      const kind = MapIcons.kindOf(place);
+      if (!kind || !position) {
         continue;
       }
-      const otherRoot = aliveRootOf(other);
-      if (otherRoot && inField(otherRoot.Position)) {
-        putIcon(`p${other.UserId}`, otherRoot.Position, true, () => {
-          return drawDot(playerColor(other), 10, this.iconsLayer, 5);
-        });
-      }
+      this.placeIcon(view, this.keyForPlace(place), position, false, () =>
+        drawBadge(kind.letter, kind.color, 14, this.iconsLayer, 3),
+      );
     }
+  }
 
-    const unusedKeys: string[] = [];
-    for (const [key, icon] of this.iconPool) {
-      if (!this.usedKeys.has(key)) {
-        icon.Destroy();
-        unusedKeys.push(key);
+  private keyForPlace(place: Instance): string {
+    let key = this.placeKeys.get(place);
+    if (key === undefined) {
+      this.nextPlaceId += 1;
+      key = `place${this.nextPlaceId}`;
+      this.placeKeys.set(place, key);
+    }
+    return key;
+  }
+
+  private placeThings(view: MinimapView, state: MapState) {
+    for (const [key, thing] of state.things) {
+      this.placeIcon(view, `thing${key}`, thing.position, true, () =>
+        drawMapIcon('sparkle', Colors.lavender, 14, this.iconsLayer, 4),
+      );
+    }
+  }
+
+  // Tus marcas se quedan en el borde; las de los demás solo se ven si están cerca.
+  private placeMarkers(view: MinimapView, state: MapState) {
+    const myUserId = Players.LocalPlayer.UserId;
+    for (const marker of state.markers) {
+      const isMine = marker.ownerId === myUserId;
+      const key = `mark${marker.ownerId}_${marker.index}`;
+      this.placeIcon(view, key, new Vector3(marker.x, 0, marker.z), isMine, () =>
+        drawMarkerDot(marker, myUserId, 12, this.iconsLayer, 4),
+      );
+    }
+  }
+
+  private placeTeammates(view: MinimapView) {
+    for (const other of Players.GetPlayers()) {
+      if (other === Players.LocalPlayer) {
+        continue;
+      }
+      const root = aliveRootOf(other);
+      if (root && inField(root.Position)) {
+        this.placeIcon(view, `p${other.UserId}`, root.Position, true, () =>
+          drawDot(playerColor(other), 10, this.iconsLayer, 5),
+        );
       }
     }
-    for (const key of unusedKeys) {
-      this.iconPool.delete(key);
+  }
+
+  private removeUnusedIcons() {
+    for (const [key, icon] of this.icons) {
+      if (!this.iconsUsedThisFrame.has(key)) {
+        icon.Destroy();
+        this.icons.delete(key);
+      }
     }
-    this.usedKeys.clear();
+    this.iconsUsedThisFrame.clear();
   }
 }

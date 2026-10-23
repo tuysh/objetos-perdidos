@@ -9,7 +9,7 @@ const SPACE_CODEPOINT = 32;
 
 function watchSpeechBillboard(gui: BillboardGui) {
   const label = gui.WaitForChild('Text', 5);
-  if (!label || !label.IsA('TextLabel')) {
+  if (!label?.IsA('TextLabel')) {
     return;
   }
 
@@ -24,11 +24,8 @@ function watchSpeechBillboard(gui: BillboardGui) {
       return;
     }
 
-    const soundParent =
-      head.IsA('BasePart') || head.IsA('Attachment') ? head : undefined;
-    const isHollow =
-      model !== undefined &&
-      model.FindFirstChildOfClass('Humanoid') === undefined;
+    const soundParent = head.IsA('BasePart') || head.IsA('Attachment') ? head : undefined;
+    const isHollow = model !== undefined && model.FindFirstChildOfClass('Humanoid') === undefined;
     const text = label.ContentText;
     const [utf8Count] = utf8.len(text);
     const totalLetters = utf8Count !== false ? utf8Count : text.size();
@@ -42,11 +39,7 @@ function watchSpeechBillboard(gui: BillboardGui) {
         }
         index += 1;
         label.MaxVisibleGraphemes = index;
-        if (
-          soundParent &&
-          index % VOICE_EVERY_LETTERS === 1 &&
-          code !== SPACE_CODEPOINT
-        ) {
+        if (soundParent && index % VOICE_EVERY_LETTERS === 1 && code !== SPACE_CODEPOINT) {
           Sfx.at(soundParent, isHollow ? 'voice.otro' : 'voice.eco', {
             volume: isHollow ? 0.35 : 0.45,
             vary: 0.08,

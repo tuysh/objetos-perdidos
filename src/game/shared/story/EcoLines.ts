@@ -67,21 +67,9 @@ export const EcoLines = {
 
   // Una fila por etapa de deformidad (1 a 5). La primera frase de cada fila es la de Paco.
   deform: [
-    [
-      'Volviste.',
-      'Me estiré para verte mejor, %n.',
-      'Sol me salvó así. Con el cuello largo.',
-    ],
-    [
-      '¿Así se ve mejor?',
-      'Ladeado se ve más el cielo.',
-      'No me enderezes, %n.',
-    ],
-    [
-      'Huelo a piscina.',
-      'Estoy mojado por dentro.',
-      'El agua quieta me conoce.',
-    ],
+    ['Volviste.', 'Me estiré para verte mejor, %n.', 'Sol me salvó así. Con el cuello largo.'],
+    ['¿Así se ve mejor?', 'Ladeado se ve más el cielo.', 'No me enderezes, %n.'],
+    ['Huelo a piscina.', 'Estoy mojado por dentro.', 'El agua quieta me conoce.'],
     [
       'Para cargar más cosas.',
       'Tengo más brazos. No sé de quién son.',
@@ -94,23 +82,11 @@ export const EcoLines = {
     ],
   ],
 
-  stare: [
-    '¿Por qué te detuviste?',
-    '...',
-    '%n.',
-    'Sigo aquí.',
-    'Te estoy viendo pensar.',
-  ],
-  send: [
-    'Voy. No me sigas.',
-    'Hay algo tirado allá. Lo traigo.',
-    'Eso es tuyo. Ahora es tuyo.',
-  ],
+  stare: ['¿Por qué te detuviste?', '...', '%n.', 'Sigo aquí.', 'Te estoy viendo pensar.'],
+  send: ['Voy. No me sigas.', 'Hay algo tirado allá. Lo traigo.', 'Eso es tuyo. Ahora es tuyo.'],
   fetchNone: 'No hay nada que traer. Nada tirado. Nada.',
   fetchBack: 'Te traje esto. Estaba tibio.',
-  fetchRest: (secondsLeft: number) => {
-    return `Eco está cansado de cargar (${secondsLeft}s)`;
-  },
+  fetchRest: (secondsLeft: number) => `Eco está cansado de cargar (${secondsLeft}s)`,
   bring: 'Te traje algo. No preguntes de dónde.',
   sniffLost: 'Aquí. Esto huele a Sol.',
   dusk: [
@@ -130,9 +106,7 @@ export const EcoLines = {
   sniffEmpty: 'No huele a nada. Nada huele a nada.',
   sniffStart: '*olfatea* ...por aquí.',
   sniffFound: 'Aquí. Huele a ayer.',
-  sniffRest: (secondsLeft: number) => {
-    return `Eco necesita descansar la nariz (${secondsLeft}s)`;
-  },
+  sniffRest: (secondsLeft: number) => `Eco necesita descansar la nariz (${secondsLeft}s)`,
 
   dayTwoNote: 'Sol dejó otra nota. No la leas en voz alta.',
   nightLeave: 'Voy a esperar en el pasillo.',

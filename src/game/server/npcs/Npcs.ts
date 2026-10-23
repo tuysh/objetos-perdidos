@@ -14,9 +14,7 @@ class AllNpcs {
     Visitor.start();
     Others.start();
     Nest.start();
-    Run.restarted.connect(() => {
-      return forgetTakenNpcs();
-    });
+    Run.restarted.connect(() => forgetTakenNpcs());
   }
 }
 

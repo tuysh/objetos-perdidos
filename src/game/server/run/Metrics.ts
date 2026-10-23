@@ -18,9 +18,7 @@ import { PlayerData } from './PlayerData';
 import { Run } from './Run';
 
 function logFor(player: Player, name: string, value = 1) {
-  pcall(() => {
-    return AnalyticsService.LogCustomEvent(player, name, value);
-  });
+  pcall(() => AnalyticsService.LogCustomEvent(player, name, value));
 }
 
 class PlaytestMetrics {
@@ -38,9 +36,7 @@ class PlaytestMetrics {
   }
 
   start() {
-    Players.PlayerAdded.Connect((player) => {
-      return this.joinedAt.set(player, os.clock());
-    });
+    Players.PlayerAdded.Connect((player) => this.joinedAt.set(player, os.clock()));
     for (const player of Players.GetPlayers()) {
       this.joinedAt.set(player, os.clock());
     }
@@ -52,9 +48,9 @@ class PlaytestMetrics {
       this.soldOnce.add(player);
       logFor(player, 'primera_venta_s', this.secondsSinceJoin(player));
     });
-    Digging.lostFound.connect((player, _lostId, source) => {
-      return logFor(player, `objeto_perdido_${source}`, Run.elapsed());
-    });
+    Digging.lostFound.connect((player, _lostId, source) =>
+      logFor(player, `objeto_perdido_${source}`, Run.elapsed()),
+    );
     Death.died.connect((player, cause) => {
       if (!this.diedOnce.has(player)) {
         this.diedOnce.add(player);
@@ -62,9 +58,7 @@ class PlaytestMetrics {
       }
       logFor(player, `muerte_${cause.lower()}`, DayNight.getDay());
     });
-    Deck.drawn.connect((id, _kind, night) => {
-      return this.log(`evento_${id}`, night);
-    });
+    Deck.drawn.connect((id, _kind, night) => this.log(`evento_${id}`, night));
     Nights.survived.connect((night) => {
       this.log('noche_sobrevivida', night);
       this.log('piedad_dias_secos', Run.pityDays());
@@ -72,9 +66,7 @@ class PlaytestMetrics {
         logFor(player, 'fragmentos', Collection.count(player, 'fragments'));
       }
     });
-    Endings.ended.connect((kind) => {
-      return this.log(`final_${kind}`, DayNight.getDay());
-    });
+    Endings.ended.connect((kind) => this.log(`final_${kind}`, DayNight.getDay()));
     // Al anochecer: cuánto dinero quedó sin gastar
     DayNight.nightStarted.connect(() => {
       for (const player of Players.GetPlayers()) {

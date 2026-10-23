@@ -10,19 +10,14 @@ const OUT = join(ROOT, 'out');
 
 // Carpeta de out/ → ruta de instancias en Roblox, sacada del proyecto que usa el compilador.
 function folderMappings() {
-  const project = JSON.parse(
-    readFileSync(join(ROOT, 'default.project.json'), 'utf8'),
-  );
+  const project = JSON.parse(readFileSync(join(ROOT, 'default.project.json'), 'utf8'));
   const mappings = [];
   function walk(node, instancePath) {
     for (const [name, child] of Object.entries(node)) {
       if (name.startsWith('$') || typeof child !== 'object') {
         continue;
       }
-      const childPath = [
-        ...instancePath,
-        name,
-      ];
+      const childPath = [...instancePath, name];
       if (typeof child.$path === 'string' && child.$path.startsWith('out/')) {
         mappings.push({
           folder: child.$path.replace(/(\.server|\.client)?\.luau$/, ''),
@@ -42,11 +37,7 @@ function luauFiles(directory) {
     if (statSync(path).isDirectory()) {
       return luauFiles(path);
     }
-    return path.endsWith('.luau')
-      ? [
-          path,
-        ]
-      : [];
+    return path.endsWith('.luau') ? [path] : [];
   });
 }
 
@@ -62,10 +53,7 @@ function instancePathOf(file, mappings) {
       return instancePath;
     }
     if (withoutExtension.startsWith(folder + '/')) {
-      return [
-        ...instancePath,
-        ...withoutExtension.slice(folder.length + 1).split('/'),
-      ];
+      return [...instancePath, ...withoutExtension.slice(folder.length + 1).split('/')];
     }
   }
   return undefined;
@@ -74,33 +62,22 @@ function instancePathOf(file, mappings) {
 // TS.import(script, <base>, "A", "B") → ruta de instancias del módulo importado.
 function importedPaths(source, ownPath) {
   const imports = [];
-  for (const match of source.matchAll(
-    /TS\.import\(script, ([^,]+), ([^)]*)\)/g,
-  )) {
+  for (const match of source.matchAll(/TS\.import\(script, ([^,]+), ([^)]*)\)/g)) {
     const [, base, rest] = match;
-    const names = [
-      ...rest.matchAll(/"([^"]+)"/g),
-    ].map((m) => {
+    const names = [...rest.matchAll(/"([^"]+)"/g)].map((m) => {
       return m[1];
     });
     let basePath;
     const service = base.match(/^game:GetService\("(\w+)"\)$/);
     if (service) {
-      basePath = [
-        service[1],
-      ];
+      basePath = [service[1]];
     } else if (base.startsWith('script')) {
       // `script` es el módulo (en un init.luau, la carpeta misma); cada .Parent sube un nivel.
       const ups = (base.match(/\.Parent/g) ?? []).length;
       basePath = ownPath.slice(0, ownPath.length - ups);
     }
     if (basePath) {
-      imports.push(
-        [
-          ...basePath,
-          ...names,
-        ].join('.'),
-      );
+      imports.push([...basePath, ...names].join('.'));
     }
   }
   return imports;
@@ -128,19 +105,13 @@ function visit(path, stack) {
     return;
   }
   if (state.get(path) === 'visiting') {
-    cycles.push([
-      ...stack.slice(stack.indexOf(path)),
-      path,
-    ]);
+    cycles.push([...stack.slice(stack.indexOf(path)), path]);
     return;
   }
   state.set(path, 'visiting');
   for (const target of modules.get(path).imports) {
     if (modules.has(target)) {
-      visit(target, [
-        ...stack,
-        path,
-      ]);
+      visit(target, [...stack, path]);
     }
   }
   state.set(path, 'done');

@@ -15,7 +15,7 @@ function remoteOnServer(folderName: string, name: string): RemoteEvent {
     folder.Parent = ReplicatedStorage;
   }
   const existing = folder.FindFirstChild(name);
-  if (existing && existing.IsA('RemoteEvent')) {
+  if (existing?.IsA('RemoteEvent')) {
     return existing;
   }
   const remote = new Instance('RemoteEvent');
@@ -25,9 +25,7 @@ function remoteOnServer(folderName: string, name: string): RemoteEvent {
 }
 
 function remoteOnClient(folderName: string, name: string): RemoteEvent {
-  return ReplicatedStorage.WaitForChild(folderName).WaitForChild(
-    name,
-  ) as RemoteEvent;
+  return ReplicatedStorage.WaitForChild(folderName).WaitForChild(name) as RemoteEvent;
 }
 
 abstract class Remote {
@@ -60,9 +58,7 @@ export class ServerToClient<Args extends unknown[] = []> extends Remote {
   }
 
   onClient(listener: (...args: Args) => void): RBXScriptConnection {
-    return this.instance().OnClientEvent.Connect(
-      listener as (...args: unknown[]) => void,
-    );
+    return this.instance().OnClientEvent.Connect(listener as (...args: unknown[]) => void);
   }
 }
 
@@ -71,9 +67,7 @@ export class ClientToServer<Args extends unknown[] = []> extends Remote {
     this.instance().FireServer(...args);
   }
 
-  onServer(
-    listener: (player: Player, ...args: unknown[]) => void,
-  ): RBXScriptConnection {
+  onServer(listener: (player: Player, ...args: unknown[]) => void): RBXScriptConnection {
     return this.instance().OnServerEvent.Connect(listener);
   }
 }

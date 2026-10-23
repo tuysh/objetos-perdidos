@@ -12,16 +12,7 @@ import { Remotes } from 'game/shared/Remotes';
 import { NpcDialogues } from 'game/shared/story/NpcDialogues';
 import { readPlayer, writePlayer } from 'game/shared/WorldState';
 import { Dialogue } from './Dialogue';
-import {
-  figure,
-  isTaken,
-  nameTag,
-  part,
-  standingFacingRefuge,
-  takeNpc,
-  talkPrompt,
-  wear,
-} from './NpcKit';
+import { figure, isTaken, nameTag, part, standingFacingRefuge, takeNpc, talkPrompt, wear } from './NpcKit';
 
 const ID = 'Oculista';
 const COPY = NpcDialogues.oculista;
@@ -35,10 +26,7 @@ function buildBooth(cf: CFrame): Model {
   booth.Parent = Workspace;
 
   const metal = Color3.fromRGB(150, 150, 155);
-  for (const side of [
-    -1,
-    1,
-  ]) {
+  for (const side of [-1, 1]) {
     part(
       booth,
       'Pata',
@@ -87,14 +75,8 @@ function buildBooth(cf: CFrame): Model {
     Color3.fromRGB(120, 30, 35),
     Enum.Material.Fabric,
   );
-  for (const x of [
-    -1,
-    1,
-  ]) {
-    for (const z of [
-      -1,
-      1,
-    ]) {
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) {
       part(
         booth,
         'PataSilla',
@@ -120,15 +102,9 @@ class OculistaNpc {
   start() {
     Dialogue.define(ID, {
       speaker: COPY.speaker,
-      talk: (player) => {
-        return this.talk(player);
-      },
-      choose: (player, option) => {
-        return this.choose(player, option);
-      },
-      position: () => {
-        return this.model?.GetPivot().Position;
-      },
+      talk: (player) => this.talk(player),
+      choose: (player, option) => this.choose(player, option),
+      position: () => this.model?.GetPivot().Position,
     });
     Players.PlayerRemoving.Connect((player) => {
       this.testingStartedAt.delete(player);
@@ -180,23 +156,14 @@ class OculistaNpc {
       model,
       'Espejo',
       new Vector3(0.12, 0.6, 0.6),
-      head.CFrame.mul(new CFrame(0, 0.75, -0.55)).mul(
-        CFrame.Angles(0, math.rad(90), 0),
-      ),
+      head.CFrame.mul(new CFrame(0, 0.75, -0.55)).mul(CFrame.Angles(0, math.rad(90), 0)),
       metal,
       Enum.Material.Metal,
       Enum.PartType.Cylinder,
     );
-    wear(head, [
-      hair,
-      glasses,
-      mirror,
-    ]);
+    wear(head, [hair, glasses, mirror]);
     nameTag(head, COPY.speaker, Color3.fromRGB(230, 240, 255));
-    this.leftover = [
-      glasses,
-      mirror,
-    ];
+    this.leftover = [glasses, mirror];
     this.model = model;
     talkPrompt(model, ID);
   }
@@ -217,10 +184,7 @@ class OculistaNpc {
     const state = readPlayer(player, 'QuestOculista');
     if (state === 'active') {
       writePlayer(player, 'QuestOculista', 'hasitem');
-      Remotes.Notify.fireClient(
-        player,
-        NpcDialogues.notifies.eyeHas(Config.QUEST_ITEMS.Oculista.name),
-      );
+      Remotes.Notify.fireClient(player, NpcDialogues.notifies.eyeHas(Config.QUEST_ITEMS.Oculista.name));
     } else if (state === 'hasitem' || state === 'done') {
       Remotes.Notify.fireClient(player, NpcDialogues.notifies.eyeDuplicate);
     } else {
@@ -243,14 +207,7 @@ class OculistaNpc {
       return;
     }
     const state = readPlayer(player, 'QuestOculista');
-    const options =
-      state === undefined
-        ? [
-            ...OPTIONS.intro,
-          ]
-        : [
-            ...OPTIONS.introDone,
-          ];
+    const options = state === undefined ? [...OPTIONS.intro] : [...OPTIONS.introDone];
     let lines = COPY.intro;
     if (state === 'hasitem') {
       lines = COPY.hasItem;
@@ -282,25 +239,15 @@ class OculistaNpc {
           Run.nightFlags.beaconErrorBonus = new Map<number, number>();
         }
         const bonusMap = Run.nightFlags.beaconErrorBonus;
-        bonusMap.set(
-          player.UserId,
-          (bonusMap.get(player.UserId) ?? 0) + Config.EVENT.Oculista.beaconErr,
-        );
+        bonusMap.set(player.UserId, (bonusMap.get(player.UserId) ?? 0) + Config.EVENT.Oculista.beaconErr);
         Dialogue.send(player, ID, COPY.testPass, OPTIONS.bye);
       } else {
         Dialogue.send(player, ID, COPY.testFail, OPTIONS.bye);
       }
-    } else if (
-      option === 'need' &&
-      readPlayer(player, 'QuestOculista') === undefined
-    ) {
+    } else if (option === 'need' && readPlayer(player, 'QuestOculista') === undefined) {
       writePlayer(player, 'QuestOculista', 'active');
       Dialogue.send(player, ID, COPY.need, OPTIONS.afterNeed);
-    } else if (
-      option === 'give' &&
-      readPlayer(player, 'QuestOculista') === 'hasitem' &&
-      !this.eyeGiven
-    ) {
+    } else if (option === 'give' && readPlayer(player, 'QuestOculista') === 'hasitem' && !this.eyeGiven) {
       this.eyeGiven = true;
       writePlayer(player, 'QuestOculista', 'done');
       writePlayer(player, 'OjoLuna', true);
@@ -324,9 +271,7 @@ class OculistaNpc {
         return;
       }
       done = true;
-      task.delay(TAKEN_DELAY, () => {
-        return this.leaveWithSon();
-      });
+      task.delay(TAKEN_DELAY, () => this.leaveWithSon());
     };
     this.farewell = farewell;
     task.delay(FAREWELL_TIMEOUT, farewell);

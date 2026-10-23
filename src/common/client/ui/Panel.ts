@@ -1,15 +1,7 @@
 // Ventanas de papel y pestañas (docs/direccion-arte.md, sección 8).
 import { Colors, Fonts } from 'common/shared/Theme';
 import { InputModeChanged, inputMode } from '../Input';
-import {
-  button,
-  glyph,
-  label,
-  make,
-  outline,
-  padding,
-  round,
-} from './Elements';
+import { button, glyph, label, make, outline, padding, round } from './Elements';
 import { type ModalOptions, registerModal, registerTabs } from './Modals';
 import { fitToScreen } from './Scale';
 
@@ -40,16 +32,19 @@ export function panel(
     },
     gui,
   );
-  make(
-    'UISizeConstraint',
-    {
-      MaxSize: maxSize,
-    },
-    frame,
-  );
+  make('UISizeConstraint', { MaxSize: maxSize }, frame);
   round(frame, 18);
   outline(frame, Colors.ink, 2.5);
 
+  addTitleBar(frame, title);
+  const body = addScrollingBody(frame);
+  fitToScreen(frame);
+  registerModal(frame, options);
+  return { frame, body };
+}
+
+// La barra de arriba: el título a la izquierda y, a la derecha, B (con mando) y la X que cierra.
+function addTitleBar(frame: Frame, title: string) {
   const bar = make(
     'Frame',
     {
@@ -62,14 +57,9 @@ export function panel(
     frame,
   );
   round(bar, 12);
-  make(
-    'UIGradient',
-    {
-      Color: new ColorSequence(Colors.pink, Colors.lavender),
-    },
-    bar,
-  );
+  make('UIGradient', { Color: new ColorSequence(Colors.pink, Colors.lavender) }, bar);
   outline(bar, Colors.ink, 1.5);
+
   const titleLabel = label(
     {
       Name: 'Title',
@@ -81,13 +71,8 @@ export function panel(
     },
     bar,
   );
-  make(
-    'UITextSizeConstraint',
-    {
-      MaxTextSize: 26,
-    },
-    titleLabel,
-  );
+  make('UITextSizeConstraint', { MaxTextSize: 26 }, titleLabel);
+
   button(
     'X',
     {
@@ -108,14 +93,13 @@ export function panel(
   glyph(
     undefined,
     Enum.KeyCode.ButtonB,
-    {
-      Size: UDim2.fromOffset(0, 26),
-      AnchorPoint: new Vector2(1, 0.5),
-      Position: new UDim2(1, -54, 0.5, 0),
-    },
+    { Size: UDim2.fromOffset(0, 26), AnchorPoint: new Vector2(1, 0.5), Position: new UDim2(1, -54, 0.5, 0) },
     bar,
   );
+}
 
+// La lista bajo el título (crece hacia abajo y se desplaza).
+function addScrollingBody(frame: Frame): ScrollingFrame {
   const body = make(
     'ScrollingFrame',
     {
@@ -135,12 +119,7 @@ export function panel(
     frame,
   );
   padding(body, 4, 8, 4, 8);
-  fitToScreen(frame);
-  registerModal(frame, options);
-  return {
-    frame,
-    body,
-  };
+  return body;
 }
 
 export interface TabDefinition {
@@ -183,9 +162,7 @@ export function tabs(
   };
   placeBar();
   const connection = InputModeChanged.connect(placeBar);
-  wrap.Destroying.Connect(() => {
-    return connection.disconnect();
-  });
+  wrap.Destroying.Connect(() => connection.disconnect());
   make(
     'UIListLayout',
     {
@@ -227,16 +204,12 @@ export function tabs(
         BackgroundColor3: item.id === current ? Colors.rose : Colors.lavender,
       },
       bar,
-      () => {
-        return onSelect(item.id);
-      },
+      () => onSelect(item.id),
     );
   });
   registerTabs(
     owner,
-    items.map((item) => {
-      return item.id;
-    }),
+    items.map((item) => item.id),
     current,
     onSelect,
   );

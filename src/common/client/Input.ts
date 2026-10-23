@@ -1,124 +1,46 @@
 // Entrada (docs/direccion-arte.md, sección 8): qué dispositivo se usó por última vez, el glifo de
 // una tecla o un botón del mando, qué botón del mando le toca a cada tecla de un prompt y la
 // vibración del mando. Solo para el cliente.
-import {
-  GamepadService,
-  GuiService,
-  HapticService,
-  UserInputService,
-} from '@rbxts/services';
+import { GamepadService, GuiService, HapticService, UserInputService } from '@rbxts/services';
 import { Signal } from 'common/shared/Signal';
 
 export type InputMode = 'keyboard' | 'gamepad' | 'touch';
 
 // Cambió el dispositivo con el que se juega.
-export const InputModeChanged = new Signal<
-  [
-    mode: InputMode,
-  ]
->();
+export const InputModeChanged = new Signal<[mode: InputMode]>();
 
 // Los prompts solo dicen su tecla; con mando cada tecla tiene su botón (dos prompts en la misma
 // cosa, como los de Eco, ya no comparten la X).
 export const GAMEPAD_BUTTON_FOR_KEY = new Map<Enum.KeyCode, Enum.KeyCode>([
-  [
-    Enum.KeyCode.E,
-    Enum.KeyCode.ButtonX,
-  ],
-  [
-    Enum.KeyCode.R,
-    Enum.KeyCode.ButtonY,
-  ],
-  [
-    Enum.KeyCode.F,
-    Enum.KeyCode.ButtonB,
-  ],
+  [Enum.KeyCode.E, Enum.KeyCode.ButtonX],
+  [Enum.KeyCode.R, Enum.KeyCode.ButtonY],
+  [Enum.KeyCode.F, Enum.KeyCode.ButtonB],
 ]);
 
 // Nombres de respaldo, solo si Roblox no da la imagen del botón.
 const GAMEPAD_NAMES = new Map<Enum.KeyCode, string>([
-  [
-    Enum.KeyCode.ButtonA,
-    'A',
-  ],
-  [
-    Enum.KeyCode.ButtonB,
-    'B',
-  ],
-  [
-    Enum.KeyCode.ButtonX,
-    'X',
-  ],
-  [
-    Enum.KeyCode.ButtonY,
-    'Y',
-  ],
-  [
-    Enum.KeyCode.ButtonL1,
-    'LB',
-  ],
-  [
-    Enum.KeyCode.ButtonR1,
-    'RB',
-  ],
-  [
-    Enum.KeyCode.ButtonL2,
-    'LT',
-  ],
-  [
-    Enum.KeyCode.ButtonR2,
-    'RT',
-  ],
-  [
-    Enum.KeyCode.DPadUp,
-    'Arriba',
-  ],
-  [
-    Enum.KeyCode.DPadDown,
-    'Abajo',
-  ],
-  [
-    Enum.KeyCode.DPadLeft,
-    'Izq.',
-  ],
-  [
-    Enum.KeyCode.DPadRight,
-    'Der.',
-  ],
+  [Enum.KeyCode.ButtonA, 'A'],
+  [Enum.KeyCode.ButtonB, 'B'],
+  [Enum.KeyCode.ButtonX, 'X'],
+  [Enum.KeyCode.ButtonY, 'Y'],
+  [Enum.KeyCode.ButtonL1, 'LB'],
+  [Enum.KeyCode.ButtonR1, 'RB'],
+  [Enum.KeyCode.ButtonL2, 'LT'],
+  [Enum.KeyCode.ButtonR2, 'RT'],
+  [Enum.KeyCode.DPadUp, 'Arriba'],
+  [Enum.KeyCode.DPadDown, 'Abajo'],
+  [Enum.KeyCode.DPadLeft, 'Izq.'],
+  [Enum.KeyCode.DPadRight, 'Der.'],
 ]);
 const KEY_NAMES = new Map<Enum.KeyCode, string>([
-  [
-    Enum.KeyCode.Return,
-    'Enter',
-  ],
-  [
-    Enum.KeyCode.Backspace,
-    'Retroceso',
-  ],
-  [
-    Enum.KeyCode.Space,
-    'Espacio',
-  ],
-  [
-    Enum.KeyCode.Escape,
-    'Esc',
-  ],
-  [
-    Enum.KeyCode.One,
-    '1',
-  ],
-  [
-    Enum.KeyCode.Two,
-    '2',
-  ],
-  [
-    Enum.KeyCode.Three,
-    '3',
-  ],
-  [
-    Enum.KeyCode.Four,
-    '4',
-  ],
+  [Enum.KeyCode.Return, 'Enter'],
+  [Enum.KeyCode.Backspace, 'Retroceso'],
+  [Enum.KeyCode.Space, 'Espacio'],
+  [Enum.KeyCode.Escape, 'Esc'],
+  [Enum.KeyCode.One, '1'],
+  [Enum.KeyCode.Two, '2'],
+  [Enum.KeyCode.Three, '3'],
+  [Enum.KeyCode.Four, '4'],
 ]);
 
 function modeOf(inputType: Enum.UserInputType): InputMode | undefined {
@@ -128,10 +50,7 @@ function modeOf(inputType: Enum.UserInputType): InputMode | undefined {
   if (inputType.Name.sub(1, 7) === 'Gamepad') {
     return 'gamepad';
   }
-  if (
-    inputType === Enum.UserInputType.Keyboard ||
-    inputType.Name.sub(1, 5) === 'Mouse'
-  ) {
+  if (inputType === Enum.UserInputType.Keyboard || inputType.Name.sub(1, 5) === 'Mouse') {
     return 'keyboard';
   }
   return undefined;
@@ -150,8 +69,7 @@ function guessMode(): InputMode {
   return 'keyboard';
 }
 
-let mode: InputMode =
-  modeOf(UserInputService.GetLastInputType()) ?? guessMode();
+let mode: InputMode = modeOf(UserInputService.GetLastInputType()) ?? guessMode();
 
 UserInputService.LastInputTypeChanged.Connect((inputType) => {
   const newMode = modeOf(inputType);
@@ -181,20 +99,12 @@ export function isGamepadCursorOn(): boolean {
 
 // Vibración breve del mando (solo si se está jugando con mando). `large` usa el motor grave.
 const rumbleTokens = new Map<Enum.VibrationMotor, number>([
-  [
-    Enum.VibrationMotor.Small,
-    0,
-  ],
-  [
-    Enum.VibrationMotor.Large,
-    0,
-  ],
+  [Enum.VibrationMotor.Small, 0],
+  [Enum.VibrationMotor.Large, 0],
 ]);
 
 function setMotor(motor: Enum.VibrationMotor, power: number) {
-  pcall(() => {
-    return HapticService.SetMotor(Enum.UserInputType.Gamepad1, motor, power);
-  });
+  pcall(() => HapticService.SetMotor(Enum.UserInputType.Gamepad1, motor, power));
 }
 
 function stopRumble() {
@@ -229,32 +139,21 @@ export interface Glyph {
   image?: string;
 }
 
-export function glyphFor(
-  key?: Enum.KeyCode,
-  gamepadButton?: Enum.KeyCode,
-): Glyph {
+export function glyphFor(key?: Enum.KeyCode, gamepadButton?: Enum.KeyCode): Glyph {
   if (mode === 'gamepad' && gamepadButton) {
     const image = UserInputService.GetImageForKeyCode(gamepadButton);
     if (image !== '') {
-      return {
-        image,
-      };
+      return { image };
     }
-    return {
-      text: GAMEPAD_NAMES.get(gamepadButton) ?? gamepadButton.Name,
-    };
+    return { text: GAMEPAD_NAMES.get(gamepadButton) ?? gamepadButton.Name };
   }
   if (mode === 'keyboard' && key) {
     const name = KEY_NAMES.get(key);
     if (name !== undefined) {
-      return {
-        text: name,
-      };
+      return { text: name };
     }
     const typed = UserInputService.GetStringForKeyCode(key);
-    return {
-      text: typed !== '' ? typed.upper() : key.Name,
-    };
+    return { text: typed !== '' ? typed.upper() : key.Name };
   }
   return {};
 }

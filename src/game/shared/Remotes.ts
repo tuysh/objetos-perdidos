@@ -174,147 +174,49 @@ export type SewerUpdate =
 export const Remotes = {
   // Excavación y objetos
   Dig: new ClientToServer(FOLDER, 'Dig'), // golpe de pala donde está el jugador
-  DigResult: new ServerToClient<
-    [
-      result: DigResult,
-    ]
-  >(FOLDER, 'DigResult'),
-  Detector: new ServerToClient<
-    [
-      reading: DetectorReading,
-    ]
-  >(FOLDER, 'Detector'), // cada tick, mientras marque algo
-  Beacon: new ServerToClient<
-    [
-      position: Vector3,
-      style: BeaconStyle,
-    ]
-  >(FOLDER, 'Beacon'), // destello breve
-  Marker: new ServerToClient<
-    [
-      marker: FixedMarker,
-    ]
-  >(FOLDER, 'Marker'),
-  MapZone: new ServerToClient<
-    [
-      position: Vector3,
-      radius: number,
-      seconds: number,
-    ]
-  >(FOLDER, 'MapZone'), // zona borrosa (Televisores)
-  MapDug: new ServerToClient<
-    [
-      holes: Vector3[],
-    ]
-  >(FOLDER, 'MapDug'), // los hoyos terminados hoy
+  DigResult: new ServerToClient<[result: DigResult]>(FOLDER, 'DigResult'),
+  Detector: new ServerToClient<[reading: DetectorReading]>(FOLDER, 'Detector'), // cada tick, mientras marque algo
+  Beacon: new ServerToClient<[position: Vector3, style: BeaconStyle]>(FOLDER, 'Beacon'), // destello breve
+  Marker: new ServerToClient<[marker: FixedMarker]>(FOLDER, 'Marker'),
+  MapZone: new ServerToClient<[position: Vector3, radius: number, seconds: number]>(FOLDER, 'MapZone'), // zona borrosa (Televisores)
+  MapDug: new ServerToClient<[holes: Vector3[]]>(FOLDER, 'MapDug'), // los hoyos terminados hoy
 
   // Refugio y tienda
-  Buy: new ClientToServer<
-    [
-      kind: BuyKind,
-      id: string,
-    ]
-  >(FOLDER, 'Buy'),
+  Buy: new ClientToServer<[kind: BuyKind, id: string]>(FOLDER, 'Buy'),
   OpenShop: new ServerToClient(FOLDER, 'OpenShop'),
   OpenMap: new ServerToClient(FOLDER, 'OpenMap'),
   OpenAlbum: new ServerToClient(FOLDER, 'OpenAlbum'), // álbum de fragmentos (mesa de Sol)
-  AddMarker: new ClientToServer<
-    [
-      x: number,
-      z: number,
-    ]
-  >(FOLDER, 'AddMarker'),
-  RemoveMarker: new ClientToServer<
-    [
-      index: number,
-    ]
-  >(FOLDER, 'RemoveMarker'), // una marca propia (MapMarker.index)
-  Markers: new ServerToClient<
-    [
-      markers: MapMarker[],
-    ]
-  >(FOLDER, 'Markers'), // las de todos
-  OpenNote: new ServerToClient<
-    [
-      note: SolNoteInfo,
-    ]
-  >(FOLDER, 'OpenNote'),
-  SolNote: new ServerToClient<
-    [
-      delivery: number,
-    ]
-  >(FOLDER, 'SolNote'), // la nota que deja Sol al recibir el objeto número `delivery` (1..8)
+  AddMarker: new ClientToServer<[x: number, z: number]>(FOLDER, 'AddMarker'),
+  RemoveMarker: new ClientToServer<[index: number]>(FOLDER, 'RemoveMarker'), // una marca propia (MapMarker.index)
+  Markers: new ServerToClient<[markers: MapMarker[]]>(FOLDER, 'Markers'), // las de todos
+  OpenNote: new ServerToClient<[note: SolNoteInfo]>(FOLDER, 'OpenNote'),
+  SolNote: new ServerToClient<[delivery: number]>(FOLDER, 'SolNote'), // la nota que deja Sol al recibir el objeto número `delivery` (1..8)
 
   // Ciclo
-  Dawn: new ServerToClient<
-    [
-      summary: DawnSummary,
-    ]
-  >(FOLDER, 'Dawn'),
-  EventCard: new ServerToClient<
-    [
-      card: EventCardInfo,
-    ]
-  >(FOLDER, 'EventCard'), // carta del mazo de hoy (o de esta noche)
-  Alarm: new ServerToClient<
-    [
-      text: string,
-    ]
-  >(FOLDER, 'Alarm'), // aviso urgente: el hijo entra o rompe algo
+  Dawn: new ServerToClient<[summary: DawnSummary]>(FOLDER, 'Dawn'),
+  EventCard: new ServerToClient<[card: EventCardInfo]>(FOLDER, 'EventCard'), // carta del mazo de hoy (o de esta noche)
+  Alarm: new ServerToClient<[text: string]>(FOLDER, 'Alarm'), // aviso urgente: el hijo entra o rompe algo
   MoonStare: new ClientToServer(FOLDER, 'MoonStare'), // miró la Luna fijamente (acaba con su Eco)
   Vision: new ServerToClient(FOLDER, 'Vision'), // visión de la Luna roja
 
   // Muerte y finales
-  DeathScreen: new ServerToClient<
-    [
-      cause: DeathCause,
-      lines: string[],
-      respawn: RespawnTime,
-    ]
-  >(FOLDER, 'DeathScreen'),
-  Final: new ServerToClient<
-    [
-      screen: FinalScreen,
-    ]
-  >(FOLDER, 'Final'),
+  DeathScreen: new ServerToClient<[cause: DeathCause, lines: string[], respawn: RespawnTime]>(
+    FOLDER,
+    'DeathScreen',
+  ),
+  Final: new ServerToClient<[screen: FinalScreen]>(FOLDER, 'Final'),
   FinalChoice: new ClientToServer(FOLDER, 'FinalChoice'), // botón "volver al lobby" de la pantalla final
 
   // Diálogos y votos (undefined = cerrar)
-  Dialogue: new ServerToClient<
-    [
-      dialogue: DialogueBox | undefined,
-    ]
-  >(FOLDER, 'Dialogue'),
-  DialogueChoice: new ClientToServer<
-    [
-      npc: string,
-      option: string,
-    ]
-  >(FOLDER, 'DialogueChoice'),
-  Vote: new ServerToClient<
-    [
-      ballot: VoteBallot | undefined,
-    ]
-  >(FOLDER, 'Vote'),
-  VoteCast: new ClientToServer<
-    [
-      voteId: string,
-      option: string,
-    ]
-  >(FOLDER, 'VoteCast'),
+  Dialogue: new ServerToClient<[dialogue: DialogueBox | undefined]>(FOLDER, 'Dialogue'),
+  DialogueChoice: new ClientToServer<[npc: string, option: string]>(FOLDER, 'DialogueChoice'),
+  Vote: new ServerToClient<[ballot: VoteBallot | undefined]>(FOLDER, 'Vote'),
+  VoteCast: new ClientToServer<[voteId: string, option: string]>(FOLDER, 'VoteCast'),
   Letter: new ServerToClient(FOLDER, 'Letter'), // la carta de amor a Sol
 
   // Alcantarilla
-  SewerState: new ServerToClient<
-    [
-      update: SewerUpdate,
-    ]
-  >(FOLDER, 'SewerState'),
+  SewerState: new ServerToClient<[update: SewerUpdate]>(FOLDER, 'SewerState'),
 
   // Avisos
-  Notify: new ServerToClient<
-    [
-      text: string,
-    ]
-  >(FOLDER, 'Notify'),
+  Notify: new ServerToClient<[text: string]>(FOLDER, 'Notify'),
 };

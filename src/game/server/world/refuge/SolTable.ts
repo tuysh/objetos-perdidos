@@ -18,11 +18,7 @@ const Copy = WorldCopy.refuge;
 
 // Entregar a Sol todo lo que cargues (uno por uno, en orden). Cada entrega paga, deja una nota
 // de Sol (fragmento nota_N, para todos) y avisa a quien escuche World.delivered.
-function deliverAll(
-  world: RefugeWorld,
-  solTable: RefugeLook.SolTable,
-  player: Player,
-) {
+function deliverAll(world: RefugeWorld, solTable: RefugeLook.SolTable, player: Player) {
   const profile = PlayerData.get(player);
   if (!profile) {
     return;
@@ -31,9 +27,7 @@ function deliverAll(
     Remotes.Notify.fireClient(player, Copy.deliverNothing);
     return;
   }
-  for (const lostId of [
-    ...profile.carried,
-  ]) {
+  for (const lostId of [...profile.carried]) {
     const reward = Run.returnReward();
     const deliveryNumber = Run.deliver(lostId);
     PlayerData.drop(player, lostId);
@@ -43,37 +37,23 @@ function deliverAll(
     PlayerData.addMoney(player, reward);
     const itemName = Config.getLostItem(lostId)?.name ?? lostId;
     Remotes.Notify.fireAll(
-      SystemLines.delivered(
-        player.DisplayName,
-        itemName,
-        deliveryNumber,
-        Config.LOST_ITEMS.size(),
-      ),
+      SystemLines.delivered(player.DisplayName, itemName, deliveryNumber, Config.LOST_ITEMS.size()),
     );
     Remotes.Notify.fireClient(player, SystemLines.deliverReward(reward));
     Run.fragment(solNoteFragmentId(deliveryNumber));
     Remotes.SolNote.fireAll(deliveryNumber);
-    Sfx.at(solTable.anchor, 'ui.deliver', {
-      volume: 1.2,
-      maxDistance: 140,
-    });
+    Sfx.at(solTable.anchor, 'ui.deliver', { volume: 1.2, maxDistance: 140 });
     world.delivered.fire(player, lostId, deliveryNumber);
   }
 }
 
 // La nota del día: brilla de día; al amanecer (desde el día 2) avisa que hay una nueva.
-function buildNote(
-  world: RefugeWorld,
-  solTable: RefugeLook.SolTable,
-  folder: Folder,
-) {
+function buildNote(world: RefugeWorld, solTable: RefugeLook.SolTable, folder: Folder) {
   const note = new Instance('Part');
   note.Name = 'Nota';
   note.Anchored = true;
   note.Size = new Vector3(1, 0.05, 1.4);
-  note.CFrame = solTable.note
-    .mul(new CFrame(0, 0.03, 0))
-    .mul(CFrame.Angles(0, math.rad(12), 0));
+  note.CFrame = solTable.note.mul(new CFrame(0, 0.03, 0)).mul(CFrame.Angles(0, math.rad(12), 0));
   note.Color = Color3.fromRGB(245, 245, 240);
   note.Material = Enum.Material.SmoothPlastic;
   note.Parent = folder;
@@ -108,8 +88,7 @@ function buildNote(
 function buildPot(solTable: RefugeLook.SolTable, folder: Folder) {
   const pot = RefugeLook.pot(solTable.pot, folder);
   for (const amount of Config.REFUGE_POT_STEPS) {
-    const key =
-      amount === Config.REFUGE_POT_STEPS[0] ? Enum.KeyCode.E : Enum.KeyCode.R;
+    const key = amount === Config.REFUGE_POT_STEPS[0] ? Enum.KeyCode.E : Enum.KeyCode.R;
     addPrompt(
       pot,
       Copy.potAction(amount),
@@ -121,13 +100,8 @@ function buildPot(solTable: RefugeLook.SolTable, folder: Folder) {
         }
         PlayerData.addMoney(player, -amount);
         Run.addPot(amount);
-        Sfx.at(pot, 'ui.coin', {
-          volume: 0.8,
-          maxDistance: 40,
-        });
-        Remotes.Notify.fireAll(
-          Copy.potDonated(player.DisplayName, amount, Run.pot()),
-        );
+        Sfx.at(pot, 'ui.coin', { volume: 0.8, maxDistance: 40 });
+        Remotes.Notify.fireAll(Copy.potDonated(player.DisplayName, amount, Run.pot()));
       },
       key,
     );
@@ -135,20 +109,13 @@ function buildPot(solTable: RefugeLook.SolTable, folder: Folder) {
 }
 
 // Arma la mesa con todo lo de Sol y la devuelve (World la publica como World.solTable).
-export function buildSolTable(
-  world: RefugeWorld,
-  folder: Folder,
-): RefugeLook.SolTable {
+export function buildSolTable(world: RefugeWorld, folder: Folder): RefugeLook.SolTable {
   const solTable = RefugeLook.solTable(onFloor(7, 13), folder);
   addLabel(solTable.anchor, Copy.tableLabel, Color3.fromRGB(255, 200, 225));
-  addPrompt(solTable.anchor, Copy.deliverAction, (player) => {
-    return deliverAll(world, solTable, player);
-  });
+  addPrompt(solTable.anchor, Copy.deliverAction, (player) => deliverAll(world, solTable, player));
   buildNote(world, solTable, folder);
   const album = RefugeLook.album(solTable.album, folder);
-  addPrompt(album, Copy.albumAction, (player) => {
-    return Remotes.OpenAlbum.fireClient(player);
-  });
+  addPrompt(album, Copy.albumAction, (player) => Remotes.OpenAlbum.fireClient(player));
   buildPot(solTable, folder);
   return solTable;
 }

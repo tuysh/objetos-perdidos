@@ -14,18 +14,12 @@ const DOOR_OFFSET = new Vector3(11, 0, 9); // la puerta del refugio, desde su ce
 export const VisitanteEvent: DeckEvent = {
   start() {
     const vote = EventCopy.votes.visitorKnock;
-    Vote.ask(
-      vote.question,
-      vote.options,
-      Config.REFUGE_CENTER.add(DOOR_OFFSET),
-      'yes',
-      (choice) => {
-        // Si el voto terminó ya de día, nadie entra
-        if (choice === 'yes' && DayNight.getPhase() === 'Night') {
-          Visitor.spawn();
-        }
-      },
-    );
+    Vote.ask(vote.question, vote.options, Config.REFUGE_CENTER.add(DOOR_OFFSET), 'yes', (choice) => {
+      // Si el voto terminó ya de día, nadie entra
+      if (choice === 'yes' && DayNight.getPhase() === 'Night') {
+        Visitor.spawn();
+      }
+    });
   },
   stop() {
     Visitor.despawn();

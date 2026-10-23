@@ -12,15 +12,7 @@ import * as MapIcons from 'game/shared/MapIcons';
 import { Remotes } from 'game/shared/Remotes';
 import { NpcDialogues } from 'game/shared/story/NpcDialogues';
 import { writeCharacter } from 'game/shared/WorldState';
-import {
-  childModel,
-  flatDist,
-  getRoot,
-  ground,
-  part,
-  sound,
-  stepChild,
-} from './NpcKit';
+import { childModel, flatDist, getRoot, ground, part, sound, stepChild } from './NpcKit';
 import { Oculista } from './Oculista';
 
 const RADIUS = 25;
@@ -40,9 +32,7 @@ class SonNest {
   private readonly seenFragment = new Set<Player>();
 
   start() {
-    task.spawn(() => {
-      return this.build();
-    });
+    task.spawn(() => this.build());
     Players.PlayerRemoving.Connect((player) => {
       this.secondsInside.delete(player);
       this.chasing.delete(player);
@@ -53,9 +43,7 @@ class SonNest {
       this.close();
       this.seenFragment.clear();
     });
-    RunService.Heartbeat.Connect((dt) => {
-      return this.tick(math.min(dt, 0.1));
-    });
+    RunService.Heartbeat.Connect((dt) => this.tick(math.min(dt, 0.1)));
   }
 
   open() {
@@ -104,11 +92,7 @@ class SonNest {
         'Raiz',
         new Vector3(length, 0.6 + math.random(), 0.6 + math.random()),
         new CFrame(x, ground(x, z) + 0.8, z).mul(
-          CFrame.Angles(
-            0,
-            -angle + math.rad(90 + math.random(-30, 30)),
-            math.rad(math.random(-40, 40)),
-          ),
+          CFrame.Angles(0, -angle + math.rad(90 + math.random(-30, 30)), math.rad(math.random(-40, 40))),
         ),
         rootColor,
         Enum.Material.Wood,
@@ -161,11 +145,7 @@ class SonNest {
       const radius = 6 + math.random() * 10;
       const x = center.X + math.cos(angle) * radius;
       const z = center.Z + math.sin(angle) * radius;
-      const itemModel = Digging.makeLoose(
-        new Vector3(x, 0, z),
-        'uncommon',
-        'Huesos',
-      );
+      const itemModel = Digging.makeLoose(new Vector3(x, 0, z), 'uncommon', 'Huesos');
       itemModel.Parent = loot;
     }
 
@@ -183,9 +163,7 @@ class SonNest {
         loot,
         'Iris',
         new Vector3(0.05, 0.45, 0.45),
-        eye.CFrame.mul(new CFrame(0, 0.1, -0.44)).mul(
-          CFrame.Angles(0, math.rad(90), math.rad(-80)),
-        ),
+        eye.CFrame.mul(new CFrame(0, 0.1, -0.44)).mul(CFrame.Angles(0, math.rad(90), math.rad(-80))),
         Color3.fromRGB(150, 20, 30),
         Enum.Material.Neon,
         Enum.PartType.Cylinder,
@@ -209,12 +187,7 @@ class SonNest {
     }
 
     // Se ve la "boca": un hueco oscuro al centro, con huesos más chicos.
-    ItemsLook.build(
-      'Huesos',
-      new CFrame(center.add(new Vector3(2, 0.1, -3))),
-      2,
-      loot,
-    );
+    ItemsLook.build('Huesos', new CFrame(center.add(new Vector3(2, 0.1, -3))), 2, loot);
   }
 
   private chase(player: Player) {
@@ -232,12 +205,8 @@ class SonNest {
     Debris.AddItem(scream, 6);
     Remotes.Notify.fireClient(player, NpcDialogues.notifies.nestAwake);
 
-    const behind = initialRoot.Position.sub(
-      initialRoot.CFrame.LookVector.mul(8),
-    );
-    const child = childModel(
-      new Vector3(behind.X, ground(behind.X, behind.Z), behind.Z),
-    );
+    const behind = initialRoot.Position.sub(initialRoot.CFrame.LookVector.mul(8));
+    const child = childModel(new Vector3(behind.X, ground(behind.X, behind.Z), behind.Z));
     const riseOrigin = child.GetPivot();
     for (let i = 1; i <= 10; i++) {
       child.PivotTo(riseOrigin.mul(new CFrame(0, (i - 10) * 0.7, 0)));
@@ -252,12 +221,7 @@ class SonNest {
       const root = getRoot(player);
       const character = player.Character;
       const humanoid = character?.FindFirstChildOfClass('Humanoid');
-      if (
-        !root ||
-        !character ||
-        !humanoid ||
-        flatDist(root.Position, center) > LEAVE_DISTANCE
-      ) {
+      if (!root || !character || !humanoid || flatDist(root.Position, center) > LEAVE_DISTANCE) {
         break;
       }
       stepChild(child, root.Position, CHASE_SPEED, 0.1);
@@ -306,24 +270,16 @@ class SonNest {
         const current = before + dt;
         this.secondsInside.set(player, current);
 
-        if (
-          math.floor(current / cfg.breathEvery) >
-          math.floor(before / cfg.breathEvery)
-        ) {
+        if (math.floor(current / cfg.breathEvery) > math.floor(before / cfg.breathEvery)) {
           Remotes.Notify.fireClient(player, NpcDialogues.notifies.nestBreath);
         }
         if (current >= cfg.wakeAfter && !this.chasing.has(player)) {
-          task.spawn(() => {
-            return this.chase(player);
-          });
+          task.spawn(() => this.chase(player));
         }
       } else if (!this.chasing.has(player)) {
         this.secondsInside.set(player, 0);
       }
-      longestInside = math.max(
-        longestInside,
-        this.secondsInside.get(player) ?? 0,
-      );
+      longestInside = math.max(longestInside, this.secondsInside.get(player) ?? 0);
     }
 
     if (!this.opened) {
@@ -335,8 +291,7 @@ class SonNest {
     const step = math.floor(longestInside / cfg.breathEvery);
     this.breathSound.PlaybackSpeed = 0.3 + step * 0.06;
     const baseVolume = closestDistance <= RADIUS ? 0.8 + step * 0.15 : 0.4;
-    this.breathSound.Volume =
-      baseVolume * (0.6 + 0.4 * math.sin(os.clock() * (1.5 + step * 0.4)));
+    this.breathSound.Volume = baseVolume * (0.6 + 0.4 * math.sin(os.clock() * (1.5 + step * 0.4)));
   }
 }
 

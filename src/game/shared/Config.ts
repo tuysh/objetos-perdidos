@@ -8,14 +8,7 @@
 // (logros, coleccionables, fragmentos, récords) está en common/shared/Catalog y common/server/Collection.
 
 // Valor de una tabla por noche: cada fila es [hasta la noche, valor]; después de la última, `after`.
-function byNight<T>(
-  night: number,
-  rows: [
-    upToNight: number,
-    value: T,
-  ][],
-  after: T,
-): T {
+function byNight<T>(night: number, rows: [upToNight: number, value: T][], after: T): T {
   for (const [upToNight, value] of rows) {
     if (night <= upToNight) {
       return value;
@@ -37,20 +30,8 @@ export const NIGHT_MAX = 240;
 export const DAWN_SUMMARY = 12; // pantalla de amanecer (saltable)
 export const NIGHT_LOOT_MULT = 1.5; // lo que se levanta de noche vale más
 // Reloj visible: el día va de 7:00 a 21:00 y la noche de 21:00 a 6:00 (las 3:17 caen al ~70 %).
-export const DAY_CLOCK: [
-  from: number,
-  to: number,
-] = [
-  7,
-  21,
-];
-export const NIGHT_CLOCK: [
-  from: number,
-  to: number,
-] = [
-  21,
-  30,
-]; // 30 = 6:00 del día siguiente
+export const DAY_CLOCK: [from: number, to: number] = [7, 21];
+export const NIGHT_CLOCK: [from: number, to: number] = [21, 30]; // 30 = 6:00 del día siguiente
 export const CALL_TIME = 3 + 17 / 60; // 3:17
 
 export function nightLength(night: number): number {
@@ -94,29 +75,11 @@ export const SHOVEL_RARE_BONUS = 0.05; // Pala nivel 4: este extra sale de "noth
 export type ItemTier = 'loose' | 'common' | 'uncommon' | 'rare';
 
 // Valores de venta base por rareza (se multiplican por sellMult de la noche).
-export const ITEM_TIERS: Record<
-  ItemTier,
-  [
-    min: number,
-    max: number,
-  ]
-> = {
-  loose: [
-    5,
-    10,
-  ],
-  common: [
-    8,
-    15,
-  ],
-  uncommon: [
-    25,
-    40,
-  ],
-  rare: [
-    70,
-    100,
-  ],
+export const ITEM_TIERS: Record<ItemTier, [min: number, max: number]> = {
+  loose: [5, 10],
+  common: [8, 15],
+  uncommon: [25, 40],
+  rare: [70, 100],
 };
 
 export interface ItemDefinition {
@@ -127,59 +90,23 @@ export interface ItemDefinition {
 // Objetos que se pueden vender. Su rareza (y con ella su precio) la decide ITEMS_BY_TIER o quien
 // lo crea: los huesos los suelta el Nido como "uncommon" y el plato tiene precio fijo.
 export const ITEMS: Record<string, ItemDefinition> = {
-  Lata: {
-    name: 'Lata oxidada',
-  },
-  Boton: {
-    name: 'Botón de abrigo',
-  },
-  Moneda: {
-    name: 'Moneda antigua',
-  },
-  Cuchara: {
-    name: 'Cuchara de plata',
-  },
-  Canica: {
-    name: 'Canica de vidrio',
-  },
-  Reliquia: {
-    name: 'Reliquia rara',
-  },
-  Llavero: {
-    name: 'Llavero sin llaves',
-  },
-  Gema: {
-    name: 'Gema brillante',
-  },
-  Corona: {
-    name: 'Corona de juguete',
-  },
-  Huesos: {
-    name: 'Ropa y huesos',
-    sellMult: 2,
-  }, // del Nido: se venden ×2
-  Plato: {
-    name: 'El tercer plato',
-  }, // Mesa para tres: vale EVENT.MesaTres.plateValue
+  Lata: { name: 'Lata oxidada' },
+  Boton: { name: 'Botón de abrigo' },
+  Moneda: { name: 'Moneda antigua' },
+  Cuchara: { name: 'Cuchara de plata' },
+  Canica: { name: 'Canica de vidrio' },
+  Reliquia: { name: 'Reliquia rara' },
+  Llavero: { name: 'Llavero sin llaves' },
+  Gema: { name: 'Gema brillante' },
+  Corona: { name: 'Corona de juguete' },
+  Huesos: { name: 'Ropa y huesos', sellMult: 2 }, // del Nido: se venden ×2
+  Plato: { name: 'El tercer plato' }, // Mesa para tres: vale EVENT.MesaTres.plateValue
 };
 export const ITEMS_BY_TIER: Record<ItemTier, string[]> = {
-  loose: [
-    'Lata',
-    'Boton',
-  ],
-  common: [
-    'Moneda',
-    'Cuchara',
-    'Canica',
-  ],
-  uncommon: [
-    'Reliquia',
-    'Llavero',
-  ],
-  rare: [
-    'Gema',
-    'Corona',
-  ],
+  loose: ['Lata', 'Boton'],
+  common: ['Moneda', 'Cuchara', 'Canica'],
+  uncommon: ['Reliquia', 'Llavero'],
+  rare: ['Gema', 'Corona'],
 };
 
 // Un objeto en la bolsa de un jugador (lo que sale de rollItem).
@@ -281,56 +208,23 @@ export function sonStats(night: number): SonStats {
   const detect = byNight(
     night,
     [
-      [
-        1,
-        40,
-      ],
-      [
-        2,
-        45,
-      ],
-      [
-        3,
-        50,
-      ],
-      [
-        5,
-        55,
-      ],
-      [
-        7,
-        60,
-      ],
-      [
-        9,
-        65,
-      ],
-      [
-        12,
-        70,
-      ],
-      [
-        15,
-        75,
-      ],
-      [
-        19,
-        85,
-      ],
+      [1, 40],
+      [2, 45],
+      [3, 50],
+      [5, 55],
+      [7, 60],
+      [9, 65],
+      [12, 70],
+      [15, 75],
+      [19, 85],
     ],
     90,
   );
   const interest = byNight(
     night,
     [
-      [
-        5,
-        15,
-      ],
-      [
-        12,
-        20,
-      ],
+      [5, 15],
+      [12, 20],
     ],
     30,
   );
@@ -361,87 +255,22 @@ export interface BeaconStats {
 
 // Destellos: cada cuántos segundos y error (grados).
 export function beaconStats(night: number): BeaconStats {
-  const [interval, err] = byNight<
-    [
-      number,
-      number,
-    ]
-  >(
+  const [interval, err] = byNight<[number, number]>(
     night,
     [
-      [
-        1,
-        [
-          35,
-          10,
-        ],
-      ],
-      [
-        2,
-        [
-          40,
-          12,
-        ],
-      ],
-      [
-        3,
-        [
-          40,
-          14,
-        ],
-      ],
-      [
-        5,
-        [
-          45,
-          16,
-        ],
-      ],
-      [
-        7,
-        [
-          45,
-          18,
-        ],
-      ],
-      [
-        9,
-        [
-          50,
-          20,
-        ],
-      ],
-      [
-        12,
-        [
-          55,
-          24,
-        ],
-      ],
-      [
-        15,
-        [
-          60,
-          28,
-        ],
-      ],
-      [
-        19,
-        [
-          65,
-          32,
-        ],
-      ],
+      [1, [35, 10]],
+      [2, [40, 12]],
+      [3, [40, 14]],
+      [5, [45, 16]],
+      [7, [45, 18]],
+      [9, [50, 20]],
+      [12, [55, 24]],
+      [15, [60, 28]],
+      [19, [65, 32]],
     ],
-    [
-      70,
-      35,
-    ],
+    [70, 35],
   );
-  return {
-    interval,
-    err,
-  };
+  return { interval, err };
 }
 
 // Multiplicador de venta de la noche: ×1.00 la Noche 1, +0.05 por noche, ×2.00 desde la 20.
@@ -457,26 +286,11 @@ export function doubleChance(night: number): number {
   return byNight(
     night,
     [
-      [
-        7,
-        0,
-      ],
-      [
-        9,
-        0.2,
-      ],
-      [
-        12,
-        0.35,
-      ],
-      [
-        15,
-        0.5,
-      ],
-      [
-        19,
-        0.75,
-      ],
+      [7, 0],
+      [9, 0.2],
+      [12, 0.35],
+      [15, 0.5],
+      [19, 0.75],
     ],
     1,
   );
@@ -494,39 +308,14 @@ export interface ConditionDefinition {
 // Condiciones de noche: bono al amanecer (se suman) y efectos (server/Nights).
 export const CONDITIONS_FROM_NIGHT = 2;
 export const CONDITIONS: Record<ConditionId, ConditionDefinition> = {
-  Roja: {
-    bonus: 0.4,
-  },
-  Ciega: {
-    bonus: 0.3,
-  }, // los destellos duran el doble
-  Muchos: {
-    bonus: 0.5,
-    fromNight: 4,
-  },
-  Silenciosa: {
-    bonus: 0.3,
-  }, // los destellos suenan
-  Ecos: {
-    bonus: 0.3,
-  }, // un destello falso por cada dos reales
+  Roja: { bonus: 0.4 },
+  Ciega: { bonus: 0.3 }, // los destellos duran el doble
+  Muchos: { bonus: 0.5, fromNight: 4 },
+  Silenciosa: { bonus: 0.3 }, // los destellos suenan
+  Ecos: { bonus: 0.3 }, // un destello falso por cada dos reales
 };
-export const CONDITION_ORDER: ConditionId[] = [
-  'Roja',
-  'Ciega',
-  'Muchos',
-  'Silenciosa',
-  'Ecos',
-];
-export const CONDITIONS_EXCLUSIVE: [
-  ConditionId,
-  ConditionId,
-][] = [
-  [
-    'Ciega',
-    'Silenciosa',
-  ],
-]; // nunca juntas: se vuelve injugable
+export const CONDITION_ORDER: ConditionId[] = ['Roja', 'Ciega', 'Muchos', 'Silenciosa', 'Ecos'];
+export const CONDITIONS_EXCLUSIVE: [ConditionId, ConditionId][] = [['Ciega', 'Silenciosa']]; // nunca juntas: se vuelve injugable
 export const CONDITION_ERR_REDUCTION = 4; // cada condición activa resta grados al error de los destellos
 
 // Bono del amanecer: (BASE + PER_NIGHT × N) × (1 + condiciones) × (1 + racha) × (afuera)
@@ -774,55 +563,22 @@ export const CARDS: Card[] = [
 
 // Números de cada evento (server/events/*). Los rangos son [mínimo, máximo].
 export const EVENT = {
-  Lluvia: {
-    looseMult: 2,
-  },
-  Pago: {
-    sellBonus: 0.5,
-  },
-  Habitacion: {
-    timeScale: 1.5,
-    loot: [
-      3,
-      5,
-    ],
-  },
-  Alcantarilla: {
-    beaconErr: 10,
-  },
-  Cartero: {
-    reward: [
-      60,
-      120,
-    ],
-  },
-  Oculista: {
-    testTime: 20,
-    beaconErr: 8,
-  },
-  Visitante: {
-    sonSlow: 0.1,
-  },
-  Estatica: {
-    extraGlints: 3,
-  },
-  LugarVerde: {
-    hits: 6,
-  },
-  EcoPerdido: {
-    markRange: 100,
-  },
+  Lluvia: { looseMult: 2 },
+  Pago: { sellBonus: 0.5 },
+  Habitacion: { timeScale: 1.5, loot: [3, 5] },
+  Alcantarilla: { beaconErr: 10 },
+  Cartero: { reward: [60, 120] },
+  Oculista: { testTime: 20, beaconErr: 8 },
+  Visitante: { sonSlow: 0.1 },
+  Estatica: { extraGlints: 3 },
+  LugarVerde: { hits: 6 },
+  EcoPerdido: { markRange: 100 },
   Nido: {
     breathEvery: 20,
     wakeAfter: 90,
     loot: 6,
   },
-  Robo: {
-    parts: [
-      'Puerta',
-      'Luces',
-    ] as RefugePartId[],
-  },
+  Robo: { parts: ['Puerta', 'Luces'] as RefugePartId[] },
   Madruga: {
     earlier: 45,
     dusk: 15,
@@ -839,39 +595,23 @@ export const EVENT = {
     zoneTime: 60,
     zoneRadius: 45,
   },
-  MesaTres: {
-    plateValue: 80,
-  },
-  Llamada: {
-    breach: 30,
-  },
+  MesaTres: { plateValue: 80 },
+  Llamada: { breach: 30 },
   Batida: {
     count: 6,
-    gifts: [
-      2,
-      3,
-    ],
+    gifts: [2, 3],
     donateBase: 100,
     donatePerNight: 10,
   },
-  Piscina: {
-    damage: 5,
-    lostChance: 0.5,
-  },
-  Vigilia: {
-    candles: 5,
-    bonusMult: 1.5,
-  },
+  Piscina: { damage: 5, lostChance: 0.5 },
+  Vigilia: { candles: 5, bonusMult: 1.5 },
   DiaSinFin: {
     lengthMult: 2,
     burn: 2,
     bonusMult: 1.5,
     sellMult: 1.25,
   },
-  Cuerpo: {
-    moneyShare: 0.1,
-    moneyCap: 500,
-  },
+  Cuerpo: { moneyShare: 0.1, moneyCap: 500 },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -890,14 +630,7 @@ export const TRUTH_BEACON_ERR_MULT = 0.7; // 30 % menos de error
 // ---------------------------------------------------------------------------------------------
 export const BASE_WALKSPEED = 16;
 
-export type UpgradeId =
-  | 'Shovel'
-  | 'Lamp'
-  | 'Detector'
-  | 'Speed'
-  | 'Health'
-  | 'Bag'
-  | 'Companion';
+export type UpgradeId = 'Shovel' | 'Lamp' | 'Detector' | 'Speed' | 'Health' | 'Bag' | 'Companion';
 
 export interface UpgradeDefinition {
   name: string;
@@ -909,67 +642,37 @@ export const UPGRADES: Record<UpgradeId, UpgradeDefinition> = {
   Shovel: {
     name: 'Pala',
     desc: 'Cavas 15% más rápido por nivel. Nivel 4: más raros.',
-    costs: [
-      120,
-      300,
-      650,
-      1200,
-    ],
+    costs: [120, 300, 650, 1200],
   },
   Lamp: {
     name: 'Lámpara',
     desc: 'Luz de noche: 20, 35 y 50 studs. Nivel 3 resalta objetos.',
-    costs: [
-      100,
-      280,
-      600,
-    ],
+    costs: [100, 280, 600],
   },
   Detector: {
     name: 'Detector',
     desc: 'Pita a 15, 25 y 40 studs. Desde el nivel 2 distingue rareza.',
-    costs: [
-      150,
-      400,
-      850,
-    ],
+    costs: [150, 400, 850],
   },
   Speed: {
     name: 'Velocidad',
     desc: '+1.5 de velocidad por nivel.',
-    costs: [
-      100,
-      250,
-      500,
-      900,
-    ],
+    costs: [100, 250, 500, 900],
   },
   Health: {
     name: 'Salud',
     desc: 'Vida: 125, 150 y 175. El hijo quita 50.',
-    costs: [
-      120,
-      300,
-      650,
-    ],
+    costs: [120, 300, 650],
   },
   Bag: {
     name: 'Mochila',
     desc: 'Espacios: 9, 13 y 18.',
-    costs: [
-      80,
-      220,
-      500,
-    ],
+    costs: [80, 220, 500],
   },
   Companion: {
     name: 'Olfato de Eco',
     desc: 'F llega más lejos y descansa menos. Nivel 3: marca objetos perdidos.',
-    costs: [
-      150,
-      350,
-      700,
-    ],
+    costs: [150, 350, 700],
   },
 };
 export const UPGRADE_ORDER: UpgradeId[] = [
@@ -983,58 +686,17 @@ export const UPGRADE_ORDER: UpgradeId[] = [
 ];
 // Tablas por nivel (índice = nivel efectivo; [0] = sin la mejora)
 export const SHOVEL_SPEEDUP = 0.15;
-export const LAMP_RANGE = [
-  0,
-  20,
-  35,
-  50,
-];
-export const DETECTOR_RANGE = [
-  0,
-  15,
-  25,
-  40,
-];
-export const DETECTOR_MULT = [
-  1.0,
-  1.1,
-  1.2,
-  1.25,
-]; // M_det de la piedad
+export const LAMP_RANGE = [0, 20, 35, 50];
+export const DETECTOR_RANGE = [0, 15, 25, 40];
+export const DETECTOR_MULT = [1.0, 1.1, 1.2, 1.25]; // M_det de la piedad
 export const SPEED_PER_LEVEL = 1.5;
-export const HEALTH_BY_LEVEL = [
-  100,
-  125,
-  150,
-  175,
-];
-export const BAG_BY_LEVEL = [
-  6,
-  9,
-  13,
-  18,
-];
-export const SNIFF_RANGE = [
-  30,
-  50,
-  75,
-  100,
-];
-export const SNIFF_COOLDOWN = [
-  90,
-  70,
-  50,
-  35,
-];
+export const HEALTH_BY_LEVEL = [100, 125, 150, 175];
+export const BAG_BY_LEVEL = [6, 9, 13, 18];
+export const SNIFF_RANGE = [30, 50, 75, 100];
+export const SNIFF_COOLDOWN = [90, 70, 50, 35];
 export const SNIFF_MARKS_LOST_LEVEL = 3;
 
-export type RefugePartId =
-  | 'Puerta'
-  | 'Cerca'
-  | 'Luces'
-  | 'Paredes'
-  | 'Alarma'
-  | 'Refuerzo';
+export type RefugePartId = 'Puerta' | 'Cerca' | 'Luces' | 'Paredes' | 'Alarma' | 'Refuerzo';
 
 export interface RefugePartDefinition {
   name: string;
@@ -1096,10 +758,7 @@ export const REPAIR_COST = 0.3; // reparar una parte rota o robada cuesta 30 % d
 export const LIGHTS_KEEP_OUT = 10;
 export const ALARM_WARNING = 5;
 export const BREACH_DURATION = 25; // segundos que el hijo caza dentro del refugio
-export const REFUGE_POT_STEPS = [
-  25,
-  100,
-]; // donaciones al bote de la mesa
+export const REFUGE_POT_STEPS = [25, 100]; // donaciones al bote de la mesa
 
 export type ConsumableId = 'Vela' | 'Venda';
 
@@ -1122,10 +781,7 @@ export const CONSUMABLES: Record<ConsumableId, ConsumableDefinition> = {
     desc: 'Cura 25 de vida.',
   },
 };
-export const CONSUMABLE_ORDER: ConsumableId[] = [
-  'Vela',
-  'Venda',
-];
+export const CONSUMABLE_ORDER: ConsumableId[] = ['Vela', 'Venda'];
 export const CANDLE_TIME = 30;
 export const BANDAGE_HEAL = 25;
 
@@ -1281,9 +937,7 @@ export function isInRefuge(position: Vector3): boolean {
 }
 
 export function getLostItem(id: string): LostItem | undefined {
-  return LOST_ITEMS.find((item) => {
-    return item.id === id;
-  });
+  return LOST_ITEMS.find((item) => item.id === id);
 }
 
 // Objeto vendible por id (ITEMS), con su id incluido. undefined si no existe.
