@@ -122,6 +122,7 @@ export class HardSon {
   private phase: HuntPhase = 'stalk';
   private phaseEndsAt = 0;
   private stalkDistance = H.STALK_DISTANCE[0];
+  private stalkLength = H.STALK_TIME[0]; // lo que dura el acecho una vez que está a su distancia
   private chaseGoal?: Vector3; // lo último que vio u oyó
   private lastSensedAt = 0;
   private searchQueue: Vector3[] = [];
@@ -626,7 +627,8 @@ export class HardSon {
     this.otherGoal = undefined;
     this.clearPath();
     if (phase === 'stalk') {
-      this.phaseEndsAt = now + HuntStats.between(H.STALK_TIME);
+      this.stalkLength = HuntStats.between(H.STALK_TIME);
+      this.phaseEndsAt = now + this.stalkLength;
       this.stalkDistance = HuntStats.between(H.STALK_DISTANCE);
     } else if (phase === 'lost') {
       this.phaseEndsAt = now + H.TRACK_LOST_TIME;
@@ -710,11 +712,17 @@ export class HardSon {
   }
 
   // Se acabó el tiempo de stalk, lost o search.
-  // Quien lo ve a menos de STALK_TRIGGER_DIST ya disparó la persecución en advance: si el acecho
-  // se agota, nadie lo está viendo de cerca y pasa a buscar.
+  // §3: el acecho dura STALK_TIME y después persigue a la presa que venía siguiendo. Sin presa (todos
+  // escondidos o en el refugio) pasa a buscar.
   private endPhase(now: number) {
     if (this.phase === 'stalk') {
-      this.startSearch(now);
+      const target = this.stalkTarget(this.root.Position);
+      if (target) {
+        this.screamAt(target);
+        this.startChase(now, target.root.Position);
+      } else {
+        this.startSearch(now);
+      }
     } else if (this.phase === 'lost') {
       this.startSearch(now);
     } else {
@@ -780,12 +788,7 @@ export class HardSon {
         return;
       }
     }
-    let target: Prey | undefined;
-    for (const prey of this.candidates(position)) {
-      if (!Presence.isHiding(prey.player, position) && (!target || isBetterPrey(prey, target))) {
-        target = prey;
-      }
-    }
+    const target = this.stalkTarget(position);
     if (!target) {
       const lure = Lures.nearest(position);
       if (lure && !Intel.ignoresDecoy(lure.kind)) {
@@ -809,12 +812,27 @@ export class HardSon {
       return;
     }
     const away = flat(position).sub(flat(target.root.Position));
+    if (away.Magnitude > this.stalkDistance + H.STALK_SLACK) {
+      // Todavía viene desde lejos (aparece en el borde): el reloj del acecho no corre hasta llegar.
+      this.phaseEndsAt = now + this.stalkLength;
+    }
     if (math.abs(away.Magnitude - this.stalkDistance) <= H.STALK_SLACK) {
       this.stand();
       return;
     }
     const direction = away.Magnitude > 0.1 ? away.Unit : randomDirection();
     this.moveToward(flat(target.root.Position).add(direction.mul(this.stalkDistance)), now);
+  }
+
+  // La presa que sigue en acecho: la más prioritaria de las que no se esconden (ver isBetterPrey).
+  private stalkTarget(position: Vector3): Prey | undefined {
+    let target: Prey | undefined;
+    for (const prey of this.candidates(position)) {
+      if (!Presence.isHiding(prey.player, position) && (!target || isBetterPrey(prey, target))) {
+        target = prey;
+      }
+    }
+    return target;
   }
 
   // Va al punto aprendido del inicio de la noche hasta llegar (no se pierde al cambiar de fase).

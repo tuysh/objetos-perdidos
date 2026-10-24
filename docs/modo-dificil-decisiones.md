@@ -55,3 +55,4 @@
     - Las plantillas 10, 13 y 14 existen y no se eligen solas: no hay calor de lluvia, trampa ni trato al amanecer.
     - `hard_captura_sin_senal` se imprime en `_G.hardInvariants` y no se manda a analíticas en 0.
     - No se generaron sonidos nuevos; se reusan los del atlas.
+36. **El acecho termina en persecución** (§3: «Acecho… 15–30 s», y la fase siguiente es Persecución). Al agotarse `STALK_TIME`, el hijo persigue a la presa que venía siguiendo; solo pasa a buscar si no tiene presa (todos escondidos o en el refugio). El reloj del acecho no corre mientras el hijo todavía se acerca desde lejos: empieza a contar cuando llega a su distancia de acecho (`STALK_DISTANCE` ± `STALK_SLACK`). Antes el acecho se agotaba mientras el hijo venía desde el borde del mapa y pasaba a buscar al azar, así que en la Noche 1 casi nunca perseguía ni golpeaba.
