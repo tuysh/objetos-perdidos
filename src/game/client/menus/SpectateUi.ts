@@ -35,6 +35,7 @@ class SpectateWindow {
   private readonly card: Frame;
   private readonly statusLabel: TextLabel;
   private readonly watchingLabel: TextLabel;
+  private readonly nextButton: TextButton;
   private targetIndex = 0;
 
   constructor() {
@@ -66,11 +67,11 @@ class SpectateWindow {
       { Size: new UDim2(1, -24, 0, 16), Position: UDim2.fromOffset(12, 40), TextColor3: Colors.lavender },
       this.card,
     );
-    this.buildNextButton();
+    this.nextButton = this.buildNextButton();
   }
 
   // "Siguiente", con E / RB; a su izquierda, Q / LB para el anterior.
-  private buildNextButton() {
+  private buildNextButton(): TextButton {
     const button = Ui.button(
       COPY.next,
       {
@@ -94,6 +95,7 @@ class SpectateWindow {
       },
       button,
     );
+    return button;
   }
 
   start() {
@@ -113,7 +115,6 @@ class SpectateWindow {
     }
     this.statusLabel.Text = mode === 'out' ? COPY.out : COPY.night;
     this.followTarget();
-    this.bindKeys();
   }
 
   // La cámara vuelve a tu personaje.
@@ -171,7 +172,16 @@ class SpectateWindow {
       camera.CameraType = Enum.CameraType.Scriptable;
       camera.CFrame = CFrame.lookAt(Config.REFUGE_CENTER.add(REFUGE_CAMERA_OFFSET), Config.REFUGE_CENTER);
       this.watchingLabel.Text = '';
+      this.nextButton.Visible = false;
+      ContextActionService.UnbindAction('SpectateNext');
       return;
+    }
+
+    this.nextButton.Visible = targetCount > 1;
+    if (targetCount > 1) {
+      this.bindKeys();
+    } else {
+      ContextActionService.UnbindAction('SpectateNext');
     }
 
     this.targetIndex = ((this.targetIndex % targetCount) + targetCount) % targetCount;

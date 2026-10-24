@@ -300,6 +300,17 @@ class DayNightCycle {
     this.falseDawnEnded.fire();
   }
 
+  // Salta de inmediato al amanecer si es de noche (usado cuando ya no queda ningún jugador vivo).
+  skipToDawn() {
+    if (this.phase !== 'Night') {
+      return;
+    }
+    if (this.isFalseDawn) {
+      this.endFalseDawn();
+    }
+    this.elapsed = this.length;
+  }
+
   // Partida nueva: vuelve al Día 1 al terminar la fase actual (que termina ya).
   restart() {
     if (this.isFalseDawn) {

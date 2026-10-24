@@ -221,6 +221,7 @@ export const SystemLines = {
     title: 'Decidan',
     seconds: (seconds: number) => `${seconds} s`,
     voted: 'Votaste. Esperando a los demás…',
+    votedSolo: 'Votaste.',
   },
 
   // client/SpectateUi

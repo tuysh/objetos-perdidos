@@ -1,7 +1,7 @@
 // Votación de grupo (server/run/Vote): la pregunta, los botones y la cuenta atrás.
 // Votar no roba el stick: con mando se vota con la cruceta (← la primera, → la segunda, ↑ ↓
 // las demás); con teclado, 1 · 2 · 3 · 4; o con un clic.
-import { ContextActionService } from '@rbxts/services';
+import { ContextActionService, Players } from '@rbxts/services';
 import { rumble } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import * as Sfx from 'common/shared/Sfx';
@@ -209,7 +209,7 @@ class VoteWindow {
     Remotes.VoteCast.fireServer(this.vote.id, optionId);
     Sfx.play('ui.vote', { volume: 0.6 });
     rumble(0.2, 0.06, false);
-    this.status.Text = SystemLines.vote.voted;
+    this.status.Text = Players.GetPlayers().size() <= 1 ? SystemLines.vote.votedSolo : SystemLines.vote.voted;
 
     this.vote.buttons.forEach((button, index) => {
       const isChosen = index === optionIndex;

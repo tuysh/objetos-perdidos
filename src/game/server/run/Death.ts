@@ -84,7 +84,10 @@ class DeathSystem {
     Players.PlayerRemoving.Connect((player) => {
       this.waiting.delete(player);
       this.hooked.delete(player);
+      this.checkDawnSkip();
     });
+    // Si la noche empieza y nadie está vivo (p. ej. todos entraron de noche), revisar salto
+    DayNight.nightStarted.connect(() => this.checkDawnSkip());
     // Amanecer: vuelven los que murieron de noche
     DayNight.dayStarted.connect(() => {
       for (const player of [...this.waiting]) {
@@ -160,9 +163,40 @@ class DeathSystem {
     }
   }
 
+  // ¿Queda algún jugador vivo participando en la noche?
+  private hasAlivePlayers(): boolean {
+    for (const player of Players.GetPlayers()) {
+      const profile = PlayerData.get(player);
+      if (profile && !profile.out && !this.waiting.has(player)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Si de noche ya no queda nadie vivo (todos en espera o eliminados), no dejamos a los jugadores
+  // esperando minutos solos en la oscuridad: se pasa al amanecer tras una breve pausa dramática.
+  private checkDawnSkip() {
+    if (DayNight.getPhase() !== 'Night') {
+      return;
+    }
+    if (this.hasAlivePlayers()) {
+      return;
+    }
+    if (this.waiting.size() === 0) {
+      return;
+    }
+    task.delay(1.5, () => {
+      if (DayNight.getPhase() === 'Night' && !this.hasAlivePlayers() && this.waiting.size() > 0) {
+        DayNight.skipToDawn();
+      }
+    });
+  }
+
   private waitForDawn(player: Player) {
     this.waiting.add(player);
     writePlayer(player, 'Spectating', 'night');
+    this.checkDawnSkip();
   }
 
   // --- Morir ---------------------------------------------------------------------------
