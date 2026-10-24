@@ -3,6 +3,7 @@
 // quien escucha en el orden en que se conectó. Si uno falla al arrancar, queda el aviso en Output
 // y los demás siguen.
 import 'game/shared/Remotes';
+import { RunService } from '@rbxts/services';
 import { startAvatar } from 'common/server/Avatar';
 import { Collection } from 'common/server/Collection';
 import { removeTemplateLeftovers } from 'common/server/TemplateCleanup';
@@ -67,6 +68,12 @@ startSafely('Vote', () => Vote.start());
 // Los que dependen del modo (Run lo sabe cuando llega el primer jugador): el modo normal empieza su
 // día 1 en ese momento. Cada uno en su startSafely, para que un fallo no deje al juego sin días.
 const mode = Run.waitForMode();
+print(`[main] Servidor iniciado en modo: ${mode.upper()}`);
+if (RunService.IsStudio() && mode === 'normal') {
+  print(
+    '[Studio] NOTA: Corriendo en modo NORMAL. Para probar el Modo Difícil: workspace:SetAttribute("StudioMode", "hard")',
+  );
+}
 if (mode === 'hard') {
   startSafely('HardServer', () => HardServer.start()); // trae al hijo cazador (en vez de Creature)
 } else {

@@ -123,6 +123,7 @@ export class HardSon {
   private phaseEndsAt = 0;
   private stalkDistance = H.STALK_DISTANCE[0];
   private stalkLength = H.STALK_TIME[0]; // lo que dura el acecho una vez que está a su distancia
+  private stalkApproachDeadline = 0; // tiempo tope de aproximación inicial desde el borde
   private chaseGoal?: Vector3; // lo último que vio u oyó
   private lastSensedAt = 0;
   private searchQueue: Vector3[] = [];
@@ -307,7 +308,9 @@ export class HardSon {
       return;
     }
     const night = DayNight.getDay();
-    this.humanoid.WalkSpeed = HuntStats.speed(night) * this.variant.speedMult * (Run.nightFlags.sonFast ?? 1);
+    const chaseMult = this.phase === 'chase' ? 1.2 : 1;
+    this.humanoid.WalkSpeed =
+      HuntStats.speed(night) * this.variant.speedMult * chaseMult * (Run.nightFlags.sonFast ?? 1);
 
     if (this.handleHighWait(now, position)) {
       this.updateGrass();
@@ -630,6 +633,7 @@ export class HardSon {
       this.stalkLength = HuntStats.between(H.STALK_TIME);
       this.phaseEndsAt = now + this.stalkLength;
       this.stalkDistance = HuntStats.between(H.STALK_DISTANCE);
+      this.stalkApproachDeadline = now + 12;
     } else if (phase === 'lost') {
       this.phaseEndsAt = now + H.TRACK_LOST_TIME;
       this.searchQueue = [];
@@ -812,8 +816,8 @@ export class HardSon {
       return;
     }
     const away = flat(position).sub(flat(target.root.Position));
-    if (away.Magnitude > this.stalkDistance + H.STALK_SLACK) {
-      // Todavía viene desde lejos (aparece en el borde): el reloj del acecho no corre hasta llegar.
+    if (away.Magnitude > this.stalkDistance + H.STALK_SLACK && now < this.stalkApproachDeadline) {
+      // Todavía viene desde lejos (aparece en el borde): el reloj del acecho no corre hasta llegar (tope 12 s).
       this.phaseEndsAt = now + this.stalkLength;
     }
     if (math.abs(away.Magnitude - this.stalkDistance) <= H.STALK_SLACK) {
@@ -919,12 +923,12 @@ export class HardSon {
     // Las metas salen de varios sitios con Y = 0 o a la altura de la presa: se pegan al suelo.
     const safe = new Vector3(limited.X, TerrainGen.groundAt(limited.X, limited.Z), limited.Z);
     this.goal = safe;
-    if (!this.variant.usesPath) {
+    if (!this.variant.usesPath || this.phase === 'chase') {
       this.humanoid.MoveTo(safe);
       return;
     }
     if (now >= this.nextPathAt && !this.pathBusy) {
-      this.nextPathAt = now + (this.phase === 'chase' ? H.PATH_INTERVAL_CHASE : H.PATH_INTERVAL_OTHER);
+      this.nextPathAt = now + H.PATH_INTERVAL_OTHER;
       this.requestPath(safe);
     }
     this.humanoid.MoveTo(this.nextWaypoint() ?? safe);
@@ -1197,7 +1201,7 @@ export class HardSon {
     let closest: Prey | undefined;
     for (const prey of this.candidates(position)) {
       const reachable =
-        prey.distance <= H.HIT_DISTANCE &&
+        prey.distance <= math.max(H.HIT_DISTANCE, 5) &&
         math.abs(prey.root.Position.Y - position.Y) <= H.HIT_HEIGHT &&
         this.canAttack(prey.player, now);
       if (reachable && (!closest || prey.distance < closest.distance)) {
