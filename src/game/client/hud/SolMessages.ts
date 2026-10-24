@@ -43,6 +43,11 @@ function missingLostItemNames(): string[] {
   return Config.LOST_ITEMS.filter((item) => !delivered.has(item.id)).map((item) => item.name);
 }
 
+// Modo difícil: con el 8.º objeto entregado Sol murió y ya no dice nada (silencio de la Fase 2).
+function solIsDead(): boolean {
+  return readWorld('HardPhase') !== undefined && (readWorld('Delivered') ?? 0) >= Config.LOST_ITEMS.size();
+}
+
 function pickRandom<T>(random: Random, list: readonly T[]): T {
   return list[random.NextInteger(0, list.size() - 1)];
 }
@@ -140,6 +145,9 @@ class SolMessages {
   }
 
   private showChat(text: string) {
+    if (solIsDead()) {
+      return;
+    }
     this.chat.Text = `<font color="${CHAT_NAME_COLOR}">[Sol]:</font> ${text}`;
     this.chat.TextTransparency = 0;
     this.chat.TextStrokeTransparency = 0.5;
@@ -153,6 +161,9 @@ class SolMessages {
 
   // El susurro no admite etiquetas de texto enriquecido: se quitan.
   private showWhisper(text: string, isDesperate: boolean) {
+    if (solIsDead()) {
+      return;
+    }
     this.whisper.Text = string.gsub(text, '<.->', '')[0];
     this.whisper.TextTransparency = 0.55;
     this.whisper.TextColor3 = isDesperate ? DESPERATE_WHISPER_COLOR : WHISPER_COLOR;

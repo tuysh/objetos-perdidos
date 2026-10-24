@@ -7,6 +7,7 @@ import * as Ui from 'common/client/ui';
 import { fragmentById, solNoteFragmentId } from 'common/shared/Fragments';
 import * as Sfx from 'common/shared/Sfx';
 import { Colors, Fonts } from 'common/shared/Theme';
+import { rules } from 'game/client/Mode';
 import { Remotes } from 'game/shared/Remotes';
 import { SolNotes } from 'game/shared/story/SolNotes';
 import { SystemLines } from 'game/shared/story/SystemLines';
@@ -207,7 +208,13 @@ class NoteWindow {
 
     Remotes.OpenNote.onClient((info) => {
       const note = info ?? { day: 1 };
-      this.show(SystemLines.noteDay(note.day), SolNotes.forDay(note));
+      let body = SolNotes.forDay(note);
+      if (note.text !== undefined) {
+        body = note.text;
+      } else if (!rules().storyOn) {
+        body = '';
+      }
+      this.show(SystemLines.noteDay(note.day), body);
     });
 
     // Al entregar el objeto N: la Nota N de Sol
@@ -218,8 +225,12 @@ class NoteWindow {
       }
     });
 
-    // La nota del primer día, al poco de llegar
-    task.delay(FIRST_NOTE_DELAY, () => this.show(SystemLines.noteDay(1), SolNotes.forDay({ day: 1 })));
+    // La nota del primer día, al poco de llegar. En duro no hay historia: la de hábitos sale en la mesa.
+    task.delay(FIRST_NOTE_DELAY, () => {
+      if (rules().storyOn) {
+        this.show(SystemLines.noteDay(1), SolNotes.forDay({ day: 1 }));
+      }
+    });
   }
 
   // A o Enter doblan la nota (salvo que el cursor virtual del mando esté encendido).

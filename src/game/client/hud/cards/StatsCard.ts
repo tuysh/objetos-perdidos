@@ -5,6 +5,7 @@ import { isTenFoot } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts, TextSizes } from 'common/shared/Theme';
 import * as Config from 'game/shared/Config';
+import { HardStory } from 'game/shared/story/hard/HardStory';
 import { SystemLines } from 'game/shared/story/SystemLines';
 import { readPlayer, readWorld } from 'game/shared/WorldState';
 
@@ -30,6 +31,8 @@ export class StatsCard {
   private readonly money: TextLabel;
   private readonly bag: TextLabel;
   private readonly solDots: Frame[] = [];
+  private readonly solLabel: TextLabel;
+  private readonly record: TextLabel; // modo difícil, Fase 2: reemplaza los puntos de Sol
   private readonly carrying: TextLabel;
 
   constructor(gui: ScreenGui) {
@@ -47,7 +50,9 @@ export class StatsCard {
 
     this.money = this.buildMoneyLine(card);
     this.bag = this.buildBagLine(card);
-    this.buildSolRow(card);
+    const solRow = this.buildSolRow(card);
+    this.solLabel = solRow.label;
+    this.record = this.buildRecordLabel(solRow.row);
     this.carrying = Ui.label(
       {
         Size: new UDim2(1, 0, 0, 0),
@@ -102,13 +107,13 @@ export class StatsCard {
   }
 
   // "SOL" y un puntito por cada objeto perdido; los entregados se pintan.
-  private buildSolRow(card: Frame) {
+  private buildSolRow(card: Frame): { row: Frame; label: TextLabel } {
     const row = Ui.make(
       'Frame',
       { Size: new UDim2(1, 0, 0, 22), BackgroundTransparency: 1, LayoutOrder: 3 },
       card,
     );
-    Ui.label(
+    const label = Ui.label(
       {
         Text: HUD_LINES.solShort,
         Size: UDim2.fromOffset(36, 22),
@@ -132,6 +137,23 @@ export class StatsCard {
       Ui.outline(dot, Colors.ink, 1.5);
       this.solDots.push(dot);
     }
+    return { row, label };
+  }
+
+  // «Récord: N noches» ocupa la fila de Sol cuando Sol murió (Fase 2 del modo difícil).
+  private buildRecordLabel(row: Frame): TextLabel {
+    return Ui.label(
+      {
+        Size: UDim2.fromScale(1, 1),
+        TextXAlignment: Enum.TextXAlignment.Left,
+        TextScaled: false,
+        TextSize: TextSizes.body,
+        FontFace: Fonts.bodyBold,
+        TextColor3: Colors.warn,
+        Visible: false,
+      },
+      row,
+    );
   }
 
   refresh() {
@@ -144,14 +166,32 @@ export class StatsCard {
     const bagValue = readPlayer(player, 'BagValue') ?? 0;
     this.bag.Text = HUD_LINES.bagShort(bagCount, bagCapacity, Ui.money(bagValue));
 
-    const deliveredCount = readWorld('Delivered') ?? 0;
-    this.solDots.forEach((dot, index) => {
-      dot.BackgroundColor3 = index < deliveredCount ? Colors.butter : Colors.paperDim;
-    });
+    this.refreshSolRow();
 
     const lines = this.carryingLines(player);
     this.carrying.Text = lines.join('\n');
     this.carrying.Visible = lines.size() > 0;
+  }
+
+  // Las 8 cosas de Sol; en la Fase 2 del modo difícil, en su lugar, las noches que llevas.
+  private refreshSolRow() {
+    const inSurvival = readWorld('HardPhase') === 2;
+    this.solLabel.Visible = !inSurvival;
+    this.record.Visible = inSurvival;
+    for (const dot of this.solDots) {
+      dot.Visible = !inSurvival;
+    }
+    if (inSurvival) {
+      // DayNumber es el día en curso (Día k y Noche k); la noche k solo cuenta cuando amanece
+      const day = readWorld('DayNumber') ?? 1;
+      const nights = math.max(0, day - 1);
+      this.record.Text = HardStory.hudRecord(nights);
+      return;
+    }
+    const deliveredCount = readWorld('Delivered') ?? 0;
+    this.solDots.forEach((dot, index) => {
+      dot.BackgroundColor3 = index < deliveredCount ? Colors.butter : Colors.paperDim;
+    });
   }
 
   private carryingLines(player: Player): string[] {

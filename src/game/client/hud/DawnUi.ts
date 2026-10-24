@@ -1,12 +1,13 @@
 // Pantalla de amanecer (docs/diseno-loop.md, sección 4): «NOCHE N» grande sobre un cielo de
 // amanecer, el bono por sobrevivir, la racha, las cosas de Sol y el récord. Dura
-// Config.DAWN_SUMMARY s y se salta con el botón (A / Enter / B con mando y teclado).
+// rules().dawnSummary s y se salta con el botón (A / Enter / B con mando y teclado).
 import { TweenService } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import * as Sfx from 'common/shared/Sfx';
 import { Colors, Fonts, TextSizes } from 'common/shared/Theme';
-import * as Config from 'game/shared/Config';
+import { rules } from 'game/client/Mode';
 import { type DawnSummary, Remotes } from 'game/shared/Remotes';
+import { HardStory } from 'game/shared/story/hard/HardStory';
 import { SystemLines } from 'game/shared/story/SystemLines';
 
 const DAWN_LINES = SystemLines.dawn;
@@ -33,7 +34,12 @@ function summaryLines(summary: DawnSummary): string {
     lines.push(DAWN_LINES.conditions(summary.conditions.join(' + ')));
   }
   lines.push(DAWN_LINES.streak(summary.streak));
-  lines.push(DAWN_LINES.objects(summary.delivered, summary.total));
+  if (rules().storyOn) {
+    lines.push(DAWN_LINES.objects(summary.delivered, summary.total));
+  }
+  if (summary.learned !== undefined && summary.learned.size() > 0) {
+    lines.push(HardStory.dawnLearned(summary.learned.join(', ')));
+  }
   lines.push(summary.newBest ? DAWN_LINES.newRecord : DAWN_LINES.record(summary.record));
   if (summary.crackHealed) {
     lines.push(DAWN_LINES.crackHealed);
@@ -156,7 +162,7 @@ class DawnScreen {
     Remotes.Dawn.onClient((summary) => this.show(summary));
   }
 
-  // Aparece el cielo, el sol sube y, tras Config.DAWN_SUMMARY segundos, se va solo.
+  // Aparece el cielo, el sol sube y, tras rules().dawnSummary segundos, se va solo.
   private show(summary: DawnSummary) {
     Ui.waitForFonts();
     this.showToken += 1;
@@ -175,7 +181,7 @@ class DawnScreen {
       task.delay(0.9, () => Sfx.play('ui.record', { volume: 0.7 }));
     }
 
-    task.delay(Config.DAWN_SUMMARY, () => {
+    task.delay(rules().dawnSummary, () => {
       if (this.showToken === myToken) {
         this.hide();
       }

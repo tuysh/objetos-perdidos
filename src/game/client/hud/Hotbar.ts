@@ -9,6 +9,7 @@ import { ContextActionService, Players, RunService } from '@rbxts/services';
 import { InputModeChanged, inputMode, isTenFoot, rumble } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
+import { currentMode } from 'game/client/Mode';
 import * as Config from 'game/shared/Config';
 import { SystemLines } from 'game/shared/story/SystemLines';
 import { HotbarSlot, SLOT_SIZE } from './hotbar/HotbarSlot';
@@ -22,7 +23,17 @@ import {
   useEquipped,
 } from './hotbar/PlayerTools';
 
-const SLOT_KEYS: Enum.KeyCode[] = [Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three];
+const SLOT_KEYS: Enum.KeyCode[] = [
+  Enum.KeyCode.One,
+  Enum.KeyCode.Two,
+  Enum.KeyCode.Three,
+  Enum.KeyCode.Four,
+  Enum.KeyCode.Five,
+  Enum.KeyCode.Six,
+  Enum.KeyCode.Seven,
+  Enum.KeyCode.Eight,
+  Enum.KeyCode.Nine,
+];
 const SLOT_GAP = 10;
 const USE_LABELS = SystemLines.hotbar.use;
 // Con RT mantenido, cada cuánto se vuelve a cavar.
@@ -41,8 +52,8 @@ class Hotbar {
     const gui = Ui.screenGui('Hotbar');
     gui.DisplayOrder = 5;
 
-    const bar = this.buildBar(gui);
-    const kinds: string[] = [SHOVEL, ...Config.CONSUMABLE_ORDER];
+    const kinds: string[] = Config.toolOrder(currentMode());
+    const bar = this.buildBar(gui, kinds.size());
     kinds.forEach((kind, index) => {
       this.slots.push(new HotbarSlot(bar, index, kind, SLOT_KEYS[index]));
     });
@@ -51,8 +62,7 @@ class Hotbar {
 
   // ---------- Construcción ----------
 
-  private buildBar(gui: ScreenGui): Frame {
-    const slotCount = SLOT_KEYS.size();
+  private buildBar(gui: ScreenGui, slotCount: number): Frame {
     const bar = Ui.make(
       'Frame',
       {
@@ -181,19 +191,20 @@ class Hotbar {
 
   // ---------- Teclas ----------
 
-  // 1 · 2 · 3: elige esa ranura (otra vez, la guarda).
+  // 1 · 2 · 3...: elige esa ranura (otra vez, la guarda).
   private bindSlotKeys() {
+    const activeKeys = SLOT_KEYS.filter((_, i) => i < this.slots.size());
     ContextActionService.BindAction(
       'HotbarKeys',
       (_action, state, input) => {
-        const slot = this.slots[SLOT_KEYS.indexOf(input.KeyCode)];
+        const slot = this.slots[activeKeys.indexOf(input.KeyCode)];
         if (state === Enum.UserInputState.Begin && slot) {
           equip(slot.kind, true);
         }
         return Enum.ContextActionResult.Pass;
       },
       false,
-      ...SLOT_KEYS,
+      ...activeKeys,
     );
   }
 

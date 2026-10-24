@@ -12,6 +12,7 @@ import { startGlitches } from './fx/Glitches';
 import { startHallucination } from './fx/Hallucination';
 import { startSewerFx } from './fx/SewerFx';
 import { startVhs } from './fx/Vhs';
+import { HardClient } from './hard/HardClient';
 import { startAlarm } from './hud/Alarm';
 import { startDawnUi } from './hud/DawnUi';
 import { startDigInput } from './hud/DigInput';
@@ -92,3 +93,4 @@ startSafely('VoteUi', startVoteUi);
 startSafely('FinalUi', startFinalUi);
 startSafely('SpectateUi', startSpectateUi);
 startSafely('Album', startAlbum);
+startSafely('HardClient', () => HardClient.start()); // solo hace algo si el servidor es de modo difícil

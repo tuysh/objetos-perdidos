@@ -198,8 +198,9 @@ class CreatureFx {
     this.growlDistortion.Level = this.panic;
     this.heartbeat.Volume = math.min(1, this.panic * 2);
     this.heartbeat.PlaybackSpeed = 0.8 + this.panic;
-    // La respiración solo se oye ya muy cerca (de 25 a 10 studs)
-    this.breath.Volume = math.clamp((BREATH_START_DISTANCE - distance) / 15, 0, 1) * 0.9;
+    // La respiración solo se oye ya muy cerca (de 25 a 10 studs; en el modo difícil, desde BreathRange)
+    const breathStart = readWorld('BreathRange') ?? BREATH_START_DISTANCE;
+    this.breath.Volume = math.clamp((breathStart - distance) / 15, 0, 1) * 0.9;
   }
 
   private updateScreen() {

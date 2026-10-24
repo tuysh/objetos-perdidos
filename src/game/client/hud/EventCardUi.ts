@@ -7,6 +7,7 @@ import * as Sfx from 'common/shared/Sfx';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { type EventCardInfo, Remotes } from 'game/shared/Remotes';
 import { EventCopy } from 'game/shared/story/EventCopy';
+import { HardEventCopy } from 'game/shared/story/hard/HardEventCopy';
 import { SystemLines } from 'game/shared/story/SystemLines';
 
 const SECONDS_ON_SCREEN = 7;
@@ -103,7 +104,7 @@ class EventCard {
   }
 
   private show(info: EventCardInfo) {
-    const copy = EventCopy.cards[info.id];
+    const copy = EventCopy.cards[info.id] ?? HardEventCopy.cards[info.id];
     if (!copy) {
       return;
     }

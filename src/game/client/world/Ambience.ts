@@ -115,7 +115,7 @@ class Ambience {
       task.wait(this.secondsUntilNextDistantEvent());
 
       const root = rootPart();
-      if (!root || !isInField(root.Position)) {
+      if (!root || !isInField(root.Position) || readWorld('Silence') === true) {
         continue;
       }
       const isRedMoon = readWorld('RedMoon') === true;
@@ -164,8 +164,9 @@ class Ambience {
 
     this.nightEqualizer.Enabled = night;
 
-    // Fuera del campo (alcantarilla / habitación) se silencia todo
-    const groupVolume = isInField(listener) ? 1 : 0;
+    // Fuera del campo (alcantarilla / habitación) o con Silencio total se silencia todo
+    const isSilenced = readWorld('Silence') === true;
+    const groupVolume = !isSilenced && isInField(listener) ? 1 : 0;
     this.ambientGroup.Volume = approach(this.ambientGroup.Volume, groupVolume, blend);
     this.musicGroup.Volume = approach(this.musicGroup.Volume, groupVolume, blend);
 

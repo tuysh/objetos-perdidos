@@ -8,6 +8,7 @@
 import { Players, Workspace } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
+import { currentMode, hasMod, rules } from 'game/client/Mode';
 import * as Config from 'game/shared/Config';
 import { type BuyKind, Remotes } from 'game/shared/Remotes';
 import { SystemLines } from 'game/shared/story/SystemLines';
@@ -26,7 +27,7 @@ const WARNING_RED = '#dc465a';
 // Multiplicador de venta de hoy (como lo calcula el servidor, sin la espiral personal). Solo se
 // muestra: el precio de verdad lo pone server/economy/Shop.ts.
 function todaysSellMultiplier(): number {
-  let multiplier = Config.sellMult(readWorld('DayNumber') ?? 1);
+  let multiplier = rules().sellMult(readWorld('DayNumber') ?? 1);
   const dayEvent = readWorld('DayEvent');
   if (dayEvent === 'Pago') {
     multiplier *= 1 + Config.EVENT.Pago.sellBonus;
@@ -43,6 +44,10 @@ function affectsShop(attributeName: string): boolean {
     attributeName === 'Pot' ||
     attributeName === 'DayNumber' ||
     attributeName === 'DayEvent' ||
+    attributeName === 'HardPhase' ||
+    attributeName === 'HardMods' ||
+    attributeName === 'CandlesBoughtToday' ||
+    attributeName === 'SpiralDay' ||
     attributeName.sub(1, 3) === 'Up_' ||
     attributeName.sub(1, 8) === 'Cracked_' ||
     attributeName.sub(1, 5) === 'Item_' ||
@@ -168,14 +173,23 @@ class ShopWindow {
 
   private showUpgrades() {
     const player = Players.LocalPlayer;
+    const inSurvival = readWorld('HardPhase') === 2;
     for (const id of Config.UPGRADE_ORDER) {
+      if (hasMod('SinLampara') && id === 'Lamp') {
+        continue;
+      }
+      // Modo difícil, Fase 2: la tienda ya no vende Pala, Detector ni Mochila (reparar sí se puede)
+      const isCracked = readPlayer(player, `Cracked_${id}`) === true;
+      if (inSurvival && !isCracked && Config.HardMode.SURVIVAL_LOCKED_UPGRADES.includes(id)) {
+        continue;
+      }
       const upgrade = Config.UPGRADES[id];
       const level = readPlayer(player, `Up_${id}`) ?? 0;
       const title = COPY.level(upgrade.name, level, upgrade.costs.size());
 
       if (readPlayer(player, `Cracked_${id}`) === true) {
         const levelCost = upgrade.costs[level - 1] ?? upgrade.costs[0];
-        const repairCost = math.ceil(levelCost * Config.CRACK_REPAIR_COST);
+        const repairCost = math.ceil(levelCost * rules().crackRepairCost);
         this.addRow(id, withWarning(title, COPY.cracked), upgrade.desc, {
           text: COPY.repair(Ui.money(repairCost)),
           color: Colors.peach,
@@ -204,15 +218,17 @@ class ShopWindow {
     }
 
     const night = readWorld('DayNumber') ?? 1;
-    for (const id of Config.REFUGE_PART_ORDER) {
+    for (const id of rules().partOrder) {
       const part = Config.REFUGE_PARTS[id];
       const state = readWorld(`Part_${id}`);
 
       if (state === 'owned') {
         this.addRow(id, part.name, part.desc, { text: COPY.owned, color: Colors.paperDim });
-      } else if (state === 'broken' || state === 'stolen') {
-        const repairCost = math.ceil(part.cost * Config.REPAIR_COST);
-        const warning = state === 'broken' ? COPY.broken : COPY.stolen;
+      } else if (state === 'broken' || state === 'stolen' || state === 'cracked') {
+        const mult =
+          state === 'cracked' || currentMode() === 'hard' ? rules().crackRepairCost : Config.REPAIR_COST;
+        const repairCost = math.ceil(part.cost * mult);
+        const warning = state === 'cracked' ? ' (agrietada)' : state === 'broken' ? COPY.broken : COPY.stolen;
         this.addRow(id, withWarning(part.name, warning), part.desc, {
           text: COPY.repair(Ui.money(repairCost)),
           color: Colors.peach,
@@ -234,14 +250,39 @@ class ShopWindow {
   }
 
   private showConsumables() {
-    for (const id of Config.CONSUMABLE_ORDER) {
-      const consumable = Config.CONSUMABLES[id];
-      const ownedCount = readPlayer(Players.LocalPlayer, `Item_${id}`) ?? 0;
-      this.addRow(id, `${consumable.name}  ·  ${COPY.count(ownedCount)}`, consumable.desc, {
-        text: COPY.buy(Ui.money(consumable.cost)),
-        color: Colors.mint,
-        purchase: { kind: 'item', id },
-      });
+    const player = Players.LocalPlayer;
+    const mode = currentMode();
+    const isHard = mode === 'hard';
+    const day = readWorld('DayNumber') ?? 1;
+    const spiralDay = readPlayer(player, 'SpiralDay');
+    const isSpiralDay = isHard && spiralDay !== undefined && spiralDay === day;
+    const candlesBought = readPlayer(player, 'CandlesBoughtToday') ?? 0;
+
+    for (const id of Config.consumableOrder(mode)) {
+      const consumable = Config.consumableDef(id, mode);
+      const ownedCount = readPlayer(player, `Item_${id}`) ?? 0;
+      let cost = consumable.cost;
+      if (isSpiralDay) {
+        cost = math.ceil(cost * 0.5);
+      }
+      const isCandleSoldOut = id === 'Vela' && isHard && day >= 18 && candlesBought >= 3;
+      let title = `${consumable.name}  ·  ${COPY.count(ownedCount)}`;
+      if (isSpiralDay) {
+        title += '  (-50%)';
+      }
+
+      if (isCandleSoldOut) {
+        this.addRow(id, title, consumable.desc, {
+          text: 'Agotadas',
+          color: Colors.paperDim,
+        });
+      } else {
+        this.addRow(id, title, consumable.desc, {
+          text: COPY.buy(Ui.money(cost)),
+          color: Colors.mint,
+          purchase: { kind: 'item', id },
+        });
+      }
     }
   }
 }
