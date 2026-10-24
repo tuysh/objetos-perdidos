@@ -3,6 +3,7 @@
 // puede elegir un botón que se le ofreció, y solo si sigue vivo (y cerca, si se sabe dónde está).
 // La usan los NPC (npcs/*: su prompt de "Hablar" llama a talk) y la Alcantarilla (el premio).
 import { Players } from '@rbxts/services';
+import { Signal } from 'common/shared/Signal';
 import { type ChoiceOption, Remotes } from 'game/shared/Remotes';
 
 const TALK_RANGE = 16; // para elegir, a esta distancia como mucho de `position`
@@ -24,6 +25,8 @@ interface Offer {
 }
 
 class DialogueBoxes {
+  // Habló o eligió una opción de verdad (el anti-AFK del modo difícil lo escucha).
+  readonly acted = new Signal<[player: Player]>();
   private readonly definitions = new Map<string, DialogueDefinition>();
   private readonly offers = new Map<Player, Offer>(); // la caja que cada jugador tiene abierta
   private readonly lastActionAt = new Map<Player, number>();
@@ -82,6 +85,7 @@ class DialogueBoxes {
     if (this.isTooSoon(player)) {
       return;
     }
+    this.acted.fire(player);
     this.definitions.get(npcId)?.talk?.(player);
   }
 
@@ -102,6 +106,7 @@ class DialogueBoxes {
       return;
     }
     this.offers.delete(player);
+    this.acted.fire(player);
     definition.choose(player, optionId);
   }
 

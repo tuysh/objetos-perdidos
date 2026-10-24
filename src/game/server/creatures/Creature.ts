@@ -19,28 +19,13 @@ import * as Config from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
 import { SystemLines } from 'game/shared/story/SystemLines';
 import { writeCharacter } from 'game/shared/WorldState';
-import { type Prey, Son } from './Son';
+import { edgePosition } from './Edge';
+import type { Prey } from './PreyKit';
+import { Son } from './Son';
 
 const MAX_SONS = 6;
 const EXTRA_SON_FROM_NIGHT = 6;
 const RED_PEAK_SECONDS = 30;
-
-// Un punto al azar en el borde del mapa (Y = 0).
-function edgePosition(): Vector3 {
-  const half = Config.MAP_SIZE / 2 - 5;
-  const along = math.random(-half, half);
-  const side = math.random(1, 4);
-  if (side === 1) {
-    return new Vector3(half, 0, along);
-  }
-  if (side === 2) {
-    return new Vector3(-half, 0, along);
-  }
-  if (side === 3) {
-    return new Vector3(along, 0, half);
-  }
-  return new Vector3(along, 0, -half);
-}
 
 class CreatureSystem {
   // El hijo pasó por `position` (cada tick de cada hijo).

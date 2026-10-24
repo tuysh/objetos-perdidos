@@ -6,6 +6,7 @@ import { Players } from '@rbxts/services';
 import { Collection } from 'common/server/Collection';
 import { skinById } from 'common/shared/Catalog';
 import { Run } from 'game/server/run/Run';
+import * as HardRefuge from 'game/shared/appearances/HardRefuge';
 import * as RefugeLook from 'game/shared/appearances/Refuge';
 import * as Config from 'game/shared/Config';
 import type { RefugePartState } from 'game/shared/WorldState';
@@ -60,6 +61,10 @@ export class RefugeStructure {
     this.folder = folder;
 
     const owned = (partId: string) => stateOf(partId) === 'owned';
+    const installed = (partId: string) => {
+      const s = stateOf(partId);
+      return s === 'owned' || s === 'cracked';
+    };
     this.buildRing(folder, owned('Paredes'), owned('Cerca'), owned('Refuerzo'));
     for (const partId of ['Paredes', 'Cerca']) {
       if (stateOf(partId) === 'broken') {
@@ -76,12 +81,57 @@ export class RefugeStructure {
       this.buildSiren(folder);
     }
 
+    // Mejoras duras del refugio (docs/modo-dificil.md, sección 7)
+    if (installed('MetalDoor')) {
+      this.buildMetalDoors(folder);
+    }
+    if (installed('WindowBoards')) {
+      this.buildWindowBoards(folder);
+    }
+    if (installed('StrongFence')) {
+      this.buildStrongFences(folder);
+    }
+    if (installed('Generator')) {
+      this.buildGenerator(folder);
+    }
+
     // El hijo atraviesa la estructura (si no, se atasca en la cerca): grupo de colisión aparte.
     for (const descendant of folder.GetDescendants()) {
       if (descendant.IsA('BasePart')) {
         descendant.CollisionGroup = 'Refuge';
       }
     }
+  }
+
+  // Destello forzado de sirena de emergencia para irrupción (haya o no Alarma comprada)
+  flashSirenAlways() {
+    if (this.siren) {
+      this.flashSiren();
+      return;
+    }
+    const folder = this.folder;
+    if (!folder) {
+      return;
+    }
+    const center = Config.REFUGE_CENTER;
+    const angle = math.rad(-60);
+    const distance = Config.REFUGE_RADIUS - 3;
+    const tempSiren = RefugeLook.alarm(
+      new CFrame(center.X + math.cos(angle) * distance, 0, center.Z + math.sin(angle) * distance),
+      folder,
+    );
+    task.spawn(() => {
+      for (let i = 0; i < 12; i++) {
+        if (!tempSiren.Parent) {
+          return;
+        }
+        tempSiren.Color = Color3.fromRGB(255, 40, 80);
+        task.wait(0.25);
+        tempSiren.Color = Color3.fromRGB(255, 160, 180);
+        task.wait(0.25);
+      }
+      tempSiren.Destroy();
+    });
   }
 
   // Enciende o apaga los tubos según areLightsOn().
@@ -226,5 +276,59 @@ export class RefugeStructure {
       new CFrame(center.X + math.cos(angle) * distance, 0, center.Z + math.sin(angle) * distance),
       folder,
     );
+  }
+
+  private buildMetalDoors(folder: Folder) {
+    const center = Config.REFUGE_CENTER;
+    const radius = Config.REFUGE_RADIUS;
+    for (let k = 0; k < ENTRANCES; k++) {
+      const angle = (k / ENTRANCES) * 2 * math.pi;
+      const position = new Vector3(
+        center.X + math.cos(angle) * radius,
+        0,
+        center.Z + math.sin(angle) * radius,
+      );
+      const cf = CFrame.lookAt(position, new Vector3(center.X, 0, center.Z));
+      HardRefuge.metalDoor(cf, folder);
+    }
+  }
+
+  private buildWindowBoards(folder: Folder) {
+    const radius = Config.REFUGE_RADIUS;
+    for (let i = 0; i < WALL_SEGMENTS; i++) {
+      if (i % (WALL_SEGMENTS / ENTRANCES) === 0) {
+        continue;
+      }
+      if (i % 2 === 1) {
+        const cf = ringCFrame((i / WALL_SEGMENTS) * 2 * math.pi, radius);
+        HardRefuge.windowBoards(cf, folder);
+      }
+    }
+  }
+
+  private buildStrongFences(folder: Folder) {
+    const radius = Config.REFUGE_RADIUS;
+    for (let i = 0; i < FENCE_SEGMENTS; i++) {
+      if (i % (FENCE_SEGMENTS / ENTRANCES) === 0) {
+        continue;
+      }
+      if (i % 2 === 0) {
+        const cf = ringCFrame((i / FENCE_SEGMENTS) * 2 * math.pi, radius);
+        HardRefuge.strongFence(cf, folder);
+      }
+    }
+  }
+
+  private buildGenerator(folder: Folder) {
+    const center = Config.REFUGE_CENTER;
+    const angle = math.rad(135);
+    const distance = Config.REFUGE_RADIUS - 6;
+    const position = new Vector3(
+      center.X + math.cos(angle) * distance,
+      0,
+      center.Z + math.sin(angle) * distance,
+    );
+    const cf = CFrame.lookAt(position, new Vector3(center.X, 0, center.Z));
+    HardRefuge.generator(cf, folder);
   }
 }

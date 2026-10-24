@@ -35,6 +35,11 @@ class PlaytestMetrics {
     }
   }
 
+  // Un evento de un solo jugador (las capturas y las velas del modo difícil).
+  player(player: Player, name: string, value?: number) {
+    logFor(player, name, value);
+  }
+
   start() {
     Players.PlayerAdded.Connect((player) => this.joinedAt.set(player, os.clock()));
     for (const player of Players.GetPlayers()) {

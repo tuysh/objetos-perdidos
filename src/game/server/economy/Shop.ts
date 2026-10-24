@@ -21,6 +21,7 @@ import { addPrompt } from 'game/server/world/refuge/RefugeKit';
 import { World } from 'game/server/world/World';
 import * as Config from 'game/shared/Config';
 import { type BuyKind, Remotes } from 'game/shared/Remotes';
+import { HardStory } from 'game/shared/story/hard/HardStory';
 import { SystemLines } from 'game/shared/story/SystemLines';
 import { WorldCopy } from 'game/shared/story/WorldCopy';
 
@@ -55,6 +56,8 @@ class RefugeShop {
   readonly sold = new Signal<[player: Player, total: number]>();
   // Cada compra (Eco repite "Compraste").
   readonly bought = new Signal<[player: Player, kind: BuyKind, id: string]>();
+  // Gancho para que el modo difícil informe de cepos colocados sin violar capas.
+  trapCountHook?: (player: Player) => number;
 
   private readonly handlers: Record<BuyKind, BuyHandler> = {
     upgrade: (player, profile, id) => this.buyUpgrade(player, profile, id),
@@ -68,8 +71,10 @@ class RefugeShop {
   // contra espirales (quien murió dos noches seguidas vende +50 % el día siguiente).
   sellMultiplier(spiral = false): number {
     const multiplier =
-      Config.sellMult(DayNight.getDay()) * (1 + (Run.dayFlags.sellBonus ?? 0)) * (Run.dayFlags.sellMult ?? 1);
-    return spiral ? multiplier * (1 + Config.SPIRAL_SELL_BONUS) : multiplier;
+      Run.rules().sellMult(DayNight.getDay()) *
+      (1 + (Run.dayFlags.sellBonus ?? 0)) *
+      (Run.dayFlags.sellMult ?? 1);
+    return spiral ? multiplier * (1 + Run.rules().spiralSellBonus) : multiplier;
   }
 
   // Precio de venta de un objeto de la bolsa ahora mismo.
@@ -113,7 +118,7 @@ class RefugeShop {
   crackCost(profile: PlayerProfile, id: string): number {
     const definition = upgradeDefinition(id);
     const level = profile.upgrades[id] ?? 0;
-    return definition && level > 0 ? math.ceil(definition.costs[level - 1] * Config.CRACK_REPAIR_COST) : 0;
+    return definition && level > 0 ? math.ceil(definition.costs[level - 1] * Run.rules().crackRepairCost) : 0;
   }
 
   start() {
@@ -124,6 +129,8 @@ class RefugeShop {
         const profile = PlayerData.get(player);
         if (profile) {
           profile.soldToday = 0;
+          profile.candlesBoughtToday = 0;
+          PlayerData.sync(player);
         }
       }
     });
@@ -165,6 +172,16 @@ class RefugeShop {
     if (!definition) {
       return;
     }
+    // Modificador SinLampara: no se puede comprar ni mejorar la lámpara
+    if (id === 'Lamp' && Run.hasMod('SinLampara')) {
+      Remotes.Notify.fireClient(player, HardStory.sinLamparaLocked);
+      return;
+    }
+    // Modo difícil, Fase 2: ya no hay nada que cavar ni que cargar
+    if (Run.isSurvival() && Config.HardMode.SURVIVAL_LOCKED_UPGRADES.includes(id)) {
+      Remotes.Notify.fireClient(player, HardStory.shopLocked);
+      return;
+    }
     const nextLevel = (profile.upgrades[id] ?? 0) + 1;
     const cost = definition.costs[nextLevel - 1] as number | undefined;
     if (cost === undefined) {
@@ -203,16 +220,55 @@ class RefugeShop {
   }
 
   private buyItem(player: Player, profile: PlayerProfile, id: string) {
-    const definition = Config.CONSUMABLES[id as Config.ConsumableId] as
-      | Config.ConsumableDefinition
-      | undefined;
-    if (!definition || !this.charge(player, profile, definition.cost, false)) {
+    if (!Config.consumableOrder(Run.mode()).includes(id as Config.ConsumableId)) {
       return;
     }
-    profile.consumables[id] = (profile.consumables[id] ?? 0) + 1;
+    const def = Config.consumableDef(id as Config.ConsumableId, Run.mode());
+    if (Run.isHard()) {
+      if (id === 'Vela' && DayNight.getDay() >= 18) {
+        if (profile.candlesBoughtToday >= 3) {
+          Remotes.Notify.fireClient(player, HardStory.candleDailyLimit);
+          return;
+        }
+      }
+      if (id === 'LataTiro' || id === 'Piedra') {
+        const throwables = (profile.consumables.LataTiro ?? 0) + (profile.consumables.Piedra ?? 0);
+        if (throwables >= Config.HardMode.THROWABLES_MAX) {
+          Remotes.Notify.fireClient(player, 'Llevas el máximo de lanzables.');
+          return;
+        }
+      }
+      if (id === 'Bengala') {
+        const flares = profile.consumables.Bengala ?? 0;
+        if (flares >= Config.HardMode.FLARES_MAX) {
+          Remotes.Notify.fireClient(player, 'Llevas el máximo de bengalas.');
+          return;
+        }
+      }
+      if (id === 'Cepo') {
+        const inBag = profile.consumables.Cepo ?? 0;
+        const placed = this.trapCountHook ? this.trapCountHook(player) : 0;
+        if (inBag + placed >= Config.HardMode.TRAPS_MAX) {
+          Remotes.Notify.fireClient(player, 'Llevas o tienes el máximo de cepos.');
+          return;
+        }
+      }
+    }
+    let cost = def.cost;
+    if (Run.isHard() && profile.spiralDay === DayNight.getDay()) {
+      cost = math.ceil(cost * 0.5);
+    }
+    if (!this.charge(player, profile, cost, false)) {
+      return;
+    }
+    if (id === 'Vela') {
+      profile.candlesBoughtToday += 1;
+    }
+    const amountToAdd = id === 'Radio' && Run.isHard() ? Config.HardMode.RADIO_CHARGES : 1;
+    profile.consumables[id] = (profile.consumables[id] ?? 0) + amountToAdd;
     PlayerData.sync(player);
     Consumables.refresh(player);
-    Remotes.Notify.fireClient(player, Lines.boughtItem(definition.name));
+    Remotes.Notify.fireClient(player, Lines.boughtItem(def.name));
     ding(player, 'ui.buy');
     this.bought.fire(player, 'item', id);
   }
@@ -233,7 +289,7 @@ class RefugeShop {
 
   private repairPart(player: Player, profile: PlayerProfile, id: string) {
     const state = World.partState(id);
-    if (state !== 'broken' && state !== 'stolen') {
+    if (state !== 'broken' && state !== 'stolen' && state !== 'cracked') {
       return;
     }
     if (!this.charge(player, profile, World.repairCost(id), true)) {

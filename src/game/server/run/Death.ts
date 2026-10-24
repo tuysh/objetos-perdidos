@@ -63,6 +63,11 @@ class DeathSystem {
   // Todos quedaron fuera: la partida terminó (Endings)
   readonly allOut = new Signal<[]>();
 
+  // Gancho para que el modo difícil pueda agrietar una mejora del refugio (HardShelter)
+  public crackHook?: (profile: PlayerProfile) => { id: string; message: string } | undefined;
+  // Línea de «cómo te encontró» (solo si el modo difícil la asigna y la causa es Criatura).
+  captionHook?: (player: Player, cause: DeathCause) => string | undefined;
+
   private readonly folder = new Instance('Folder'); // los bultos tirados en el campo
   private readonly bundles = new Map<number, Bundle>(); // por UserId del dueño
   private readonly waiting = new Set<Player>(); // muertos que vuelven al amanecer
@@ -83,7 +88,7 @@ class DeathSystem {
     // Amanecer: vuelven los que murieron de noche
     DayNight.dayStarted.connect(() => {
       for (const player of [...this.waiting]) {
-        this.loadCharacter(player);
+        this.loadCharacter(player, Run.rules().dawnRespawnHealth);
       }
     });
     // Atardecer: los bultos viejos se pierden
@@ -179,9 +184,14 @@ class DeathSystem {
     if (hadSomething) {
       messages.push(Lines.death.bundle);
     }
-    const cracked = crackOne(profile);
-    if (cracked) {
-      messages.push(Lines.death.cracked(Config.UPGRADES[cracked].name));
+    const customCracked = this.crackHook ? this.crackHook(profile) : undefined;
+    if (customCracked) {
+      messages.push(customCracked.message);
+    } else {
+      const cracked = crackOne(profile);
+      if (cracked) {
+        messages.push(Lines.death.cracked(Config.UPGRADES[cracked].name));
+      }
     }
 
     const atNight = DayNight.getPhase() === 'Night';
@@ -195,6 +205,10 @@ class DeathSystem {
     profile.grietas += 1;
     const maxGrietas = PlayerData.maxGrietas();
     messages.push(Lines.death.grietas(profile.grietas, maxGrietas));
+    const caption = this.captionHook?.(player, cause);
+    if (caption !== undefined && caption !== '') {
+      messages.push(caption);
+    }
     if (profile.grietas >= maxGrietas) {
       profile.out = true;
       messages.push(Lines.death.out);

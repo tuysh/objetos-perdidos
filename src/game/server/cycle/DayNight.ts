@@ -1,13 +1,14 @@
 // Ciclo día/noche (docs/diseno-loop.md, sección 4): anima Lighting y publica la fase.
-//   Día 1 de DAY1_LENGTH, los demás de DAY_LENGTH; los últimos DUSK_WARNING s son el atardecer.
-//   Noche N de Config.nightLength(N) (× 1.5 con el modificador Noches largas).
+//   Las duraciones salen de Run.rules() (game/shared/Rules): en el modo normal el día 1 es de
+//   DAY1_LENGTH, los demás de DAY_LENGTH y los últimos DUSK_WARNING s son el atardecer; la noche N
+//   es de Config.nightLength(N) (× 1.5 con el modificador Noches largas). El modo difícil trae las suyas.
 //   Reloj: el día va de 7:00 a 21:00 y la noche de 21:00 a 6:00. callTime se dispara a las 3:17.
 // Los eventos pueden: acelerar el tiempo (setTimeScale), adelantar la noche (shortenDay) o
 // quitarla (endlessDay: el día dura más y cuenta como noche sobrevivida).
 //
 // Publica en workspace: Phase · DayNumber · PhaseEnds (hora del servidor) · Dusk. El reloj se lee
 // de Lighting.ClockTime.
-import { Lighting, TweenService, Workspace } from '@rbxts/services';
+import { Lighting, RunService, TweenService, Workspace } from '@rbxts/services';
 import { Signal } from 'common/shared/Signal';
 import { Run } from 'game/server/run/Run';
 import * as Config from 'game/shared/Config';
@@ -134,6 +135,8 @@ class DayNightCycle {
   readonly duskStarted = new Signal(); // aviso de atardecer (las condiciones se anuncian aquí)
   readonly callTime = new Signal(); // las 3:17 de la noche
   readonly endlessDayEnded = new Signal(); // el día que no termina acabó: cuenta como noche sobrevivida
+  readonly falseDawnStarted = new Signal();
+  readonly falseDawnEnded = new Signal();
 
   private phase: DayPhase = 'Day';
   private day = 0; // 1 = primer día; la noche N sigue al día N
@@ -143,7 +146,11 @@ class DayNightCycle {
   private duskAt = math.huge;
   private dusk = false;
   private endless = false; // el día de hoy no tiene noche
+  private isFalseDawn = false;
+  private savedLatitude = Lighting.GeographicLatitude;
+  private falseDawnThread?: thread;
   private restartRequested = false;
+  private jump?: { day: number; phase: DayPhase }; // solo Studio: ver debugJump
 
   private atmosphere!: Atmosphere;
   private grade!: ColorCorrectionEffect;
@@ -175,8 +182,15 @@ class DayNightCycle {
 
     writeWorld('Phase', 'Day');
     writeWorld('Dusk', false);
-    writeWorld('PhaseEnds', Workspace.GetServerTimeNow() + Config.DAY1_LENGTH);
+    writeWorld('PhaseEnds', Workspace.GetServerTimeNow() + Run.rules().dayLength(1));
     Lighting.ClockTime = Config.DAY_CLOCK[0];
+    if (RunService.IsStudio()) {
+      (
+        _G as unknown as {
+          jumpTo?: (day: number, phase: DayPhase) => void;
+        }
+      ).jumpTo = (day, phase) => this.debugJump(day, phase);
+    }
     // Diferido: el primer dayStarted debe llegar después de que los demás sistemas se conecten
     task.defer(() => {
       task.wait();
@@ -231,6 +245,15 @@ class DayNightCycle {
     this.publishEnds();
   }
 
+  // La noche larga (modo difícil): la noche dura `seconds` más.
+  extendNight(seconds: number) {
+    if (this.phase !== 'Night') {
+      return;
+    }
+    this.length += seconds;
+    this.publishEnds();
+  }
+
   // El día que no termina: el día dura `multiplier` veces más y no hay noche.
   endlessDay(multiplier: number) {
     if (this.phase !== 'Day') {
@@ -242,9 +265,54 @@ class DayNightCycle {
     this.publishEnds();
   }
 
+  getIsFalseDawn(): boolean {
+    return this.isFalseDawn;
+  }
+
+  // Falso amanecer (modo difícil): el cielo aclara del lado equivocado pero la noche sigue.
+  falseDawn(seconds: number) {
+    if (this.isFalseDawn || this.phase !== 'Night') {
+      return;
+    }
+    this.isFalseDawn = true;
+    this.savedLatitude = Lighting.GeographicLatitude;
+    Lighting.GeographicLatitude = -this.savedLatitude;
+    Lighting.ClockTime = 6;
+    this.look('Day', 3);
+    this.falseDawnStarted.fire();
+
+    this.falseDawnThread = task.delay(seconds, () => {
+      this.endFalseDawn();
+    });
+  }
+
+  endFalseDawn() {
+    if (!this.isFalseDawn) {
+      return;
+    }
+    this.isFalseDawn = false;
+    if (this.falseDawnThread !== undefined) {
+      task.cancel(this.falseDawnThread);
+      this.falseDawnThread = undefined;
+    }
+    Lighting.GeographicLatitude = this.savedLatitude;
+    this.look('Night', 4);
+    this.falseDawnEnded.fire();
+  }
+
   // Partida nueva: vuelve al Día 1 al terminar la fase actual (que termina ya).
   restart() {
+    if (this.isFalseDawn) {
+      this.endFalseDawn();
+    }
     this.restartRequested = true;
+    this.elapsed = this.length;
+  }
+
+  // Solo para pruebas en Studio (_G.jumpTo(6, 'Night')): termina la fase actual y salta al día o a la
+  // noche `day`. Para llegar a una noche pasa por un día de 1 s (dispara el atardecer y sus condiciones).
+  debugJump(day: number, phase: DayPhase) {
+    this.jump = { day, phase };
     this.elapsed = this.length;
   }
 
@@ -276,8 +344,16 @@ class DayNightCycle {
         this.endless = false;
         this.day = 0;
       }
-      this.runPhase('Day', this.day === 0 ? Config.DAY1_LENGTH : Config.DAY_LENGTH);
-      if (this.restartRequested) {
+      const jump = this.jump;
+      this.jump = undefined;
+      if (jump !== undefined) {
+        this.endless = false; // un día sin fin pendiente se comería la noche del salto
+        this.day = jump.day - 1;
+      }
+      // this.day aún no cuenta el día que empieza (lo suma runPhase): el día que viene es day + 1
+      const dayLength = jump?.phase === 'Night' ? 1 : Run.rules().dayLength(this.day + 1);
+      this.runPhase('Day', dayLength);
+      if (this.restartRequested || this.jump !== undefined) {
         continue;
       }
       if (this.endless) {
@@ -285,7 +361,7 @@ class DayNightCycle {
         this.endlessDayEnded.fire();
         continue; // no hay noche: el siguiente día empieza ya
       }
-      const nightLength = Config.nightLength(this.day) * (Run.hasMod('NochesLargas') ? 1.5 : 1);
+      const nightLength = Run.rules().nightLength(this.day) * (Run.hasMod('NochesLargas') ? 1.5 : 1);
       this.runPhase('Night', nightLength);
     }
   }
@@ -299,7 +375,7 @@ class DayNightCycle {
     if (name === 'Day') {
       this.day += 1;
       writeWorld('DayNumber', this.day);
-      this.duskAt = phaseLength - Config.DUSK_WARNING;
+      this.duskAt = phaseLength - Run.rules().duskWarning;
     } else {
       this.duskAt = math.huge;
     }
@@ -347,7 +423,11 @@ class DayNightCycle {
       }
       const t = math.clamp(this.elapsed / this.length, 0, 1);
       const clock = clockFrom + (clockTo - clockFrom) * t + clockOffset;
-      Lighting.ClockTime = clock % 24;
+      if (this.isFalseDawn) {
+        Lighting.ClockTime = 6;
+      } else {
+        Lighting.ClockTime = clock % 24;
+      }
       if (name === 'Night' && !called && clock >= Config.CALL_TIME + 24) {
         called = true;
         this.callTime.fire();

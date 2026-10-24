@@ -40,13 +40,21 @@ interface SniffActivity {
   stayUntil?: number; // desde que llegó
 }
 
-// Lo que está haciendo (de día; de noche no hay Eco).
+interface BarkActivity {
+  kind: 'bark';
+  target: Vector3;
+  giveUpAt: number;
+  onLanded?: () => void;
+}
+
+// Lo que está haciendo (de día; de noche no hay Eco, salvo en modo difícil).
 type EcoActivity =
   | {
       kind: 'follow';
     }
   | FetchActivity
   | SniffActivity
+  | BarkActivity
   | {
       kind: 'home';
     } // atardecer: jala hacia el refugio
@@ -144,16 +152,28 @@ export class Eco {
   private lastMoved = 0; // cuándo se movió el dueño por última vez
   private lastOwnerPosition?: Vector3;
   private staring = false;
+  private promptFetch?: ProximityPrompt;
 
   constructor(
     readonly player: Player,
     private readonly sniffed: Signal<[player: Player]>,
   ) {}
 
-  // Lo pone junto al dueño (o donde le toque, si está hueco o perdido). Solo de día.
+  isDead(): boolean {
+    return this.dead;
+  }
+
+  hasBody(): boolean {
+    return this.parts !== undefined;
+  }
+
+  // Lo pone junto al dueño (o donde le toque, si está hueco o perdido).
   spawn() {
     const owner = ownerRoot(this.player);
-    if (Run.hasMod('SinEco') || !owner || DayNight.getPhase() !== 'Day') {
+    if (Run.hasMod('SinEco') || !owner) {
+      return;
+    }
+    if (DayNight.getPhase() !== 'Day' && !Run.rules().ecoAtNight) {
       return;
     }
     if (this.lost) {
@@ -187,6 +207,9 @@ export class Eco {
     if (this.activity.kind === 'home') {
       this.activity = FOLLOW; // un día sin noche
     }
+    if (this.promptFetch) {
+      this.promptFetch.Enabled = true;
+    }
     this.spawn();
     if (day === 2 && !this.dead && !this.lost) {
       task.delay(4, () => {
@@ -206,6 +229,13 @@ export class Eco {
 
   onNight() {
     if (!this.parts) {
+      return;
+    }
+    if (Run.rules().ecoAtNight) {
+      // En modo difícil Eco se queda de noche; se apaga el prompt Traer para no chocar con el ladrido
+      if (this.promptFetch) {
+        this.promptFetch.Enabled = false;
+      }
       return;
     }
     this.activity = { kind: 'leaving' };
@@ -316,6 +346,9 @@ export class Eco {
     }
 
     const activity = this.activity;
+    if (activity.kind === 'bark' && this.keepBarking(activity, humanoid, position, now)) {
+      return;
+    }
     if (activity.kind === 'fetch' && this.keepFetching(activity, humanoid, position, now)) {
       return;
     }
@@ -636,6 +669,42 @@ export class Eco {
     Sfx.at(parts.root, 'eco.sniff', { volume: 0.8, maxDistance: 40 });
   }
 
+  commandBark(target: Vector3, onBark?: () => void) {
+    if (this.dead || this.lost || !this.parts) {
+      return;
+    }
+    const humanoid = this.parts.humanoid;
+    if (humanoid) {
+      humanoid.WalkSpeed = 18;
+    }
+    this.activity = {
+      kind: 'bark',
+      target,
+      giveUpAt: os.clock() + 3,
+      onLanded: onBark,
+    };
+  }
+
+  private keepBarking(activity: BarkActivity, humanoid: Humanoid, position: Vector3, now: number): boolean {
+    const parts = this.parts;
+    if (!parts) {
+      return false;
+    }
+    humanoid.WalkSpeed = 18;
+    humanoid.MoveTo(activity.target);
+    const dist = position.sub(activity.target).Magnitude;
+    if (dist <= 4 || now >= activity.giveUpAt) {
+      Sfx.at(parts.root, 'eco.sniff');
+      if (activity.onLanded) {
+        activity.onLanded();
+      }
+      humanoid.WalkSpeed = WALK_SPEED;
+      this.activity = FOLLOW;
+      return false;
+    }
+    return true;
+  }
+
   // Armar el cuerpo ------------------------------------------------------------------------
 
   private build(at: CFrame): EcoParts {
@@ -644,6 +713,15 @@ export class Eco {
     const body = CompanionLook.assemble(`Eco_${this.player.Name}`, at, hollow, stage);
     if (stage > 0) {
       Collection.giveSkin(this.player, `eco_${stage}`);
+    }
+
+    if (Run.isHard() && !hollow) {
+      const collarLight = new Instance('PointLight');
+      collarLight.Name = 'CollarLight';
+      collarLight.Color = Color3.fromRGB(255, 230, 180);
+      collarLight.Range = 12;
+      collarLight.Brightness = 1;
+      collarLight.Parent = body.neck;
     }
 
     let humanoid: Humanoid | undefined;
@@ -655,7 +733,10 @@ export class Eco {
       humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None;
       humanoid.Parent = body.model;
       addNameTag(body.head, EcoLines.nameTag);
-      this.addPrompt(body.root, EcoLines.promptSend, Enum.KeyCode.R, () => this.fetch());
+      this.promptFetch = this.addPrompt(body.root, EcoLines.promptSend, Enum.KeyCode.R, () => this.fetch());
+      if (DayNight.getPhase() === 'Night' && Run.rules().ecoAtNight) {
+        this.promptFetch.Enabled = false;
+      }
       this.addPrompt(body.root, EcoLines.promptSniff, Enum.KeyCode.F, () => this.sniff());
       body.root.SetNetworkOwner(undefined);
     }
@@ -681,7 +762,12 @@ export class Eco {
     return parts;
   }
 
-  private addPrompt(parent: BasePart, action: string, key: Enum.KeyCode, onTriggered: () => void) {
+  private addPrompt(
+    parent: BasePart,
+    action: string,
+    key: Enum.KeyCode,
+    onTriggered: () => void,
+  ): ProximityPrompt {
     const prompt = new Instance('ProximityPrompt');
     prompt.ActionText = action;
     prompt.ObjectText = EcoLines.nameTag;
@@ -697,5 +783,6 @@ export class Eco {
         onTriggered();
       }
     });
+    return prompt;
   }
 }

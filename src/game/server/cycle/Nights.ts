@@ -12,10 +12,10 @@
 // Lighting.NightMod.
 import { HttpService, Lighting, Players, TweenService } from '@rbxts/services';
 import { Collection } from 'common/server/Collection';
-import { Records } from 'common/server/Records';
 import { Signal } from 'common/shared/Signal';
 import { PlayerData, type PlayerProfile } from 'game/server/run/PlayerData';
 import { Run } from 'game/server/run/Run';
+import { RunRecords } from 'game/server/run/RunRecords';
 import type { ConditionId } from 'game/shared/Config';
 import * as Config from 'game/shared/Config';
 import { type DawnSummary, Remotes } from 'game/shared/Remotes';
@@ -46,13 +46,6 @@ const NEUTRAL: NightLook = {
   Saturation: 0,
 };
 
-const NIGHT_ACHIEVEMENTS = new Map<number, string>([
-  [1, 'primera_noche'],
-  [5, 'cinco_noches'],
-  [10, 'noche_10'],
-  [20, 'noche_20'],
-  [30, 'noche_30'],
-]);
 const DAWN_COLLECTIBLE_CHANCE = 0.1;
 
 function exclusive(a: ConditionId, b: ConditionId): boolean {
@@ -61,6 +54,9 @@ function exclusive(a: ConditionId, b: ConditionId): boolean {
 
 // ¿El Final 3 está cargado? (5 peticiones del visitante cumplidas por alguien presente)
 function final3Loaded(): boolean {
+  if (!Run.rules().storyOn) {
+    return false; // el modo difícil no tiene Final 3
+  }
   return Players.GetPlayers().some(
     (player) => Collection.count(player, 'requests') >= Config.VISITOR_REQUESTS_NEEDED,
   );
@@ -69,6 +65,13 @@ function final3Loaded(): boolean {
 class NightConditions {
   readonly survived = new Signal<[night: number]>(); // el amanecer de esa noche ya se cobró (Endings, métricas)
   readonly dawnSettled = new Signal(); // el amanecer terminó: ya se pagó y se leyeron las banderas de la noche
+
+  // Gancho del modo difícil: cada sistema que anuncia algo al atardecer (lámpara, entrada al
+  // refugio, niebla, variante…) agrega aquí una función que devuelve su línea (o undefined).
+  // Las líneas se suman al aviso del atardecer y al texto de la noche (NightModText).
+  readonly announcers: (() => string | undefined)[] = [];
+  // Modo difícil: añade al resumen del amanecer lo que el hijo aprendió. Lo asigna HardServer.
+  dawnExtras?: (summary: DawnSummary) => void;
 
   private conds: ConditionId[] = []; // condiciones de la noche que viene (o la actual)
   private condsNight = -1; // para qué noche se tiraron
@@ -129,7 +132,7 @@ class NightConditions {
   private onDusk() {
     this.decide(DayNight.getDay());
     const text = this.publish();
-    if (this.conds.size() > 0) {
+    if (text !== '') {
       Remotes.Notify.fireAll(SystemLines.duskConditions(text));
     }
   }
@@ -216,17 +219,14 @@ class NightConditions {
       }
       // Récord: noches sobrevividas (aunque hoy muriera, llegó hasta aquí)
       const survivedTo = summary.died ? night - 1 : night;
-      const best = Collection.records(player).best;
+      // Cada modo tiene sus récords: una partida dura nunca toca los normales (RunRecords).
+      const best = Collection.records(player, Run.mode()).best;
       if (survivedTo > 0) {
-        Collection.submitRecord(
-          player,
-          survivedTo,
-          math.floor(survivedTo * Run.modsMultiplier() * 100) / 100,
-        );
-        Records.submit(player, survivedTo);
+        RunRecords.dawn(player, survivedTo);
       }
       summary.record = math.max(best, survivedTo);
       summary.newBest = survivedTo > best;
+      this.dawnExtras?.(summary);
       profile.outsideNight = 0;
       PlayerData.sync(player);
       Remotes.Dawn.fireClient(player, summary);
@@ -252,15 +252,16 @@ class NightConditions {
     summary.streak = profile.streak;
     summary.outside = outside;
     profile.money += summary.bonus;
-    if (profile.cleanNights >= Config.CRACK_SELF_HEAL_NIGHTS && profile.cracked.size() > 0) {
+    const rules = Run.rules();
+    if (profile.cleanNights >= rules.crackSelfHealNights && profile.cracked.size() > 0) {
       profile.cracked.clear();
       summary.crackHealed = true;
     }
-    if (profile.grietas > 0 && profile.cleanNights % Config.GRIETA_HEAL_NIGHTS === 0) {
+    if (profile.grietas > 0 && profile.cleanNights % rules.grietaHealNights === 0) {
       profile.grietas -= 1;
       summary.grietaHealed = true;
     }
-    const achievement = NIGHT_ACHIEVEMENTS.get(night);
+    const achievement = rules.nightAchievement(night);
     if (achievement !== undefined) {
       Collection.award(player, achievement);
     }
@@ -282,12 +283,13 @@ class NightConditions {
     if (Run.hasMod('SiempreRoja')) {
       this.conds.push('Roja');
     }
-    if (night < Config.CONDITIONS_FROM_NIGHT) {
+    const rules = Run.rules();
+    if (night < rules.conditionsFromNight) {
       return;
     }
     const rng = Run.rng('conditions', night);
     let wanted = 1;
-    if (rng.NextNumber() < Config.doubleChance(night)) {
+    if (rng.NextNumber() < rules.doubleChance(night)) {
       wanted += 1;
     }
     if (night >= Config.TRIPLE_FROM_NIGHT && rng.NextNumber() < Config.TRIPLE_CHANCE) {
@@ -326,10 +328,17 @@ class NightConditions {
     }
   }
 
-  // Publica las condiciones y devuelve su texto ("" si no hay).
+  // Publica las condiciones (más lo que anuncian los `announcers`) y devuelve su texto ("" si no hay).
   private publish(): string {
     writeWorld('NightConds', HttpService.JSONEncode(this.conds));
-    const text = this.conds.map((id) => SystemLines.nightMods[id]).join('  ·  ');
+    const lines = this.conds.map((id) => SystemLines.nightMods[id]);
+    for (const announce of this.announcers) {
+      const line = announce();
+      if (line !== undefined && line !== '') {
+        lines.push(line);
+      }
+    }
+    const text = lines.join('  ·  ');
     writeWorld('NightModText', text);
     return text;
   }

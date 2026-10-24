@@ -3,22 +3,33 @@
 // modificadores, semilla del día, el bote del refugio, dónde está cada objeto perdido y las
 // banderas que dejan los eventos del mazo. Lo de cada jugador está en PlayerData.
 //
-// Publica en workspace (para el cliente): Delivered · DeliveredIds (JSON) · Pot · DayEvent.
+// Publica en workspace (para el cliente): Mode · HardPhase (solo en duro) · Delivered · DeliveredIds (JSON) · Pot · DayEvent.
 // El medidor y la piedad NO se publican: el jugador nunca debe verlos.
-import { HttpService, Players } from '@rbxts/services';
+import { HttpService, Players, RunService } from '@rbxts/services';
 import { Collection } from 'common/server/Collection';
 import { modifierById, recordMultiplierOf } from 'common/shared/Catalog';
 import { daySeed } from 'common/shared/Daily';
+import { type GameMode, parseMode, STUDIO_MODE } from 'common/shared/GameMode';
 import { Signal } from 'common/shared/Signal';
 import * as Config from 'game/shared/Config';
-import { writeWorld } from 'game/shared/WorldState';
+import { type RuleSet, rulesFor } from 'game/shared/Rules';
+import { readWorld, writeWorld } from 'game/shared/WorldState';
 
 // Dónde está un objeto perdido: suelto en el campo, en la mano de alguien, en el bulto de un
 // muerto o ya en la mesa de Sol.
 export type LostState = 'free' | 'carried' | 'bundle' | 'delivered';
 
 // Qué cambió (lo escuchan los sistemas que dependen de la partida, p. ej. Digging con "lost").
-export type RunChange = 'start' | 'restart' | 'delivered' | 'lost' | 'meter' | 'pot' | 'mods' | 'event';
+export type RunChange =
+  | 'start'
+  | 'restart'
+  | 'delivered'
+  | 'lost'
+  | 'meter'
+  | 'pot'
+  | 'mods'
+  | 'event'
+  | 'phase';
 
 // Efectos del día actual que deja una carta para otros sistemas. Se borran al amanecer (Deck).
 export interface DayFlags {
@@ -35,6 +46,10 @@ export interface NightFlags {
   noBreak?: boolean; // Vigilia: con todas las velas encendidas el hijo no rompe nada
   redPeak?: number; // os.clock() hasta el que dura el pico de las 3:17 de la Luna roja
   sonSlow?: number; // Visitante: le creíste y el hijo va más lento (fracción)
+  sonFast?: number; // Cielo rojo / modo difícil: multiplicador de velocidad del hijo (p. ej. 1.10)
+  noBreathers?: boolean; // modo difícil: sin respiros ni pérdida de rastro (el hijo no deja de cazar)
+  noEntry?: boolean; // Ofrenda / modo difícil: esa noche el hijo no entra al refugio
+  packExtra?: boolean; // Nido de crías / modo difícil: suma un hijo chico a la manada
   vigilMult?: number; // Vigilia completa: bono del amanecer ×1.5
   beaconErrorBonus?: Map<number, number>; // grados menos de error en los destellos, por UserId (Alcantarilla, Oculista)
 }
@@ -54,11 +69,13 @@ interface RunState {
   nightEvent?: string;
   startedAt: number;
   firstFoundAt?: number;
+  survival: boolean; // modo difícil: Sol murió y empezó la Fase 2 (supervivencia)
 }
 
-function newRunState(): RunState {
+// `attempt` cuenta los «Otra vez» del modo difícil: cada reintento cambia la semilla (otra baraja).
+function newRunState(attempt: number): RunState {
   return {
-    seed: daySeed(),
+    seed: daySeed() + attempt * Config.HardMode.ATTEMPT_SEED_STEP,
     loops: 0,
     deliveredOrder: [],
     lost: new Map(),
@@ -68,6 +85,7 @@ function newRunState(): RunState {
     pot: 0,
     holesDug: 0,
     startedAt: os.clock(),
+    survival: false,
   };
 }
 
@@ -81,16 +99,66 @@ class SharedRun {
   dayFlags: DayFlags = {};
   nightFlags: NightFlags = {};
 
-  private state = newRunState();
+  // Reintentos del modo difícil: no se borra en restart() (es lo que cambia la semilla).
+  private attempt = 0;
+  private state = newRunState(0);
   private readonly activeMods = new Set<string>();
   private modsLocked = false;
+  // Jugadores cuya partida no es válida para las tablas de récord (ausente, trampa…): ver isValid.
+  private readonly invalid = new Set<Player>();
+  // El modo se fija una vez, con el primer jugador, y no cambia mientras el servidor vive
+  // (ni con restart()). Hasta entonces `modeReady` es false.
+  private gameMode: GameMode = 'normal';
+  private modeReady = false;
 
   start() {
     this.publish('start');
-    Players.PlayerAdded.Connect((player) => this.readMods(player));
+    Players.PlayerAdded.Connect((player) => this.readJoinData(player));
     for (const player of Players.GetPlayers()) {
-      this.readMods(player);
+      this.readJoinData(player);
     }
+  }
+
+  // Modo de la partida ---------------------------------------------------------------------
+
+  // Espera a que llegue el primer jugador (con él se sabe el modo). Para main.server.ts.
+  waitForMode(): GameMode {
+    while (!this.modeReady) {
+      task.wait(0.1);
+    }
+    return this.gameMode;
+  }
+
+  // Antes de saber el modo devuelve 'normal'.
+  mode(): GameMode {
+    return this.gameMode;
+  }
+
+  isHard(): boolean {
+    return this.gameMode === 'hard';
+  }
+
+  // Las reglas del modo (game/shared/Rules.ts).
+  rules(): RuleSet {
+    return rulesFor(this.gameMode);
+  }
+
+  // Fase del modo difícil: la 1 es la caza de objetos; la 2 empieza la noche después de que muere Sol.
+  isSurvival(): boolean {
+    return this.state.survival;
+  }
+
+  setSurvival(on: boolean) {
+    this.state.survival = on;
+    this.publish('phase');
+  }
+
+  // Lo que se publica: 1 o 2 en el modo difícil, nada en el normal.
+  private hardPhase(): number | undefined {
+    if (!this.isHard()) {
+      return undefined;
+    }
+    return this.state.survival ? 2 : 1;
   }
 
   // Semilla y azar ----------------------------------------------------------------------
@@ -127,29 +195,58 @@ class SharedRun {
     return recordMultiplierOf(this.activeMods);
   }
 
-  // Los modificadores llegan en el TeleportData del lobby: { mods: string[] }.
-  private readMods(player: Player) {
+  // ¿La partida de este jugador cuenta para las tablas de récord? (docs/modo-dificil.md, sección 13)
+  isValid(player: Player): boolean {
+    return !this.invalid.has(player);
+  }
+
+  markInvalid(player: Player) {
+    this.invalid.add(player);
+  }
+
+  // Puntaje de una partida: noches sobrevividas por el multiplicador de los modificadores.
+  score(nights: number): number {
+    return math.floor(nights * this.modsMultiplier() * 100) / 100;
+  }
+
+  // El modo y los modificadores llegan en el TeleportData del lobby: { mode: string, mods: string[] }.
+  // Los fija el primer jugador que llega; el seguro (modsLocked) es el mismo para los dos.
+  private readJoinData(player: Player) {
     if (this.modsLocked) {
       return;
     }
     this.modsLocked = true;
     const [ok, teleportData] = pcall(() => player.GetJoinData().TeleportData);
-    const mods =
-      ok && typeIs(teleportData, 'table')
-        ? (
-            teleportData as {
-              mods?: unknown;
-            }
-          ).mods
-        : undefined;
-    if (typeIs(mods, 'table')) {
-      for (const id of mods as unknown[]) {
-        if (typeIs(id, 'string') && modifierById.has(id)) {
-          this.activeMods.add(id);
-        }
+    const data =
+      ok && typeIs(teleportData, 'table') ? (teleportData as { mode?: unknown; mods?: unknown }) : undefined;
+    this.gameMode = data !== undefined ? parseMode(data.mode) : this.studioMode();
+    if (data !== undefined && typeIs(data.mods, 'table')) {
+      this.readMods(data.mods as unknown[]);
+    }
+    this.modeReady = true;
+    this.publish('mods');
+  }
+
+  // Sin TeleportData solo Studio puede elegir el modo (ver common/shared/GameMode).
+  private studioMode(): GameMode {
+    if (!RunService.IsStudio()) {
+      return 'normal';
+    }
+    const attribute = readWorld('StudioMode');
+    return attribute !== undefined ? parseMode(attribute) : STUDIO_MODE;
+  }
+
+  // Solo entran los modificadores que existen y que se pueden usar en el modo de la partida.
+  private readMods(ids: unknown[]) {
+    for (const id of ids) {
+      if (!typeIs(id, 'string')) {
+        continue;
+      }
+      const modifier = modifierById.get(id);
+      if (modifier !== undefined && modifier.modes.includes(this.gameMode)) {
+        this.activeMods.add(id);
       }
     }
-    this.publish('mods');
   }
 
   // Objetos perdidos: dónde está cada uno y entregas -----------------------------------
@@ -225,7 +322,11 @@ class SharedRun {
     } else if (found >= 1) {
       todayScale = 0.5;
     }
-    return math.min(cap, base + step * this.pityDays()) * detMult * todayScale;
+    // En el modo difícil la piedad sube ×1.5 (los días son más cortos)
+    return math.min(
+      1,
+      math.min(cap, base + step * this.pityDays()) * this.rules().pityMult * detMult * todayScale,
+    );
   }
 
   // Se levantó un objeto perdido NUEVO (no de un bulto): la piedad vuelve a 0.
@@ -318,6 +419,9 @@ class SharedRun {
   // Lo que ganan todos los que están en el servidor --------------------------------------
 
   fragment(id: string) {
+    if (!this.rules().storyOn) {
+      return; // el modo difícil no tiene fragmentos de historia
+    }
     for (const player of Players.GetPlayers()) {
       Collection.giveFragment(player, id);
     }
@@ -348,7 +452,11 @@ class SharedRun {
 
   // Partida nueva en el mismo servidor (todos se quedaron sin grietas y no hay lobby).
   restart() {
-    this.state = newRunState();
+    if (this.isHard()) {
+      this.attempt += 1;
+    }
+    this.state = newRunState(this.attempt);
+    this.invalid.clear();
     this.clearDayFlags();
     this.clearNightFlags();
     this.publish('restart');
@@ -356,6 +464,9 @@ class SharedRun {
   }
 
   private publish(key: RunChange) {
+    writeWorld('Mode', this.modeReady ? this.gameMode : undefined);
+    writeWorld('HardPhase', this.hardPhase());
+    writeWorld('HardMods', HttpService.JSONEncode([...this.activeMods]));
     writeWorld('Delivered', this.deliveredCount());
     writeWorld('DeliveredIds', HttpService.JSONEncode(this.state.deliveredOrder));
     writeWorld('Pot', this.state.pot);

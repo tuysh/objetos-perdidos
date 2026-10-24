@@ -16,6 +16,13 @@ import { addLabel, addPrompt, onFloor } from './RefugeKit';
 
 const Copy = WorldCopy.refuge;
 
+// La nota de hábitos del modo difícil. HardServer la asigna; en normal no hay nada.
+let noteProvider: (() => string | undefined) | undefined;
+
+export function setNoteProvider(provider: () => string | undefined) {
+  noteProvider = provider;
+}
+
 // Entregar a Sol todo lo que cargues (uno por uno, en orden). Cada entrega paga, deja una nota
 // de Sol (fragmento nota_N, para todos) y avisa a quien escuche World.delivered.
 function deliverAll(world: RefugeWorld, solTable: RefugeLook.SolTable, player: Player) {
@@ -40,8 +47,11 @@ function deliverAll(world: RefugeWorld, solTable: RefugeLook.SolTable, player: P
       SystemLines.delivered(player.DisplayName, itemName, deliveryNumber, Config.LOST_ITEMS.size()),
     );
     Remotes.Notify.fireClient(player, SystemLines.deliverReward(reward));
-    Run.fragment(solNoteFragmentId(deliveryNumber));
-    Remotes.SolNote.fireAll(deliveryNumber);
+    // La nota de Sol es historia: el modo difícil no la tiene
+    if (Run.rules().storyOn) {
+      Run.fragment(solNoteFragmentId(deliveryNumber));
+      Remotes.SolNote.fireAll(deliveryNumber);
+    }
     Sfx.at(solTable.anchor, 'ui.deliver', { volume: 1.2, maxDistance: 140 });
     world.delivered.fire(player, lostId, deliveryNumber);
   }
@@ -61,7 +71,8 @@ function buildNote(world: RefugeWorld, solTable: RefugeLook.SolTable, folder: Fo
     Remotes.OpenNote.fireClient(player, {
       day: DayNight.getDay(),
       delivered: Run.deliveredCount(),
-      warm: Run.isVictim(),
+      warm: Run.rules().storyOn ? Run.isVictim() : false,
+      text: noteProvider?.(),
     });
     world.noteRead.fire(player);
   });
@@ -112,7 +123,13 @@ function buildPot(solTable: RefugeLook.SolTable, folder: Folder) {
 export function buildSolTable(world: RefugeWorld, folder: Folder): RefugeLook.SolTable {
   const solTable = RefugeLook.solTable(onFloor(7, 13), folder);
   addLabel(solTable.anchor, Copy.tableLabel, Color3.fromRGB(255, 200, 225));
-  addPrompt(solTable.anchor, Copy.deliverAction, (player) => deliverAll(world, solTable, player));
+  const deliverPrompt = addPrompt(solTable.anchor, Copy.deliverAction, (player) =>
+    deliverAll(world, solTable, player),
+  );
+  // Modo difícil, Fase 2: Sol murió y no queda nada que entregar
+  Run.changed.connect(() => {
+    deliverPrompt.Enabled = !Run.isSurvival();
+  });
   buildNote(world, solTable, folder);
   const album = RefugeLook.album(solTable.album, folder);
   addPrompt(album, Copy.albumAction, (player) => Remotes.OpenAlbum.fireClient(player));

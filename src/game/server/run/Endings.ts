@@ -10,38 +10,62 @@
 // la pantalla final (client/FinalUi). Textos: story/Endings.
 import { Players, RunService, TeleportService, Workspace } from '@rbxts/services';
 import { Collection } from 'common/server/Collection';
-import { achievementById, MODIFIERS } from 'common/shared/Catalog';
+import { achievementById, modifiersFor } from 'common/shared/Catalog';
 import { FRAGMENTS } from 'common/shared/Fragments';
+import type { GameMode } from 'common/shared/GameMode';
 import { Places } from 'common/shared/Places';
 import { Signal } from 'common/shared/Signal';
 import { DayNight } from 'game/server/cycle/DayNight';
 import { Death } from 'game/server/run/Death';
 import { PlayerData } from 'game/server/run/PlayerData';
 import { Run } from 'game/server/run/Run';
+import { RunRecords } from 'game/server/run/RunRecords';
 import { Vote } from 'game/server/run/Vote';
 import { World } from 'game/server/world/World';
 import * as ItemsLook from 'game/shared/appearances/Items';
-import { type FinalKind, type FinalScreen, Remotes } from 'game/shared/Remotes';
+import { type FinalKind, type FinalScreen, type HardFinalInfo, Remotes } from 'game/shared/Remotes';
 import { Endings as Copy } from 'game/shared/story/Endings';
 import { writeWorld } from 'game/shared/WorldState';
 
 const LOOP_VOTE_DELAY = 14; // lo que tarda en escribirse la pantalla final
 const FINAL3_LOBBY_DELAY = 25;
-const GAMEOVER_LOBBY_DELAY = 16;
+// Lo que manda el botón de la pantalla final (Remotes.FinalChoice)
+const CHOICE_LOBBY = 'lobby';
+const CHOICE_AGAIN = 'again';
+
+// Lo llena HardServer: guarda el fantasma y arma «cómo te encontró». Se llama antes del récord.
+let finalHook: ((player: Player, survived: number) => HardFinalInfo | undefined) | undefined;
+
+export function setFinalHook(hook: (player: Player, survived: number) => HardFinalInfo | undefined) {
+  finalHook = hook;
+}
 
 // Noches que aguantaron: la de hoy solo cuenta si ya amaneció.
+// En el modo difícil el día k (antes de su noche) cuenta k - 1 noches, igual que el bono del amanecer
+// (Nights.onDay). El modo normal conserva su cuenta de siempre.
 function survivedNights(): number {
+  if (Run.isHard()) {
+    return math.max(0, DayNight.getDay() - 1);
+  }
   return math.max(0, DayNight.getDay() - (DayNight.getPhase() === 'Night' ? 1 : 0));
 }
 
 // Pista en silueta del primer fragmento que le falta (la meta siguiente).
 function nextFragmentHint(player: Player): string | undefined {
+  // En duro no hay fragmentos (Run.fragment no da nada).
+  if (!Run.rules().storyOn) {
+    return undefined;
+  }
   return FRAGMENTS.find((fragment) => !Collection.has(player, 'fragments', fragment.id))?.hint;
 }
 
 // El primer modificador que le falta desbloquear, y cómo.
 function nextModifier(player: Player): FinalScreen['nextMod'] {
-  const modifier = MODIFIERS.find(
+  // En duro los modificadores se eligen sin logro de desbloqueo.
+  if (!Run.rules().modsNeedUnlock) {
+    return undefined;
+  }
+  const modifier = modifiersFor(Run.mode()).find(
     (candidate) => !Collection.has(player, 'achievements', candidate.unlockedBy),
   );
   if (!modifier) {
@@ -63,8 +87,10 @@ function someoneHasLetterAndEye(): boolean {
 // Guarda lo de la partida de un jugador y le manda su pantalla final.
 function finishFor(player: Player, kind: FinalKind, survived: number) {
   const profile = PlayerData.get(player);
-  const before = Collection.records(player).best;
-  Collection.submitRecord(player, survived, math.floor(survived * Run.modsMultiplier() * 100) / 100);
+  const hardInfo = Run.isHard() ? finalHook?.(player, survived) : undefined;
+  // Cada modo tiene sus récords: una partida dura nunca toca los normales (RunRecords).
+  const before = Collection.records(player, Run.mode()).best;
+  RunRecords.final(player, survived);
   Collection.addCounter(player, 'runsFinished', 1);
   if (profile) {
     Collection.setLastRun(player, profile.money);
@@ -86,23 +112,57 @@ function finishFor(player: Player, kind: FinalKind, survived: number) {
     totalFragments: FRAGMENTS.size(),
     hint: nextFragmentHint(player),
     nextMod: nextModifier(player),
+    hard: Run.isHard() ? (hardInfo ?? {}) : undefined, // la pantalla final del modo difícil trae «Otra vez»
   });
 }
 
 class EndingsSystem {
   // Terminó la partida o se vio un final (métricas)
   readonly ended = new Signal<[kind: FinalKind]>();
+  // Alguien pulsó «Otra vez» (métrica del modo difícil).
+  readonly retried = new Signal();
   private ending = false; // hay una pantalla final en curso
+  private lobbyTimer: thread | undefined; // la cuenta para volver al lobby; «Otra vez» la cancela
 
-  start() {
-    Run.allDelivered.connect(() => this.onAllDelivered());
+  // El modo se sabe antes de arrancar (main.server.ts). En el difícil entregar el 8.º objeto no
+  // termina la partida (Sol muere y empieza la supervivencia): ese gancho lo conecta HardServer.
+  start(mode: GameMode) {
+    if (mode === 'normal') {
+      Run.allDelivered.connect(() => this.onAllDelivered());
+    }
     Death.allOut.connect(() => this.onAllOut());
-    // Botón de la pantalla final: cualquiera puede pedir volver al lobby
-    Remotes.FinalChoice.onServer(() => {
-      if (this.ending) {
-        this.toLobby();
-      }
+    // Botón de la pantalla final: cualquiera puede pedir volver al lobby (o, en duro, otra vez)
+    Remotes.FinalChoice.onServer((_player, choice) => this.onFinalChoice(choice));
+  }
+
+  private onFinalChoice(choice: unknown) {
+    if (!typeIs(choice, 'string') || !this.ending) {
+      return;
+    }
+    if (choice === CHOICE_LOBBY) {
+      this.toLobby();
+    } else if (choice === CHOICE_AGAIN && Run.isHard()) {
+      // El primer jugador que pulsa «Otra vez» reinicia la partida para todos.
+      this.retried.fire();
+      this.restart();
+      Remotes.FinalClosed.fireAll();
+    }
+  }
+
+  // Vuelve al lobby dentro de `seconds`; si ya había una cuenta, la reemplaza.
+  private scheduleLobby(seconds: number) {
+    this.cancelLobby();
+    this.lobbyTimer = task.delay(seconds, () => {
+      this.lobbyTimer = undefined;
+      this.toLobby();
     });
+  }
+
+  private cancelLobby() {
+    if (this.lobbyTimer !== undefined) {
+      task.cancel(this.lobbyTimer);
+      this.lobbyTimer = undefined;
+    }
   }
 
   // Volver a la sala de espera (o, en Studio / sin lobby publicado, empezar otra vez aquí).
@@ -119,6 +179,7 @@ class EndingsSystem {
 
   // Partida nueva en este mismo servidor: todo desde la Noche 1.
   restart() {
+    this.cancelLobby();
     this.ending = false;
     Run.restart();
     PlayerData.resetAll();
@@ -128,7 +189,8 @@ class EndingsSystem {
 
   // Final 3: la Luna roja, el refugio se apaga y la manta jala a lo oscuro a quien le creyó. Termina la partida.
   final3(player: Player, visitor: Model) {
-    if (this.ending) {
+    // En duro la historia está cortada: no hay Final 3 (Run.rules().storyOn).
+    if (this.ending || !Run.rules().storyOn) {
       return;
     }
     this.ending = true;
@@ -152,7 +214,7 @@ class EndingsSystem {
       }
     });
     this.ended.fire('final3');
-    task.delay(FINAL3_LOBBY_DELAY, () => this.toLobby());
+    this.scheduleLobby(FINAL3_LOBBY_DELAY);
   }
 
   private onAllDelivered() {
@@ -224,7 +286,7 @@ class EndingsSystem {
       finishFor(player, 'gameover', survived);
     }
     this.ended.fire('gameover');
-    task.delay(GAMEOVER_LOBBY_DELAY, () => this.toLobby());
+    this.scheduleLobby(Run.rules().gameOverLobbyDelay);
   }
 }
 

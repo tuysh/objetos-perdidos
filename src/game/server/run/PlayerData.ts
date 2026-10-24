@@ -10,11 +10,13 @@ import * as LowPoly from 'common/shared/LowPoly';
 import { Signal } from 'common/shared/Signal';
 import type { BagItem } from 'game/shared/Config';
 import * as Config from 'game/shared/Config';
-import { writePlayer } from 'game/shared/WorldState';
+import { readCharacter, readPlayer, writePlayer } from 'game/shared/WorldState';
 import { Run } from './Run';
 
 const LAMP_DEFAULT_COLOR = Color3.fromRGB(255, 236, 200);
 const HAT_POMPOM_COLOR = Color3.fromRGB(252, 246, 236);
+const DEFAULT_JUMP_POWER = 50; // los valores de Roblox, para soltar a quien estaba congelado
+const DEFAULT_JUMP_HEIGHT = 7.2;
 
 // La marca guardada en el perfil (el remote Markers manda Remotes.MapMarker).
 export interface MapMarker {
@@ -39,6 +41,7 @@ export interface PlayerProfile {
   out: boolean; // se quedó sin grietas: mira como espectador
   outsideNight: number; // segundos fuera del refugio esta noche
   soldToday: number;
+  candlesBoughtToday: number; // velas compradas hoy (tope 3 en noches >= 18)
   stats: {
     joinedAt: number;
     deaths: number;
@@ -66,6 +69,7 @@ function newProfile(): PlayerProfile {
     out: false,
     outsideNight: 0,
     soldToday: 0,
+    candlesBoughtToday: 0,
     stats: { joinedAt: os.clock(), deaths: 0 },
   };
 }
@@ -144,6 +148,8 @@ class PlayerRunData {
     writePlayer(player, 'Grietas', profile.grietas);
     writePlayer(player, 'GrietasMax', this.maxGrietas());
     writePlayer(player, 'Streak', profile.streak);
+    writePlayer(player, 'CandlesBoughtToday', profile.candlesBoughtToday);
+    writePlayer(player, 'SpiralDay', profile.spiralDay);
     for (const [id, count] of pairs(profile.consumables)) {
       writePlayer(player, `Item_${id}`, count);
     }
@@ -229,7 +235,7 @@ class PlayerRunData {
     }
     const humanoid = character.FindFirstChildOfClass('Humanoid');
     if (humanoid) {
-      humanoid.WalkSpeed = Config.BASE_WALKSPEED + Config.SPEED_PER_LEVEL * this.level(player, 'Speed');
+      this.applyMovement(player, character, humanoid);
       const maxHealth = Config.HEALTH_BY_LEVEL[this.level(player, 'Health')];
       if (humanoid.MaxHealth !== maxHealth) {
         const ratio = humanoid.MaxHealth > 0 ? humanoid.Health / humanoid.MaxHealth : 1;
@@ -246,11 +252,42 @@ class PlayerRunData {
     }
   }
 
-  // La lámpara es una PointLight en la raíz, del color de la lámpara equipada.
+  // Velocidad por mejora y, en el modo difícil, por postura (correr, agacharse). El cliente nunca
+  // manda su velocidad: solo pide una postura y el servidor la escala aquí. Frozen = quieto a la
+  // fuerza. En el modo normal Posture y Frozen nunca se escriben, así que nada cambia.
+  private applyMovement(player: Player, character: Model, humanoid: Humanoid) {
+    const base = this.walkSpeed(player);
+    const posture = readCharacter(character, 'Posture');
+    const frozen = readPlayer(player, 'Frozen');
+    let postureMult = 1;
+    if (posture === 'crouch') {
+      postureMult = Config.HardMode.CROUCH_SPEED_MULT;
+    } else if (posture === 'run') {
+      postureMult = Config.HardMode.SPRINT_SPEED_MULT;
+    }
+    humanoid.WalkSpeed = frozen === true ? 0 : base * postureMult;
+    if (frozen !== undefined) {
+      humanoid.JumpPower = frozen ? 0 : DEFAULT_JUMP_POWER;
+      humanoid.JumpHeight = frozen ? 0 : DEFAULT_JUMP_HEIGHT;
+    }
+  }
+
+  // Velocidad de caminar por la mejora de velocidad, sin postura (la base de correr y agacharse).
+  walkSpeed(player: Player): number {
+    return Config.BASE_WALKSPEED + Config.SPEED_PER_LEVEL * this.level(player, 'Speed');
+  }
+
+  // Vuelve a aplicar velocidad, lámpara y vida al personaje (cambió su postura, Frozen o LampOn).
+  refresh(player: Player) {
+    this.applyCharacter(player, player.Character);
+  }
+
+  // La lámpara es una PointLight en la raíz, del color de la lámpara equipada. En el modo difícil
+  // se apaga con LampOn = false (sin valor = encendida).
   private applyLamp(player: Player, root: Instance) {
     let lamp = root.FindFirstChild('Lamp') as PointLight | undefined;
     const range = Config.LAMP_RANGE[this.level(player, 'Lamp')] ?? 0;
-    if (range <= 0) {
+    if (range <= 0 || Run.hasMod('SinLampara')) {
       lamp?.Destroy();
       return;
     }
@@ -262,6 +299,8 @@ class PlayerRunData {
       lamp.Parent = root;
     }
     lamp.Range = range;
+    const blackout = readPlayer(player, 'LampBlackout') === true;
+    lamp.Enabled = readPlayer(player, 'LampOn') !== false && !blackout;
     const skinId = Collection.equipped(player, 'lamp');
     lamp.Color = (skinId !== undefined ? skinById.get(skinId)?.color : undefined) ?? LAMP_DEFAULT_COLOR;
   }

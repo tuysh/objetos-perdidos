@@ -20,8 +20,14 @@ const TICK = 0.4;
 class CompanionSystem {
   // El jugador usó el olfato de su Eco (F).
   readonly sniffed = new Signal<[player: Player]>();
+  // Gancho para el ladrido de Eco en modo difícil (EcoBark).
+  barkHandler?: (player: Player, target: Vector3) => void;
   private readonly ecos = new Map<Player, Eco>();
   private chatty = false; // Día tranquilo: habla más
+
+  getEco(player: Player): Eco | undefined {
+    return this.ecos.get(player);
+  }
 
   // Sube una etapa de deformidad (al escapar de la alcantarilla).
   deform(player: Player) {
@@ -78,6 +84,11 @@ class CompanionSystem {
     Shop.sold.connect((player) => remember(player, EcoLines.actions.Sell));
     Shop.bought.connect((player) => remember(player, EcoLines.actions.Buy));
     Remotes.MoonStare.onServer((player) => this.ecos.get(player)?.stareAtMoon());
+    Remotes.EcoBark.onServer((player, x, y, z) => {
+      if (typeIs(x, 'number') && typeIs(y, 'number') && typeIs(z, 'number') && this.barkHandler) {
+        this.barkHandler(player, new Vector3(x, y, z));
+      }
+    });
 
     DayNight.dayStarted.connect(() => {
       const day = DayNight.getDay();

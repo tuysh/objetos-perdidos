@@ -21,62 +21,23 @@ import { Remotes } from 'game/shared/Remotes';
 import { SystemLines } from 'game/shared/story/SystemLines';
 import { readPlayer } from 'game/shared/WorldState';
 import type { Creature } from './Creature';
+import {
+  aliveBody,
+  anyoneOutside,
+  flat,
+  outsideMap,
+  type Prey,
+  randomDirection,
+  REFUGE_CENTER,
+  REFUGE_EDGE,
+} from './PreyKit';
 
 type SonMode = 'chase' | 'stare' | 'wander';
 
-// Alguien a quien el hijo vio, tal como estaba al verlo.
-export interface Prey {
-  player: Player;
-  character: Model;
-  humanoid: Humanoid;
-  root: BasePart;
-  distance: number;
-  seenAt: Vector3; // dónde estaba al verlo por última vez
-}
-
 const TICK = 0.25;
 const HIT_DISTANCE = 4;
-const REFUGE_EDGE = Config.REFUGE_RADIUS + 3; // sin irrupción, nunca pasa de aquí hacia el centro
 const RED_MOON_EXTRA_SPEED = 1.5;
 const RED_PEAK_EXTRA_SPEED = 2.5; // el pico de la Noche Roja, a las 3:17
-
-function flat(vector: Vector3): Vector3 {
-  return new Vector3(vector.X, 0, vector.Z);
-}
-
-const REFUGE_CENTER = flat(Config.REFUGE_CENTER);
-
-// Fuera del mapa jugable (salas secretas, alcantarilla): ahí el hijo no busca a nadie.
-function outsideMap(position: Vector3): boolean {
-  return math.max(math.abs(position.X), math.abs(position.Z)) > Config.MAP_SIZE / 2 + 50;
-}
-
-function aliveBody(player: Player):
-  | {
-      character: Model;
-      humanoid: Humanoid;
-      root: BasePart;
-    }
-  | undefined {
-  const character = player.Character;
-  const humanoid = character?.FindFirstChildOfClass('Humanoid');
-  const root = character?.FindFirstChild('HumanoidRootPart');
-  if (!character || !humanoid || !root?.IsA('BasePart') || humanoid.Health <= 0) {
-    return undefined;
-  }
-  return {
-    character,
-    humanoid,
-    root,
-  };
-}
-
-function anyoneOutside(): boolean {
-  return Players.GetPlayers().some((player) => {
-    const body = aliveBody(player);
-    return body !== undefined && !Config.isInRefuge(body.root.Position) && !outsideMap(body.root.Position);
-  });
-}
 
 // Velocidad de esta noche con todo lo que la cambia.
 function currentSpeed(): number {
@@ -92,11 +53,6 @@ function currentSpeed(): number {
     speed += RED_PEAK_EXTRA_SPEED;
   }
   return speed;
-}
-
-function randomDirection(): Vector3 {
-  const angle = math.random() * math.pi * 2;
-  return new Vector3(math.cos(angle), 0, math.sin(angle));
 }
 
 export class Son {

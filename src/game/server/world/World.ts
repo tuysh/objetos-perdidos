@@ -53,6 +53,9 @@ export class RefugeWorld {
   // El cajón de venta: Shop le pone el prompt (se crea en start).
   sellBin!: BasePart;
 
+  // Gancho para bloquear el encendido de luces durante apagones (Blackout)
+  public lightsLocked?: () => boolean;
+
   private readonly parts = new Map<string, RefugePartState>();
   private lightsSwitch = true; // el interruptor de la mesa
   private readonly stolenModels = new Map<string, Model>(); // partes robadas tiradas en el campo
@@ -61,9 +64,10 @@ export class RefugeWorld {
 
   // Estado de las partes -----------------------------------------------------------------
 
-  // La parte protege ahora (comprada y en su lugar).
+  // La parte protege ahora (comprada y en su lugar, o agrietada).
   has(partId: string): boolean {
-    return this.parts.get(partId) === 'owned';
+    const state = this.parts.get(partId);
+    return state === 'owned' || state === 'cracked';
   }
 
   partState(partId: string): RefugePartState | undefined {
@@ -82,12 +86,16 @@ export class RefugeWorld {
   }
 
   lightsOn(): boolean {
+    if (this.lightsLocked?.() === true) {
+      return false;
+    }
     return this.has('Luces') && this.lightsSwitch;
   }
 
   repairCost(partId: string): number {
     const definition = partDefinition(partId);
-    return definition ? math.ceil(definition.cost * Config.REPAIR_COST) : 0;
+    const mult = Run.isHard() ? Config.HardMode.CRACK_REPAIR_COST : Config.REPAIR_COST;
+    return definition ? math.ceil(definition.cost * mult) : 0;
   }
 
   // Shop ya cobró.
@@ -97,9 +105,15 @@ export class RefugeWorld {
     }
   }
 
+  crack(partId: string) {
+    if (this.parts.get(partId) === 'owned') {
+      this.setState(partId, 'cracked');
+    }
+  }
+
   repair(partId: string) {
     const state = this.parts.get(partId);
-    if (state !== 'broken' && state !== 'stolen') {
+    if (state !== 'broken' && state !== 'stolen' && state !== 'cracked') {
       return;
     }
     this.removeStolenModel(partId);
@@ -113,9 +127,11 @@ export class RefugeWorld {
     }
   }
 
-  // Partes que el hijo puede romper ahora (en su lugar). El Refuerzo no se rompe.
+  // Partes que el hijo puede romper ahora (en su lugar). El Refuerzo y las partes duras no se rompen.
   breakable(): string[] {
-    return Config.REFUGE_PART_ORDER.filter((partId) => partId !== 'Refuerzo' && this.has(partId));
+    return Config.REFUGE_PART_ORDER.filter(
+      (partId) => partId !== 'Refuerzo' && !Config.HARD_PART_ORDER.includes(partId) && this.has(partId),
+    );
   }
 
   // Robo del hijo: la parte queda tirada en el campo en `position`, marcada en el mapa.
@@ -174,10 +190,18 @@ export class RefugeWorld {
   // Luces y alarma -----------------------------------------------------------------------
 
   setLights(on: boolean) {
+    if (this.lightsLocked?.() === true && on) {
+      return;
+    }
     this.lightsSwitch = on;
     writeWorld('Lights', this.lightsOn());
     this.structure?.showLights();
     this.changed.fire('Lights');
+  }
+
+  // Destello forzado de sirena de emergencia (haya o no Alarma comprada)
+  flashSirenAlways() {
+    this.structure?.flashSirenAlways();
   }
 
   // Hace sonar la alarma (si está comprada). Devuelve true si sonó.
@@ -200,7 +224,7 @@ export class RefugeWorld {
     for (const [partId] of this.stolenModels) {
       this.removeStolenModel(partId);
     }
-    for (const partId of Config.REFUGE_PART_ORDER) {
+    for (const partId of Config.ALL_PART_ORDER) {
       this.parts.delete(partId);
       writeWorld(`Part_${partId}`, undefined);
     }
@@ -290,7 +314,7 @@ export class RefugeWorld {
 
     const switchKey = RefugeLook.lightSwitch(solTable.lightSwitch, folder);
     const prompt = addPrompt(switchKey, Copy.lightsOff, () => {
-      if (!this.has('Luces')) {
+      if (!this.has('Luces') || this.lightsLocked?.() === true) {
         return;
       }
       this.setLights(!this.lightsSwitch);

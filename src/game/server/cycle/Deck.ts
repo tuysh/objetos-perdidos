@@ -17,14 +17,24 @@ import { Run } from 'game/server/run/Run';
 import * as Config from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
 import { DayNight } from './DayNight';
-import type { EventContext } from './events/DeckEvent';
+import type { DeckEvent, EventContext } from './events/DeckEvent';
 import { DECK_EVENTS } from './events/registry';
 import { Nights } from './Nights';
+
+export interface DeckCatalog {
+  cards: Config.Card[];
+  events: Record<string, DeckEvent>;
+  noConsecutiveStrong?: boolean;
+  excludeInSurvival?: (card: Config.Card) => boolean;
+}
 
 type CardKind = Config.Card['kind'];
 
 // ¿El Final 3 está cargado? (alguien presente ya cumplió las peticiones del visitante)
 function final3Loaded(): boolean {
+  if (!Run.rules().storyOn) {
+    return false; // el modo difícil no tiene Final 3
+  }
   return Players.GetPlayers().some(
     (player) => Collection.count(player, 'requests') >= Config.VISITOR_REQUESTS_NEEDED,
   );
@@ -40,26 +50,13 @@ function makeContext(id: string, kind: CardKind, night: number): EventContext {
 }
 
 // Corre un paso de la carta. Si falla, queda el aviso en Output y el juego sigue.
-function runStep(context: EventContext, step: 'start' | 'stop' | 'dusk') {
-  const event = DECK_EVENTS[context.id];
-  const [ok, problem] = pcall(() => {
-    if (step === 'start') {
-      event.start(context);
-    } else if (step === 'stop') {
-      event.stop?.(context);
-    } else {
-      event.dusk?.(context);
-    }
-  });
-  if (!ok) {
-    warn(`[Deck] ${context.id}.${step} falló: ${problem}`);
-  }
-}
-
 class EventDeck {
   // Se robó una carta (métricas)
   readonly drawn = new Signal<[id: string, kind: CardKind, night: number]>();
+  readonly flagsCleared = new Signal();
 
+  private catalog: DeckCatalog = { cards: Config.CARDS, events: DECK_EVENTS, noConsecutiveStrong: false };
+  private lastDrawnWasStrong = false;
   private readonly bags: Record<CardKind, Set<string>> = { day: new Set(), night: new Set() }; // las que quedan
   private readonly lastDrawnDay = new Map<string, number>(); // id → día en que salió por última vez
   private readonly usedThisRun = new Set<string>(); // cartas oncePerRun que ya salieron
@@ -67,7 +64,10 @@ class EventDeck {
   private readonly active = new Map<CardKind, EventContext>();
   private pendingNight?: EventContext; // robada al atardecer, empieza al anochecer
 
-  start() {
+  start(catalog?: DeckCatalog) {
+    if (catalog) {
+      this.catalog = catalog;
+    }
     this.refill('day');
     this.refill('night');
     Nights.dawnSettled.connect(() => this.onDawn());
@@ -82,6 +82,7 @@ class EventDeck {
       this.lastDrawnDay.clear();
       this.usedThisRun.clear();
       this.yesterdayStrong = false;
+      this.lastDrawnWasStrong = false;
     });
     if (RunService.IsStudio()) {
       (
@@ -94,7 +95,7 @@ class EventDeck {
 
   // Para pruebas en Studio: empieza una carta ya (reemplaza a la activa de su tipo).
   force(id: string) {
-    const card = Config.CARDS.find((candidate) => candidate.id === id);
+    const card = this.catalog.cards.find((candidate) => candidate.id === id);
     if (!card) {
       return;
     }
@@ -109,10 +110,12 @@ class EventDeck {
     this.stop('day');
     Run.clearDayFlags();
     Run.clearNightFlags();
+    this.flagsCleared.fire();
     this.pendingNight = undefined;
     const day = DayNight.getDay();
     if (day < Config.DECK_DAY_FROM) {
       this.yesterdayStrong = false;
+      this.lastDrawnWasStrong = false;
       return;
     }
     const card = this.draw('day', day);
@@ -126,7 +129,7 @@ class EventDeck {
     const night = DayNight.getDay();
     const dayCard = this.active.get('day');
     if (dayCard) {
-      runStep(dayCard, 'dusk');
+      this.runStep(dayCard, 'dusk');
     }
     if (night < Config.DECK_NIGHT_CARD_FROM) {
       return;
@@ -153,16 +156,36 @@ class EventDeck {
   private begin(context: EventContext) {
     this.active.set(context.kind, context);
     Run.setEvent(context.kind, context.id);
-    runStep(context, 'start');
+    this.runStep(context, 'start');
   }
 
   private stop(kind: CardKind) {
     const context = this.active.get(kind);
     if (context) {
       this.active.delete(kind);
-      runStep(context, 'stop');
+      this.runStep(context, 'stop');
     }
     Run.setEvent(kind);
+  }
+
+  private runStep(context: EventContext, step: 'start' | 'stop' | 'dusk') {
+    const event = this.catalog.events[context.id];
+    if (!event) {
+      warn(`[Deck] Evento no registrado para carta: ${context.id}`);
+      return;
+    }
+    const [ok, problem] = pcall(() => {
+      if (step === 'start') {
+        event.start(context);
+      } else if (step === 'stop') {
+        event.stop?.(context);
+      } else {
+        event.dusk?.(context);
+      }
+    });
+    if (!ok) {
+      warn(`[Deck] ${context.id}.${step} falló: ${problem}`);
+    }
   }
 
   // Robar --------------------------------------------------------------------------------
@@ -194,7 +217,16 @@ class EventDeck {
     if (lastDay !== undefined && night - lastDay <= card.cooldown) {
       return false;
     }
-    const event = DECK_EVENTS[card.id];
+    if (this.catalog.noConsecutiveStrong && this.lastDrawnWasStrong && card.min >= Config.DECK_STRONG_MIN) {
+      return false;
+    }
+    if (Run.isSurvival() && this.catalog.excludeInSurvival?.(card)) {
+      return false;
+    }
+    const event = this.catalog.events[card.id];
+    if (!event) {
+      return false;
+    }
     if (
       event.eligible &&
       !event.eligible({
@@ -211,7 +243,7 @@ class EventDeck {
   private refill(kind: CardKind) {
     const bag = this.bags[kind];
     bag.clear();
-    for (const card of Config.CARDS) {
+    for (const card of this.catalog.cards) {
       if (card.kind === kind) {
         bag.add(card.id);
       }
@@ -220,7 +252,9 @@ class EventDeck {
 
   // Roba una carta del tipo dado para la noche `night` (siempre la de hoy). undefined si ninguna es elegible.
   private draw(kind: CardKind, night: number): Config.Card | undefined {
-    const candidates = Config.CARDS.filter((card) => card.kind === kind && this.isEligible(card, night));
+    const candidates = this.catalog.cards.filter(
+      (card) => card.kind === kind && this.isEligible(card, night),
+    );
     if (candidates.size() === 0) {
       return undefined;
     }
@@ -252,6 +286,9 @@ class EventDeck {
     }
     if (kind === 'day') {
       this.yesterdayStrong = pick.min >= Config.DECK_STRONG_MIN;
+    }
+    if (this.catalog.noConsecutiveStrong) {
+      this.lastDrawnWasStrong = pick.min >= Config.DECK_STRONG_MIN;
     }
     this.drawn.fire(pick.id, kind, night);
     return pick;
