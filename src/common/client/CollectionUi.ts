@@ -9,7 +9,7 @@ import {
   ACHIEVEMENTS,
   achievementById,
   COLLECTIBLES,
-  MODIFIERS,
+  modifiersFor,
   SKINS,
   type SkinSlot,
 } from 'common/shared/Catalog';
@@ -225,8 +225,12 @@ class CollectionUi {
   }
 
   private showAchievements() {
-    this.addHeader(COPY.achievementsCount(countKeys(this.data.achievements), ACHIEVEMENTS.size()));
-    for (const achievement of ACHIEVEMENTS) {
+    // Los logros del modo difícil no existen para quien no los ha ganado: el álbum normal no cambia.
+    const visible = ACHIEVEMENTS.filter(
+      (achievement) => !achievement.hardOnly || this.data.achievements[achievement.id] === true,
+    );
+    this.addHeader(COPY.achievementsCount(countKeys(this.data.achievements), visible.size()));
+    for (const achievement of visible) {
       const owned = this.data.achievements[achievement.id] === true;
       this.addRow(
         owned ? achievement.name : COPY.unknownName,
@@ -235,9 +239,9 @@ class CollectionUi {
       );
     }
 
-    // Cada modificador se desbloquea con un logro
+    // Cada modificador se desbloquea con un logro (solo los del modo normal: los duros no se desbloquean)
     this.addHeader(COPY.modifiersHeader);
-    for (const modifier of MODIFIERS) {
+    for (const modifier of modifiersFor('normal')) {
       const unlocked = this.data.achievements[modifier.unlockedBy] === true;
       const achievementName = achievementById.get(modifier.unlockedBy)?.name ?? modifier.unlockedBy;
       this.addRow(

@@ -19,8 +19,11 @@ export const Colors = {
   blood: Color3.fromRGB(190, 20, 30),
   ok: Color3.fromRGB(86, 168, 140),
   warn: Color3.fromRGB(214, 150, 70),
+  caramel: Color3.fromRGB(205, 135, 75), // escalera / lugares altos
   danger: Color3.fromRGB(220, 70, 90),
   moon: Color3.fromRGB(232, 228, 255),
+  deathInk: Color3.fromRGB(232, 206, 222), // texto sobre fondo oscuro de muerte (fin de partida, «Sol murió»)
+  void: Color3.fromRGB(0, 0, 0), // negro total para cubrir el mundo
 };
 
 function fontFace(font: Enum.Font, weight: Enum.FontWeight = Enum.FontWeight.Regular): Font {

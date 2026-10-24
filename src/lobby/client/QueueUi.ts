@@ -17,7 +17,8 @@ function countdownText(state: QueueState): string | undefined {
     return Story.queueFull;
   }
   if (state.inQueue && state.secondsLeft !== undefined) {
-    return Story.queueCountdown(state.secondsLeft, state.count, state.max);
+    const text = Story.queueCountdown(state.secondsLeft, state.count, state.max);
+    return state.mode === 'hard' ? `${text}  ·  ${Story.modeQueueTag}` : text;
   }
   return undefined;
 }

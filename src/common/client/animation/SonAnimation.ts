@@ -1,6 +1,8 @@
 // El hijo de Sol y la Luna (atributo Mode: "chase" | "stare" | "wander"): zancada lenta que cojea,
 // corre a cuatro patas, se queda mirando con el cuello torcido y da tirones. Suenan sus pasos, la
 // mandíbula, un llanto de bebé cuando camina solo y una risita cuando te mira.
+// El del modo difícil (atributo Quad = true) anda siempre en cuatro patas, también quieto, y suma
+// los Mode "windup" (agachado, antes de embestir), "charge" (galope) y "stun" (aturdido, caído).
 import * as Sfx from 'common/shared/Sfx';
 import { angles, approach, horizontalSpeed, RigAnimation, random, TAU } from './RigAnimation';
 
@@ -16,12 +18,17 @@ const TWITCHING_JOINTS = [
   'WristR',
 ];
 const TWITCH_SECONDS = 0.25;
+// En cuatro patas y quieto, cuánto de la postura de correr conserva (el cuerpo agachado).
+const QUAD_REST_STANCE = 0.75;
 
 export class SonAnimation extends RigAnimation {
   // Cada mezcla va de 0 a 1 (move hasta 1.6) y se suaviza con approach()
   private moveAmount = 0;
   private chaseAmount = 0;
   private stareAmount = 0;
+  private quadAmount = 0; // anda en cuatro patas siempre (modo difícil)
+  private windupAmount = 0; // agachado antes de embestir
+  private stunAmount = 0; // aturdido
 
   private nextTwitchAt = os.clock() + 1;
   private twitchJoint = '';
@@ -36,11 +43,16 @@ export class SonAnimation extends RigAnimation {
     const mode = this.model.GetAttribute('Mode');
     // Persiguiendo pero parado también cuenta como mirarte
     const isStaring = mode === 'stare' || (mode === 'chase' && speed < 0.6);
-    this.chaseAmount = approach(this.chaseAmount, mode === 'chase' ? 1 : 0, 3, dt);
+    const isGalloping = mode === 'chase' || mode === 'charge';
+    this.chaseAmount = approach(this.chaseAmount, isGalloping ? 1 : 0, 3, dt);
+    this.quadAmount = approach(this.quadAmount, this.model.GetAttribute('Quad') === true ? 1 : 0, 3, dt);
+    this.windupAmount = approach(this.windupAmount, mode === 'windup' ? 1 : 0, 8, dt);
+    this.stunAmount = approach(this.stunAmount, mode === 'stun' ? 1 : 0, 6, dt);
     this.stareAmount = approach(this.stareAmount, isStaring ? 1 : 0, 2.5, dt);
     this.moveAmount = approach(this.moveAmount, math.clamp(speed / 12, 0, 1.6), 6, dt);
     // Corriendo da pasos más cortos (6 studs en vez de 8)
-    this.phase += ((dt * speed) / (8 - 2 * this.chaseAmount)) * TAU;
+    const stance = math.max(this.chaseAmount, this.quadAmount);
+    this.phase += ((dt * speed) / (8 - 2 * stance)) * TAU;
 
     const pose = this.basePose(now);
     this.addTwitch(pose, now, dt);
@@ -55,26 +67,38 @@ export class SonAnimation extends RigAnimation {
   private basePose(now: number): Map<string, CFrame> {
     const move = this.moveAmount;
     const stare = this.stareAmount;
-    const walk = move * (1 - this.chaseAmount);
-    const run = move * this.chaseAmount;
-    const swing = math.sin(this.phase);
-    const lift = math.cos(this.phase);
+    const quad = this.quadAmount;
+    const windup = this.windupAmount;
+    const stun = this.stunAmount;
+    // Cuánto anda en cuatro patas (corriendo, o siempre si es Quad) y el vaivén de las patas, que
+    // se apaga al quedarse quieto para que no se congele a medio paso.
+    const stance = math.max(this.chaseAmount, quad);
+    const gait = 1 - quad * (1 - math.clamp(move * 2, 0, 1));
+    const walk = move * (1 - stance);
+    const run = math.max(move * stance, quad * QUAD_REST_STANCE);
+    const swing = math.sin(this.phase) * gait;
+    const lift = math.cos(this.phase) * gait;
 
     const hipL = 0.45 * walk * swing + 0.55 * run * swing;
     const hipR = -0.38 * walk * swing - 0.55 * run * swing;
     const kneeL = -(0.5 * move * math.max(0, lift)) - 0.3 * run;
     const kneeR = -(0.6 * move * math.max(0, -lift)) - 0.3 * run;
-    const shoulderL = 0.18 * walk * -swing + run * (1.5 + 0.9 * swing);
-    const shoulderR = 0.18 * walk * swing + run * (1.5 - 0.9 * swing);
+    const shoulderL = 0.18 * walk * -swing + run * (1.5 + 0.9 * swing) + 0.4 * windup;
+    const shoulderR = 0.18 * walk * swing + run * (1.5 - 0.9 * swing) + 0.4 * windup;
     const elbowL = 0.1 + 0.3 * run * (1 + lift);
     const elbowR = 0.1 + 0.3 * run * (1 - lift);
     const spine = -0.12 * walk * math.abs(swing) - 0.55 * run;
-    const chest = -0.25 * run + 0.06 * math.sin(now * 0.9);
-    const neckForward = 0.35 * run + 0.1 * walk * lift;
-    const neckTwist = 1.25 * stare;
+    const chest = -0.25 * run + 0.06 * math.sin(now * 0.9) + 0.4 * stun;
+    const neckForward = 0.35 * run + 0.1 * walk * lift + 0.4 * windup;
+    const neckTwist = 1.25 * stare + 0.7 * stun;
     const jaw =
-      0.12 + 0.08 * math.sin(now * 2.3) + 0.45 * run * (0.6 + 0.4 * math.sin(now * 9)) + 0.7 * stare;
-    const bob = 0.25 * move * math.abs(lift) - 0.6 * run;
+      0.12 +
+      0.08 * math.sin(now * 2.3) +
+      0.45 * run * (0.6 + 0.4 * math.sin(now * 9)) +
+      0.7 * stare +
+      0.5 * windup +
+      0.5 * stun;
+    const bob = 0.25 * move * math.abs(lift) - 0.6 * run - 0.35 * windup - 0.5 * stun;
 
     return new Map<string, CFrame>([
       ['Hips', new CFrame(0, bob, 0).mul(angles(0, 0, 0.06 * walk * swing))],
@@ -123,6 +147,8 @@ export class SonAnimation extends RigAnimation {
   }
 
   private playSounds(now: number, mode: unknown) {
+    // El del modo difícil solo delata con pasos y respiración (el ruido delata, §5): ni mandíbula ni llanto.
+    const isQuad = this.quadAmount > 0.5;
     if (this.moveAmount > 0.2 && this.footTouchedGround()) {
       Sfx.at(this.root, 'son.step', {
         volume: 0.6 + 0.8 * this.chaseAmount,
@@ -131,12 +157,12 @@ export class SonAnimation extends RigAnimation {
         maxDistance: 140,
       });
     }
-    if (now > this.nextJawSoundAt) {
+    if (!isQuad && now > this.nextJawSoundAt) {
       this.nextJawSoundAt = now + random.NextNumber(3, 8);
       Sfx.at(this.root, 'son.jaw', { volume: 0.7, maxDistance: 60 });
     }
     // Camina solo: llora como un bebé. Te mira: se ríe (una vez por mirada).
-    if (mode !== 'chase' && this.moveAmount > 0.1 && now > this.nextCryAt) {
+    if (!isQuad && mode !== 'chase' && mode !== 'charge' && this.moveAmount > 0.1 && now > this.nextCryAt) {
       this.nextCryAt = now + random.NextNumber(14, 30);
       const sound = random.NextNumber() < 0.6 ? 'cry.baby' : 'son.babble';
       Sfx.at(this.root, sound, { volume: 1.4, minDistance: 12, maxDistance: 180 });

@@ -19,6 +19,12 @@ export interface CollectionSnapshot {
     week?: string;
     weekBest?: number;
   };
+  hardRecords?: {
+    best?: number;
+    bestScore?: number;
+    week?: string;
+    weekBest?: number;
+  };
   equipped: Partial<Record<SkinSlot, string>>;
 }
 

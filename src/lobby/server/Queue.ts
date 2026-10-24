@@ -121,8 +121,8 @@ class LobbyQueue {
 
     const options = new Instance('TeleportOptions');
     options.ShouldReserveServer = true;
-    // La partida lleva los modificadores del primero que entró al cuarto (Run.readMods)
-    options.SetTeleportData({ mods: Boards.mods(group[0]) });
+    // La partida lleva el modo y los modificadores del primero que entró al cuarto (Run.readJoinData)
+    options.SetTeleportData({ mode: Boards.mode(group[0]), mods: Boards.mods(group[0]) });
     const [ok, err] = pcall(() => TeleportService.TeleportAsync(Places.GAME, group, options));
     if (!ok) {
       warn('[Queue] TeleportAsync falló:', err);
@@ -150,6 +150,7 @@ class LobbyQueue {
           queue.countdownEndsAt !== undefined
             ? math.max(0, math.ceil(queue.countdownEndsAt - os.clock()))
             : undefined,
+        mode: Boards.mode(group[0]), // el del primero del cuarto, como los modificadores
       };
     }
     return {
@@ -157,6 +158,7 @@ class LobbyQueue {
       waiting: false,
       count: 0,
       max: 0,
+      mode: 'normal',
     };
   }
 
@@ -164,7 +166,7 @@ class LobbyQueue {
   private broadcast() {
     for (const player of Players.GetPlayers()) {
       const state = this.stateFor(player);
-      const key = `${state.inQueue}|${state.waiting}|${state.count}|${state.max}|${state.secondsLeft}`;
+      const key = `${state.inQueue}|${state.waiting}|${state.count}|${state.max}|${state.secondsLeft}|${state.mode}`;
       if (this.lastSent.get(player) !== key) {
         this.lastSent.set(player, key);
         Remotes.QueueState.fireClient(player, state);

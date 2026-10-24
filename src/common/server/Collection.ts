@@ -5,6 +5,10 @@
 //   achievements, collectibles, fragments, skins, requests   conjuntos { [id]: true }
 //   counters  { visitorBelieved, sewerVisits, runsFinished, ... }  números (al unir: el mayor)
 //   records   { best, bestScore, week, weekBest }                 noches; bestScore = con modificadores
+//   hardRecords  lo mismo para el modo difícil (nunca se mezcla con `records`)
+//   hardGhost    JSON de la ruta del fantasma (la mejor partida dura)
+//   hardGhostNights  noches de esa ruta (al unir, se queda la más larga)
+//   hardGhostOff     el jugador apagó el fantasma
 //   lastRun   { money, at }                                       para «El cuerpo con tu ropa»
 //   equipped  { eco, lamp, wallpaper, hat }                       cosméticos puestos
 // Al guardar se une con lo que ya había (UpdateAsync): nunca se pierde un logro ni baja un récord.
@@ -21,9 +25,11 @@ import {
 import { type AwardKind, CollectionRemotes, type CollectionSnapshot } from 'common/shared/CollectionRemotes';
 import { weekKey } from 'common/shared/Daily';
 import { fragmentById } from 'common/shared/Fragments';
+import type { GameMode } from 'common/shared/GameMode';
 import { Signal } from 'common/shared/Signal';
 
 const SAVE_DELAY = 5;
+const GHOST_MAX_BYTES = 60000; // la ruta del fantasma no pasa de esto
 const CLIENT_ACHIEVEMENT_COOLDOWN = 1;
 const COLLECTOR_THRESHOLD = 5;
 
@@ -59,6 +65,14 @@ const SETS: Record<
 };
 const SET_NAMES: CollectionSet[] = ['achievements', 'collectibles', 'fragments', 'skins', 'requests'];
 
+// Los récords de un modo: noches (y puntaje con modificadores), en total y en la semana.
+interface SavedRecords {
+  best: number;
+  bestScore: number;
+  week?: string;
+  weekBest: number;
+}
+
 interface SavedData {
   achievements: Map<string, true>;
   collectibles: Map<string, true>;
@@ -66,17 +80,24 @@ interface SavedData {
   skins: Map<string, true>;
   requests: Map<string, true>;
   counters: Map<string, number>;
-  records: {
-    best: number;
-    bestScore: number;
-    week?: string;
-    weekBest: number;
-  };
+  records: SavedRecords;
+  hardRecords: SavedRecords;
+  hardGhost?: string;
+  hardGhostNights: number;
+  hardGhostOff: boolean;
   lastRun?: {
     money: number;
     at: number;
   };
   equipped: Map<string, string>;
+}
+
+function emptyRecords(): SavedRecords {
+  return {
+    best: 0,
+    bestScore: 0,
+    weekBest: 0,
+  };
 }
 
 function emptyData(): SavedData {
@@ -87,13 +108,68 @@ function emptyData(): SavedData {
     skins: new Map(),
     requests: new Map(),
     counters: new Map(),
-    records: {
-      best: 0,
-      bestScore: 0,
-      weekBest: 0,
-    },
+    records: emptyRecords(),
+    hardRecords: emptyRecords(),
+    hardGhostNights: 0,
+    hardGhostOff: false,
     equipped: new Map(),
   };
+}
+
+function sanitizeRecords(raw: unknown): SavedRecords {
+  const out = emptyRecords();
+  if (!typeIs(raw, 'table')) {
+    return out;
+  }
+  const records = raw as Record<string, unknown>;
+  if (typeIs(records.best, 'number')) {
+    out.best = records.best;
+  }
+  if (typeIs(records.bestScore, 'number')) {
+    out.bestScore = records.bestScore;
+  }
+  if (typeIs(records.weekBest, 'number')) {
+    out.weekBest = records.weekBest;
+  }
+  if (typeIs(records.week, 'string')) {
+    out.week = records.week;
+  }
+  return out;
+}
+
+// Une dos juegos de récords: el mayor de cada cosa, y la semana más nueva.
+function mergeRecords(out: SavedRecords, mine: SavedRecords) {
+  out.best = math.max(out.best, mine.best);
+  out.bestScore = math.max(out.bestScore, mine.bestScore);
+  if (mine.week !== undefined && mine.week > (out.week ?? '')) {
+    out.week = mine.week;
+    out.weekBest = mine.weekBest;
+  } else if (mine.week === out.week) {
+    out.weekBest = math.max(out.weekBest, mine.weekBest);
+  }
+}
+
+// Anota una partida en unos récords. true si algo cambió.
+function applyRecord(records: SavedRecords, nights: number, score: number | undefined): boolean {
+  const week = weekKey();
+  let changed = false;
+  if (nights > records.best) {
+    records.best = nights;
+    changed = true;
+  }
+  if (score !== undefined && score > records.bestScore) {
+    records.bestScore = score;
+    changed = true;
+  }
+  if (records.week !== week) {
+    records.week = week;
+    records.weekBest = nights;
+    changed = true;
+  } else if (nights > records.weekBest) {
+    records.weekBest = nights;
+    changed = true;
+  }
+  return changed;
 }
 
 // Lee lo guardado (o lo que sea que haya) y se queda solo con claves conocidas y válidas.
@@ -121,21 +197,15 @@ function sanitize(raw: unknown): SavedData {
       }
     }
   }
-  if (typeIs(saved.records, 'table')) {
-    const records = saved.records as Record<string, unknown>;
-    if (typeIs(records.best, 'number')) {
-      data.records.best = records.best;
-    }
-    if (typeIs(records.bestScore, 'number')) {
-      data.records.bestScore = records.bestScore;
-    }
-    if (typeIs(records.weekBest, 'number')) {
-      data.records.weekBest = records.weekBest;
-    }
-    if (typeIs(records.week, 'string')) {
-      data.records.week = records.week;
-    }
+  data.records = sanitizeRecords(saved.records);
+  data.hardRecords = sanitizeRecords(saved.hardRecords);
+  if (typeIs(saved.hardGhost, 'string') && saved.hardGhost.size() <= GHOST_MAX_BYTES) {
+    data.hardGhost = saved.hardGhost;
   }
+  if (typeIs(saved.hardGhostNights, 'number') && saved.hardGhostNights === saved.hardGhostNights) {
+    data.hardGhostNights = math.max(0, math.floor(saved.hardGhostNights));
+  }
+  data.hardGhostOff = saved.hardGhostOff === true;
   if (typeIs(saved.lastRun, 'table')) {
     const lastRun = saved.lastRun as Record<string, unknown>;
     if (typeIs(lastRun.money, 'number') && typeIs(lastRun.at, 'number')) {
@@ -163,14 +233,13 @@ function merge(saved: unknown, mine: SavedData): SavedData {
   for (const [key, value] of mine.counters) {
     out.counters.set(key, math.max(out.counters.get(key) ?? 0, value));
   }
-  out.records.best = math.max(out.records.best, mine.records.best);
-  out.records.bestScore = math.max(out.records.bestScore, mine.records.bestScore);
-  if (mine.records.week !== undefined && mine.records.week > (out.records.week ?? '')) {
-    out.records.week = mine.records.week;
-    out.records.weekBest = mine.records.weekBest;
-  } else if (mine.records.week === out.records.week) {
-    out.records.weekBest = math.max(out.records.weekBest, mine.records.weekBest);
+  mergeRecords(out.records, mine.records);
+  mergeRecords(out.hardRecords, mine.hardRecords);
+  if (mine.hardGhost !== undefined && mine.hardGhostNights >= out.hardGhostNights) {
+    out.hardGhost = mine.hardGhost;
+    out.hardGhostNights = mine.hardGhostNights;
   }
+  out.hardGhostOff = mine.hardGhostOff;
   if (mine.lastRun && (!out.lastRun || mine.lastRun.at >= out.lastRun.at)) {
     out.lastRun = mine.lastRun;
   }
@@ -184,6 +253,10 @@ function toPlainTable(data: SavedData): object {
   const plain: Record<string, unknown> = {
     counters: data.counters,
     records: data.records,
+    hardRecords: data.hardRecords,
+    hardGhost: data.hardGhost,
+    hardGhostNights: data.hardGhostNights,
+    hardGhostOff: data.hardGhostOff,
     lastRun: data.lastRun,
     equipped: data.equipped,
   };
@@ -216,6 +289,8 @@ class PlayerCollection {
 class CollectionService {
   // Se cargó la colección de un jugador.
   readonly loaded = new Signal<[player: Player]>();
+  // Un logro nuevo (Titles lo usa para poner el título junto al nombre).
+  readonly achievementGranted = new Signal<[player: Player, id: string]>();
   private store?: DataStore;
   private readonly profiles = new Map<Player, PlayerCollection>();
   private savesInProgress = 0;
@@ -333,28 +408,11 @@ class CollectionService {
   }
 
   // Récord de noches. `score` = noches × multiplicador de modificadores (tabla aparte).
-  submitRecord(player: Player, nights: number, score?: number) {
+  // Cada modo tiene sus propios récords: una partida dura nunca toca los normales.
+  submitRecord(player: Player, nights: number, score?: number, mode: GameMode = 'normal') {
     this.whenLoaded(player, (profile) => {
-      const records = profile.data.records;
-      const week = weekKey();
-      let changed = false;
-      if (nights > records.best) {
-        records.best = nights;
-        changed = true;
-      }
-      if (score !== undefined && score > records.bestScore) {
-        records.bestScore = score;
-        changed = true;
-      }
-      if (records.week !== week) {
-        records.week = week;
-        records.weekBest = nights;
-        changed = true;
-      } else if (nights > records.weekBest) {
-        records.weekBest = nights;
-        changed = true;
-      }
-      if (changed) {
+      const records = mode === 'hard' ? profile.data.hardRecords : profile.data.records;
+      if (applyRecord(records, nights, score)) {
         this.markDirty(profile);
       }
     });
@@ -404,24 +462,59 @@ class CollectionService {
     return this.profiles.get(player)?.data.counters.get(key) ?? 0;
   }
 
-  records(player: Player): {
+  records(
+    player: Player,
+    mode: GameMode = 'normal',
+  ): {
     best: number;
     bestScore: number;
     weekBest: number;
   } {
-    const records = this.profiles.get(player)?.data.records;
-    if (!records) {
-      return {
-        best: 0,
-        bestScore: 0,
-        weekBest: 0,
-      };
-    }
+    const records = this.recordsOf(player, mode);
     return {
       best: records.best,
       bestScore: records.bestScore,
       weekBest: records.week === weekKey() ? records.weekBest : 0,
     };
+  }
+
+  // Los récords del modo (vacíos si el perfil no está cargado).
+  private recordsOf(player: Player, mode: GameMode): SavedRecords {
+    const data = this.profiles.get(player)?.data;
+    if (data === undefined) {
+      return emptyRecords();
+    }
+    if (mode === 'hard') {
+      return data.hardRecords;
+    }
+    return data.records;
+  }
+
+  ghost(player: Player): { route?: string; nights: number; off: boolean } {
+    const data = this.profiles.get(player)?.data;
+    return {
+      route: data?.hardGhost,
+      nights: data?.hardGhostNights ?? 0,
+      off: data?.hardGhostOff === true,
+    };
+  }
+
+  setGhost(player: Player, route: string, nights: number) {
+    this.whenLoaded(player, (profile) => {
+      if (route.size() > GHOST_MAX_BYTES || nights < profile.data.hardGhostNights) {
+        return;
+      }
+      profile.data.hardGhost = route;
+      profile.data.hardGhostNights = nights;
+      this.markDirty(profile);
+    });
+  }
+
+  setGhostOff(player: Player, off: boolean) {
+    this.whenLoaded(player, (profile) => {
+      profile.data.hardGhostOff = off;
+      this.markDirty(profile);
+    });
   }
 
   lastRun(player: Player):
@@ -458,6 +551,7 @@ class CollectionService {
       requests: setToRecord(data.requests),
       counters,
       records: { ...data.records },
+      hardRecords: { ...data.hardRecords },
       equipped,
     };
   }
@@ -475,6 +569,9 @@ class CollectionService {
     const award = SETS[set].award;
     if (award) {
       CollectionRemotes.Award.fireClient(player, award, id);
+    }
+    if (set === 'achievements') {
+      this.achievementGranted.fire(player, id);
     }
     return true;
   }

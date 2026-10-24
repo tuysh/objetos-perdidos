@@ -5,6 +5,7 @@ import { collectionUi } from 'common/client/CollectionUi';
 import { startNameTags } from 'common/client/NameTags';
 import { startPromptUi } from 'common/client/PromptUi';
 import { startShell } from 'common/client/Shell';
+import { startHardBoardUi } from './HardBoardUi';
 import { startModsUi } from './ModsUi';
 import { startQueueUi } from './QueueUi';
 
@@ -27,3 +28,4 @@ startSafely('CollectionUi', () => collectionUi.start());
 // Los del lobby
 startSafely('QueueUi', startQueueUi);
 startSafely('ModsUi', startModsUi);
+startSafely('HardBoardUi', startHardBoardUi);

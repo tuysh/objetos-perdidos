@@ -1,6 +1,7 @@
 // Catálogo de lo que persiste entre partidas (ver common/server/Collection.ts): logros,
 // coleccionables, modificadores de partida y cosméticos. Los fragmentos de historia están en
 // Fragments.ts. Lo usan los dos places: el juego los otorga y el lobby los muestra.
+import type { GameMode } from 'common/shared/GameMode';
 
 export const COLLECTION_DATASTORE = 'ObjetosPerdidos_Coleccion_v1';
 
@@ -8,6 +9,7 @@ export interface Achievement {
   id: string;
   name: string;
   desc: string;
+  hardOnly?: boolean; // solo aparece en el álbum cuando ya se tiene (modo difícil)
 }
 
 export interface Collectible {
@@ -22,6 +24,7 @@ export interface Modifier {
   desc: string;
   recordMultiplier: number;
   unlockedBy: string; // id del logro que lo desbloquea
+  modes: GameMode[]; // en qué modos se puede elegir
 }
 
 export type SkinSlot = 'eco' | 'lamp' | 'wallpaper' | 'hat';
@@ -135,6 +138,31 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: 'noche_30',
     name: 'Treinta',
     desc: 'Llegaste a la Noche 30.',
+  },
+  // Modo difícil (docs/modo-dificil.md, secciones 1 y 8): morir con Sol y sobrevivir la noche de cada mini-jefe
+  {
+    id: 'hard_fase2',
+    name: 'Sol murió',
+    desc: 'Entregaste los 8 objetos y viste morir a Sol en el modo difícil.',
+    hardOnly: true,
+  },
+  {
+    id: 'hard_noche10',
+    name: 'Insomnio',
+    desc: 'Sobreviviste la Noche 10 del modo difícil.',
+    hardOnly: true,
+  },
+  {
+    id: 'hard_noche15',
+    name: 'Presa difícil',
+    desc: 'Sobreviviste la Noche 15 del modo difícil.',
+    hardOnly: true,
+  },
+  {
+    id: 'hard_noche20',
+    name: 'Noche eterna',
+    desc: 'Sobreviviste la Noche 20 del modo difícil.',
+    hardOnly: true,
   },
   {
     id: 'roja_afuera',
@@ -254,6 +282,7 @@ export const MODIFIERS: Modifier[] = [
     desc: 'Una sola muerte termina la partida.',
     recordMultiplier: 1.5,
     unlockedBy: 'noche_10',
+    modes: ['normal'],
   },
   {
     id: 'SiempreRoja',
@@ -261,6 +290,7 @@ export const MODIFIERS: Modifier[] = [
     desc: 'Todas las noches son Rojas.',
     recordMultiplier: 1.4,
     unlockedBy: 'roja_afuera',
+    modes: ['normal'],
   },
   {
     id: 'SinEco',
@@ -268,6 +298,7 @@ export const MODIFIERS: Modifier[] = [
     desc: 'Nadie te sigue.',
     recordMultiplier: 1.3,
     unlockedBy: 'eco_hueco',
+    modes: ['normal', 'hard'],
   },
   {
     id: 'NochesLargas',
@@ -275,6 +306,7 @@ export const MODIFIERS: Modifier[] = [
     desc: 'Las noches duran 50 % más.',
     recordMultiplier: 1.25,
     unlockedBy: 'noche_20',
+    modes: ['normal'],
   },
   {
     id: 'SinPiedad',
@@ -282,6 +314,26 @@ export const MODIFIERS: Modifier[] = [
     desc: 'Los días secos no ayudan.',
     recordMultiplier: 1.3,
     unlockedBy: 'final_1',
+    modes: ['normal'],
+  },
+  // Solo modo difícil. Ahí se eligen libres (sin desbloqueo): `unlockedBy` queda como referencia.
+  // Los multiplicadores del documento (MOD_NO_LAMP 1.5, MOD_NO_BREATHERS 1.4) viven aquí porque
+  // common/ no puede leer el Config del juego; SinEco ya vale 1.3.
+  {
+    id: 'SinLampara',
+    name: 'Sin lámpara',
+    desc: 'No hay lámpara: la oscuridad es total.',
+    recordMultiplier: 1.5,
+    unlockedBy: 'hard_fase2',
+    modes: ['hard'],
+  },
+  {
+    id: 'SinRespiros',
+    name: 'Sin respiros',
+    desc: 'El hijo no descansa entre búsquedas.',
+    recordMultiplier: 1.4,
+    unlockedBy: 'hard_noche10',
+    modes: ['hard'],
   },
 ];
 
@@ -373,6 +425,10 @@ function indexById<
   return byId;
 }
 
+// Títulos del modo difícil junto al nombre: el logro más alto que se tenga (de mayor a menor).
+// El título es el nombre del logro.
+export const TITLE_ACHIEVEMENTS = ['hard_noche20', 'hard_noche15', 'hard_noche10'];
+
 export const achievementById = indexById(ACHIEVEMENTS);
 export const collectibleById = indexById(COLLECTIBLES);
 export const modifierById = indexById(MODIFIERS);
@@ -385,4 +441,19 @@ export function recordMultiplierOf(modifierIds: ReadonlySet<string>): number {
     multiplier *= modifierById.get(id)?.recordMultiplier ?? 1;
   }
   return multiplier;
+}
+
+// Los modificadores que se pueden elegir en ese modo.
+export function modifiersFor(mode: GameMode): Modifier[] {
+  return MODIFIERS.filter((modifier) => modifier.modes.includes(mode));
+}
+
+// El título que corresponde a quien tiene esos logros (undefined si no tiene ninguno).
+export function titleFor(hasAchievement: (id: string) => boolean): string | undefined {
+  for (const id of TITLE_ACHIEVEMENTS) {
+    if (hasAchievement(id)) {
+      return achievementById.get(id)?.name;
+    }
+  }
+  return undefined;
 }

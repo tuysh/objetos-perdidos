@@ -1,28 +1,41 @@
 // Tabla diaria de noches sobrevividas (semilla del día: todos juegan el mismo mazo y el mismo mapa
 // de hoyos ese día). Un OrderedDataStore por fecha UTC. El récord personal y el semanal viven en
-// la colección (Collection.records).
+// la colección (Collection.records). El modo difícil tiene su propia tabla diaria (otro prefijo):
+// las partidas duras nunca se mezclan con las normales.
 import { DataStoreService, Players } from '@rbxts/services';
 import { dateKey } from 'common/shared/Daily';
+import type { GameMode } from 'common/shared/GameMode';
 
-const STORE_PREFIX = 'ObjetosPerdidos_Diario_';
+// El prefijo del modo normal NO se cambia nunca: ahí están las tablas ya guardadas.
+const STORE_PREFIX: Record<GameMode, string> = {
+  normal: 'ObjetosPerdidos_Diario_',
+  hard: 'ObjetosPerdidos_Hard_Diario_',
+};
 const CACHE_SECONDS = 60;
 
 export interface DailyRow {
   name: string;
   nights: number;
+  userId: number;
+}
+
+interface DailyCache {
+  key: string;
+  at: number;
+  count: number;
+  rows: DailyRow[];
 }
 
 class DailyRecords {
-  private cache = {
-    key: '',
-    at: 0,
-    rows: [] as DailyRow[],
+  private readonly caches: Record<GameMode, DailyCache> = {
+    normal: { key: '', at: 0, count: 0, rows: [] },
+    hard: { key: '', at: 0, count: 0, rows: [] },
   };
   private names = new Map<number, string>();
 
   // El juego lo llama al amanecer: solo sube si es mejor que lo de hoy.
-  submit(player: Player, nights: number) {
-    const store = this.storeFor(dateKey());
+  submit(player: Player, nights: number, mode: GameMode = 'normal') {
+    const store = this.storeFor(mode, dateKey());
     if (!store) {
       return;
     }
@@ -38,38 +51,43 @@ class DailyRecords {
   }
 
   // El lobby lo muestra (con una caché corta).
-  top(count: number): DailyRow[] {
+  top(count: number, mode: GameMode = 'normal'): DailyRow[] {
     const key = dateKey();
-    if (this.cache.key === key && os.clock() - this.cache.at < CACHE_SECONDS) {
-      return this.cache.rows;
+    const cache = this.caches[mode];
+    if (cache.key === key && cache.count >= count && os.clock() - cache.at < CACHE_SECONDS) {
+      return cache.rows.filter((_, index) => index < count);
     }
     const rows: DailyRow[] = [];
-    const store = this.storeFor(key);
+    const store = this.storeFor(mode, key);
     if (store) {
       const [ok, pages] = pcall(() => store.GetSortedAsync(false, count));
       if (ok) {
         for (const entry of pages.GetCurrentPage()) {
+          const userId = tonumber(entry.key) ?? 0;
           rows.push({
-            name: this.nameOf(tonumber(entry.key) ?? 0),
+            name: this.nameOf(userId),
             nights: entry.value as number,
+            userId,
           });
         }
       }
     }
-    this.cache = {
+    this.caches[mode] = {
       key,
       at: os.clock(),
+      count,
       rows,
     };
     return rows;
   }
 
-  private storeFor(key: string): OrderedDataStore | undefined {
-    const [ok, store] = pcall(() => DataStoreService.GetOrderedDataStore(STORE_PREFIX + key));
+  private storeFor(mode: GameMode, key: string): OrderedDataStore | undefined {
+    const [ok, store] = pcall(() => DataStoreService.GetOrderedDataStore(STORE_PREFIX[mode] + key));
     return ok ? store : undefined;
   }
 
-  private nameOf(userId: number): string {
+  // Nombre de un jugador por su id (con caché; "???" si no se pudo pedir).
+  nameOf(userId: number): string {
     let name = this.names.get(userId);
     if (name === undefined) {
       const [ok, result] = pcall(() => Players.GetNameFromUserIdAsync(userId as unknown as User)); // el tipo de @rbxts pide un User; un número sirve

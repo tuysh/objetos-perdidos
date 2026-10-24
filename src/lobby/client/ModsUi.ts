@@ -1,9 +1,12 @@
 // Panel de modificadores (atril del pasillo, server/Boards.ts): marca los que quieres llevar.
 // Solo se pueden elegir los desbloqueados (los logros vienen de la colección) y el récord se
 // multiplica (Catalog.recordMultiplierOf). Los lleva el primero que entra al cuarto.
+// Arriba está la fila del modo difícil: al cambiarlo, la lista muestra solo los modificadores
+// que valen en ese modo (Catalog.modifiersFor).
 import * as Ui from 'common/client/ui';
-import { achievementById, MODIFIERS, type Modifier, recordMultiplierOf } from 'common/shared/Catalog';
+import { achievementById, type Modifier, modifiersFor, recordMultiplierOf } from 'common/shared/Catalog';
 import { CollectionRemotes } from 'common/shared/CollectionRemotes';
+import { type GameMode, parseMode } from 'common/shared/GameMode';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { Remotes } from 'lobby/shared/Remotes';
 import { Story } from 'lobby/shared/Story';
@@ -12,6 +15,7 @@ class ModsPanel {
   private readonly panel: Frame;
   private readonly list: ScrollingFrame;
   private readonly chosen = new Set<string>();
+  private mode: GameMode = 'normal';
   // Los logros del jugador (de la colección): desbloquean modificadores
   private achievements: Record<string, true> = {};
 
@@ -24,6 +28,10 @@ class ModsPanel {
 
   start() {
     // El servidor confirma la selección (o la cambia si otro del cuarto eligió antes)
+    Remotes.Mode.onClient((mode) => {
+      this.mode = parseMode(mode);
+      this.refreshIfOpen();
+    });
     Remotes.Mods.onClient((ids) => {
       this.chosen.clear();
       for (const id of ids) {
@@ -66,15 +74,33 @@ class ModsPanel {
         { Text: Story.modsHint, Size: new UDim2(1, 0, 0, 18), LayoutOrder: 1, TextColor3: Colors.inkSoft },
         this.list,
       );
-      MODIFIERS.forEach((modifier, index) => {
-        this.addModifierRow(modifier, index + 2);
+      this.addModeRow(2);
+      modifiersFor(this.mode).forEach((modifier, index) => {
+        this.addModifierRow(modifier, index + 3);
       });
+    });
+  }
+
+  // La fila del modo: un botón que lo activa o lo quita (el servidor recorta los modificadores).
+  private addModeRow(order: number) {
+    const isHard = this.mode === 'hard';
+    Ui.row(this.list, {
+      title: Story.modeTitle,
+      description: Story.modeDesc,
+      order,
+      action: {
+        text: isHard ? Story.modeOff : Story.modeOn,
+        color: isHard ? Colors.pink : Colors.mint,
+        name: 'mode_hard',
+        onClick: () => Remotes.SetMode.fireServer(isHard ? 'normal' : 'hard'),
+      },
     });
   }
 
   // Bloqueado: dice con qué logro se desbloquea. Desbloqueado: botón para llevarlo o dejarlo.
   private addModifierRow(modifier: Modifier, order: number) {
-    const isUnlocked = this.achievements[modifier.unlockedBy] === true;
+    // En duro los modificadores se eligen libres, sin logro de desbloqueo.
+    const isUnlocked = this.mode === 'hard' || this.achievements[modifier.unlockedBy] === true;
     const isChosen = this.chosen.has(modifier.id);
     const achievementName = achievementById.get(modifier.unlockedBy)?.name ?? modifier.unlockedBy;
     Ui.row(this.list, {

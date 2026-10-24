@@ -3,19 +3,28 @@
 //     el mismo campo, así que se pueden comparar. Se actualiza cada minuto.
 //   · Modificadores: un atril que abre el panel (client/ModsUi). Cada jugador elige entre los que
 //     tiene desbloqueados; al viajar, el grupo lleva los del primero que entró al cuarto (Queue).
+//     En el mismo atril se elige el modo (normal o difícil): el difícil solo admite los
+//     modificadores que dicen `modes: ['hard']`, y al cambiar de modo se quitan los que no valen.
 import { Players, Workspace } from '@rbxts/services';
 import { Collection } from 'common/server/Collection';
+import { HARD_TABLE_KINDS, type HardRow, type HardTableKind, HardTables } from 'common/server/HardTables';
 import { Records } from 'common/server/Records';
 import { modifierById } from 'common/shared/Catalog';
+import { type GameMode, parseMode } from 'common/shared/GameMode';
 import * as LowPoly from 'common/shared/LowPoly';
-import { Fonts } from 'common/shared/Theme';
+import { readTitle } from 'common/shared/PlayerTitle';
+import { Colors, Fonts } from 'common/shared/Theme';
 import * as Config from 'lobby/shared/Config';
-import { Remotes } from 'lobby/shared/Remotes';
+import { type HardTableRow, Remotes } from 'lobby/shared/Remotes';
 import { Story } from 'lobby/shared/Story';
 
 const WOOD = Color3.fromRGB(232, 206, 180);
 const CREAM = Color3.fromRGB(252, 246, 236);
 const INK = Color3.fromRGB(60, 44, 56);
+const HARD_BOARD_ROWS = 6; // filas del tablero de la pared
+const HARD_PANEL_ROWS = 20; // filas de cada tabla del panel
+const HARD_BOARD_BACKGROUND = Color3.fromRGB(70, 56, 84); // fondo oscuro del tablero duro
+const BOARD_REFRESH_SECONDS = 60; // cada cuánto se repintan los tableros de la pared
 
 function textLabel(
   parent: Instance,
@@ -62,8 +71,16 @@ function buildBoard(cf: CFrame, parent: Instance, color: Color3): [Part, Surface
   return [face, gui];
 }
 
+// El texto de una fila con el título de quien aparece (si lo tiene).
+function titled(text: string, title: string | undefined): string {
+  return title !== undefined ? Story.hardRowTitle(text, title) : text;
+}
+
 class LobbyBoards {
   private readonly chosen = new Map<Player, string[]>();
+  private readonly chosenMode = new Map<Player, GameMode>();
+  private readonly hardBusy = new Set<Player>(); // jugadores con una tabla dura en camino
+  private readonly hardPending = new Map<Player, HardTableKind>(); // el último pedido que llegó mientras tanto
 
   start() {
     const folder = new Instance('Folder');
@@ -71,7 +88,9 @@ class LobbyBoards {
     folder.Parent = Workspace;
     this.buildRecords(folder);
     this.buildMods(folder);
+    this.buildHardBoard(folder);
 
+    Remotes.AskHardTable.onServer((player, kind) => this.onAskHardTable(player, kind));
     Remotes.SetMods.onServer((player, ids) => {
       if (!typeIs(ids, 'table')) {
         return;
@@ -82,7 +101,13 @@ class LobbyBoards {
           continue;
         }
         const modifier = modifierById.get(id);
-        if (modifier && Collection.has(player, 'achievements', modifier.unlockedBy)) {
+        if (!modifier || !modifier.modes.includes(this.mode(player))) {
+          continue;
+        }
+        // En duro los modificadores se eligen libres, sin logro de desbloqueo.
+        const isUnlocked =
+          this.mode(player) === 'hard' || Collection.has(player, 'achievements', modifier.unlockedBy);
+        if (isUnlocked) {
           out.push(id);
         }
       }
@@ -90,9 +115,33 @@ class LobbyBoards {
       Remotes.Mods.fireClient(player, out);
     });
 
+    Remotes.SetMode.onServer((player, mode) => {
+      if (!typeIs(mode, 'string')) {
+        return;
+      }
+      this.setMode(player, parseMode(mode));
+    });
+
     Players.PlayerRemoving.Connect((player) => {
       this.chosen.delete(player);
+      this.chosenMode.delete(player);
+      this.hardBusy.delete(player);
+      this.hardPending.delete(player);
     });
+  }
+
+  // Modo elegido por este jugador (normal si no eligió).
+  mode(player: Player): GameMode {
+    return this.chosenMode.get(player) ?? 'normal';
+  }
+
+  // Cambia el modo y quita los modificadores que no valen en el modo nuevo.
+  private setMode(player: Player, mode: GameMode) {
+    this.chosenMode.set(player, mode);
+    const kept = this.mods(player).filter((id) => modifierById.get(id)?.modes.includes(mode) === true);
+    this.chosen.set(player, kept);
+    Remotes.Mode.fireClient(player, mode);
+    Remotes.Mods.fireClient(player, kept);
   }
 
   // Modificadores elegidos por este jugador (solo los que tiene desbloqueados).
@@ -141,8 +190,113 @@ class LobbyBoards {
         } else {
           rows.Text = top.map((row, i) => Story.recordsRow(i + 1, row.name, row.nights)).join('\n');
         }
-        task.wait(60);
+        task.wait(BOARD_REFRESH_SECONDS);
       }
+    });
+  }
+
+  // El tablero de las tablas del modo difícil: en la pared de enfrente de los modificadores, junto
+  // al fondo. Muestra el histórico y su aviso abre el panel con las cinco tablas (client/HardBoardUi).
+  private buildHardBoard(parent: Instance) {
+    const hall = Config.HALL_WIDTH / 2 - 0.5;
+    const cf = CFrame.lookAt(new Vector3(-hall + 0.2, 4.2, -22), new Vector3(0, 4.2, -22));
+    const [face, gui] = buildBoard(cf, parent, HARD_BOARD_BACKGROUND);
+    textLabel(
+      gui,
+      Story.hardBoardTitle,
+      UDim2.fromScale(0.05, 0.03),
+      UDim2.fromScale(0.9, 0.14),
+      Colors.pink,
+      Fonts.title,
+    );
+    textLabel(
+      gui,
+      Story.hardBoardSubtitle,
+      UDim2.fromScale(0.05, 0.16),
+      UDim2.fromScale(0.9, 0.08),
+      Colors.lavender,
+      Fonts.hand,
+    );
+    const rows = textLabel(
+      gui,
+      '',
+      UDim2.fromScale(0.07, 0.26),
+      UDim2.fromScale(0.86, 0.68),
+      CREAM,
+      Fonts.body,
+      false,
+    );
+    rows.TextSize = 20;
+    rows.TextYAlignment = Enum.TextYAlignment.Top;
+    rows.TextXAlignment = Enum.TextXAlignment.Left;
+
+    task.spawn(() => {
+      while (rows.Parent) {
+        const top = this.toWireRows(HardTables.top('all', HARD_BOARD_ROWS));
+        if (top.size() === 0) {
+          rows.Text = Story.hardBoardEmpty;
+        } else {
+          rows.Text = top
+            .map((row, i) => titled(Story.hardRowNights(i + 1, row.name, row.value), row.title))
+            .join('\n');
+        }
+        task.wait(BOARD_REFRESH_SECONDS);
+      }
+    });
+
+    const prompt = new Instance('ProximityPrompt');
+    prompt.ActionText = Story.hardBoardAction;
+    prompt.ObjectText = Story.hardBoardTitle;
+    prompt.RequiresLineOfSight = false;
+    prompt.MaxActivationDistance = 10;
+    prompt.Parent = face;
+    prompt.Triggered.Connect((player) => Remotes.OpenHardBoard.fireClient(player));
+  }
+
+  // Una tabla del panel (client/HardBoardUi). El tipo viene del cliente: se valida con la lista.
+  // Las tablas están en caché (HardTables), así que pedirlas seguido no gasta DataStore. Mientras
+  // llega una respuesta, el último pedido del mismo jugador queda pendiente y se atiende al terminar.
+  private onAskHardTable(player: Player, kind: unknown) {
+    if (!typeIs(kind, 'string') || !(HARD_TABLE_KINDS as string[]).includes(kind)) {
+      return;
+    }
+    const tableKind = kind as HardTableKind;
+    if (this.hardBusy.has(player)) {
+      this.hardPending.set(player, tableKind);
+      return;
+    }
+    this.hardBusy.add(player);
+    task.spawn(() => {
+      const rows = this.readHardTable(player, tableKind);
+      this.hardBusy.delete(player);
+      if (!player.Parent) {
+        return;
+      }
+      Remotes.HardTable.fireClient(player, tableKind, this.toWireRows(rows));
+      const pending = this.hardPending.get(player);
+      if (pending !== undefined) {
+        this.hardPending.delete(player);
+        this.onAskHardTable(player, pending);
+      }
+    });
+  }
+
+  private readHardTable(player: Player, kind: HardTableKind): HardRow[] {
+    if (kind === 'friends') {
+      return HardTables.friendsTop(player, HARD_PANEL_ROWS);
+    }
+    return HardTables.top(kind, HARD_PANEL_ROWS);
+  }
+
+  // Las filas como van al cliente: con el título de quien está conectado (el título no se guarda en la tabla).
+  private toWireRows(rows: HardRow[]): HardTableRow[] {
+    return rows.map((row) => {
+      const connected = Players.GetPlayerByUserId(row.userId);
+      return {
+        name: row.name,
+        value: row.value,
+        title: connected !== undefined ? readTitle(connected) : undefined,
+      };
     });
   }
 
@@ -167,6 +321,7 @@ class LobbyBoards {
     prompt.MaxActivationDistance = 10;
     prompt.Parent = face;
     prompt.Triggered.Connect((player) => {
+      Remotes.Mode.fireClient(player, this.mode(player));
       Remotes.Mods.fireClient(player, this.mods(player));
       Remotes.OpenMods.fireClient(player);
     });

@@ -4,6 +4,7 @@ import 'lobby/shared/Remotes';
 import { startAvatar } from 'common/server/Avatar';
 import { Collection } from 'common/server/Collection';
 import { removeTemplateLeftovers } from 'common/server/TemplateCleanup';
+import { Titles } from 'common/server/Titles';
 import { Boards } from './Boards';
 import { Queue } from './Queue';
 import { Room } from './Room';
@@ -20,6 +21,7 @@ function startSafely(name: string, start: () => void) {
 startSafely('Avatar', startAvatar);
 startSafely('TemplateCleanup', removeTemplateLeftovers);
 startSafely('Collection', () => Collection.start());
+startSafely('Titles', () => Titles.start()); // título del modo difícil junto al nombre
 
 // Los del lobby
 startSafely('Room', () => Room.start());

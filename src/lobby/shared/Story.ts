@@ -43,6 +43,31 @@ export const Story = {
   modsHint: 'Los lleva el primero que entra al cuarto.',
   modsTake: 'Llevar',
   modsRemove: 'Quitar',
+  modeTitle: 'Modo difícil',
+  modeDesc: 'Para quien ya conoce el campo. Cambia las reglas y los modificadores que puedes llevar.',
+  modeOn: 'Activar',
+  modeOff: 'Quitar',
+  modeQueueTag: 'Modo difícil',
+
+  // Tablero y panel de las tablas del modo difícil (server/Boards.ts, client/HardBoardUi.ts)
+  hardBoardTitle: 'MODO DIFÍCIL',
+  hardBoardEmpty: 'Nadie ha sobrevivido todavía.',
+  hardBoardSubtitle: 'Récord de noches',
+  hardBoardAction: 'Ver tablas',
+  hardPanel: 'Tablas del modo difícil',
+  hardTabs: {
+    today: 'Hoy',
+    week: 'Semana',
+    all: 'Histórico',
+    friends: 'Amigos',
+    score: 'Puntaje',
+  } as Record<string, string>,
+  hardLoading: 'Buscando en el cuaderno…',
+  hardEmpty: 'Todavía no hay nada aquí.',
+  hardRowNights: (rank: number, name: string, nights: number) => `${rank}. ${name} — Noche ${nights}`,
+  hardRowScore: (rank: number, name: string, score: number) =>
+    string.format('%d. %s — %.2f puntos', rank, name, score),
+  hardRowTitle: (text: string, title: string) => `${text}  ·  ${title}`,
 
   // Avisos
   doorOpening: 'Cierras los ojos.',

@@ -3,7 +3,7 @@
 // golpe de pala (atributo DigAt del personaje) y desplomarse al morir.
 //
 // Cada cuadro se arma una pose (los ángulos de cada articulación, en radianes) por capas, en este
-// orden: caminar → quieto → en el aire → aterrizaje → herramienta → pala → muerte. Cada capa
+// orden: caminar → quieto → en el aire → aterrizaje → agachado → herramienta → pala → muerte. Cada capa
 // suma o mezcla sobre lo que dejó la anterior; al final se aplica a los Motor6D.
 import * as Sfx from 'common/shared/Sfx';
 import { angles, approach, horizontalSpeed, RigAnimation, random, TAU } from './RigAnimation';
@@ -45,6 +45,7 @@ export class PlayerAnimation extends RigAnimation {
   private airAmount = 0;
   private holdAmount = 0;
   private deathAmount = 0;
+  private crouchAmount = 0;
   private landingSquash = 0;
 
   private secondsInAir = 0;
@@ -87,6 +88,7 @@ export class PlayerAnimation extends RigAnimation {
     this.addIdle(pose, now, dt);
     this.blendAir(pose);
     this.addLanding(pose, dt);
+    this.addCrouch(pose, dt);
     this.blendTool(pose, dt);
     this.addDigSwing(pose, dt);
     this.blendDeath(pose, dt, isDead);
@@ -191,6 +193,20 @@ export class PlayerAnimation extends RigAnimation {
     pose.hipL += 0.45 * squash;
     pose.hipR += 0.45 * squash;
     pose.lean -= 0.15 * squash;
+  }
+
+  // Agachado (atributo Posture del personaje, modo difícil): rodillas dobladas, cuerpo bajo y
+  // torso inclinado. En el aire no se nota.
+  private addCrouch(pose: Pose, dt: number) {
+    const isCrouching = this.model.GetAttribute('Posture') === 'crouch';
+    this.crouchAmount = approach(this.crouchAmount, isCrouching ? 1 : 0, 10, dt);
+    const crouch = this.crouchAmount * (1 - this.airAmount);
+    pose.bob -= 0.4 * crouch;
+    pose.kneeL -= 0.9 * crouch;
+    pose.kneeR -= 0.9 * crouch;
+    pose.hipL += 0.45 * crouch;
+    pose.hipR += 0.45 * crouch;
+    pose.lean -= 0.2 * crouch;
   }
 
   // Con una herramienta, el brazo derecho la sostiene al frente.
