@@ -365,6 +365,69 @@ const BUILDERS: Record<string, ItemBuilder> = {
     pen.box(new Vector3(0.5, 0.06, 0.16), pen.at(0, 0.61, 0), PINK);
     pen.box(new Vector3(0.16, 0.06, 0.5), pen.at(0, 0.61, 0), PINK);
   },
+  // Radio (modo difícil): distracción acústica
+  Radio: (pen) => {
+    pen.bevel(
+      new Vector3(0.7, 0.45, 0.3),
+      pen.at(0, 0.23, 0),
+      0.04,
+      Color3.fromRGB(70, 75, 80),
+      Enum.Material.Metal,
+    );
+    pen.box(new Vector3(0.28, 0.28, 0.02), pen.at(-0.14, 0.23, 0.16), Color3.fromRGB(45, 45, 50));
+    pen.disc(pen.at(0.14, 0.23, 0.16, math.rad(90), 0, 0), 8, 0.1, 0.02, CREAM);
+    pen.disc(pen.at(0.14, 0.23, 0.18, math.rad(90), 0, 0), 6, 0.04, 0.02, GOLD, Enum.Material.Metal);
+    pen.box(
+      new Vector3(0.03, 0.45, 0.03),
+      pen.at(0.25, 0.62, 0, 0, 0, math.rad(-15)),
+      SILVER,
+      Enum.Material.Metal,
+    );
+  },
+  // Lanzable de distracción: reutiliza el aspecto de lata
+  LataTiro: (pen) => {
+    BUILDERS.Lata(pen);
+  },
+  // Piedra arrojadiza de distracción: prisma/blob facetado irregular
+  Piedra: (pen) => {
+    pen.blob(
+      new Vector3(0.5, 0.35, 0.45),
+      pen.at(0, 0.18, 0, 0.2, 0.4, 0.1),
+      Color3.fromRGB(115, 110, 105),
+      Enum.Material.Slate,
+      'octa',
+    );
+    pen.blob(
+      new Vector3(0.35, 0.25, 0.3),
+      pen.at(0.12, 0.14, -0.08, -0.2, 0.1, 0.3),
+      Color3.fromRGB(135, 128, 120),
+      Enum.Material.Slate,
+      'octa',
+    );
+  },
+  // Bengala: cilindro rojo estilizado con cabezal metálico
+  Bengala: (pen) => {
+    pen.disc(pen.at(0, 0.35, 0), 6, 0.1, 0.7, Color3.fromRGB(215, 45, 45), Enum.Material.SmoothPlastic);
+    pen.disc(pen.at(0, 0.73, 0), 6, 0.11, 0.08, SILVER, Enum.Material.Metal);
+    pen.disc(pen.at(0, 0.78, 0), 6, 0.04, 0.04, Color3.fromRGB(30, 30, 30));
+  },
+  // Cepo: base de hierro con mandíbula dentada semicircular abierta en relieve
+  Cepo: (pen) => {
+    pen.disc(pen.at(0, 0.03, 0), 8, 0.45, 0.05, Color3.fromRGB(50, 50, 55), Enum.Material.Metal);
+    pen.disc(pen.at(0, 0.06, 0), 8, 0.15, 0.04, Color3.fromRGB(180, 150, 60), Enum.Material.Metal);
+    pen.box(
+      new Vector3(0.7, 0.08, 0.1),
+      pen.at(0, 0.08, 0.22, math.rad(25), 0, 0),
+      SILVER,
+      Enum.Material.Metal,
+    );
+    pen.box(
+      new Vector3(0.7, 0.08, 0.1),
+      pen.at(0, 0.08, -0.22, math.rad(-25), 0, 0),
+      SILVER,
+      Enum.Material.Metal,
+    );
+  },
 };
 
 // Si un id no tiene modelo: un regalito envuelto.

@@ -22,6 +22,7 @@ export const KINDS: Record<string, MapIconKind> = {
   tv: { letter: 'T', color: Colors.lavender },
   green: { letter: 'V', color: Colors.mint },
   pool: { letter: '~', color: Colors.sky },
+  escalera: { letter: 'H', color: Colors.caramel },
 };
 
 export function add(place: Instance, key: string) {

@@ -77,7 +77,8 @@ export type BuyKind = 'upgrade' | 'part' | 'item' | 'crack' | 'repair';
 export interface SolNoteInfo {
   day: number;
   delivered: number;
-  warm: boolean; // el medidor oculto apunta a Víctima
+  warm: boolean; // el medidor oculto apunta a Víctima (en duro siempre false)
+  text?: string; // modo difícil: la nota de hábitos, ya rellenada
 }
 
 // --- Ciclo ---
@@ -96,6 +97,7 @@ export interface DawnSummary {
   grietaHealed: boolean; // se le cerró una grieta
   record: number;
   newBest: boolean;
+  learned?: string[];
 }
 
 export interface EventCardInfo {
@@ -110,6 +112,15 @@ export type DeathCause = HitCause | 'Otro';
 export type RespawnTime = 'now' | 'dawn' | 'never';
 
 export type FinalKind = 'final1' | 'final2' | 'final3' | 'gameover';
+
+// Lo que la pantalla final suma en el modo difícil (docs/modo-dificil.md, sección 11). Si existe,
+// el botón «Otra vez» aparece y las metas del modo normal (fragmentos, modificador) se ocultan.
+// La forma queda cerrada aquí; la rebanada «cómo te encontró» solo llena los campos opcionales.
+export interface HardFinalInfo {
+  line?: string; // cómo te encontró, en una línea
+  learned?: string[]; // lo que el hijo había aprendido
+  route?: Vector2[]; // su ruta en los últimos 20 s (x = X del mundo, y = Z del mundo)
+}
 
 export interface FinalScreen {
   kind: FinalKind;
@@ -127,6 +138,7 @@ export interface FinalScreen {
     name: string;
     unlock: string;
   }; // el modificador más cercano y cómo se desbloquea
+  hard?: HardFinalInfo; // solo en el modo difícil
 }
 
 // --- Diálogos y votos ---
@@ -174,6 +186,11 @@ export type SewerUpdate =
 export const Remotes = {
   // Excavación y objetos
   Dig: new ClientToServer(FOLDER, 'Dig'), // golpe de pala donde está el jugador
+  // Modo difícil: lo que el jugador quiere (agacharse, correr) y la lámpara. El servidor decide la velocidad.
+  Posture: new ClientToServer<[crouch: boolean, sprint: boolean]>(FOLDER, 'Posture'),
+  ToggleLamp: new ClientToServer(FOLDER, 'ToggleLamp'),
+  EcoBark: new ClientToServer<[x: number, y: number, z: number]>(FOLDER, 'EcoBark'),
+  UseTool: new ClientToServer<[kind: string, ax: number, ay: number, az: number]>(FOLDER, 'UseTool'),
   DigResult: new ServerToClient<[result: DigResult]>(FOLDER, 'DigResult'),
   Detector: new ServerToClient<[reading: DetectorReading]>(FOLDER, 'Detector'), // cada tick, mientras marque algo
   Beacon: new ServerToClient<[position: Vector3, style: BeaconStyle]>(FOLDER, 'Beacon'), // destello breve
@@ -198,6 +215,7 @@ export const Remotes = {
   Alarm: new ServerToClient<[text: string]>(FOLDER, 'Alarm'), // aviso urgente: el hijo entra o rompe algo
   MoonStare: new ClientToServer(FOLDER, 'MoonStare'), // miró la Luna fijamente (acaba con su Eco)
   Vision: new ServerToClient(FOLDER, 'Vision'), // visión de la Luna roja
+  FalseDawn: new ServerToClient<[on: boolean]>(FOLDER, 'FalseDawn'),
 
   // Muerte y finales
   DeathScreen: new ServerToClient<[cause: DeathCause, lines: string[], respawn: RespawnTime]>(
@@ -205,7 +223,16 @@ export const Remotes = {
     'DeathScreen',
   ),
   Final: new ServerToClient<[screen: FinalScreen]>(FOLDER, 'Final'),
-  FinalChoice: new ClientToServer(FOLDER, 'FinalChoice'), // botón "volver al lobby" de la pantalla final
+  // Botón de la pantalla final: "lobby" (volver a la sala de espera) o "again" (solo modo difícil)
+  FinalChoice: new ClientToServer<[choice: string]>(FOLDER, 'FinalChoice'),
+  FinalClosed: new ServerToClient(FOLDER, 'FinalClosed'), // alguien empezó otra vez: cerrar la pantalla final
+  HardSolDeath: new ServerToClient(FOLDER, 'HardSolDeath'), // modo difícil: se entregó el 8.º objeto
+  LearnNotice: new ServerToClient<[id: string, text: string]>(FOLDER, 'LearnNotice'),
+  // Modo difícil: cómo te encontró, el fantasma de tu mejor partida y la escarcha de una zona fría.
+  HardCapture: new ServerToClient<[info: HardFinalInfo]>(FOLDER, 'HardCapture'),
+  GhostRoute: new ServerToClient<[night: number, samples: number[]]>(FOLDER, 'GhostRoute'),
+  GhostSetting: new ClientToServer<[off: boolean]>(FOLDER, 'GhostSetting'),
+  Frost: new ServerToClient<[on: boolean]>(FOLDER, 'Frost'),
 
   // Diálogos y votos (undefined = cerrar)
   Dialogue: new ServerToClient<[dialogue: DialogueBox | undefined]>(FOLDER, 'Dialogue'),

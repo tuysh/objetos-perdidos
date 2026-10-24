@@ -3,6 +3,7 @@
 // Los textos (nombres de eventos, notas, diálogos) viven en game/shared/story, no aquí.
 // Se usa como espacio de nombres: import * as Config from "game/shared/Config" y Config.MAP_SIZE.
 // Las listas empiezan en 0 (en Luau empezaban en 1): LAMP_RANGE[nivel], costs[nivel - 1].
+import type { GameMode } from 'common/shared/GameMode';
 
 // Sin guardado de la partida: cada partida empieza de cero (a propósito). Lo único que persiste
 // (logros, coleccionables, fragmentos, récords) está en common/shared/Catalog y common/server/Collection.
@@ -561,6 +562,33 @@ export const CARDS: Card[] = [
   },
 ];
 
+// Cartas del juego base que entran al modo difícil (no dependen de NPC ni de la historia).
+export const HARD_BASE_CARD_IDS = [
+  'Tranquilo', // Eco charla, día tranquilo sin historia
+  'Lluvia', // Llueven objetos sueltos en el campo
+  'Pago', // Multiplicador de venta
+  'Estatica', // Detector silenciado y destellos extra
+  'LugarVerde', // Parche de pasto especial
+  'Robo', // El hijo roba una parte del refugio
+  'Pala', // Pala del cobertizo (cava en 1 golpe)
+] as const;
+
+// 12 cartas exclusivas del modo difícil (docs/modo-dificil.md, sección 9).
+export const HARD_CARDS: Card[] = [
+  { id: 'HuellasFrescas', kind: 'day', min: 3, early: 8, late: 8, cooldown: 3 },
+  { id: 'EsconditeNuevo', kind: 'day', min: 3, early: 7, late: 7, cooldown: 3 },
+  { id: 'CajaBengalas', kind: 'day', min: 4, early: 6, late: 6, cooldown: 5 },
+  { id: 'LluviaRuidosa', kind: 'day', min: 4, early: 7, late: 7, cooldown: 3 },
+  { id: 'CazaMediodia', kind: 'day', min: 5, early: 5, late: 5, cooldown: 4 },
+  { id: 'MapaBorrado', kind: 'day', min: 6, early: 4, late: 4, cooldown: 6 },
+  { id: 'Ofrenda', kind: 'day', min: 6, early: 5, late: 5, cooldown: 5 },
+  { id: 'SilencioTotal', kind: 'night', min: 8, early: 5, late: 5, cooldown: 4 },
+  { id: 'VendedorNocturno', kind: 'night', min: 9, early: 5, late: 5, cooldown: 5 },
+  { id: 'NidoCrias', kind: 'night', min: 11, early: 4, late: 4, cooldown: 6 },
+  { id: 'NocheLarga', kind: 'night', min: 14, early: 4, late: 4, cooldown: 6 },
+  { id: 'CieloRojo', kind: 'night', min: 16, early: 3, late: 3, cooldown: 7 },
+];
+
 // Números de cada evento (server/events/*). Los rangos son [mínimo, máximo].
 export const EVENT = {
   Lluvia: { looseMult: 2 },
@@ -612,6 +640,19 @@ export const EVENT = {
     sellMult: 1.25,
   },
   Cuerpo: { moneyShare: 0.1, moneyCap: 500 },
+  // Modo difícil: eventos exclusivos (server/hard/deck/cards/*)
+  HuellasFrescas: { maxMarks: 20 },
+  EsconditeNuevo: { margin: 40 },
+  CajaBengalas: { count: 3, hits: 1 },
+  LluviaRuidosa: { sellMult: 1.2, noiseScale: 0.5 },
+  CazaMediodia: { duration: 60, reward: 150 },
+  MapaBorrado: {},
+  Ofrenda: { cost: 100 },
+  SilencioTotal: { stepNoiseMult: 1.5, breathDistMult: 2, dawnMult: 1.3 },
+  VendedorNocturno: { duration: 60, candlePrice: 15, bandagePrice: 25 },
+  NidoCrias: { dawnMult: 1.5 },
+  NocheLarga: { extraSeconds: 60, dawnMult: 1.5 },
+  CieloRojo: { sonSpeedMult: 1.1, sellTomorrow: 1.5 },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -696,7 +737,17 @@ export const SNIFF_RANGE = [30, 50, 75, 100];
 export const SNIFF_COOLDOWN = [90, 70, 50, 35];
 export const SNIFF_MARKS_LOST_LEVEL = 3;
 
-export type RefugePartId = 'Puerta' | 'Cerca' | 'Luces' | 'Paredes' | 'Alarma' | 'Refuerzo';
+export type HardUpgradeId = 'MetalDoor' | 'WindowBoards' | 'StrongFence' | 'Generator';
+
+export type RefugePartId =
+  | 'Puerta'
+  | 'Cerca'
+  | 'Luces'
+  | 'Paredes'
+  | 'Alarma'
+  | 'Refuerzo'
+  | 'Torre'
+  | HardUpgradeId;
 
 export interface RefugePartDefinition {
   name: string;
@@ -743,6 +794,31 @@ export const REFUGE_PARTS: Record<RefugePartId, RefugePartDefinition> = {
     fromNight: 8,
     desc: 'Bloquea el intento de romper una parte.',
   },
+  Torre: {
+    name: 'Torre',
+    cost: 300,
+    desc: 'Estructura elevada para vigilar y resguardarse del hijo.',
+  },
+  MetalDoor: {
+    name: 'Puerta de metal',
+    cost: 400,
+    desc: 'Refuerza la entrada. Reduce la probabilidad de irrupción (-15 %).',
+  },
+  WindowBoards: {
+    name: 'Tablones de ventana',
+    cost: 300,
+    desc: 'Tapa las aberturas. Reduce la probabilidad de irrupción (-10 %).',
+  },
+  StrongFence: {
+    name: 'Cerca reforzada',
+    cost: 350,
+    desc: 'Doble estacado. Reduce la probabilidad de irrupción (-10 %).',
+  },
+  Generator: {
+    name: 'Generador',
+    cost: 500,
+    desc: 'Energía autónoma. Evita apagones y reduce la probabilidad de irrupción (-15 %).',
+  },
 };
 export const REFUGE_PART_ORDER: RefugePartId[] = [
   'Puerta',
@@ -752,6 +828,10 @@ export const REFUGE_PART_ORDER: RefugePartId[] = [
   'Alarma',
   'Refuerzo',
 ];
+
+export const HARD_PART_ORDER: RefugePartId[] = ['MetalDoor', 'WindowBoards', 'StrongFence', 'Generator'];
+
+export const ALL_PART_ORDER: RefugePartId[] = [...REFUGE_PART_ORDER, ...HARD_PART_ORDER, 'Torre'];
 export const SON_ENTER_PER_MISSING_PART = 0.25;
 export const SON_ENTER_PER_EXTRA_OUTSIDE = 0.05; // por cada jugador extra que esté afuera
 export const REPAIR_COST = 0.3; // reparar una parte rota o robada cuesta 30 % de su precio
@@ -760,7 +840,7 @@ export const ALARM_WARNING = 5;
 export const BREACH_DURATION = 25; // segundos que el hijo caza dentro del refugio
 export const REFUGE_POT_STEPS = [25, 100]; // donaciones al bote de la mesa
 
-export type ConsumableId = 'Vela' | 'Venda';
+export type ConsumableId = 'Vela' | 'Venda' | 'Radio' | 'LataTiro' | 'Piedra' | 'Bengala' | 'Cepo';
 
 export interface ConsumableDefinition {
   name: string;
@@ -780,6 +860,31 @@ export const CONSUMABLES: Record<ConsumableId, ConsumableDefinition> = {
     cost: 15,
     desc: 'Cura 25 de vida.',
   },
+  Radio: {
+    name: 'Radio',
+    cost: 60,
+    desc: 'Distracción acústica (15 s, 50 studs). Atrae al hijo.',
+  },
+  LataTiro: {
+    name: 'Lata',
+    cost: 5,
+    desc: 'Lanzable de distracción (30 studs).',
+  },
+  Piedra: {
+    name: 'Piedra',
+    cost: 0,
+    desc: 'Piedra arrojadiza de distracción.',
+  },
+  Bengala: {
+    name: 'Bengala',
+    cost: 40,
+    desc: 'Luz roja 10 s (12 studs). Aleja al hijo y lo aturde 1.5 s si impacta.',
+  },
+  Cepo: {
+    name: 'Cepo',
+    cost: 80,
+    desc: 'Trampa de suelo. Inmoviliza al hijo 3 s.',
+  },
 };
 export const CONSUMABLE_ORDER: ConsumableId[] = ['Vela', 'Venda'];
 export const CANDLE_TIME = 30;
@@ -789,6 +894,7 @@ export const BANDAGE_HEAL = 25;
 // Muerte (sección 9)
 // ---------------------------------------------------------------------------------------------
 export const CRACK_REPAIR_COST = 0.4; // del costo del último nivel
+export const GAMEOVER_LOBBY_DELAY = 16; // segundos entre el fin de la partida y volver al lobby
 export const CRACK_SELF_HEAL_NIGHTS = 2;
 export const GRIETAS_MAX = 3;
 export const GRIETA_HEAL_NIGHTS = 3;
@@ -927,6 +1033,296 @@ export const SEWER_CHASE_DELAY = 3;
 export const MAX_MARKERS = 30;
 
 // ---------------------------------------------------------------------------------------------
+// Modo difícil (docs/modo-dificil.md, anexo). Las claves que no están aquí usan el valor del modo
+// normal. Todos son valores de arranque para afinar en playtests. Los textos (HardMode.Texts)
+// viven en game/shared/story/hard, no aquí.
+// Desviación: los multiplicadores de récord de los modificadores duros (MOD_NO_LAMP, MOD_NO_ECO,
+// MOD_NO_BREATHERS) NO están aquí: su única fuente es `recordMultiplier` de common/shared/Catalog,
+// porque common no puede leer el Config del juego.
+// ---------------------------------------------------------------------------------------------
+type Range = [min: number, max: number];
+
+export const HardMode = {
+  // Ciclo (segundos)
+  HARD_DAY1_LENGTH: 300,
+  HARD_CYCLE_LENGTH: 540,
+  NIGHT_SHARE_START: 0.6, // la noche ocupa del 60 % al 75 % del ciclo
+  NIGHT_SHARE_STEP: 0.03,
+  NIGHT_SHARE_MAX: 0.75,
+  HARD_DUSK_WARNING: 30,
+  HARD_DAWN_SUMMARY: 8,
+
+  // Hijo
+  HARD_SON_SPEED_BASE: 15,
+  HARD_SON_SPEED_STEP: 0.4,
+  HARD_SON_SPEED_MAX: 25,
+  HARD_SON_DETECT_BASE: 50,
+  HARD_SON_DETECT_STEP: 2,
+  HARD_SON_DETECT_MAX: 100,
+  HARD_SON_DAMAGE: 50,
+  HARD_SON_HITBOX_HEIGHT: 1.8,
+  HUNT_HIT_RETREAT: 6,
+  STUCK_RESPAWN_TIME: 3,
+  CHARGE_WINDUP: 0.6,
+  CHARGE_DURATION: 1.2,
+  CHARGE_SPEED_MULT: 2,
+  CHARGE_STUN: 2.5,
+  CHARGE_COOLDOWN: 8,
+  CHARGE_CONE: 15,
+
+  // Fases de caza (segundos; los rangos son [mínimo, máximo])
+  STALK_TIME: [15, 30] as Range,
+  STALK_DISTANCE: [30, 50] as Range,
+  CHASE_LOSE_TIME: 4,
+  TRACK_LOST_TIME: 4,
+  SEARCH_TIME: [25, 35] as Range,
+  BREATHER_TIME: [12, 20] as Range,
+
+  // Mapa de calor
+  HEAT_CELL_SIZE: 8,
+  HEAT_DECAY: 0.15,
+  HEAT_MIN_NIGHT: 3,
+  HEAT_MAX_ACTIVE_BASE: 2,
+  HEAT_MAX_ACTIVE_EVERY: 6,
+  HEAT_MAX_ACTIVE: 5,
+  HEAT_EXPIRE_NIGHTS: 3,
+  HEAT_ROUTE_SECONDS: 60,
+  HEAT_HIDE_REPEAT: 2,
+  HEAT_HIDE_BREAK: 3,
+  HEAT_RETURN_WINDOW_H: 1,
+  HEAT_DIG_HITS: 30,
+  HEAT_HIGH_REPEAT: 2,
+  HEAT_DECOY_REPEAT: 3,
+  HEAT_CAMP_SHARE: 0.7,
+  DOOR_WAIT_MAX: 30,
+  HIGH_WAIT_TIME: 20,
+  DECOY_FATIGUE_CHANCE: 0.5,
+
+  // Sonido (radio en studs)
+  NOISE_DIG: 40,
+  NOISE_TRADE: 35,
+  NOISE_FLARE: 60,
+  NOISE_RUN: 25,
+  NOISE_WALK: 10,
+  NOISE_DOOR: 20,
+  NOISE_CROUCH: 3,
+  NOISE_THROWABLE: 30,
+  HIDE_STILL_TIME: 2,
+  HIDE_MIN_DIST: 8,
+  BREATH_HEAR_DIST: 40,
+  LAMP_FLICKER_DIST: 20,
+
+  // Herramientas
+  ECO_BARK_COOLDOWN: 60,
+  DECOY_LURE_TIME: 8,
+  RADIO_COST: 60,
+  RADIO_CHARGES: 3,
+  RADIO_TIME: 15,
+  RADIO_RANGE: 50,
+  CAN_COST: 5,
+  THROWABLES_MAX: 5,
+  FLARE_COST: 40,
+  FLARE_TIME: 10,
+  FLARE_RADIUS: 12,
+  FLARE_STUN: 1.5,
+  FLARES_MAX: 3,
+  TRAP_COST: 80,
+  TRAP_STUN: 3,
+  TRAPS_MAX: 2,
+  LADDER_COST: 300,
+  HIGH_HOLD_TIME: 40,
+  HIGH_FALL_TIME: 60,
+
+  // Fase 1
+  HARD_PITY_MULT: 1.5,
+
+  // Fase 2: refugio ([costo, reducción de la probabilidad de irrupción] por mejora)
+  SHELTER_BREACH_BASE: 0.8,
+  SHELTER_BREACH_MIN: 0.3,
+  BREACH_WINDOW: [0.3, 0.8] as Range,
+  CAMP_BREACH_BONUS: 0.15,
+  SHELTER_UPGRADES: {
+    MetalDoor: [400, 0.15],
+    WindowBoards: [300, 0.1],
+    StrongFence: [350, 0.1],
+    Generator: [500, 0.15],
+  } as Record<HardUpgradeId, [cost: number, reduction: number]>,
+
+  // Fase 2: economía y lámpara
+  BANDAGE_COST: 25,
+  BANDAGE_HEAL: 35,
+  BANDAGE_TIME: 3,
+  CANDLE_COST: 20,
+  CANDLE_BURN_TIME: 90,
+  CANDLE_RADIUS: 15,
+  LAMP_STATE_ODDS: { stable: 0.5, failing: 0.35, dead: 0.15 },
+  LAMP_STATE_ODDS_LATE: { stable: 0.4, failing: 0.35, dead: 0.25 },
+  LAMP_LATE_FROM: 20,
+  LAMP_FLICKER_WARN: 2,
+  LAMP_OFF_STABLE: [90, 120] as const,
+  LAMP_OFF_STABLE_LEN: 5,
+  LAMP_OFF_FAIL: [40, 60] as const,
+  LAMP_OFF_FAIL_LEN: [10, 15] as const,
+
+  // Captura
+  GRIETAS_MAX: 3,
+  GRIETA_HEAL_NIGHTS_HARD: 4,
+  CRACK_REPAIR_COST: 0.4,
+  HARD_DAWN_HEALTH: 0.5, // §7: al amanecer se despierta con el 50 % de la salud (no está en el anexo)
+  CRACK_SELF_HEAL_NIGHTS: 3,
+
+  // Escalada
+  SELL_DROP_FROM: 13,
+  SELL_DROP_STEP: 0.05,
+  SELL_DROP_MAX: 0.4,
+  FALSE_DAWN_CHANCE: 0.2,
+  MIMIC_CHANCE: 0.25,
+  PACK_FROM: 9,
+  PACK_SPEED_MULT: 0.8,
+  PACK_DAMAGE: 25,
+  BOSS_NIGHTS: [10, 15, 20] as number[],
+  BOSS_EVERY_LATE: 5,
+  BLACKOUT_FROM: 14,
+  BLACKOUT_EVERY: 3,
+  GENERATOR_HITS: 3,
+  PACT_MONEY: 300,
+  CANDLES_PER_DAY_LATE: 3,
+
+  // Reintento y anti-campeo
+  AFK_TIME: 90,
+  HIDE_MAX_TIME: 45,
+  HIDE_CHECK_TIME: 60,
+  COLD_ZONE_TIME: 10,
+  COLD_ZONE_DAMAGE: 5,
+
+  // (no está en el anexo) Las rebanadas siguientes agregan aquí sus claves extra, con su porqué.
+  // Ver docs/modo-dificil-decisiones.md.
+
+  // Ciclo y condiciones (rules-cycle)
+  HARD_CONDITIONS_FROM_NIGHT: 4, // §8: Noches 4–5 «Condiciones apiladas»: siempre hay 1 condición
+  HARD_DOUBLE_FROM: 5, // §8: desde la Noche 5, 30 % de doble
+  HARD_DOUBLE_CHANCE: 0.3,
+  HARD_GAMEOVER_LOBBY_DELAY: 45, // el modo normal espera 16 s; aquí hay tiempo de leer «cómo te encontró»
+
+  // Fases y reintento (phases-sol-death-retry)
+  ATTEMPT_SEED_STEP: 7919, // cada «Otra vez» suma esto a la semilla: otra baraja de eventos
+  SOL_DEATH_LINE_PAUSE: 1.6, // segundos entre las líneas de «Sol murió»
+  SOL_DEATH_CONTINUE_AFTER: 6, // desde cuándo se puede seguir (métrica de abandono: debe ser < 10 %)
+  SOL_DEATH_CLOSE_AFTER: 14, // la pantalla se cierra sola
+  SOL_DEATH_DIM: 0.55, // cuánto se oscurece la pantalla (0 = nada, 1 = negro total)
+  SURVIVAL_LOCKED_UPGRADES: ['Shovel', 'Detector', 'Bag'] as string[], // §7: la tienda de la Fase 2 no los vende
+
+  // Ruido y postura (noise-presence-posture)
+  SPRINT_SPEED_MULT: 1.35, // correr (LeftShift / ButtonL3): más rápido y más ruido
+  CROUCH_SPEED_MULT: 0.5, // agacharse (LeftControl / ButtonR3): la mitad de rápido, casi sin ruido
+  FIRST_NIGHT_NOISE_MULT: 0.5, // Noche 1: todo el ruido llega a la mitad de su radio
+  NOISE_EMIT_INTERVAL: 1, // segundos entre un ruido de pasos y el siguiente del mismo jugador
+  NOISE_LOUD_WINDOW: 30, // §12: «el que hizo más ruido en los últimos 30 s» (prioridad en coop)
+  STILL_SPEED: 0.5, // studs/s por debajo de los cuales se cuenta como quieto (igual que Eco)
+  RUN_SPEED_FRACTION: 1.175, // la velocidad medida cuenta como correr por encima de esto × caminar (punto medio entre 1 y SPRINT_SPEED_MULT)
+  CROUCH_SPEED_FRACTION: 0.75, // y como agachado por debajo de esto × caminar (si además declara agacharse)
+  DOOR_HYSTERESIS: 2, // studs de margen a cada lado del borde del refugio: pisar la línea no hace sonar la puerta sin parar
+
+  // Caza (hunt-core)
+  HUNT_TICK: 0.25, // segundos entre un pensamiento del hijo y el siguiente
+  PATH_INTERVAL_CHASE: 0.5, // §14: la ruta se recalcula cada 0.5 s en persecución…
+  PATH_INTERVAL_OTHER: 2, // …y cada 2 s en las demás fases
+  NOISE_POLL: 0.2, // §14: mínimo entre dos revisiones de la cola de ruido; con HUNT_TICK 0.25 son 4 por segundo y no se pierde ruido (Noise.since cubre el intervalo)
+  HUNT_FIRST_SPAWN: 5, // solo la Noche 1: ya no espera 40 s (siempre está cazando), aparece a los 5 s
+  SPAWN_MIN_PLAYER_DIST: 40, // §13: nunca aparece a menos de esto de un jugador
+  SPAWN_BACK_SAFE_DIST: 90, // …ni a la espalda de uno (dentro de esta distancia) si no lo ve
+  SPAWN_RETRY: 1, // sin punto válido reintenta cada segundo (no hay punto de respaldo)
+  STALK_TRIGGER_DIST: 30, // §3: el acecho pasa a persecución si te ve a menos de esto
+  NEAR_SENSE_DIST: 15, // te nota sin verte a menos de esto, salvo que te escondas (HIDE_MIN_DIST)
+  SEARCH_ARRIVE_DIST: 6, // llegó a un punto de búsqueda
+  TRAIL_INTERVAL: 2, // §14: un punto del hijo cada 2 s (rastro de la noche para el mazo)
+  // (no está en el anexo) Constantes de la caza que antes vivían sueltas en el código.
+  HIT_DISTANCE: 4, // alcance del golpe del hijo, en studs
+  HIT_HEIGHT: 6, // más alto que esto (una torre) no alcanza a golpear
+  STALK_SLACK: 5, // dentro de ±5 studs de su distancia de acecho se queda quieto
+  RETREAT_DISTANCE: 40, // a qué distancia camina de la presa tras un golpe
+  WANDER_MIN: 60, // radio mínimo (desde el refugio) de sus paseos al azar
+  WANDER_MAP_FRACTION: 0.45, // radio máximo de sus paseos: esta fracción de MAP_SIZE
+  NOISE_MEMORY: 20, // segundos: un ruido más viejo que esto ya no es una pista de búsqueda
+  SPAWN_ATTEMPTS: 12, // intentos de encontrar un punto de aparición válido por llamada
+  SPAWN_BEHIND_DOT: -0.2, // producto punto de su mirada con la dirección al punto: menos que esto es «a su espalda»
+
+  // Embestida, cuatro patas y señales (charge-quadruped-signals; no está en el anexo)
+  HARD_SON_HIP: 0.3, // HipHeight en cuatro patas: la caja de 1.8 de alto queda casi pegada al suelo
+  CHARGE_MIN_DIST: 8, // §3: no embiste a menos de esto (ya lo tendría encima) ni…
+  CHARGE_MAX_DIST: 35, // …a más de esto (la línea de 1.2 s no llegaría)
+  CHARGE_MIN_NIGHT: 2, // decisión 9: la Noche 1 no embiste
+  CHARGE_TICK: 0.05, // segundos entre dos revisiones de la embestida (a 30 studs/s, 1.5 studs)
+  CHARGE_WALL_RAY: 4, // studs que mira al frente para ver si chocó con algo
+  CHARGE_RUN_AHEAD: 60, // a qué distancia (en línea recta) apunta su MoveTo durante la embestida
+  SIGNAL_MIN_TIME: 1, // §5: ningún ataque sin que la presa lleve esto dentro de BREATH_HEAR_DIST
+  BREATH_VOLUME: 0.7, // volumen de su respiración (posicional, se oye hasta BREATH_HEAR_DIST)
+  BREATH_VOLUME_STALK: 1.2, // …y más fuerte mientras acecha
+  GRASS_RATE: 25, // partículas por segundo del pasto que mueve al andar
+  GRASS_RATE_WINDUP: 90, // …y mientras se agacha antes de embestir (el pasto se aplana)
+
+  // Mapa de calor y aprendizaje (heatmap-learning; no está en el anexo)
+  HEAT_LATE_FROM: 21,
+  HEAT_LATE_THRESHOLD_MULT: 0.75,
+  HEAT_LATE_EXPIRE_NIGHTS: 4,
+  HEAT_NOTICE_DURATION: 3,
+  HEAT_TOP_CELLS: 5, // celdas que devuelve HeatMap.top5 (consultas del hijo)
+  HEAT_POSITION_HISTORY: 20, // segundos de posiciones por jugador (ruta para el minimapa)
+
+  // Escondites e inteligencia del hijo (hideouts-intel; no está en el anexo)
+  CAMP_BREAK_DELAY_MIN: 20, // segundos de noche antes de romper una parte si aprendió que te encierras
+  CAMP_BREAK_DELAY_MAX: 40,
+  HIDE_CHECK_TICK: 0.5, // cada cuánto se revisa quién lleva demasiado tiempo escondido
+  DOOR_WAIT_OFFSET: 2.5, // studs por fuera de REFUGE_RADIUS donde espera en la puerta
+
+  // Escalada y condiciones (escalation-conditions; no está en el anexo)
+  FOG_FROM: 6,
+  FOG_CHANCE: 0.5,
+  FOG_PLAYER_SIGHT: 30,
+  FOG_SON_HEAR_MULT: 1.5,
+  SCENT_FROM: 7,
+  SCENT_BAG_FRACTION: 0.5,
+  SCENT_FOLLOW_TIME: 20,
+  SCENT_SAMPLE_INTERVAL: 2,
+  FALSE_DAWN_NIGHTS: [11, 12] as const,
+  FALSE_DAWN_AT: 0.85,
+  FALSE_DAWN_LENGTH: 25,
+
+  // Jefes, manada y variantes (pack-bosses-variants; no está en el anexo)
+  BOSS_REWARD: { 10: 200 } as Record<number, number>,
+  BOSS_SCALE_ELDER: 2,
+  ELDER_HITBOX_HEIGHT: 3.6,
+  ELDER_CHARGES: 3,
+  PACK_SCALE: 0.6,
+  PACK_LIGHT_FEAR_DIST: 15,
+  TRACKER_HEAR_MULT: 1.5,
+  STALKER_SIGHT: 20,
+  STALKER_BREATH_MULT: 2,
+  CHARGER_COOLDOWN: 4,
+  CHARGER_STUN: 3,
+  PATIENT_SEARCH: 60,
+  MIMIC_INTERVAL: [20, 40] as const,
+  MIMIC_FROM: 15,
+  MIMIC_LATE_FROM: 16,
+  FAKE_DOOR_DIST: 40,
+  FAKE_ECO_MIN_DIST: 60,
+  FAKE_ECO_TRIGGER_DIST: 8,
+
+  // Notas, captura, fantasma y zonas frías (capture-notes; no está en el anexo salvo donde se dice)
+  NOTE_REPEAT_NIGHTS: 5, // §10: una línea de Sol no se repite en estas noches
+  CAPTURE_CARD_SECONDS: 12, // la tarjeta de «cómo te encontró» (el documento no da segundos)
+  CAPTURE_NOISE_WINDOW: 6, // segundos hacia atrás para el ruido que lo trajo
+  CAPTURE_MIMIC_WINDOW: 8, // un sonido del imitador más viejo que esto ya no explica la captura
+  GHOST_SAMPLE_SECONDS: 2, // §14: una muestra de la ruta cada 2 s
+  GHOST_QUANT_STUDS: 4, // la ruta guardada se cuantiza a este paso
+  GHOST_MAX_BYTES: 60000, // tope del JSON del fantasma en el DataStore
+  COLD_CELL_SIZE: 16, // decisión 18: la zona fría se mira por celda, al entrar
+  COLD_AGENT_RADIUS: 1.2, // el mismo agente que el hijo (no trepa)
+  COLD_AGENT_HEIGHT: 1.8,
+  AFK_MOVE_STUDS: 1, // por debajo de esto, fuera del refugio, no cuenta como moverse
+};
+
+// ---------------------------------------------------------------------------------------------
 // Sonidos: están en 6 atlas (assets/audio). Sus IDs van en common/shared/Sounds y se tocan por
 // nombre con common/shared/Sfx (docs/direccion-arte.md, sección 7).
 // ---------------------------------------------------------------------------------------------
@@ -934,6 +1330,14 @@ export const MAX_MARKERS = 30;
 export function isInRefuge(position: Vector3): boolean {
   const flat = new Vector3(position.X, 0, position.Z).sub(REFUGE_CENTER);
   return flat.Magnitude <= REFUGE_RADIUS;
+}
+
+const DAY_HOURS = 24;
+
+// Distancia entre dos horas del reloj (0–24), dando la vuelta a medianoche: 23 y 1 distan 2.
+export function clockGap(a: number, b: number): number {
+  const diff = math.abs(a - b);
+  return diff > DAY_HOURS / 2 ? DAY_HOURS - diff : diff;
 }
 
 export function getLostItem(id: string): LostItem | undefined {
@@ -967,4 +1371,77 @@ export function rollItem(tier: ItemTier): BagItem {
     value: math.random(minValue, maxValue),
     tier,
   };
+}
+
+export function consumableDef(id: ConsumableId, mode: GameMode = 'normal'): ConsumableDefinition {
+  if (mode === 'hard') {
+    if (id === 'Vela') {
+      return {
+        name: 'Vela',
+        cost: HardMode.CANDLE_COST,
+        desc: '90 s de luz (15 studs) en mano o en suelo. No hace ruido.',
+      };
+    }
+    if (id === 'Venda') {
+      return {
+        name: 'Venda',
+        cost: HardMode.BANDAGE_COST,
+        desc: 'Cura 35 de vida en 3 s. Te deja inmóvil mientras te curas.',
+      };
+    }
+    if (id === 'Radio') {
+      return {
+        name: 'Radio',
+        cost: HardMode.RADIO_COST,
+        desc: 'Distracción acústica (15 s, 50 studs). Atrae al hijo.',
+      };
+    }
+    if (id === 'LataTiro') {
+      return {
+        name: 'Lata',
+        cost: HardMode.CAN_COST,
+        desc: 'Lanzable de distracción (30 studs).',
+      };
+    }
+    if (id === 'Piedra') {
+      return {
+        name: 'Piedra',
+        cost: 0,
+        desc: 'Piedra arrojadiza de distracción.',
+      };
+    }
+    if (id === 'Bengala') {
+      return {
+        name: 'Bengala',
+        cost: HardMode.FLARE_COST,
+        desc: 'Luz roja 10 s (12 studs). Aleja al hijo y lo aturde 1.5 s si impacta.',
+      };
+    }
+    if (id === 'Cepo') {
+      return {
+        name: 'Cepo',
+        cost: HardMode.TRAP_COST,
+        desc: 'Trampa de suelo. Inmoviliza al hijo 3 s.',
+      };
+    }
+  }
+  return CONSUMABLES[id];
+}
+
+export const HARD_CONSUMABLE_ORDER: ConsumableId[] = [
+  'Vela',
+  'Venda',
+  'Radio',
+  'LataTiro',
+  'Piedra',
+  'Bengala',
+  'Cepo',
+];
+
+export function consumableOrder(mode: GameMode = 'normal'): ConsumableId[] {
+  return mode === 'hard' ? HARD_CONSUMABLE_ORDER : CONSUMABLE_ORDER;
+}
+
+export function toolOrder(mode: GameMode = 'normal'): string[] {
+  return ['Pala', ...consumableOrder(mode)];
 }

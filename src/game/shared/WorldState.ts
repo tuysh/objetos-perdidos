@@ -5,9 +5,10 @@
 // Los nombres son los mismos que en Luau: no los cambies sin cambiar a todos los que los usan.
 // Las etiquetas propias de un modelo (Rig, MapIcon, ItemTier, Loose…) viven en el módulo que las pone.
 import { Workspace } from '@rbxts/services';
+import type { GameMode } from 'common/shared/GameMode';
 
 export type DayPhase = 'Day' | 'Night';
-export type RefugePartState = 'owned' | 'broken' | 'stolen';
+export type RefugePartState = 'owned' | 'broken' | 'stolen' | 'cracked';
 export type MoonPhase = 'creciente' | 'llena' | 'roja' | 'nueva';
 
 // Quién lo vigila mientras está muerto: "night" vuelve al amanecer, "out" ya no vuelve.
@@ -15,9 +16,17 @@ export type SpectateMode = 'night' | 'out';
 export type OculistaQuest = 'active' | 'hasitem' | 'done';
 // Lo último que le hizo daño (Death decide con esto la causa de muerte).
 export type HitCause = 'Criatura' | 'Mina' | 'Luz' | 'Agua';
+// Modo difícil: cómo se mueve (sin valor = de pie, caminando).
+export type Posture = 'stand' | 'crouch' | 'run';
 
 // En workspace: lo de todos.
 export interface WorldAttributes {
+  StudioMode: string; // solo Studio: atributo que el desarrollador pone a mano para elegir el modo (ver Run)
+  Mode: GameMode; // Run: modo de la partida (fijo por servidor; sin valor hasta que se sabe)
+  HardPhase: number; // Run: fase del modo difícil (1 = caza de objetos, 2 = supervivencia; solo en duro)
+  HardMods: string; // Run: JSON con los ids de los modificadores activos
+  LampState: 'stable' | 'failing' | 'dead'; // Lamp: estado de la lámpara en la noche del modo difícil
+  BreathRange: number; // HardServer: a cuántos studs empieza a oírse la respiración del hijo (sin valor = el del modo normal)
   Phase: DayPhase; // DayNight: fase actual
   DayNumber: number; // DayNight: día (y noche) en curso, desde 1
   PhaseEnds: number; // DayNight: hora del servidor (GetServerTimeNow) en que acaba la fase
@@ -30,8 +39,12 @@ export interface WorldAttributes {
   DeliveredIds: string; // Run: JSON con los ids entregados, en orden
   Pot: number; // Run: dinero en el bote del refugio
   Lights: boolean; // World: el refugio tiene las luces encendidas
+  Fog: boolean; // Escalation: niebla activa en la noche del modo difícil
+  FalseDawn: boolean; // Escalation: falso amanecer en curso
   GroundSeed: number; // TerrainGen: semilla del terreno (el cliente decora con ella)
   HouseHill: Vector3; // TerrainGen: cima de la colina de la casa lejana
+  Silence?: boolean; // SilencioTotal: silencia el audio ambiente
+  RedSky?: boolean; // CieloRojo: cielo rojo y mapa completo visible
   FaseLuna: MoonPhase; // Solo cliente (no se replica): Moon le dice a LunaConOjos qué luna dibujar
   [part: `Part_${string}`]: RefugePartState; // World: estado de cada parte del refugio (sin valor = no la tienen)
 }
@@ -47,6 +60,14 @@ export interface PlayerAttributes {
   Grietas: number;
   GrietasMax: number;
   Streak: number; // noches seguidas sin morir
+  // Modo difícil (hard/Presence): sin valor en el modo normal
+  LampOn: boolean; // la lámpara está encendida (sin valor = encendida)
+  LampBlackout: boolean; // Lamp: la lámpara está apagada por fallo/muerte
+  CandlesBoughtToday: number; // Shop: velas compradas hoy (tope 3 en noches >= 18)
+  SpiralDay: number; // Death: día en que vende con bono tras 2 noches muriendo
+  Frozen: boolean; // está quieto a la fuerza (vendas, capturas): sin velocidad ni salto
+  HiddenIn: string; // id del escondite en el que está
+  HighOn: string; // id del lugar alto donde está subido
   [item: `Item_${string}`]: number; // consumibles que tiene (Item_Vela, Item_Venda)
   [upgrade: `Up_${string}`]: number; // nivel comprado de cada mejora
   [upgrade: `Lv_${string}`]: number; // nivel que cuenta (agrietada = uno menos)
@@ -70,6 +91,7 @@ export interface CharacterAttributes {
   LastHit: HitCause; // quien hace daño (Mines, Creature, Npcs/Nest, DiaSinFin, Piscina) -> Death
   DigAt: number; // Digging: hora del servidor del último golpe de pala -> la animación de cavar
   Tint: Color3; // common/server/Avatar: color de su pijama -> su punto en el mapa
+  Posture: Posture; // hard/Presence: de pie, agachado o corriendo -> velocidad y animación (se borra al reaparecer)
 }
 
 export function readWorld<K extends keyof WorldAttributes>(key: K): WorldAttributes[K] | undefined {
