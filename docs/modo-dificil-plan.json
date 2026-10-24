@@ -1,0 +1,1481 @@
+{
+  "plan": {
+    "principles": [
+      "Decide el modo UNA sola vez. Run lee `mode` del TeleportData (lista blanca 'normal'|'hard'), lo publica en workspace (atributo 'Mode') y avisa con Run.onMode(cb). main.server.ts y main.client.ts eligen que sistemas arrancar segun el modo (Creature/Deck/Endings/HardServer en servidor; HardClient en cliente). Fuera de esos dos archivos nadie pregunta 'es modo dificil' salvo por el punto unico de politica `Run.rules()` (game/shared/Rules.ts).",
+      "Todo numero de ciclo/economia que cambia por modo pasa por `game/shared/Rules.ts` (RuleSet: dayLength, nightLength, duskWarning, dawnSummary, sellMult, doubleChance, healNights, pityMult...). El RuleSet normal delega en las funciones/constantes de Config.ts SIN cambiarlas; el RuleSet dificil lee Config.HardMode. Servidor: Run.rules(). Cliente: game/client/Mode.ts rules() (lee readWorld('Mode')). Asi DayNight/Nights/Shop/ShopUi/DawnUi solo cambian 1-2 lineas cada uno.",
+      "Codigo exclusivo en carpetas propias: src/game/server/hard/**, src/game/client/hard/**, src/game/shared/story/hard/**, src/game/shared/appearances/Hard*.ts. Las rebanadas solo agregan ganchos minimos y tipados en archivos existentes (una senal, un parametro opcional, una llamada a Run.rules()). Prohibido duplicar un sistema normal con ifs dispersos.",
+      "Cada sistema duro es clase + singleton con start() idempotente que solo conecta senales (nada corre al importar), se registra en HardServer.start() (orden explicito, cada uno en pcall via startSafely) y reinicia su estado en Run.restarted. Sus manejadores de senal se envuelven con `whenHard(fn)` (hard/HardGuard.ts) para que el cambio en vivo de _G.forceMode en Studio sea seguro; el arranque real es por el flag.",
+      "DAG de imports estricto (npm run check). hard/ puede importar de run/, cycle/, economy/, creatures/, world/; NADA fuera de hard/ importa de hard/ excepto main.server.ts. Cuando un sistema normal necesita saber algo del duro se inyecta (Deck.start(catalog), Endings.start(mode), Death.crackHook, Nights.announcers) o se pregunta a Run/Rules. Hojas puras (Noise, Intel, Lures, HeatMap grid) solo importan Config/Signal.",
+      "Servidor autoritativo: velocidad, posicion, herramientas, ruido, aprendizaje, premios y tablas se calculan y validan en el servidor; los remotes del cliente son intenciones validadas con typeIs/finite/rango. Los remotes nuevos se definen tipados con common/shared/Net en game/shared/Remotes.ts (o lobby/shared/Remotes.ts); el estado replicado nuevo va en WorldState.ts (WorldAttributes/PlayerAttributes), nunca GetAttribute suelto.",
+      "Numeros en Config.HardMode con los nombres exactos del anexo (el doc dice Config.luau; aqui es src/game/shared/Config.ts como `export const HardMode`). Las claves que se inventen y no esten en el anexo se agrupan al final con el comentario '(no esta en el anexo)'. Textos solo en story/hard/ (Sol es una cosa: nunca el/ella, sin adjetivos con genero). Iconos con Ui.icon, colores/fuentes de Theme, Ui.waitForFonts() antes de texto que crece solo.",
+      "Normal intacto: cada rebanada termina con `npm run format && npm run build && npm run check` en verde y con el modo normal comportandose igual (Rules.normal delega a Config, Creature/Deck/Endings siguen igual con catalogo por defecto). Se actualiza docs/modo-dificil-progreso.md al cerrar cada rebanada.",
+      "Doc vs codigo (decisiones ya tomadas, no reabrir): mapa real MAP_SIZE=768 (rejilla de calor 96x96, no 512); el hijo duro es una clase nueva HardSon (no se toca Son.ts salvo extraer helpers a PreyKit.ts); la fase 2 empieza en el primer nightStarted posterior al 8.o objeto; la baja de venta es multiplicativa sobre el multiplicador congelado de la Noche 12 (min(0.40, 0.05*(N-13+1))); modificadores duros: SinLampara (desbloquea logro hard_fase2) y SinRespiros (hard_noche10), SinEco compartido (x1.3); sonidos nuevos se agrupan en la ultima rebanada (antes se usan nombres existentes del atlas)."
+    ],
+    "mode_flag": "LOBBY: el modo se elige junto a los modificadores. lobby/shared/Remotes.ts agrega SetMode (ClientToServer<[mode:string]>) y Mode (ServerToClient<[mode:string]>); lobby/server/Boards.ts guarda `chosenMode: Map<Player, GameMode>` (valida con parseMode de common/shared/GameMode.ts y recorta los modificadores elegidos a los que `Modifier.modes` incluya el modo), expone Boards.mode(player); lobby/client/ModsUi.ts pone una fila 'Modo dificil' arriba y filtra MODIFIERS por modo. lobby/server/Queue.ts:125 pasa a `SetTeleportData({ mods: Boards.mods(group[0]), mode: Boards.mode(group[0]) })` (mismo criterio que los mods: gana el primero del cuarto; QueueState.mode se manda a todos para que lo vean). JUEGO: Run.readMods (Run.ts:131) pasa a leer `mode` con parseMode bajo el MISMO latch modsLocked, filtra los mods por modo, guarda `gameMode` (no se borra en restart), publica writeWorld('Mode') en publish(), emite Run.modeKnown/Run.onMode(cb) y expone Run.mode()/isHard()/rules()/waitForMode()/markReady(). main.server.ts: los sistemas independientes del modo siguen en la secuencia lineal; Creature, Endings y Deck (y HardServer.start() si hard) se mueven a startModeSystems(mode) llamado por Run.onMode; al terminar llama Run.markReady() y DayNight.runForever espera Run.waitForReady() antes de la primera fase (asi el dia 1 ya usa la duracion del modo y nadie dispara dayStarted antes de que existan los oyentes). main.client.ts: un watcher lee readWorld('Mode') + onWorldChanged('Mode') y arranca startHardClient() una sola vez. PRUEBA EN STUDIO (sin teleport): `STUDIO_MODE` en common/shared/GameMode.ts (por defecto 'normal') se usa cuando IsStudio() y no hay TeleportData; y `_G.forceMode('hard'|'normal')` (solo Studio, registrado en hard/HardDebug.ts) llama Run.forceMode(mode): cambia el modo, arranca HardServer si hace falta (idempotente), detiene Creature normal (Creature.stop()) y reinicia con Endings.restart().",
+    "slices": [
+      {
+        "id": "foundation-mode-flag",
+        "title": "Cimiento: bandera de modo de punta a punta, Config.HardMode completo y ganchos de arranque",
+        "depends_on": [],
+        "doc_sections": ["0", "1", "anexo", "11 (modificadores: alcance por modo)"],
+        "goal": "Que el jugador pueda elegir 'Modo dificil' en el lobby, que viaje en el TeleportData, que el servidor y el cliente del juego sepan el modo (Run.mode(), atributo 'Mode'), que exista toda Config.HardMode del anexo, que main.server/main.client ramifiquen UNA vez y que Studio pueda forzar el modo. Nada del modo dificil juega todavia; el modo normal queda identico.",
+        "create_files": [
+          "src/common/shared/GameMode.ts",
+          "src/game/server/hard/HardServer.ts",
+          "src/game/server/hard/HardGuard.ts",
+          "src/game/server/hard/HardDebug.ts",
+          "src/game/client/hard/HardClient.ts",
+          "src/game/client/Mode.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/common/shared/Catalog.ts",
+            "change": "Importar GameMode. Agregar `modes: GameMode[]` a la interfaz Modifier (l.19-25). UnaGrieta, SiempreRoja, NochesLargas, SinPiedad -> ['normal']; SinEco (l.265-271) -> ['normal','hard']. Exportar `modifiersFor(mode: GameMode): Modifier[]`."
+          },
+          {
+            "path": "src/game/shared/Config.ts",
+            "change": "Agregar al final (antes del bloque de utilidades, ver l.934) `export const HardMode = { ... } as const` con TODAS las claves del anexo de docs/modo-dificil.md con los mismos nombres y valores: ciclo (HARD_DAY1_LENGTH 300, HARD_CYCLE_LENGTH 540, NIGHT_SHARE_START/STEP/MAX, HARD_DUSK_WARNING 30, HARD_DAWN_SUMMARY 8), hijo (HARD_SON_SPEED_*, HARD_SON_DETECT_*, HARD_SON_DAMAGE, HARD_SON_HITBOX_HEIGHT, HUNT_HIT_RETREAT, STUCK_RESPAWN_TIME, CHARGE_*), fases de caza (rangos como tuplas `[number, number]`: STALK_TIME, STALK_DISTANCE, SEARCH_TIME, BREATHER_TIME; CHASE_LOSE_TIME, TRACK_LOST_TIME), mapa de calor (HEAT_*), DOOR_WAIT_MAX, HIGH_WAIT_TIME, DECOY_FATIGUE_CHANCE, sonido (NOISE_*, HIDE_*, BREATH_HEAR_DIST, LAMP_FLICKER_DIST), herramientas (ECO_BARK_COOLDOWN... HIGH_FALL_TIME), HARD_PITY_MULT, refugio (SHELTER_BREACH_BASE/MIN, BREACH_WINDOW, CAMP_BREACH_BONUS, SHELTER_UPGRADES: Record<'MetalDoor'|'WindowBoards'|'StrongFence'|'Generator', [cost, reduction]>), economia/lampara (BANDAGE_*, CANDLE_*, LAMP_STATE_ODDS, LAMP_STATE_ODDS_LATE como `{stable,failing,dead}`, LAMP_LATE_FROM, LAMP_FLICKER_WARN), captura (GRIETAS_MAX, GRIETA_HEAL_NIGHTS_HARD, CRACK_REPAIR_COST, CRACK_SELF_HEAL_NIGHTS), escalada (SELL_DROP_*, FALSE_DAWN_CHANCE, MIMIC_CHANCE, PACK_*, BOSS_NIGHTS: number[], BOSS_EVERY_LATE, BLACKOUT_*, GENERATOR_HITS, PACT_MONEY, CANDLES_PER_DAY_LATE), reintento (MOD_NO_LAMP/MOD_NO_ECO/MOD_NO_BREATHERS leidos de Catalog.HARD_MOD_MULTIPLIERS, AFK_TIME, HIDE_MAX_TIME, HIDE_CHECK_TIME, COLD_ZONE_TIME, COLD_ZONE_DAMAGE). NO incluir Texts (el texto va en story/hard/). Al final del objeto, bajo el comentario `// (no esta en el anexo)`, dejar el sitio donde las rebanadas siguientes agregan claves extra. Documentar arriba: 'las claves que no estan usan el valor normal'."
+          },
+          {
+            "path": "src/common/shared/Catalog.ts",
+            "change": "Tambien exportar `HARD_MOD_MULTIPLIERS = { SinLampara: 1.5, SinEco: 1.3, SinRespiros: 1.4 }` (los modificadores duros se agregan en la rebanada persistence-records-titles); Config.HardMode.MOD_* lee de ahi (game puede importar common, al reves no)."
+          },
+          {
+            "path": "src/lobby/shared/Remotes.ts",
+            "change": "Agregar SetMode: ClientToServer<[mode: string]> y Mode: ServerToClient<[mode: string]>; agregar `mode: string` a QueueState (l.9-15)."
+          },
+          {
+            "path": "src/lobby/server/Boards.ts",
+            "change": "Campo `chosenMode = new Map<Player, GameMode>()`; Remotes.SetMode.onServer: typeIs(mode,'string') -> parseMode; guardar; recortar chosen mods con modifierById.get(id).modes.includes(mode); fireClient Mode y Mods. En SetMods (l.75-91) rechazar ids cuyo `modes` no incluya el modo elegido. Metodo `mode(player): GameMode` (default 'normal'). PlayerRemoving limpia el mapa (l.93-95). El prompt del atril (l.168-172) tambien manda Remotes.Mode.fireClient."
+          },
+          {
+            "path": "src/lobby/server/Queue.ts",
+            "change": "l.125: `options.SetTeleportData({ mods: Boards.mods(group[0]), mode: Boards.mode(group[0]) })`. En stateFor (l.139-162) rellenar `mode: Boards.mode(partyOf(queue)[0])` (y 'normal' en el estado vacio) e incluir mode en la llave de broadcast (l.168)."
+          },
+          {
+            "path": "src/lobby/client/ModsUi.ts",
+            "change": "Estado `mode: GameMode`; Remotes.Mode.onClient lo actualiza. refresh() (l.52-73) pone arriba una Ui.row 'Modo dificil' con boton toggle (Remotes.SetMode.fireServer) y lista `modifiersFor(this.mode)` en vez de MODIFIERS (l.69). Cambiar de modo limpia `chosen`. Textos nuevos en lobby/shared/Story.ts (modeTitle, modeNormal, modeHard, modeHardDesc sin spoilers del diseno)."
+          },
+          {
+            "path": "src/lobby/client/QueueUi.ts",
+            "change": "Mostrar la etiqueta del modo en la tarjeta de cuenta atras cuando state.mode === 'hard' (texto en Story.ts)."
+          },
+          {
+            "path": "src/game/server/run/Run.ts",
+            "change": "Campos `gameMode: GameMode = 'normal'`, `modeReady = false`, `ready = false`; `readonly modeKnown = new Signal<[mode: GameMode]>()`. readMods (l.131-153) -> renombrar readJoinData: bajo el mismo latch modsLocked leer `mode` con parseMode(teleportData.mode); si RunService.IsStudio() y no hay TeleportData usar STUDIO_MODE; filtrar mods con `modifier.modes.includes(mode)` (l.147); fijar gameMode; modeReady = true; publish('mods'); modeKnown.fire(mode). Metodos: mode(), isHard(), rules() (rulesFor(gameMode) de game/shared/Rules.ts -- ver rebanada rules-cycle; en esta rebanada devolver undefined-safe stub o crear Rules.ts minimo), onMode(cb) (si modeReady llama cb ya, si no connect), waitForMode(): GameMode (while(!modeReady) task.wait(0.1)), markReady(), waitForReady(), forceMode(mode) (solo IsStudio: set gameMode, publicar, restart())). publish() (l.358-364): writeWorld('Mode', this.gameMode). NO tocar restart() (el modo y activeMods sobreviven)."
+          },
+          {
+            "path": "src/game/shared/WorldState.ts",
+            "change": "WorldAttributes (l.20-37): agregar `Mode: GameMode`. Importar el tipo de common/shared/GameMode."
+          },
+          {
+            "path": "src/game/server/main.server.ts",
+            "change": "Quitar de la lista lineal Creature (l.55), Endings (l.65) y Deck (l.66) y ponerlos en `function startModeSystems(mode: GameMode)` junto a `if (mode === 'hard') startSafely('HardServer', () => HardServer.start())`; normal: Creature.start(), Endings.start(mode), Deck.start(). Conectar con `Run.onMode(startModeSystems)` ANTES de Run.start() (l.47) o justo despues usando onMode (cubre el caso ya latcheado) y terminar con Run.markReady(). Metrics.start() queda al final de la lista lineal."
+          },
+          {
+            "path": "src/game/server/cycle/DayNight.ts",
+            "change": "runForever (l.272): primera linea `Run.waitForReady()`; despues de esa espera, republicar PhaseEnds con la duracion del dia 1 (la duracion por modo llega en la rebanada rules-cycle; aqui solo la espera). start() (l.178) mantiene su PhaseEnds provisional."
+          },
+          {
+            "path": "src/game/server/run/Endings.ts",
+            "change": "start() (l.97-106) -> start(mode: GameMode): igual que hoy en normal (conectar Run.allDelivered, Death.allOut, FinalChoice). Aceptar el parametro ya (lo usan las rebanadas phases-sol-death-retry); en hard NO conectar Run.allDelivered (la rebanada siguiente conecta HardPhase). nextModifier (l.43-54): usar modifiersFor(Run.mode())."
+          },
+          {
+            "path": "src/game/server/creatures/Creature.ts",
+            "change": "Agregar `stop()`: apaga el sistema (enabled=false, phaseId++, despawn) y que onNight/onDay/callTime respeten `enabled`; `start()` pone enabled=true. Solo para el cambio en vivo de _G.forceMode."
+          },
+          {
+            "path": "src/game/server/cycle/Deck.ts",
+            "change": "Sin cambios funcionales: start() sigue igual (la rebanada deck-hard-cards agrega el parametro de catalogo)."
+          },
+          {
+            "path": "src/game/client/main.client.ts",
+            "change": "Agregar `startSafely('HardClient', startHardClientWatcher)` (el watcher vive en client/hard/HardClient.ts: readWorld('Mode') inicial + onWorldChanged('Mode'); cuando vale 'hard' y aun no arranco, llama startHardClient() que arranca sus modulos con task.spawn+pcall). El modo normal no carga nada duro."
+          },
+          {
+            "path": "AGENTS.md",
+            "change": "Seccion 2: nombrar docs/modo-dificil.md (+ progreso). Seccion 4: parrafo 'Modo dificil' con la regla de ramificar una vez (main.server/main.client), la carpeta hard/ (server, client, story, appearances), Config.HardMode, Rules (Run.rules()), whenHard, y que _G.forceMode solo existe en Studio."
+          },
+          {
+            "path": "docs/arquitectura.md",
+            "change": "Agregar seccion 'Modo dificil': mapa de carpetas hard/, el flujo lobby->TeleportData->Run.mode()->startModeSystems, y la regla de DAG (solo main.server importa HardServer)."
+          },
+          {
+            "path": "docs/modo-dificil-progreso.md",
+            "change": "Registrar la lista de rebanadas de este plan y marcar la 1."
+          }
+        ],
+        "details": "1) common/shared/GameMode.ts: `export type GameMode = 'normal' | 'hard'; export const GAME_MODES: GameMode[] = ['normal','hard']; export function parseMode(value: unknown): GameMode { return typeIs(value,'string') && (GAME_MODES as string[]).includes(value) ? (value as GameMode) : 'normal'; } export const STUDIO_MODE: GameMode = 'normal'; // cambiar a 'hard' para probar en Studio sin lobby`.\n2) game/server/hard/HardGuard.ts: `export function whenHard<A extends unknown[]>(fn: (...args: A) => void): (...args: A) => void { return (...args) => { if (Run.isHard()) fn(...args); }; }` (importa Run). game/server/hard/HardServer.ts: `class HardServerSystem { private started = false; start() { if (this.started) return; this.started = true; /* cada rebanada agrega: startSafely('X', () => X.start()) */ } } export const HardServer = new HardServerSystem();` con helper local startSafely identico al de main.server.ts. game/server/hard/HardDebug.ts: `HardDebug.add(name, fn)` guarda en una tabla y, solo si RunService.IsStudio(), cuelga `_G.hard = { [name]: fn }` y `_G.forceMode = (mode) => Run.forceMode(parseMode(mode))` (tambien imprime el modo). Se registra desde HardServer.start() pero forceMode debe existir tambien en modo normal: arrancarlo desde main.server.ts con `HardDebug.start()` dentro de la secuencia lineal (despues de Run).\n3) Run.forceMode(mode) (solo Studio): `this.gameMode = mode; this.modeReady = true; this.publish('mods'); this.modeKnown.fire(mode);` y despues `Endings.restart()` lo hace HardDebug (Run no importa Endings). main.server startModeSystems debe ser idempotente para el segundo disparo: Creature.start ya conectado -> en hard llamar Creature.stop(); en normal tras hard llamar Creature.start() de nuevo (start() reconecta solo si no estaba conectado: guardar `connected` bandera). Deck/Endings no se reinician (Endings.start recibe el modo y lo guarda en `this.mode`; los chequeos de modo dentro de Endings leen Run.isHard()).\n4) client/Mode.ts: `export function currentMode(): GameMode { return readWorld('Mode') ?? 'normal'; } export function isHardMode(): boolean {...}` y `rules()` (se completa en rules-cycle). HardClient.ts: `export function startHardClientWatcher()` + `startHardClient()` (lista vacia de startSafely con task.spawn+pcall, igual que main.client.ts:44-51).\n5) Config.HardMode: copiar el anexo literal del doc (385 lineas; secciones 'Ciclo'... 'Reintento y anti-campeo'), traducir la sintaxis Lua a TS (`{25, 100}` -> `[25, 100]`, tablas con claves -> objetos). Verificar con un grep que cada nombre del anexo existe una vez.\n6) Timing: Run.start() (main.server.ts:47) corre antes de que llegue ningun jugador; readJoinData corre en el primer PlayerAdded (Run.ts:90) o inmediatamente para los presentes (Run.ts:91-93, caso Studio). Por eso main usa Run.onMode (que cubre ambos casos) y DayNight espera waitForReady (sin jugadores el reloj no corre; es aceptable porque el servidor reservado nace con el grupo).\n7) Riesgo R1 del mapa: el latch se pone antes del pcall; si el primer jugador llega sin TeleportData el servidor queda en normal (o STUDIO_MODE). Aceptado y documentado.",
+        "acceptance": [
+          "`npm run format && npm run build && npm run check` sin errores ni ciclos.",
+          "Modo normal sin cambios: Creature, Deck, Endings, DayNight arrancan igual (el dia 1 empieza cuando llega el primer jugador).",
+          "En el lobby el panel de atril muestra la fila 'Modo dificil'; al activarla se recortan los modificadores no compatibles; Queue manda `mode` en TeleportData (verificar con un print en Studio del SetTeleportData o leyendo GetJoinData en el juego).",
+          "En el juego workspace:GetAttribute('Mode') es 'normal' o 'hard' segun TeleportData; Run.mode()/isHard() coinciden.",
+          "Config.HardMode existe con todas las claves del anexo (grep de cada nombre).",
+          "`_G.forceMode('hard')` en Studio cambia el atributo Mode y reinicia la partida sin errores; `_G.forceMode('normal')` vuelve."
+        ],
+        "studio_test": "Play en Studio: en Output no hay '[main] ... fallo'. En la barra de comandos del servidor: `print(workspace:GetAttribute('Mode'))` -> normal; `_G.forceMode('hard')` -> imprime el cambio y la partida reinicia en Dia 1; `print(workspace:GetAttribute('Mode'))` -> hard; el cliente (Output cliente) muestra el arranque de HardClient. Para el lobby: publicar/abrir lobby.rbxlx, abrir el atril de modificadores y alternar el modo (no se puede viajar en Studio: Queue.blockedReason)."
+      },
+      {
+        "id": "rules-cycle",
+        "title": "Rules (politica por modo), ciclo dia/noche duro, curva de venta y cortes de la historia",
+        "depends_on": ["foundation-mode-flag"],
+        "doc_sections": [
+          "1 (sin fragmentos/finales)",
+          "2",
+          "7 (sanacion de grietas, red contra espirales)",
+          "8 (condiciones apiladas, venta baja)",
+          "9 (reglas del mazo, solo preparar)"
+        ],
+        "goal": "Un unico punto de politica `Rules` por modo y que el ciclo (dia 1 de 300 s, ciclo de 540 s, noche 60%->75%, aviso 30 s, resumen 8 s), las condiciones, la curva de venta, la curacion de grietas, la piedad x1.5 y los cortes de la historia (sin fragmentos, Carta, Ojo ni Final 3) funcionen en modo dificil sin tocar el normal.",
+        "create_files": ["src/game/shared/Rules.ts"],
+        "modify_files": [
+          {
+            "path": "src/game/shared/Rules.ts",
+            "change": "Archivo nuevo (ver detalles). Si la rebanada anterior creo un stub, reemplazarlo."
+          },
+          {
+            "path": "src/game/server/run/Run.ts",
+            "change": "rules() devuelve rulesFor(this.gameMode). fragment() (l.320-324): `if (!this.rules().storyOn) return;`. pityChance (l.217-229): multiplicar por this.rules().pityMult y min(1,..). Agregar `score(nights: number): number` = math.floor(nights * this.modsMultiplier() * 100) / 100 (la usa persistence luego)."
+          },
+          {
+            "path": "src/game/server/cycle/DayNight.ts",
+            "change": "runForever (l.272-291): día = Run.rules().dayLength(this.day + 1) (this.day aun no se incrementa hasta runPhase l.300: el dia N es this.day+1), noche = Run.rules().nightLength(this.day) * (Run.hasMod('NochesLargas') ? 1.5 : 1); runPhase (l.302): duskAt = phaseLength - Run.rules().duskWarning; start() (l.178) y despues de waitForReady republicar PhaseEnds con rules().dayLength(1). Agregar metodo solo Studio `debugJump(day: number, phase: DayPhase)` que fija this.day = day-1 y termina la fase actual (restartRequested no; usar elapsed = length) para pruebas."
+          },
+          {
+            "path": "src/game/server/cycle/Nights.ts",
+            "change": "Constantes por Rules: decide() (l.276-327): usa rules().conditionsFromNight en vez de Config.CONDITIONS_FROM_NIGHT y rules().doubleChance(night) en l.290; rewardSurvivor (l.255-262): rules().crackSelfHealNights y rules().grietaHealNights; NIGHT_ACHIEVEMENTS.get(night) (l.263) -> rules().nightAchievement(night); final3Loaded (l.62-67) devuelve false si !rules().storyOn; payDawn: usar Run.score(survivedTo) en vez de la formula repetida (l.224). Agregar gancho `readonly announcers: (() => string | undefined)[] = []` y que onDusk (l.129-135) y publish (l.330-335) junten sus lineas al texto del aviso del atardecer y a NightModText (los usan lampara, entrada, niebla, variante)."
+          },
+          {
+            "path": "src/game/server/economy/Shop.ts",
+            "change": "sellMultiplier (l.69-73): Config.sellMult(getDay) -> Run.rules().sellMult(getDay) y el bono de espiral (1 + rules().spiralSellBonus)."
+          },
+          {
+            "path": "src/game/client/menus/ShopUi.ts",
+            "change": "todaysSellMultiplier (l.28-37): usar rules().sellMult(readWorld('DayNumber') ?? 1) de client/Mode.ts."
+          },
+          {
+            "path": "src/game/client/hud/DawnUi.ts",
+            "change": "l.178: task.delay(rules().dawnSummary, ...)."
+          },
+          {
+            "path": "src/game/server/run/Death.ts",
+            "change": "l.84-88 (reaparecer al amanecer): loadCharacter(player, Run.rules().dawnRespawnHealth) (1 normal, 0.5 duro)."
+          },
+          {
+            "path": "src/game/server/cycle/Deck.ts",
+            "change": "final3Loaded (l.27-31 y 180-182): false si !Run.rules().storyOn."
+          },
+          {
+            "path": "src/game/server/world/refuge/SolTable.ts",
+            "change": "l.43-44: `if (Run.rules().storyOn) { Run.fragment(...); Remotes.SolNote.fireAll(n) }`."
+          },
+          {
+            "path": "src/game/client/Mode.ts",
+            "change": "export function rules(): RuleSet { return rulesFor(currentMode()); }"
+          },
+          {
+            "path": "src/game/server/hard/HardDebug.ts",
+            "change": "Registrar `night(n)` -> DayNight.debugJump(n,'Night') y `day(n)`."
+          }
+        ],
+        "details": "Rules.ts (game/shared): `export interface RuleSet { mode: GameMode; storyOn: boolean; day1Length: number; dayLength(day:number):number; nightLength(night:number):number; duskWarning:number; dawnSummary:number; sellMult(night:number):number; doubleChance(night:number):number; conditionsFromNight:number; crackSelfHealNights:number; grietaHealNights:number; pityMult:number; spiralSellBonus:number; dawnRespawnHealth:number; gameOverLobbyDelay:number; nightAchievement(night:number):string|undefined; partOrder: RefugePartId[] (se completa en shelter) }`. NORMAL_RULES delega literalmente: dayLength = day===1?Config.DAY1_LENGTH:Config.DAY_LENGTH, nightLength=Config.nightLength, duskWarning=Config.DUSK_WARNING, dawnSummary=Config.DAWN_SUMMARY, sellMult=Config.sellMult, doubleChance=Config.doubleChance, conditionsFromNight=Config.CONDITIONS_FROM_NIGHT, heal=Config.CRACK_SELF_HEAL_NIGHTS/GRIETA_HEAL_NIGHTS, pityMult=1, spiralSellBonus=Config.SPIRAL_SELL_BONUS, dawnRespawnHealth=1, gameOverLobbyDelay=16, nightAchievement = tabla NIGHT_ACHIEVEMENTS (mover la tabla de Nights.ts:49-55 a Rules o exportarla), storyOn=true. HARD_RULES (todo de Config.HardMode H): nightShare(N)=math.min(H.NIGHT_SHARE_MAX, H.NIGHT_SHARE_START + H.NIGHT_SHARE_STEP*(N-1)); nightLength(N)=math.floor(H.HARD_CYCLE_LENGTH*nightShare(N)); dayLength(1)=H.HARD_DAY1_LENGTH, dayLength(N>=2)=H.HARD_CYCLE_LENGTH-nightLength(N) (Noche 1=324 s, Noche 3=356 s, N>=6: 405 s noche y 135 s dia); duskWarning=H.HARD_DUSK_WARNING; dawnSummary=H.HARD_DAWN_SUMMARY; sellMult(N)=Config.sellMult(math.min(N,12)) * (N>=H.SELL_DROP_FROM ? 1 - math.min(H.SELL_DROP_MAX, H.SELL_DROP_STEP*(N-H.SELL_DROP_FROM+1)) : 1) (el multiplicador normal queda congelado en N12); conditionsFromNight=4; doubleChance(N)= N>=5 ? 0.30 : 0 (extra key HARD_DOUBLE_FROM=5, HARD_DOUBLE_CHANCE=0.3 en la zona 'no esta en el anexo'); crackSelfHealNights=H.CRACK_SELF_HEAL_NIGHTS(3); grietaHealNights=H.GRIETA_HEAL_NIGHTS_HARD(4); pityMult=H.HARD_PITY_MULT; spiralSellBonus=0 (la red contra espirales dura abarata consumibles, ver consumables-lamp); dawnRespawnHealth=0.5; gameOverLobbyDelay=45; storyOn=false; nightAchievement(N)= N==10 'hard_noche10', 15 'hard_noche15', 20 'hard_noche20' (los ids se declaran en persistence-records-titles; devolver strings ya). `rulesFor(mode)` devuelve el set. IMPORTANTE: grep y enrutar TODO uso de Config.DAY1_LENGTH, DAY_LENGTH, DUSK_WARNING, DAWN_SUMMARY, nightLength(, sellMult(, doubleChance(, CRACK_SELF_HEAL_NIGHTS, GRIETA_HEAL_NIGHTS, DAY_RESPAWN_HEALTH, CONDITIONS_FROM_NIGHT en src/game (servidor y cliente: p. ej. Eco/ambience pueden leer DUSK_WARNING). Dejar los de modo normal exactos.\nCondiciones: en duro las condiciones del modo normal (Roja, Ciega, De Muchos, Silenciosa, De Ecos) 'tambien se juntan' -> decide() ya las apila; solo cambian conditionsFromNight y doubleChance. NochesLargas no esta en MODIFIERS duros, asi que DayNight.ts:288 no necesita cambio.\nFragmentos/Carta/Ojo: Run.fragment es el cuello (se llama desde ~20 sitios); Endings.someoneHasLetterAndEye no se ejecuta en duro porque HardPhase intercepta (siguiente rebanada). El Visitante y el Final 3 se cierran sacando la carta del catalogo (rebanada del mazo) y final3Loaded=false.\nPrecaucion de cambio de dia: DayNight.runForever lee `this.day` ANTES de que runPhase lo incremente (l.279 vs l.300), por eso dayLength(this.day + 1).\nHeredado: el tartamudeo del reloj (DayNight.ts:325-328) se mantiene en duro.",
+        "acceptance": [
+          "npm run format && npm run build && npm run check en verde.",
+          "Modo normal: tiempos de dia/noche, precios y curaciones identicos (los RuleSet normal solo delegan).",
+          "`_G.forceMode('hard')` -> dia 1 dura 300 s; `_G.hard.night(1)`: PhaseEnds - ahora ~324 s; `_G.hard.night(6)`: noche de 405 s y el dia siguiente de 135 s; el aviso de atardecer sale a los 30 s del final del dia.",
+          "El panel de amanecer en duro dura 8 s; el precio de venta de la Noche 13 baja 5 % y el de la 20 queda en 60 % del multiplicador de N12 en servidor y en ShopUi.",
+          "En duro Run.fragment() no da fragmentos (Collection.has('fragments', ...) no cambia) y no sale el aviso SolNote al entregar."
+        ],
+        "studio_test": "`_G.forceMode('hard')`; `_G.hard.night(1)` y mirar workspace:GetAttribute('PhaseEnds') - workspace:GetServerTimeNow(); `_G.hard.night(13)` y comprobar el precio en la tienda; `_G.hard.day(6)` y comprobar que el dia dura 135 s. Entregar un objeto con `Run.deliver` desde la barra de comandos no debe crear fragmento."
+      },
+      {
+        "id": "persistence-records-titles",
+        "title": "Persistencia del modo: modificadores duros, titulos, tablas de record y puntaje",
+        "depends_on": ["rules-cycle"],
+        "doc_sections": [
+          "11 (titulos, tablas, modificadores)",
+          "13 (tablas solo con partidas validadas)",
+          "14 (datastore)"
+        ],
+        "goal": "Que las noches de modo dificil nunca contaminen los records normales; que existan Sin lampara y Sin respiros con su multiplicador y logro; que Insomnio / Presa dificil / Noche eterna se vean junto al nombre en el juego y en el lobby; y que existan las tablas global, semanal, amigos y de puntaje.",
+        "create_files": [
+          "src/common/server/Titles.ts",
+          "src/common/shared/PlayerTitle.ts",
+          "src/lobby/client/HardBoardUi.ts",
+          "src/game/server/hard/HardRecords.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/common/shared/Catalog.ts",
+            "change": "ACHIEVEMENTS (l.37-179): agregar hard_fase2 ('Sol murio'), hard_noche10 ('Insomnio'), hard_noche15 ('Presa dificil'), hard_noche20 ('Noche eterna') con desc. MODIFIERS (l.250-286): agregar SinLampara (recordMultiplier HARD_MOD_MULTIPLIERS.SinLampara, unlockedBy 'hard_fase2', modes ['hard']) y SinRespiros (1.4, unlockedBy 'hard_noche10', modes ['hard']). Exportar `TITLES: { achievement: string; title: string }[]` ordenados de mayor a menor: hard_noche20 'Noche eterna', hard_noche15 'Presa dificil', hard_noche10 'Insomnio'."
+          },
+          {
+            "path": "src/common/server/Collection.ts",
+            "change": "Campos nuevos en SavedData (l.62-80), emptyData (l.82-97), sanitize (l.100-153), merge (l.156-181) y toPlainTable (l.183-194) (RIESGO R5: si falta uno se borra al guardar): `hardBest`, `hardBestScore`, `hardWeek`, `hardWeekBest`. submitRecord(player, nights, score?, mode: GameMode = 'normal') (l.336-361) escribe en las claves de su modo; records(player, mode = 'normal') (l.407-425) y snapshot (l.440-463) devuelven ambos. CollectionRemotes.CollectionSnapshot.records (CollectionRemotes.ts:9-23): agregar `hardBest?`, `hardBestScore?`, `hardWeekBest?`."
+          },
+          {
+            "path": "src/common/server/Records.ts",
+            "change": "Parametrizar por modo sin tocar las claves normales: STORE_PREFIX 'ObjetosPerdidos_Diario_' (normal, exacto) y 'ObjetosPerdidos_Hard_Diario_' (duro); submit(player, nights, mode='normal') y top(count, mode='normal') con cache de 60 s por modo."
+          },
+          {
+            "path": "src/game/server/hard/HardRecords.ts",
+            "change": "Singleton con las tablas duras: global historica (OrderedDataStore 'ObjetosPerdidos_Hard_Global_v1', UpdateAsync max), semanal ('ObjetosPerdidos_Hard_Semana_' + weekKey() de common/shared/Daily.ts:14-18), puntaje ('ObjetosPerdidos_Hard_Puntaje_v1', valor = math.floor(score*100) por R6 solo enteros), amigos (Players:GetFriendsAsync(userId) paginado, tope 50 ids, GetAsync del global por amigo, cache 120 s). API: submit(player, nights, score) (solo si Run.isValid(player) y no IsStudio forzado), top(kind, count), friendsTop(player)."
+          },
+          {
+            "path": "src/game/server/run/Run.ts",
+            "change": "Agregar `private readonly invalid = new Set<Player>()`; markInvalid(player), isValid(player): boolean (limpiar en restart())."
+          },
+          {
+            "path": "src/game/server/cycle/Nights.ts",
+            "change": "payDawn (l.216-227): si Run.isHard() -> HardRecords.submit + Collection.submitRecord(...,'hard') y NO llamar Records.submit normal; sino igual que hoy. (HardRecords no se puede importar desde Nights si hard/ importa Nights: invertir con un gancho `Nights.recordSink?: (player, nights) => void` asignado por HardServer.start(); en normal queda undefined y se usa el camino de hoy.)"
+          },
+          {
+            "path": "src/game/server/run/Endings.ts",
+            "change": "finishFor (l.64-90): record segun Run.mode() usando el mismo gancho; best/newBest leidos de Collection.records(player, Run.mode()); usar Run.score() en l.67."
+          },
+          {
+            "path": "src/lobby/server/Boards.ts",
+            "change": "buildRecords (l.103-147): sin cambios para la tabla normal. Agregar buildHardBoard(parent): un tablero 'Record dificil' (misma buildBoard, color distinto) con ProximityPrompt que abre el panel de tablas (Remotes.OpenHardBoard). Handler Remotes.AskHardTable (kind validado contra ['today','week','all','friends','score']) responde Remotes.HardTable.fireClient(player, kind, rows) con rate limit de 1 pedido / 3 s por jugador. Dato del tablero: HardRecords es de game/; en el lobby usar Records de common/server (mover las funciones de las tablas duras a common/server/Records.ts para que ambos places las usen; HardRecords del juego solo escribe)."
+          },
+          {
+            "path": "src/lobby/shared/Remotes.ts",
+            "change": "OpenHardBoard (ServerToClient), AskHardTable (ClientToServer<[kind:string]>), HardTable (ServerToClient<[kind:string, rows:{name:string; value:number}[]]>)."
+          },
+          {
+            "path": "src/lobby/client/HardBoardUi.ts",
+            "change": "Panel Ui.panel con pestanas (Ui.tabs en common/client/ui/Panel.ts:132) Hoy/Semana/Historico/Amigos/Puntaje; filas con Ui.row; startHardBoardUi() en lobby/client/main.client.ts. Textos en lobby/shared/Story.ts."
+          },
+          {
+            "path": "src/common/client/NameTags.ts",
+            "change": "addTag (l.12-47): leer PlayerTitle (readTitle(player)) y mostrar una segunda linea pequena (Fonts.hand, Colors.inkSoft) bajo el nombre; onTitleChanged para actualizar. Sirve en lobby y juego (common)."
+          },
+          {
+            "path": "src/lobby/server/Boards.ts",
+            "change": "En el tablero 'Record dificil' y en el diario mostrar el titulo junto al nombre si la fila lo trae (agregar `title` a DailyRow solo para el tablero duro: se lee del atributo del jugador conectado, no del datastore)."
+          },
+          {
+            "path": "src/game/server/main.server.ts",
+            "change": "Sin cambios (HardRecords se arranca desde HardServer.start())."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "Agregar HardRecords.start() (asigna Nights.recordSink y Endings.recordSink)."
+          }
+        ],
+        "details": "PlayerTitle.ts (common/shared): `readTitle(player): string | undefined` y `writeTitle(player, title?)` con el atributo 'Title' (tipado aqui, no en WorldState del juego, porque lo usan los dos places). common/server/Titles.ts: clase TitleService con start() (se arranca en main.server de AMBOS places junto a Collection.start()): Collection.loaded.connect(p => refresh(p)); y se actualiza cuando Collection otorga un logro (agregar a Collection `readonly awarded = new Signal<[player, id]>()` en grant() l.468-480 si no existe). refresh: primer TITLES cuyo achievement tenga Collection.has -> writeTitle. Lobby: agregar `startSafely('Titles', () => Titles.start())` en lobby/server/main.server.ts y en game/server/main.server.ts (comunes).\nNights.rewardSurvivor da el logro por rules().nightAchievement(night) (ya hecho en rules-cycle; aqui existen los ids). En duro los logros de noche normales (noche_10/20/30, NIGHT_ACHIEVEMENTS) NO se dan (R8).\nPuntaje = noches x producto de modificadores (Run.score). Con SinLampara+SinEco+SinRespiros = 1.5*1.3*1.4 = 2.73 (comprobar con un assert en un `demo()` de un archivo de prueba pequeno en tools/ o un print en HardDebug: `_G.hard.score(10)`).\nRiesgos a respetar: R6 (enteros), R7 (alcance por modo ya hecho en foundation), R11 (partida dura nunca escribe Records.submit normal ni bestScore normal), doc 13: 'las tablas solo aceptan partidas validadas' -> Run.isValid (lo marca AFK/IsStudio en la ultima rebanada; aqui IsStudio no valida: HardRecords.submit retorna si RunService.IsStudio()).\nEl 'modo de la partida' que guarda el record es el de Run.mode() al momento del envio (no cambia en la partida).",
+        "acceptance": [
+          "Build y check en verde; en modo normal las claves de datastore y los campos de Collection normales no cambian (sanitize/merge conservan lo guardado).",
+          "Colección: un jugador con datos viejos carga sin perder nada (campos hard* con default 0).",
+          "Terminar un amanecer en duro NO sube best/weekBest normales ni la tabla diaria normal.",
+          "Los titulos aparecen bajo el nombre en juego y lobby cuando existe el logro.",
+          "SinLampara y SinRespiros aparecen solo en el panel del modo dificil, bloqueados con el nombre del logro."
+        ],
+        "studio_test": "En Studio: `_G.forceMode('hard')`, llamar `_G.hard.award('hard_noche10')` (agregar al HardDebug un atajo a Collection.award) y ver el titulo sobre el personaje en un segundo cliente (Local Server 2 jugadores); verificar con Collection.records(player,'hard') en la barra de comandos. Las tablas del lobby se prueban con el datastore de Studio habilitado (API Services)."
+      },
+      {
+        "id": "phases-sol-death-retry",
+        "title": "Fases 1/2, pantalla 'Sol murio', HUD de record, tienda de supervivencia y boton 'Otra vez'",
+        "depends_on": ["persistence-records-titles"],
+        "doc_sections": [
+          "1",
+          "7 (despertar con 50 %, grietas)",
+          "11 (Otra vez en menos de 10 s)",
+          "15 (abandono Sol murio)"
+        ],
+        "goal": "Que entregar el 8.o objeto no dispare ningun final normal sino la pantalla de 3 lineas y el paso a la Fase 2 (sin objetos perdidos, sin Pala/Detector/Mochila en la tienda, HUD 'Record: N noches'), y que al terminar la partida el jugador pueda pulsar 'Otra vez' y empezar una partida nueva en la Noche 1, en el mismo servidor, en menos de 10 s.",
+        "create_files": [
+          "src/game/server/hard/HardPhase.ts",
+          "src/game/client/hard/SolDeathUi.ts",
+          "src/game/shared/story/hard/HardStory.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/server/run/Run.ts",
+            "change": "RunState: `survival: boolean` (false). Metodos `isSurvival()` y `setSurvival(on)` que publican writeWorld('HardPhase', on ? 2 : 1) en publish(). Se reinicia en restart() via newRunState. `attempt` (contador de reintentos que NO se borra en restart, sube en cada restart si isHard) y newRunState(seedOffset) -> seed: daySeed() + attempt * 7919 solo en duro (cada reintento cambia la baraja)."
+          },
+          {
+            "path": "src/game/shared/WorldState.ts",
+            "change": "WorldAttributes: `HardPhase: number`."
+          },
+          {
+            "path": "src/game/server/hard/HardPhase.ts",
+            "change": "Sistema nuevo (ver detalles)."
+          },
+          {
+            "path": "src/game/server/run/Endings.ts",
+            "change": "(a) start(mode): en duro NO conectar Run.allDelivered (HardPhase lo hace). (b) Guardar los hilos de volver al lobby: `private lobbyTimer?: thread`; `scheduleLobby(seconds)` cancela el anterior con task.cancel y usa task.delay (patron DiaSinFin.ts:51); onAllOut (l.217-228) usa Run.rules().gameOverLobbyDelay; final3 (l.155) y el voto usan scheduleLobby; restart() (l.121-127) cancela el hilo (R2/R4). (c) FinalChoice (l.101-105): pasa a recibir `choice: string`: 'lobby' -> toLobby() (como hoy); 'again' -> solo si Run.isHard() && this.ending: this.restart() y Remotes.FinalClosed.fireAll(). Validar typeIs(choice,'string'). (d) restart(): ademas llama Run.restart() ya existente; nada mas (los sistemas duros se reinician por Run.restarted). (e) onAllOut ya funciona en duro (3 grietas)."
+          },
+          {
+            "path": "src/game/shared/Remotes.ts",
+            "change": "FinalChoice (l.208): ClientToServer<[choice: string]>; agregar FinalClosed (ServerToClient), HardSolDeath (ServerToClient), FinalScreen.hard?: boolean (l.114-133). Mantener FinalScreen.kind sin tocar."
+          },
+          {
+            "path": "src/game/client/menus/FinalUi.ts",
+            "change": "buildLobbyButton (l.138-156) manda Remotes.FinalChoice.fireServer('lobby'). Segundo boton 'Otra vez' (Ui.button + Ui.glyphHint Enum.KeyCode.R/ButtonY) solo visible si final.hard; fireServer('again'). Remotes.FinalClosed.onClient -> ocultar el modal. Exportar typeOut (l.40-54) a client/hard/Typewriter.ts o simplemente `export`."
+          },
+          {
+            "path": "src/game/server/economy/Shop.ts",
+            "change": "buyUpgrade (l.163-182): si Run.isSurvival() rechazar 'Shovel','Detector','Bag' (Notify con HardStory.shopLocked)."
+          },
+          {
+            "path": "src/game/client/menus/ShopUi.ts",
+            "change": "showUpgrades (l.169-198): saltar Shovel/Detector/Bag si readWorld('HardPhase') === 2; affectsShop (l.40-51) incluye 'HardPhase'."
+          },
+          {
+            "path": "src/game/client/hud/cards/StatsCard.ts",
+            "change": "buildSolRow/refresh (l.105-155): si readWorld('HardPhase') === 2 ocultar los 8 puntos y mostrar un label 'Record: N noches' (HardStory.hudRecord(n), n = max(0, DayNumber - (Phase==='Night' ? 1 : 0)))."
+          },
+          {
+            "path": "src/game/client/hud/SolMessages.ts",
+            "change": "showChat/showWhisper no muestran nada cuando HardPhase === 2 (Sol murio)."
+          },
+          {
+            "path": "src/game/server/world/refuge/SolTable.ts",
+            "change": "Quitar el prompt 'Entregar' (o dejarlo deshabilitado) cuando Run.isSurvival(); deliverAll ya solo corre con objetos cargados."
+          },
+          {
+            "path": "src/game/client/hard/HardClient.ts",
+            "change": "Arrancar startSolDeathUi."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "Agregar HardPhase.start() primero."
+          }
+        ],
+        "details": "HardPhase (singleton): estado `pending=false`. start(): `Run.allDelivered.connect(whenHard(() => this.onSolDied()))`, `DayNight.nightStarted.connect(whenHard(() => this.promote()))`, `Run.restarted.connect(() => { pending=false })`. onSolDied(): pending = true; Run.awardAll('hard_fase2'); Remotes.HardSolDeath.fireAll(); Remotes.Notify con HardStory.solDied; apaga el bote? (no). NO setear Endings.ending. promote(): si pending && !Run.isSurvival(): Run.setSurvival(true); pending=false; Remotes.Notify.fireAll(HardStory.survivalBegins). Si el 8.o se entrega de noche, la Fase 2 empieza en la noche siguiente (decision tomada). Piedad: ya no hay objetos libres (Run.freeLost vacio => pityChance=0, Run.ts:218-220) y Digging.resolve cae a la tabla comun; no hay que tocar Digging. Verificar que ninguna carta/Eco use lostSpot en fase 2 (Eco.ts:611, events/Televisores.ts:137, LugarVerde.ts:111, Piscina.ts:86 ya manejan undefined).\nHardStory.ts (story/hard): `export const HardStory = { solDeath: ['Sol murio.', 'Gracias por devolver todo. Ya no queda nada que buscar.', 'Ahora la meta es otra: sobrevive todas las noches que puedas.'], hudRecord: (n:number) => `Record: ${n} noches`, again: 'Otra vez', ... }` (la cadena del anexo `HardMode.Texts.SolDeath` vive aqui; comentario que apunta al anexo). Con tildes reales (Sol murió.).\nSolDeathUi (clase SolDeathUi con constructor que arma pantalla negra a pantalla completa con Ui.screenGui + Ui.card, start() conecta Remotes.HardSolDeath): linea 1 en grande, luego 2 y 3 con typeOut (PAUSE ~1.6 s); camara Scriptable mirando la mesa de Sol (World.solTable.anchor via un Remote? usar workspace.Refuge folder: buscar la Part por nombre; si falla, solo fundido a negro 55 %); se puede continuar (boton Ui.button + glyph) tras 6 s y se cierra solo a los 14 s; registerModal con silent y onBack vacio; restaurar CameraType.Custom. Registrar tiempo visto para la metrica de abandono (enviar Remotes.SolDeathSeen no es necesario: el servidor mide con HardSolDeath y el primer movimiento).\nOtra vez <10 s: DayNight.restart() (DayNight.ts:246-249) termina la fase en el siguiente paso de 0.1 s y runForever hace this.day = 0; PlayerData.resetAll y Death.reset recargan personajes. Sistemas con Run.restarted ya se reinician (lista de 9 en el mapa). Los sistemas duros nuevos deben suscribirse tambien.\nCoop: el primer jugador que pulsa 'Otra vez' reinicia para todos (documentado); quien quiera salir pulsa lobby (teletransporta a todos como hoy).",
+        "acceptance": [
+          "Build/check verdes; en normal el boton del lobby sigue funcionando (choice 'lobby') y los finales 1/2/3 no cambian.",
+          "Duro: entregar el 8.o objeto muestra las 3 lineas, no aparece FinalUi, no hay voto de bucle ni finales; el HUD cambia a 'Record: N noches' al empezar la noche siguiente; la tienda no ofrece Pala/Detector/Mochila.",
+          "Duro: al perder las 3 grietas de todos sale la pantalla final con 'Otra vez' y 'Volver a la sala de espera'; 'Otra vez' reinicia en menos de 10 s en Noche 1 y NO te expulsa al lobby a los 16/45 s (temporizador cancelado).",
+          "Cada reintento cambia la semilla (distinta baraja)."
+        ],
+        "studio_test": "`_G.forceMode('hard')`; en la barra de comandos: entregar los 8 con un bucle sobre Config.LOST_ITEMS llamando Run.deliver(id) (agregar `_G.hard.deliverAll()` al HardDebug); ver pantalla Sol murio; `_G.hard.night(2)`; quitar todas las grietas (`_G.hard.kill()` -> PlayerData grietas = max) para ver el final y pulsar Otra vez; medir el tiempo hasta Dia 1."
+      },
+      {
+        "id": "noise-presence-posture",
+        "title": "Ruido, presencia del jugador (agacharse, caminar sigiloso, quedarse quieto, lampara manual)",
+        "depends_on": ["rules-cycle"],
+        "doc_sections": ["5", "13 (servidor manda)", "12 (coop: el que hizo mas ruido)"],
+        "goal": "Que exista el bus de ruido con radios, el estado de postura de cada jugador validado en el servidor (de pie/correr, sigiloso, agachado, quieto, lampara apagada) y los emisores de ruido de cavar y comerciar, listo para que el hijo lo consuma. Entra la entrada de teclado/mando.",
+        "create_files": [
+          "src/game/server/hard/Noise.ts",
+          "src/game/server/hard/Presence.ts",
+          "src/game/server/hard/NoiseSources.ts",
+          "src/game/client/hard/PostureInput.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/shared/WorldState.ts",
+            "change": "PlayerAttributes (l.40-66): `Posture: 'stand' | 'sneak' | 'crouch'`, `LampOn: boolean`, `Frozen: boolean`, `HiddenIn: string`."
+          },
+          {
+            "path": "src/game/shared/Remotes.ts",
+            "change": "`Posture: ClientToServer<[crouch: boolean, sneak: boolean]>`, `ToggleLamp: ClientToServer`."
+          },
+          {
+            "path": "src/game/server/run/PlayerData.ts",
+            "change": "applyCharacter (l.226-247): WalkSpeed = (BASE_WALKSPEED + SPEED_PER_LEVEL*nivel) * postureMult, con postureMult leido de readPlayer(player,'Posture') (crouch HardMode.CROUCH_SPEED_MULT, sneak HardMode.SNEAK_SPEED_MULT) y WalkSpeed/JumpPower 0 si readPlayer(player,'Frozen'); applyLamp (l.250-267): `light.Enabled = readPlayer(player,'LampOn') !== false`. En modo normal Posture/Frozen/LampOn nunca se escriben, asi que no cambia nada."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "Agregar Noise (no tiene start), Presence.start(), NoiseSources.start()."
+          },
+          {
+            "path": "src/game/server/hard/HardDebug.ts",
+            "change": "`noise(radius)` emite ruido en tu posicion; `presence()` imprime el estado."
+          },
+          {
+            "path": "src/game/client/hard/HardClient.ts",
+            "change": "Arrancar startPostureInput."
+          },
+          {
+            "path": "src/common/client/animation/PlayerAnimation.ts",
+            "change": "Pose agachada/sigilosa leyendo el atributo Posture del personaje (jugador): bajar caderas y torso inclinado; CameraOffset en Humanoid del jugador local -0.6 al agacharse (PostureInput)."
+          }
+        ],
+        "details": "Noise.ts (hoja pura: importa Config y Signal): `export type NoiseKind = 'dig'|'trade'|'flare'|'run'|'walk'|'door'|'crouch'|'throw'|'lure'|'bark'|'radio'`; `interface NoiseEvent { position: Vector3; radius: number; kind: NoiseKind; source?: Player; at: number; decoyKey?: string }`; clase NoiseBus: `emit(position, radius, kind, source?, decoyKey?)` aplica `radius * this.scale()` (escalas por clave via setScale(key,k)/clearScale: Lluvia ruidosa 0.5, Silencio total otros) y empuja a una cola circular (max 64) y `fired: Signal<[NoiseEvent]>`; `since(t: number): NoiseEvent[]`; `lastLoudAt(player): number` y `loudnessLast30s(player): number` (suma de radios en los ultimos 30 s) para la prioridad coop; `prune()` cada llamada. La consulta del hijo es 5 veces por segundo (doc 14) con `since(lastPoll)`.\nPresence.ts: singleton; `state: Map<Player, {posture, stillSince?, speed, inRefuge, runStamp}>`; bucle task.spawn cada 0.25 s por jugador vivo (Digging/Detector.ts:34-36 como plantilla): velocidad horizontal = delta de HumanoidRootPart.Position / dt; quieto si < 0.5 studs/s (umbral usado por Eco.ts:298-302); 'run' = velocidad > 0.7 * WalkSpeed sin sneak/crouch, 'walk' = sneak; emite NOISE_RUN (25) a lo mas 1 vez/s por jugador en carrera, NOISE_WALK (10) en sigilo/caminar lento, NOISE_CROUCH (3) agachado en movimiento, 0 quieto; cruce de la frontera del refugio (Config.isInRefuge) -> NOISE_DOOR (20) y guarda `returnClock = Lighting.ClockTime` (la capa 'regreso' del mapa de calor lo usa). API: `isHiding(player, sonPosition): boolean` (agachado, quieto >= HIDE_STILL_TIME, LampOn false, distancia > HIDE_MIN_DIST y SIN linea de vista: la linea la comprueba el hijo con su raycast; Presence solo da `crouch/stillFor/lampOn`), `stillFor(player)`, `lampOn(player)`, `posture(player)`, `setHidden(player, id?)` (Hideouts, escribe 'HiddenIn'), `noteAction(player)` (para AFK). Remotes.Posture.onServer: typeIs(boolean) x2, sneak y crouch exclusivos, el servidor decide WalkSpeed (PlayerData.sync). Remotes.ToggleLamp.onServer: alterna 'LampOn' solo si el jugador tiene Lamp nivel > 0 (PlayerData.level) y no esta 'dead'/forzado (lamparas se completan en consumables-lamp).\nNoiseSources.ts: Digging.dug.connect(whenHard((player, pos) => Noise.emit(pos, H.NOISE_DIG, 'dig', player))) (Digging.ts:92, se dispara por golpe real en l.320); Shop.sold.connect -> NOISE_TRADE en la posicion del cajon (World.sellBin), Shop.bought.connect (kind 'item'/'part'/'upgrade') -> NOISE_TRADE en la posicion de la tienda (campana).\nPostureInput (cliente, class PostureInput con start()): ContextActionService.BindActionAtPriority con prioridad < Modals 3000: LeftControl alterna agachado (Enum.KeyCode.LeftControl, mando ButtonL3), LeftShift mantiene sigilo (mando ButtonR3 mantenido), L alterna lampara (mando Enum.KeyCode.ButtonSelect? usar DPadUp); manda Remotes.Posture/ToggleLamp; muestra una pista pequena con Ui.glyph (client/hard/HardHud mas adelante). Ninguna de esas teclas esta usada hoy (grep: no hay LeftShift/LeftControl/L). Si ProximityPrompt/Ui modal abierto (Ui.isModalOpen) ignorar.\nValidar: el cliente nunca manda velocidad; el servidor solo escala WalkSpeed por la postura.",
+        "acceptance": [
+          "Build/check verdes; en normal Posture/ToggleLamp/Frozen no tienen efecto (los remotes se ignoran si !Run.isHard()).",
+          "Duro: agacharse (LeftControl) baja la velocidad a la mitad y la animacion se agacha; cavar emite un evento de ruido de 40 studs (visible con `_G.hard.noiseLog()` que imprime NoiseBus.since(0)); correr emite 25 y sigilo 10.",
+          "Cruzar el borde del refugio emite 20 (puerta) una vez por cruce."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, correr y cavar, luego `_G.hard.noiseLog()` en la barra del servidor; con LeftControl agachado y quieto 2 s imprimir `_G.hard.presence()` y ver isHiding preparado."
+      },
+      {
+        "id": "hunt-core",
+        "title": "El hijo duro: clase HardSon y fases de caza (acecho, persecucion, perdida, busqueda, respiro)",
+        "depends_on": ["noise-presence-posture", "rules-cycle"],
+        "doc_sections": [
+          "3",
+          "5 (oido y deteccion)",
+          "13 (aparicion, atasco, un golpe nunca encadena)",
+          "14 (pathfinding)"
+        ],
+        "goal": "Reemplazar a Creature/Son en modo dificil por HardHunt/HardSon: el hijo siempre esta en una fase de caza, usa velocidad/deteccion del modo, oye el ruido, respeta que el escondido no se ve, nace lejos y a la vista, se desatora y se aleja 6 s tras un golpe. Todavia sin embestida ni cuerpo de cuatro patas.",
+        "create_files": [
+          "src/game/server/hard/hunt/HardHunt.ts",
+          "src/game/server/hard/hunt/HardSon.ts",
+          "src/game/server/hard/hunt/HuntStats.ts",
+          "src/game/server/hard/hunt/Intel.ts",
+          "src/game/server/hard/hunt/Lures.ts",
+          "src/game/server/hard/hunt/SpawnRules.ts",
+          "src/game/server/creatures/PreyKit.ts",
+          "src/game/server/creatures/Edge.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/server/creatures/Son.ts",
+            "change": "Refactor puro: mover a PreyKit.ts las funciones de modulo flat, aliveBody, outsideMap, anyoneOutside, randomDirection y la interfaz Prey (l.28-35, 43-79, 97-100) y re-importarlas. Sin cambio de comportamiento."
+          },
+          {
+            "path": "src/game/server/creatures/Creature.ts",
+            "change": "Mover edgePosition() (l.28-43) a creatures/Edge.ts (export) e importarla."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "Agregar HardHunt.start() despues de Presence/NoiseSources."
+          },
+          {
+            "path": "src/game/shared/WorldState.ts",
+            "change": "CharacterAttributes: LastHit ya existe; agregar WorldAttributes `HuntPhase: string` solo para depuracion (opcional)."
+          },
+          {
+            "path": "src/game/shared/Config.ts",
+            "change": "HardMode (zona 'no esta en el anexo'): HUNT_TICK=0.25, PATH_INTERVAL_CHASE=0.5, PATH_INTERVAL_OTHER=2, NOISE_POLL=0.2, HARD_SON_HIP=0.9, SPAWN_MIN_PLAYER_DIST=40, SPAWN_BACK_SAFE_DIST=90."
+          },
+          {
+            "path": "src/game/server/cycle/Nights.ts",
+            "change": "Sin cambios (HardHunt lee Nights.has('Roja'|'Muchos'|'Silenciosa'))."
+          },
+          {
+            "path": "src/game/server/run/Run.ts",
+            "change": "NightFlags (l.33-40): `noBreathers?: boolean`, `noEntry?: boolean` (la usara shelter)."
+          }
+        ],
+        "details": "Estructura: HardHunt (singleton, patron CreatureSystem de Creature.ts:50-221): start() -> DayNight.nightStarted/dayStarted/duskStarted conectados con whenHard; callTime (Roja, pico 3:17) igual que Creature.start l.116-122; Run.restarted -> despawn. onNight(): phaseId++; despawn; HardMode noche 1 SIN SON_NIGHT1_APPEAR de 40 s (siempre cazando): aparecer a los 5 s. count(): misma regla que Creature.count (l.60-69: 1 + floor(jugadores/SON_EXTRA_PER_PLAYERS), +1 desde noche 6, +1 'Muchos', tope 6) importando Config. spawnOne(): `SpawnRules.pick()` (hoja: Config+Players): hasta 12 intentos con `Edge.edgePosition()`: rechaza si algun jugador vivo a < SPAWN_MIN_PLAYER_DIST (40) o si a < SPAWN_BACK_SAFE_DIST esta detras del jugador (dot(look, dir) < -0.2) y sin linea de vista; si no hay valido escoge el mas lejano. Cada Son emite `Creature.moved.fire` (importar Creature SOLO para esa senal; Vigilia.ts:72 la usa) o, mejor, Creature gana un metodo `noteMoved(pos)` -- decidir: llamar Creature.moved.fire(position) desde HardSon en cada tick.\nHuntStats.ts (hoja): speed(N)=math.min(H.HARD_SON_SPEED_MAX, H.HARD_SON_SPEED_BASE + H.HARD_SON_SPEED_STEP*N) con los mismos modificadores que Son.currentSpeed (Son.ts:82-95: +RED_MOON_EXTRA_SPEED si Nights.has('Roja'), x(1-VICTIM_SON_SLOW) si Run.isVictim(), x(1-nightFlags.sonSlow), + extra si nightFlags.redPeak > os.clock()) -- copiar sin modificar Son; detect(N)=min(HARD_SON_DETECT_MAX, BASE + STEP*N) (x2 si el presa tiene LampOn; x niebla/variante via Intel hooks, ver escalation). \nHardSon (class, una por hijo; recibe `variant: HuntVariant` con defaults {scale:1, speedMult:1, damage:H.HARD_SON_DAMAGE, usesPath:true, fearsLight:false, canEnterShelter:true}): modelo desde CreatureLook.create (appearances/Creature.ts:389) por ahora igual que Son (el cuerpo de cuatro patas llega en charge-quadruped-signals); Humanoid R15 con HipHeight H.HARD_SON_HIP, colision 'Creature' (copiar Son.ts:131-151), root.SetNetworkOwner(undefined). Tick HUNT_TICK; fases: type HuntPhase = 'stalk'|'chase'|'lost'|'search'|'breather'|'retreat'|'stun'. SetAttribute('Mode', ...) con un valor (stalk='wander' hasta que SonAnimation entienda mas; chase='chase'; lost/search='wander'; breather='wander'). Transiciones (todas con H.*):\n - stalk: dura rng(STALK_TIME); lo sigue a distancia STALK_DISTANCE alrededor de la presa objetivo (punto en un anillo detras de el, nunca ataca); pasa a chase si ve a un jugador a < 30 studs o si hay ruido FUERTE (kind dig/trade/flare/run/throw/lure) dentro del radio y a < 60 de el; si agota el tiempo sin avistar, a search? No: el doc dice acecho 15-30 s y luego persecucion; decision: al agotar, si hay presa a < detect pasa a chase, si no a search (patrulla).\n - chase: corre hacia la presa (path cada PATH_INTERVAL_CHASE); pierde de vista Y de oido CHASE_LOSE_TIME (4 s) -> lost.\n - lost: parado 4 s (TRACK_LOST_TIME), olfatea (Sfx.at son.growl/ babble), ulula; -> search.\n - search: rng(SEARCH_TIME) s; objetivos en orden `Intel.searchTargets()` (rebanada hidingspots/learning; por ahora [ultimo punto visto, ruido mas fuerte reciente]); cada punto se visita (path cada PATH_INTERVAL_OTHER); si ve/oye -> chase; si se acaba -> breather (salvo nightFlags.noBreathers o Run.hasMod('SinRespiros'): entonces vuelve a stalk).\n - breather: rng(BREATHER_TIME) s; va al borde del mapa (Edge) y no caza, ignora la vista, se oye lejos; luego stalk.\n - retreat: tras un golpe, HUNT_HIT_RETREAT (6 s) camina lejos de la presa; sin ataques; luego stalk.\nPercepcion: `closestVisiblePrey` copia de Son.ts:339-370 con tres cambios: radio por HuntStats.detect; ignora a quien `Presence.isHiding(player, pos)` + sin LOS (el raycast ya lo da) y a readPlayer(player,'HiddenIn') (el escondite lo trata la busqueda); ignora el refugio salvo irrupcion. Oido: cada NOISE_POLL consulta Noise.since(lastPoll); evento con distancia <= radius: en stalk/search/lost -> fija `heardAt` y salta a chase si es ruido FUERTE y hay jugador a < 60, o marca punto de busqueda; en chase actualiza la ubicacion de la presa (sin LOS). Prioridad coop: entre presas elegibles se prefiere la de mayor Noise.loudnessLast30s (doc 12). Ruta: PathfindingService:CreatePath({AgentRadius=1.2, AgentHeight=H.HARD_SON_HITBOX_HEIGHT, AgentCanJump=false, AgentCanClimb=false}) con ComputeAsync cada intervalo y waypoints seguidos con MoveTo; si falla, MoveTo directo con safeGoal. Los hijos de manada (variant.usesPath=false) usan MoveTo directo.\nGolpe: `strike(prey, now, reason)`: solo si `now - lastHitAt[player] >= HUNT_HIT_RETREAT`, distancia <= 4 (HIT_DISTANCE) y `canAttack(prey)` (cerca desde hace >= 1 s: ver signals); TakeDamage(variant.damage), writeCharacter(character,'LastHit','Criatura'), registra `lastStrike`; entra a retreat. Esto sustituye a Creature.hit en duro (cooldown propio).\nDesatoro (doc 13): cada 0.5 s si goal > 5 studs y se movio < 0.5 studs durante STUCK_RESPAWN_TIME (3 s) -> PivotTo a SpawnRules.pick() (nunca junto a un jugador).\nRefugio: copiar keepOutRadius/safeGoal/seguro de Son.ts:174-183, 299-336 (usan REFUGE_EDGE y World.lightsOn): HardSon.keepOutRadius = 0 si HardHunt.isBreaching() (shelter, rebanada refuge) o variant.canEnterShelter... por ahora igual que Son. IMPORTANTE: World.ts:40 deja 'Creature' sin colision con 'Refuge'; el limite es solo codigo.\nCreature.stop()/start: main.server ya arranca Creature solo en normal. HardHunt no importa Creature salvo la senal moved.\nAtributos al cliente: model:SetAttribute('Mode', ...) con el mismo canal que Son.ts:391.\nDespawn: Son.destroy = model:Destroy(); todos los hilos terminan cuando model.Parent es nil; el estado entre noches (contadores, cooldown, aprendizajes) vive en HardHunt/Learning, no en HardSon.\nRendimiento: 1 raycast por jugador dentro del radio por hijo por tick; con MAX 6 hijos aceptable; pathfinding fuera de la persecucion cada 2 s.",
+        "acceptance": [
+          "Build/check verdes; npm run check confirma que PreyKit/Edge no crean ciclos.",
+          "Normal: Creature/Son se comportan igual (diff solo de movimiento de codigo).",
+          "Duro: de noche aparece al menos un hijo a >= 40 studs de todos y nunca en la espalda cercana; recorre acecho->persecucion->perdida->busqueda->respiro->acecho (mirar workspace HuntPhase o prints); velocidad de la Noche 10 = 19 y detecta a 70 studs.",
+          "Cavar a menos de 40 studs lo hace acudir; agachado+quieto 2 s+lampara apagada+sin linea de vista a > 8 studs no lo detecta aunque pase cerca.",
+          "Despues de un golpe no vuelve a golpear en 6 s; si se atora 3 s reaparece en el borde.",
+          "SinRespiros: sin fase de respiro."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.hard.night(3)`, mirar al hijo con el Explorer (Workspace.Criatura) y `_G.hard.phase()` (imprime fases); probar el ruido con pala; probar esconderse agachado detras de un arbusto; para el atasco: `_G.hard.stick()` encierra al hijo."
+      },
+      {
+        "id": "charge-quadruped-signals",
+        "title": "Embestida, cuerpo de cuatro patas y senales del hijo (respiracion, pasos, pasto, parpadeo)",
+        "depends_on": ["hunt-core"],
+        "doc_sections": [
+          "3 (embestida, cuatro patas, caja 1.8)",
+          "5 (senales)",
+          "13 (senal previa, embestida esquivable)"
+        ],
+        "goal": "Que el hijo embista de verdad (agacharse 0.6 s, linea recta al doble de velocidad 1.2 s, cono de 15 grados, aturdimiento 2.5 s si falla, enfriamiento 8 s), que camine en cuatro patas con caja baja, y que cada ataque tenga al menos 1 s de senal previa (respiracion a 40 studs, pasos de galope, pasto, parpadeo de la lampara).",
+        "create_files": [
+          "src/game/shared/appearances/HardCreature.ts",
+          "src/game/server/hard/hunt/Charge.ts",
+          "src/game/client/hard/LampFlicker.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/shared/appearances/Creature.ts",
+            "change": "Solo si hace falta: exportar helpers de CreatureBuilder que HardCreature reuse (build de huesos); NO cambiar create() (Hallucination.ts:11 y Son.ts lo usan)."
+          },
+          {
+            "path": "src/common/client/animation/SonAnimation.ts",
+            "change": "step (l.34-51)/basePose (l.55-99)/playSounds (l.125-150): reconocer el atributo de modelo 'Quad' (booleano) y los Mode nuevos 'stalk','windup','charge','stun','search','breather','retreat'. Quad: rotar Hips ~ -90 grados en X para el torso horizontal, brazos como patas delanteras con movimiento de galope (dos pisadas por ciclo via footTouchedGround, RigAnimation.ts:130-137), cabeza al frente; windup = agachado con las patas delanteras abajo (usar stareAmount); charge = galope maximo; stun = tumbado/aturdido. Un Mode desconocido hoy se anima como caminar (no rompe)."
+          },
+          {
+            "path": "src/game/server/hard/hunt/HardSon.ts",
+            "change": "Anadir fases 'windup','charge','stun' y el uso de Charge.ts; usar HardCreature.create(position, variant) para el modelo; respiracion posicional."
+          },
+          {
+            "path": "src/game/client/fx/CreatureFx.ts",
+            "change": "BREATH_START_DISTANCE (l.14) y divisor 15 (l.201-202): leer un atributo de mundo `BreathRange` (WorldAttributes) que HardServer escribe a BREATH_HEAR_DIST (40) en duro; el valor por defecto 25 en normal. isCreature (l.24-27) sigue valiendo (nombre 'Criatura')."
+          },
+          {
+            "path": "src/game/shared/WorldState.ts",
+            "change": "WorldAttributes: `BreathRange: number`."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "Escribir BreathRange al arrancar."
+          },
+          {
+            "path": "src/game/shared/Config.ts",
+            "change": "HardMode extras: CHARGE_MIN_DIST=8, CHARGE_MAX_DIST=35, SIGNAL_MIN_TIME=1 (la senal de 1 s), GRASS_VISIBLE_DIST=30."
+          },
+          {
+            "path": "src/game/client/hard/HardClient.ts",
+            "change": "Arrancar startLampFlicker."
+          }
+        ],
+        "details": "HardCreature.ts (appearances; sin logica): `create(position: Vector3, variant: {scale:number; quad?: true}, silent: boolean): Model` -- crea el mismo hijo con CreatureLook.create pero: atributo `Quad = true`, Rig='son' (asi Animator.ts:19-24, CreatureFx.isCreature y Hallucination siguen funcionando), HumanoidRootPart Size (2.4, H.HARD_SON_HITBOX_HEIGHT=1.8, 3.2), CFrame a HARD_SON_HIP + 0.9; escala de los huesos por variant.scale; ParticleEmitter 'Grass' bajo el cuerpo (Enabled mientras se mueve; color verde palido; Rate alto en windup para el 'pasto se aplana') visible a GRASS_VISIBLE_DIST=30 (el pasto real de Scenery.ts:256-283 no tiene registro: no tocarlo). Si el torso horizontal con los huesos actuales queda feo, agregar bones 'ForeL','ForeR','HindL','HindR' con Rig.addBone (Rig.ts:17) -- recordar scanJoints solo busca los primeros 6 s de vida (RigAnimation.ts:105-108) y setJoint ignora nombres que no existen.\nCharge.ts (hoja de HardSon): maquina { idle -> windup(0.6) -> charge(1.2) -> hit|stun(2.5) -> cooldown(8) }. Condicion de inicio (desde 'chase'): distancia entre CHARGE_MIN_DIST y CHARGE_MAX_DIST, linea de vista, cooldown listo, `canAttack` (senal >= 1 s). Windup: WalkSpeed 0, mira a la presa, Mode 'windup', Sfx.at(root,'son.growl',{volume:2}), el emisor de pasto en rafaga; al terminar fija `direction = flat unit hacia la presa` (NO reapunta; Son.chase:269 re-apunta cada tick: aqui no) y empieza charge: WalkSpeed = speed * CHARGE_SPEED_MULT y MoveTo(position + direction*60) una sola vez; cada tick (0.25 s) hace raycast corto (4 studs) al frente: si choca con una parte colisionable que no sea jugador/Creature (pared, arbol) -> falla; si algun jugador esta a <= HIT_DISTANCE y el angulo entre `direction` y el vector hacia el esta <= CHARGE_CONE (15 grados) -> HardSon.strike (reason 'charge'); al terminar CHARGE_DURATION sin golpe o con choque -> stun CHARGE_STUN (WalkSpeed 0, Mode 'stun', Sfx) -> luego cooldown CHARGE_COOLDOWN desde el fin de la embestida. Tras un golpe -> retreat. Esquivable: la linea es recta y el cono 15 grados, un paso lateral basta (doc 13).\nSenales (doc 5, todas con >= 1 s de anticipacion): (1) respiracion posicional `Sfx.loop('son.breath', root, {minDistance: 6, maxDistance: BREATH_HEAR_DIST})` guardando el Sound para variar volumen por fase (stalk mas fuerte; Silencio total x2 maxDistance, Lluvia ruidosa 0); (2) pasos de galope: SonAnimation ya reproduce son.step por pisada (l.126-133); (3) pasto: emisor; (4) parpadeo de la lampara del jugador a < LAMP_FLICKER_DIST (20): client/hard/LampFlicker.ts (class LampFlicker, start(): RunService.Heartbeat; detecta modelos 'Criatura' en Workspace (patron CreatureFx.findCreatures) y si distancia < 20 hace parpadear LOCAL la PointLight 'Lamp' del personaje propio (Brightness aleatoria cada 0.08 s), SIN zumbido para no confundirse con el apagon de la lampara). `canAttack(prey)`: HardSon mantiene `closeSince: Map<Player, number>` (desde cuando la presa esta dentro de BREATH_HEAR_DIST); solo permite charge/strike si now - closeSince >= SIGNAL_MIN_TIME. Anotar `lastSignalAt` para la metrica 'captura sin senal' (rebanada final). HardSon.strike registra `Capture.note(player, reason, ...)` mas adelante.\nColision 1.8: Humanoid R15 con HipHeight=HARD_SON_HIP y un HRP de altura 1.8; pasa por huecos bajos; PathfindingService AgentHeight 1.8; 'no sube lugares altos' = AgentCanClimb=false y se comprueba en HighPlaces (rebanada tools). Probar en Studio (riesgo: el HRP original flotaba 2 studs, appearances/Creature.ts:85-88).",
+        "acceptance": [
+          "Build/check verdes; la animacion del hijo normal no cambia.",
+          "Duro: el hijo se ve en cuatro patas, se agacha 0.6 s con gruñido antes de embestir y el pasto se aplana; la embestida es recta y se puede esquivar de lado; si falla queda aturdido ~2.5 s; hay >= 8 s entre embestidas.",
+          "Respiracion audible a 40 studs, lampara parpadea a < 20 studs (sin zumbido).",
+          "Ningun golpe sin que la presa haya estado >= 1 s dentro de 40 studs (assert/print en HardSon)."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.hard.night(3)`, acercarse y moverse de lado al ver el windup; `_G.hard.hound()` imprime el estado (fase, cooldown de embestida, closeSince)."
+      },
+      {
+        "id": "heatmap-learning",
+        "title": "Mapa de calor por servidor y aprendizaje con tope, caducidad y avisos en pantalla",
+        "depends_on": ["noise-presence-posture", "hunt-core"],
+        "doc_sections": [
+          "4",
+          "14 (mapa de calor, muestreo, consultas baratas, red)",
+          "12 (refugio: aprendizaje 'te encierras')"
+        ],
+        "goal": "Registrar por servidor las cuatro capas (excavacion, rutas, escondites, regreso), decaerlas 15 % al amanecer y detectar los 7 aprendizajes con tope 2+floor(N/6) (max 5), caducidad en 3 noches, nada antes de la Noche 3, avisandolos al instante con un mensaje central de 3 s y sonido, con efecto desde la siguiente busqueda.",
+        "create_files": [
+          "src/game/server/hard/heat/HeatMap.ts",
+          "src/game/server/hard/heat/HeatSampler.ts",
+          "src/game/server/hard/heat/Learning.ts",
+          "src/game/shared/story/hard/LearnTexts.ts",
+          "src/game/client/hard/LearnNotice.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/shared/Remotes.ts",
+            "change": "`LearnNotice: ServerToClient<[id: string, text: string]>`; DawnSummary (l.86-99): `learned?: string[]` (lo llena la ultima rebanada)."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "HeatMap.start(), HeatSampler.start(), Learning.start()."
+          },
+          {
+            "path": "src/game/client/hard/HardClient.ts",
+            "change": "startLearnNotice."
+          },
+          {
+            "path": "src/game/shared/Config.ts",
+            "change": "HardMode extras: HEAT_LATE_FROM=21, HEAT_LATE_THRESHOLD_MULT=0.75, HEAT_LATE_EXPIRE_NIGHTS=4, HEAT_BUFFER_LAYERS=3."
+          }
+        ],
+        "details": "HeatMap (hoja, solo Config/Signal): cuadricula `cells = math.ceil(Config.MAP_SIZE / H.HEAT_CELL_SIZE)` = 96 (el doc dice 64 con mapa 512; aqui el mapa es 768). Capas con `buffer.create(cells*cells)` por capa (u8, saturado a 255): 'dig' y 'route'; escondites: `Map<string, number>` (id -> usos) mas lista de usos por jugador; regreso: `Map<number(UserId), Map<number(night), number(clockHour)>>`. API: `cellOf(pos)`, `add(layer, pos, n=1)`, `addHide(id, player)`, `recordReturn(player, night, clockHour)`, `decay()` (cada valor = math.floor(v*(1-H.HEAT_DECAY)); escondites y regreso no decaen salvo que el escondite no se use en 3 noches), `top5(layer): {cell:Vector2; value:number}[]` guardado en cache `cachedTop[layer]` y recalculado al atardecer y al empezar cada busqueda (doc 14; el hijo NUNCA recorre la rejilla por frame), `clear()` (Run.restarted), `sumRoute(cells[])`.\nHeatSampler: bucle de 1 s sobre jugadores vivos fuera del refugio: ruta +1 en la celda si la velocidad horizontal > 1 (camina o corre; quieto no suma); tambien guarda `positionHistory[player]` (cola circular de 20 puntos, 1 por segundo) para el minimapa de captura (rebanada final); Digging.dug.connect(whenHard(...)) -> add('dig', pos, 1); cruce al refugio (evento de Presence) -> recordReturn(player, night, clockHour); acumula segundos dentro del refugio durante la noche (`campSeconds[player]`).\nLearning (singleton): `type LearnId = 'route'|'hide'|'return'|'dig'|'high'|'decoy'|'camp'`. `interface Learned { id; data: unknown; sinceNight: number; lastReinforcedNight: number; armed: boolean }`. Reglas por doc (con umbral x0.75 desde noche 21 via H.HEAT_LATE_*): route: una franja de celdas (agrupar el top5 de ruta en celdas contiguas; cuenta como franja la suma de las celdas del top5 adyacentes) suma >= H.HEAT_ROUTE_SECONDS (60) en las ultimas 2 noches (guardar suma por noche en `routeByNight`); hide: Hideouts reporta uso del mismo id >= H.HEAT_HIDE_REPEAT (2) -> learned (data = hideId); a la 3.a (H.HEAT_HIDE_BREAK) Hideouts.break(id); return: recordReturn mismo hora del reloj dentro de H.HEAT_RETURN_WINDOW_H (1) dos noches seguidas -> data = hora; dig: una zona (celda + vecinas) >= H.HEAT_DIG_HITS (30) golpes en un dia (se evalua al amanecer antes de decay) -> data = celda; high: HighPlaces reporta mismo lugar alto >= H.HEAT_HIGH_REPEAT (2) -> data = placeId; decoy: mismo tipo de senuelo (bark/radio/throw) >= H.HEAT_DECOY_REPEAT (3) en una noche -> efecto hasta el amanecer: 50 % de ignorarlo (H.DECOY_FATIGUE_CHANCE); camp: >70 % (H.HEAT_CAMP_SHARE) de la noche dentro del refugio 2 noches seguidas -> activo siguiente noche. Tope: `cap = math.min(H.HEAT_MAX_ACTIVE, H.HEAT_MAX_ACTIVE_BASE + math.floor(N / H.HEAT_MAX_ACTIVE_EVERY))`; si ya esta lleno, un aprendizaje nuevo NO entra (el mas viejo caduca primero); caducidad: `N - lastReinforcedNight > H.HEAT_EXPIRE_NIGHTS` (4 desde N21); nada antes de H.HEAT_MIN_NIGHT (3). Evaluacion: al amanecer (Nights.dawnSettled, despues de pagar) para ruta/dig/return/camp; en vivo para hide/high/decoy. Al aprender: arma `armed=false` y manda Remotes.LearnNotice.fireAll(id, text) YA (aviso inmediato) -- `armPending()` lo llama HardSon al EMPEZAR su siguiente busqueda: solo entonces `armed=true` (nunca en medio de una persecucion). Red contra espirales (doc 7): `Learning.freezeNight(night)` (lo llama Nights/HardServer cuando algun profile.spiralDay === dia): esa noche no se aprende nada nuevo. API publica para el hijo: `Learning.active(): Learned[]` (solo armed), `Learning.has(id)`, `Learning.reinforce(id, night)`. Sin Intel todavia: este modulo solo guarda estado; la rebanada de escondites e intel le da efectos.\nTextos exactos (LearnTexts.ts): route 'Aprendió tu ruta', hide 'Aprendió tu escondite', return 'Aprendió a qué hora vuelves', dig 'Aprendió dónde cavas', high 'Aprendió a esperar abajo', decoy 'Ya no cree en el ladrido', camp 'Aprendió que te encierras'.\nLearnNotice (client): class LearnNotice con constructor que arma un Ui.label central (arriba del centro, fuente Fonts.title, Colors.rose/lavender) + start(): Remotes.LearnNotice.onClient -> token (patron Alarm.ts:40-61), Ui.waitForFonts() antes de mostrar, 3 s, Sfx.play('ui.card' o 'ui.dusk'), Input.rumble leve. NO usar Toasts ni Alarm (se pisan, ver mapa).\nDebug: `_G.hard.heat()` imprime el top5 de cada capa; `_G.hard.learn(id)` fuerza un aprendizaje; `_G.hard.noLearn()`.",
+        "acceptance": [
+          "Build/check verdes; la memoria del mapa es 96*96 bytes por capa (assert en HeatMap.new).",
+          "Cavar 30 veces en una zona en un dia produce 'Aprendio donde cavas' antes del amanecer siguiente (desde Noche 3); antes de la Noche 3 no se aprende.",
+          "El cap crece con N (2 hasta N5, 3 en N6, ... 5 max) y los aprendizajes caducan sin refuerzo.",
+          "Los avisos son centrales, 3 s, con sonido; no usan Toasts.",
+          "Run.restarted vacia el mapa y los aprendizajes (partida nueva)."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.hard.night(3)`, cavar 30 veces en un mismo lugar, `_G.hard.heat()`, esperar el amanecer y ver el aviso; `_G.hard.learn('route')` para ver el mensaje y el sonido."
+      },
+      {
+        "id": "hideouts-intel",
+        "title": "Escondites, intel del hijo (efectos de lo aprendido) y reglas contra el campeo en escondites",
+        "depends_on": ["heatmap-learning", "charge-quadruped-signals"],
+        "doc_sections": [
+          "4 (efectos de cada aprendizaje)",
+          "7 (3 escondites y 2 salidas)",
+          "12 (escondites, refugio, coop)",
+          "13 (siempre 1 escondite y 1 salida libre)"
+        ],
+        "goal": "Escondites de refugio (armario, bajo el escritorio, ducto) y salidas (ventana trasera, trampilla) con usos contados, rotura al tercer uso, limite de 45/60 s dentro, y que cada aprendizaje cambie de verdad la busqueda del hijo (patrullar la ruta, revisar el escondite primero, esperar en la puerta a la hora, pasar por la zona de excavacion al empezar la noche, esperar abajo, ignorar el senuelo 50 %, romper una parte del refugio).",
+        "create_files": [
+          "src/game/server/hard/shelter/Hideouts.ts",
+          "src/game/shared/appearances/HardRefuge.ts",
+          "src/game/server/hard/hunt/IntelProviders.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/server/hard/hunt/Intel.ts",
+            "change": "Completar el registro de proveedores (ver detalles)."
+          },
+          {
+            "path": "src/game/server/hard/hunt/HardSon.ts",
+            "change": "En 'search' y 'stalk' usar Intel.searchTargets()/Intel.initialGoal()/Intel.doorWait(); Learning.armPending() al empezar cada busqueda; olfatear/revisar escondite."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "Hideouts.start(), registrar los proveedores de Intel."
+          },
+          {
+            "path": "src/game/server/hard/heat/Learning.ts",
+            "change": "Llamar a Hideouts.break(id) en el 3.er uso y exponer los datos de cada aprendizaje."
+          },
+          {
+            "path": "src/game/shared/WorldState.ts",
+            "change": "Sin cambios nuevos (HiddenIn ya agregado)."
+          },
+          {
+            "path": "src/game/shared/MapIcons.ts",
+            "change": "Usar MapIcons.add para marcar escondites/salidas del refugio solo si conviene (opcional)."
+          }
+        ],
+        "details": "Intel.ts (hoja; interfaz que evita el ciclo hunt<->heat): `interface IntelProvider { searchTargets(night:number): Vector3[]; initialGoal?(night:number): Vector3|undefined; doorWait?(clockHour:number, night:number): number /*segundos a esperar, max DOOR_WAIT_MAX*/; ignoresDecoy?(kind:string): boolean; campBonus?(): number; patrolRoute?(): Vector3[] }`; `Intel.register(provider)`, y funciones que agregan los resultados de todos los proveedores.\nIntelProviders.ts (clase LearnedIntel que implementa IntelProvider sobre Learning.active() y HeatMap.top5): route -> patrulla: durante stalk y search incluye en los objetivos los centros de las celdas de la franja aprendida; hide -> el escondite aprendido va PRIMERO en cada busqueda (Hideouts.position(id)); return -> doorWait: la noche siguiente, a la hora del reloj aprendida (Lighting.ClockTime dentro de +/-H.HEAT_RETURN_WINDOW_H) el hijo va a la puerta del refugio y espera hasta H.DOOR_WAIT_MAX (30) s; dig -> initialGoal: al empezar la noche pasa por el centro de la celda de excavacion; high -> si la presa esta en un lugar alto el hijo se queda debajo H.HIGH_WAIT_TIME (20) s y luego se va a buscar a otro lado (HardSon fase 'wait-under'); decoy -> `ignoresDecoy(kind)` devuelve true con probabilidad H.DECOY_FATIGUE_CHANCE (50 %) hasta el amanecer; camp -> en Fase 1 la noche siguiente intenta romper una parte del refugio (llamar la misma logica de Creature.tryBreak l.200-220: World.breakable(), World.alarm(), espera ALARM_WARNING, World.breakPart) -- extraerla a una funcion en World? NO tocar Creature: copiar la logica minima en HardHunt.tryBreakPart(); en Fase 2 `campBonus()` = H.CAMP_BREACH_BONUS que usa la rebanada del refugio. Coop (doc 12): el orden de objetivos de busqueda pone primero al escondido con mayor Noise.loudnessLast30s(player).\nHideouts (singleton): `interface Hideout { id: string; kind: 'closet'|'desk'|'duct'|'field'; position: Vector3; inside: Vector3; broken: boolean; uses: number; occupiedBy?: Player; enteredAt?: number }`. buildRefuge(folder) crea los 3 escondites y las 2 salidas dentro de REFUGE_RADIUS (30) en lugares libres de Camp.ts (tienda (0,-18), mapa (-18,0), cajon (18,0), tiendas (-12,15)/(15,18), reloj (-4,19), fogata centro, tapete/spawn (0,8)): elegir p. ej. armario (-24,-8), escritorio (22,-12), ducto (-20,24 ajustar), salidas: ventana trasera (0,-27), trampilla (24,20); modelos en appearances/HardRefuge.ts con LowPoly (nada de new Instance('Part') en la logica); cada uno con ProximityPrompt (RefugeKit.addPrompt, world/refuge/RefugeKit.ts:21-42) 'Esconderse'/'Salir'. Esconderse: el jugador pasa a `inside` (anclado, CFrame), Presence.setHidden(player,id), HeatMap.addHide(id), Learning se entera; el hijo no lo ve; el jugador sale con el mismo prompt (o E). Limites (doc 12): HIDE_MAX_TIME 45 s: empieza a olfatear cerca (Intel.sniffAt(id)); HIDE_CHECK_TIME 60 s: el hijo lo revisa y saca al jugador (golpe). Tercer uso en la partida (H.HEAT_HIDE_BREAK): `break(id)` -> broken=true, deja de servir; regla de justicia doc 13: `canBreak(id)` es false si es el ultimo escondite sin romper del refugio; igual con las salidas (cada salida se usa una vez por noche; siempre >= 1 libre). Salidas: teleportan al jugador al exterior del lado opuesto a la puerta (CFrame fuera de REFUGE_EDGE) con NOISE_DOOR/silencio; una vez por noche cada una (`usedNight[id]`); la trampilla lleva a la alcantarilla existente (Sewer.ts) si es sencillo, si no al exterior. Escondites de campo (carta 'Escondite nuevo'): `Hideouts.spawnField(position)` crea uno sin historial; `Hideouts.removeField(id)`.\nTodo se reinicia en Run.restarted (restaurar broken/uses). Estos escondites existen en las dos fases (en Fase 1 el hijo no entra al refugio, asi que solo sirven en irrupcion; es barato).\nNo hay pasos en `Presence` nuevos: Presence.isHiding sigue dando el escondido por postura; HiddenIn es el escondido en objeto.",
+        "acceptance": [
+          "Build/check verdes (ningun ciclo hunt<->heat).",
+          "Esconderse en el mismo escondite 2 veces avisa 'Aprendio tu escondite' y el hijo lo revisa primero en la siguiente busqueda; a la 3.a se rompe salvo que sea el ultimo.",
+          "Ruta/dig/hora/alto/decoy/camp cambian el comportamiento del hijo como describe el doc 4 (verificable con prints de Intel.searchTargets).",
+          "45 s dentro del escondite atrae su olfateo; 60 s lo revisa.",
+          "El refugio siempre conserva >= 1 escondite y >= 1 salida utilizables."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.hard.night(5)`; esconderse dos veces en el armario y ver el aviso; `_G.hard.intel()` imprime los objetivos de busqueda; `_G.hard.learn('return')` + `_G.hard.clock(3)` para ver al hijo esperando en la puerta."
+      },
+      {
+        "id": "consumables-lamp",
+        "title": "Economia de supervivencia: vendas, velas, lampara que falla, pacto y red contra espirales",
+        "depends_on": ["noise-presence-posture", "rules-cycle"],
+        "doc_sections": [
+          "7 (economia, lampara, captura/red contra espirales)",
+          "8 (velas y pacto)",
+          "11 (modificador Sin lampara)"
+        ],
+        "goal": "Venda de 25 que cura 35 en 3 s dejandote quieto, Vela de 20 que dura 90 s con luz de 15 studs y sin ruido (en la mano o en el suelo), reparar mejoras al 40 %, la lampara con estado por noche (estable / falla / muerta) anunciado al atardecer, parpadeo de aviso de 2 s con zumbido, el tope de 3 velas por dia desde la Noche 18, el pacto de +300, y el abaratamiento de la red contra espirales. Incluye el modificador Sin lampara.",
+        "create_files": [
+          "src/game/server/hard/lamp/Lamp.ts",
+          "src/game/server/hard/lamp/Pact.ts",
+          "src/game/client/hard/HardHud.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/shared/Config.ts",
+            "change": "ConsumableId (l.763) sin cambiar el union normal; agregar `HARD_CONSUMABLES` (Vela 20, Venda 25) como funcion `consumableDef(id, mode)`; CONSUMABLE_ORDER sigue igual para normal. HardMode extras: LAMP_OFF_STABLE=[90,120] / LAMP_OFF_STABLE_LEN=5 / LAMP_OFF_FAIL=[40,60] / LAMP_OFF_FAIL_LEN=[10,15]."
+          },
+          {
+            "path": "src/game/server/economy/Consumables.ts",
+            "change": "use() (l.136-175): rama Venda -> en duro healChannel: fija 'Frozen' (PlayerData.sync lo respeta), espera BANDAGE_TIME (3 s), cancela sin gastar si recibe dano durante el canal, al terminar take() y cura H.BANDAGE_HEAL (35); rama Vela -> placeCandle(position, H.CANDLE_BURN_TIME, H.CANDLE_RADIUS) (placeCandle l.41-65: parametrizar Range en vez del 16 fijo l.57); makeTool para Vela en duro: PointLight en el Handle mientras esta equipada (Tool.Equipped/Unequipped), 15 studs. Costos/descripciones desde consumableDef(id, Run.mode())."
+          },
+          {
+            "path": "src/game/server/economy/Shop.ts",
+            "change": "buyItem (l.205-218): costo por consumableDef; abaratar a la mitad si hard && profile.spiralDay === DayNight.getDay(); desde N>=18 maximo CANDLES_PER_DAY_LATE (3) velas compradas por dia: `profile.candlesBoughtToday` (campo nuevo en PlayerProfile, PlayerData.ts:25-46 y newProfile l.48-71; reiniciar en el bucle dayStarted de Shop.start l.122-129)."
+          },
+          {
+            "path": "src/game/server/run/PlayerData.ts",
+            "change": "PlayerProfile.candlesBoughtToday; applyLamp (l.250-267): destruir la luz si Run.hasMod('SinLampara'); Enabled = LampOn && !forzada."
+          },
+          {
+            "path": "src/game/server/run/Death.ts",
+            "change": "Nada (la sanacion y el abaratamiento ya salen de Rules/Shop)."
+          },
+          {
+            "path": "src/game/client/menus/ShopUi.ts",
+            "change": "showConsumables (l.236-246): costo desde consumableDef(id, currentMode()); aviso del tope de velas; no listar Lamp si SinLampara (leer atributo de mundo `ModSinLampara`? usar readWorld('Mods') o un atributo nuevo `HardMods`)."
+          },
+          {
+            "path": "src/game/client/hud/Hotbar.ts",
+            "change": "Preparar para mas de 3 ranuras: SLOT_KEYS (l.25) pasa a Enum.KeyCode One..Nine; la barra mide por kinds.size() (l.55, l.59); useLabel (l.171-180) se vuelve una tabla en vez de caso especial por id. kinds (l.45) viene de `toolOrder(mode)` (Config)."
+          },
+          {
+            "path": "src/game/client/hud/hotbar/HotbarSlot.ts",
+            "change": "Sin cambios salvo iconos (Items.ts builders) para ids nuevos (en tools)."
+          },
+          {
+            "path": "src/game/shared/WorldState.ts",
+            "change": "WorldAttributes: `LampState: 'stable' | 'failing' | 'dead'`, `HardMods: string` (JSON de mods activos para el cliente); PlayerAttributes ya tiene LampOn."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "Lamp.start(), Pact.start(); anadir el anuncio via Nights.announcers.push(() => Lamp.announcement())."
+          },
+          {
+            "path": "src/game/client/hard/HardClient.ts",
+            "change": "startHardHud."
+          },
+          {
+            "path": "src/game/client/hud/cards/PhaseCard.ts",
+            "change": "Sin cambios: la linea de lampara llega por NightModText (Nights.announcers)."
+          },
+          {
+            "path": "src/game/server/run/Run.ts",
+            "change": "publish('mods'): writeWorld('HardMods', HttpService.JSONEncode([...activeMods]))."
+          }
+        ],
+        "details": "Lamp (singleton): en duskStarted (whenHard): sorteo por noche con Run.rng('lamp', night): odds = night >= H.LAMP_LATE_FROM ? H.LAMP_STATE_ODDS_LATE : H.LAMP_STATE_ODDS; Run.hasMod('SinLampara') -> el jugador no tiene lampara (no se compra, applyLamp no crea luz); escribir writeWorld('LampState', estado); anuncio a Nights.announcers: HardStory.lampStable/lampFailing/lampDead ('Lámpara: estable', 'Lámpara: falla', 'Lámpara: muerta'). El pacto cancela: si acepta el estado queda 'dead'. Bucle por jugador en la noche (task.spawn con generacion de noche): estable: apaga 5 s cada 90-120 s; falla: 10-15 s cada 40-60 s; muerta: no prende. Cada apagado: LAMP_FLICKER_WARN (2 s) de parpadeo (alternar Enabled cada 0.1 s) + Sfx.at(root,'lamp.buzz') (existe en el atlas, World.ts:299) y luego Enabled=false; al terminar vuelve. Se aplica a quien tenga Lamp nivel > 0 y la lampara 'encendida' manualmente (Presence ya maneja LampOn manual). Respawn (CharacterAdded recrea la luz, PlayerData.ts:217-223): reaplicar el estado en PlayerData.sync -> applyLamp ya lee 'LampOn'; la forzada se guarda en `forcedOff: Set<Player>` de Lamp y applyLamp la consulta via un atributo de jugador 'LampBlackout' (agregar a PlayerAttributes) para no importar hard/. Duracion de noche sin NochesLargas.\nPact (Pact.ts): en duskStarted noches 18-19: Vote.ask (run/Vote.ts:92-111) con pregunta HardStory.pactQuestion ('+300 ahora, a cambio de que la lampara este muerta esta noche'), opciones aceptar/rechazar, default rechazar; si gana aceptar: PlayerData.addMoney(todos, H.PACT_MONEY) y Lamp.forceDead(); decision documentada: el pacto es de grupo (usa Vote); la tienda sigue abierta durante el aviso.\nRed contra espirales: Nights.ts:210-216 pone profile.spiralDay; en duro Shop.buyItem abarata Venda/Vela a la mitad ese dia y Learning.freezeNight() impide aprender esa noche (HardServer conecta Nights.survived/dawnSettled para llamarlo si algun profile.spiralDay existe); sin +50 % de venta (spiralSellBonus=0).\nVenda: la desc de Config.CONSUMABLES.Venda dice 'Cura 25' -> story/hard texto por modo.\nHotbar: la rebanada tools-eco-towers agrega mas ids; aqui solo se deja de depender de 3 ranuras. Verificar que Hotbar.watchTools (l.130-161) y PlayerTools.isToolOfKind (hotbar/PlayerTools.ts:21-29) funcionan para ids nuevos (atributo Consumable).\nHardHud (client): lineas pequenas bajo PhaseCard: 'Lámpara: estable/falla/muerta' (leer LampState) y pistas de teclas (agacharse / lampara) con Ui.glyph; actualizacion por onWorldChanged.\nSinLampara: la mejora Lamp no se vende (Shop.buyUpgrade rechaza 'Lamp' si hasMod('SinLampara')).",
+        "acceptance": [
+          "Build/check verdes; modo normal: Vela 20 / 30 s / 16 studs y Venda 15 / cura 25 instantanea no cambian.",
+          "Duro: Venda cuesta 25, canal de 3 s inmovil, cura 35, se cancela si te pegan; Vela 20, 90 s, 15 studs, se lleva en la mano o se deja.",
+          "El aviso de atardecer dice 'Lámpara: ...'; el apagon avisa con 2 s de parpadeo y zumbido; muerta no prende en toda la noche; desde la Noche 20 las probabilidades cambian.",
+          "Desde la Noche 18 no se pueden comprar mas de 3 velas al dia; el pacto da +300 y deja la lampara muerta.",
+          "Despues de dos noches seguidas con captura, Venda y Vela cuestan la mitad y el hijo no aprende esa noche.",
+          "SinLampara quita la lampara y multiplica x1.5."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.hard.night(2)`; `_G.hard.lamp('failing')` fuerza el estado; comprobar el canal de la venda; `_G.hard.night(18)` para el tope de velas y el pacto."
+      },
+      {
+        "id": "tools-eco-towers",
+        "title": "Herramientas contra el hijo: senuelos, radio, bengala, cepo, ladrido de Eco y lugares altos",
+        "depends_on": ["consumables-lamp", "hideouts-intel"],
+        "doc_sections": [
+          "6",
+          "4 (decoy y alto)",
+          "12 (lugares altos, coop)",
+          "13 (topes de herramientas, 1 senuelo activo)"
+        ],
+        "goal": "Ladrido de Eco (mantener R, apuntar, 60 s), Radio, lanzables (lata/piedra), Bengala, Cepo y Torre/lugares altos con sus topes y reglas (un senuelo activo por jugador, el alto aguanta 40 s y se rompe a los 60, no repetir el mismo alto dos noches), todo integrado con el ruido y la IA del hijo.",
+        "create_files": [
+          "src/game/server/hard/tools/Tools.ts",
+          "src/game/server/hard/tools/Throwing.ts",
+          "src/game/server/hard/tools/Traps.ts",
+          "src/game/server/hard/tools/HighPlaces.ts",
+          "src/game/server/hard/tools/EcoBark.ts",
+          "src/game/client/hard/BarkInput.ts",
+          "src/game/client/hard/ToolInput.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/shared/Config.ts",
+            "change": "ConsumableId (l.763) agrega 'Radio'|'Lata'|'Piedra'|'Bengala'|'Cepo' (los de modo normal no los ven porque CONSUMABLE_ORDER normal no los incluye); `toolOrder(mode)`/`consumableDef(id, mode)` devuelven las listas por modo; RefugePartId (l.699) agrega 'Torre' (cost H.LADDER_COST) y se vende como parte del refugio duro (partOrder por Rules)."
+          },
+          {
+            "path": "src/game/shared/appearances/Items.ts",
+            "change": "Agregar builders de Radio, Piedra, Bengala, Cepo (BUILDERS, l.376-383; un id sin modelo cae a giftBox); la Lata ya tiene (l.89)."
+          },
+          {
+            "path": "src/game/server/economy/Consumables.ts",
+            "change": "use() despacha por un registro `Consumables.registerUse(id, handler)` que Tools.start() rellena (Radio, Lata, Piedra, Bengala, Cepo); la bolsa de herramientas respeta THROWABLES_MAX (5, lata+piedra), FLARES_MAX (3), TRAPS_MAX (2 colocadas)."
+          },
+          {
+            "path": "src/game/server/economy/Shop.ts",
+            "change": "buyItem: respetar topes y precios (CAN_COST 5, RADIO_COST 60, FLARE_COST 40, TRAP_COST 80); Radio con RADIO_CHARGES 3 cargas (consumables[Radio] suma 3)."
+          },
+          {
+            "path": "src/game/server/creatures/Eco.ts",
+            "change": "Gancho de modo: spawn() (l.154-158) permite aparecer de noche si Run.rules().ecoAtNight; onNight() (l.207-216) en duro NO pone 'leaving'; PointLight de collar (luz del collar) en build() (l.641-682) solo si duro (para distinguirlo del Eco falso); prompt R (l.658): en duro de noche Enabled=false (el ladrido lo da el cliente con BarkInput) y de dia sigue como Traer; F sniff (l.596-600) agrega guarda de fase solo para normal si hace falta. Run.hasMod('SinEco') sigue quitando a Eco."
+          },
+          {
+            "path": "src/game/server/creatures/Companion.ts",
+            "change": "Remotes.EcoBark.onServer (junto a l.76-80): validar 3 numeros finitos dentro del mapa, rate limit por cooldown de Eco; delega en EcoBark."
+          },
+          {
+            "path": "src/game/shared/Remotes.ts",
+            "change": "`EcoBark: ClientToServer<[x:number,y:number,z:number]>`, `UseTool: ClientToServer<[kind:string, ax:number, ay:number, az:number]>` (direccion de lanzamiento unitaria)."
+          },
+          {
+            "path": "src/game/shared/Rules.ts",
+            "change": "ecoAtNight: false normal / true duro; partOrder incluye las partes duras."
+          },
+          {
+            "path": "src/game/client/hud/Hotbar.ts",
+            "change": "toolOrder del modo; usar ToolInput para tools que lanzan."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "Tools.start(), Traps.start(), HighPlaces.start(), EcoBark.start()."
+          },
+          {
+            "path": "src/game/shared/WorldState.ts",
+            "change": "PlayerAttributes: `HighOn: string` (id del lugar alto donde esta)."
+          },
+          {
+            "path": "src/common/shared/Sfx.ts",
+            "change": "Sin cambios; los sonidos usan nombres existentes por ahora (eco.sniff para el ladrido, mine.blast/door.open para bengala/trampa) -- los nuevos se agregan en la rebanada final."
+          }
+        ],
+        "details": "Lures.ts (hoja, ya creada en hunt-core): `Lures.add({ position, kind: 'bark'|'radio'|'throw'|'flare', until: number, radius: number, owner?: Player, key: string })`, `Lures.nearest(position)`; limite doc 13: 1 senuelo ACTIVO por jugador (owner) -> `activeFor(owner)`; HardSon.search/stalk consulta Lures.nearest y Intel.ignoresDecoy(kind) (50 % si decoy aprendido); el ruido de cada herramienta ademas emite Noise.emit(..., decoyKey) para el contador de 'decoy' del aprendizaje (Learning cuenta usos por tipo por noche: >= 3 -> aprendizaje 'decoy').\nHerramientas: Tools.ts registra los handlers: Lata/Piedra (Throwing.throw(player, dir, speed) -> Part pequena con AssemblyLinearVelocity; aterrizaje por raycast por paso (Heartbeat/0.05 s) -> en `landed(pos)`: Noise.emit(pos, H.NOISE_THROWABLE=30,'throw',player,'throw') + Lures.add(8 s)); Piedra: parte suelta recogible en el campo que NO va a la bolsa de venta (LooseItems.ts:17-58 como plantilla pero suma Item_Piedra en consumables); Radio (60, 3 cargas): se coloca en el suelo, suena H.RADIO_TIME (15 s), Noise.emit(pos, H.RADIO_RANGE=50,'radio') + Lures kind 'radio' radius 50; Bengala (40, max 3): se lanza (Throwing) o se enciende en el suelo: PointLight roja 10 s (FLARE_TIME), Noise.emit(pos, H.NOISE_FLARE=60,'flare'), el hijo NO se acerca a menos de FLARE_RADIUS (12) (HardSon.safeGoal repulsion contra Flares.list()); si el proyectil le pega: HardSon.stun(H.FLARE_STUN=1.5); Cepo (80, max 2 colocadas): Traps.place(player,pos); bucle cada 0.1 s: si un hijo entra a 2.5 studs -> HardSon.stun(H.TRAP_STUN=3) y registra `Intel.avoidTrap(pos)` (el hijo rodea la trampa despues); borrar la mas vieja si supera TRAPS_MAX.\nTorre y lugares altos (HighPlaces): `interface HighPlace { id: string; kind: 'tower'|'fixed'; top: Vector3; base: Vector3; holder?: Player; since?: number; lastNight?: number; broken: boolean }`. Torre: parte 'Torre' del refugio (300) con escalera junto al refugio; 3 lugares altos fijos marcados con escalera en el mapa (posiciones elegidas con TerrainGen.groundAt, repartidas, marcados con MapIcons.add(parte,'escalera')). Prompt 'Subir' (RefugeKit.addPrompt): teletransporta al jugador a `top`, writePlayer HighOn=id; HardSon: una presa con altura sobre el suelo > 6 es inalcanzable -> el hijo se queda abajo (circula) y, si Learning 'high' esta armado, espera H.HIGH_WAIT_TIME (20 s) y se va. Aguanta H.HIGH_HOLD_TIME (40 s): Notify + Sfx de crujido; a H.HIGH_FALL_TIME (60 s) te tira (teleport al suelo junto a la base, sin dano) y marca broken 1 noche; el mismo lugar no se puede usar dos noches seguidas (lastNight); cada subida cuenta para Learning.high (2 usos -> 'Aprendio a esperar abajo').\nEco ladrido (EcoBark.ts): Eco de noche en duro (collar con luz); cliente BarkInput: ContextActionService mantener R (Enum.KeyCode.R, mando ButtonY mantenido) 0.5 s con Eco vivo y noche: al soltar raycast desde la camara al mouse (Workspace.CurrentCamera:ViewportPointToRay) hasta 200 studs -> Remotes.EcoBark(x,y,z). Servidor: valida numeros finitos y dentro de MAP_SIZE; cooldown H.ECO_BARK_COOLDOWN (60 s) por Eco (EcoBark.lastBark) y un unico senuelo activo por jugador; actividad nueva 'bark' en EcoActivity (Eco.ts:44-55) con update() (l.318-324): Eco corre (WalkSpeed 18) a `point`, ladra (Sfx.at(root,'eco.sniff' provisional; eco.bark despues)), Lures.add(point, 'bark', DECOY_LURE_TIME=8 s), Noise.emit(point, 50,'bark',player,'bark'); cuenta como senuelo para fatiga. Copy en game/shared/story/EcoLines.ts. Cuidado: R tambien es 'Traer' de dia y bote de la mesa (SolTable.ts:91): solo de noche y con Eco cerca; en BarkInput no mostrar la pista si Ui.isModalOpen.\nHotbar: ya soporta mas ranuras (consumables-lamp); mostrar contador Item_<kind>; useLabel por tabla.",
+        "acceptance": [
+          "Build/check verdes; modo normal: tienda y hotbar identicos (Vela/Venda).",
+          "Duro: se pueden comprar y usar Radio, Lata, Bengala, Cepo con sus precios y topes; el hijo acude al senuelo, se aparta 12 studs de la bengala (y se aturde 1.5 s si le pega), queda inmovilizado 3 s en el cepo.",
+          "Ladrido: mantener R y apuntar manda a Eco, el hijo acude 8 s; enfriamiento 60 s; 3 usos del mismo tipo en una noche activan 'Ya no cree en el ladrido' (50 %).",
+          "Torre y lugares altos: el hijo no sube; a los 40 s crujen y a los 60 s te tiran; no repetir el mismo alto dos noches; 2 usos activan 'Aprendio a esperar abajo'.",
+          "Nunca hay mas de 1 senuelo activo por jugador."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.hard.night(4)`, `_G.hard.give('Bengala',3)`, `_G.hard.give('Cepo',2)`; lanzar y ver al hijo; para Eco: mantener R de noche apuntando lejos."
+      },
+      {
+        "id": "shelter-phase2",
+        "title": "Fase 2: el refugio ya no es seguro (irrupcion al atardecer, mejoras, apagon y generador)",
+        "depends_on": ["hideouts-intel", "tools-eco-towers"],
+        "doc_sections": [
+          "7 (refugio, sirena, mejoras)",
+          "8 (apagon N14)",
+          "13 (justicia: anuncio, alarma 5 s)",
+          "12 (campeo: +15 puntos)"
+        ],
+        "goal": "En Fase 2 tirar al atardecer si el hijo puede entrar (80 % base, hasta 30 % con las 4 mejoras), anunciarlo con sirena + 3 parpadeos + 'Esta noche puede entrar', dejarlo entrar en un momento al azar entre el 30 % y el 80 % de la noche con alarma 5 s antes, vender las mejoras desde la Fase 1, y el apagon (N14+, una de cada 3) que se arregla con 3 golpes al generador de afuera.",
+        "create_files": [
+          "src/game/server/hard/shelter/HardShelter.ts",
+          "src/game/server/hard/shelter/Blackout.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/shared/Config.ts",
+            "change": "RefugePartId (l.699) agrega 'MetalDoor'|'WindowBoards'|'StrongFence'|'Generator'; REFUGE_PARTS (l.710-745) con costos 400/300/350/500 (de SHELTER_UPGRADES) sin `basic`; `HARD_PART_ORDER` y `ALL_PART_ORDER`; REFUGE_PART_ORDER (l.747-754) NO cambia."
+          },
+          {
+            "path": "src/game/shared/Rules.ts",
+            "change": "partOrder: normal = REFUGE_PART_ORDER; duro = [...REFUGE_PART_ORDER, ...HARD_PART_ORDER, 'Torre']."
+          },
+          {
+            "path": "src/game/server/world/World.ts",
+            "change": "reset() (l.199-213) recorre ALL_PART_ORDER; breakable() (l.117-119) excluye las partes duras (se agrietan, no se rompen); setLights (l.176-181)/interruptor de la mesa (l.292-296): respetar `Blackout.active` via un gancho `World.lightsLocked?: () => boolean` asignado por HardShelter (para no importar hard/)."
+          },
+          {
+            "path": "src/game/server/world/refuge/RefugeStructure.ts",
+            "change": "build() (l.53-85, claves fijas l.62-77): agregar el modelo de las partes duras llamando a appearances/HardRefuge.ts (puerta de metal, tablones en ventanas, cerca reforzada, caja del generador) cuando World.partState sea 'owned'; sirena (buildSiren l.221-229 solo si owned('Alarma')): ofrecer `flashSirenAlways()` publico para la irrupcion."
+          },
+          {
+            "path": "src/game/server/economy/Shop.ts",
+            "change": "buyPart (l.184-203): las partes duras se compran en Fase 1 y 2; ShopUi.showRefugeParts recorre rules().partOrder."
+          },
+          {
+            "path": "src/game/client/menus/ShopUi.ts",
+            "change": "showRefugeParts (l.200-234) usa rules().partOrder."
+          },
+          {
+            "path": "src/game/server/run/Death.ts",
+            "change": "Gancho `crackHook?: (profile: PlayerProfile) => { id: string; message: string } | undefined` usado en onDied (l.182-185) antes de crackOne: si devuelve algo, usa su mensaje; HardShelter lo asigna (con probabilidad proporcional a candidatos: mejoras propias no agrietadas + mejoras de refugio duras no agrietadas). El agrietado de una parte de refugio la hace valer la mitad (la reduccion de probabilidad) y se repara con CRACK_REPAIR_COST (40 % del costo) o sola tras CRACK_SELF_HEAL_NIGHTS (3) noches limpias (reusar el contador cleanNights del que mas lo sufre: HardShelter.healCracks en Nights.survived)."
+          },
+          {
+            "path": "src/game/server/hard/hunt/HardHunt.ts",
+            "change": "breach(duration): activa `breaching` para todos los HardSon (keepOutRadius=0) durante BREACH_DURATION; respetar nightFlags.noEntry (Ofrenda) y variant.canEnterShelter (manada no entra)."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "HardShelter.start(), Blackout.start()."
+          },
+          {
+            "path": "src/game/shared/story/hard/HardStory.ts",
+            "change": "Textos: shelterMayEnter ('Esta noche puede entrar'), shelterSafe, blackout, generatorFixed, doorKnock."
+          }
+        ],
+        "details": "HardShelter: en DayNight.duskStarted (whenHard y Run.isSurvival()): `chance = math.max(H.SHELTER_BREACH_MIN, H.SHELTER_BREACH_BASE - sumaReducciones) + (Intel.campBonus() ?? 0)` donde sumaReducciones = suma de H.SHELTER_UPGRADES[id][1] de las partes 'owned' (cracked cuenta la mitad), tope superior 1; rng = Run.rng('breach', night); si sale: `mayEnter=true`, anuncio via Nights.announcers.push(() => HardStory.shelterMayEnter) al atardecer (aviso con la tienda abierta, doc 13), sirena (RefugeStructure.flashSirenAlways + Remotes.Alarm.fireAll) y 3 parpadeos de las luces (World.setLights alternado 3 veces x 0.35 s, o escribir Lights directo); momento de entrada = uniforme en [BREACH_WINDOW[0], BREACH_WINDOW[1]] de la duracion de la noche (rng.NextNumber()); 5 s antes (ALARM_WARNING) -> World.alarm(text) (si no hay Alarma cae a Notify, World.ts:184-191) y despues HardHunt.breach(Config.BREACH_DURATION). NOISE_DOOR al entrar/salir ya sale de Presence. Si Fase 1: sin irrupcion, pero 'camp' aprendido intenta romper una parte (hideouts-intel).\nApagon (Blackout): noches >= H.BLACKOUT_FROM (14) y (N - 14) % H.BLACKOUT_EVERY === 0 (una de cada 3: 14, 17, 20, ...) salvo que World.has('Generator') (el Generador propio lo evita); al empezar la noche: World.setLights(false), `active=true`, `Blackout.active` bloquea el interruptor, Notify. Generador de afuera: Digging.addSpecial('Generador', position, 3, H.GENERATOR_HITS, onDug) (Digging.ts:208-221, patron LugarVerde.ts:71/87) en un punto aleatorio a 40-70 studs del refugio (Run.rng); al tercer golpe: World.setLights(true), active=false, Remotes.Notify. A oscuras y con ruido 40 (cada golpe emite NOISE_DIG automaticamente via NoiseSources). Se reinicia al amanecer. Marca opcional en el mapa solo para quien lo ve de cerca.\nCraqueo (Death.crackHook): ver modify_files; los mensajes de muerte siguen usando Lines.death.cracked(name).\nInvariantes (doc 13): siempre >= 1 escondite y 1 salida (ya en hideouts); alarma 5 s; la irrupcion jamas aparece sin anuncio.\nTiendas: 'Torre' tambien se vende aqui (300).",
+        "acceptance": [
+          "Build/check verdes; en normal REFUGE_PARTS/orden/tienda iguales.",
+          "Fase 2: probabilidad de entrada 80 % base, 30 % con las 4 mejoras; anuncio al atardecer + sirena + 3 parpadeos; el hijo entra en 30-80 % de la noche con alarma 5 s antes.",
+          "El apagon aparece cada 3 noches desde la 14 y se arregla con 3 golpes al generador de afuera; el Generador propio lo evita.",
+          "Una captura puede agrietar una mejora del refugio (valen la mitad); se repara al 40 %; 3 noches limpias la curan."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.hard.survival()` (Run.setSurvival(true)), `_G.hard.night(5)`; `_G.hard.breach(1)` fuerza la irrupcion; `_G.hard.night(14)` para el apagon."
+      },
+      {
+        "id": "escalation-conditions",
+        "title": "Escalada noche por noche I: reglas acumuladas, niebla, rastro de olor y falso amanecer",
+        "depends_on": ["hunt-core", "heatmap-learning", "shelter-phase2"],
+        "doc_sections": ["8 (N1-N14, N25+)", "4 (efectos de aprendizaje a N21+)", "13"],
+        "goal": "Que cada ~3 noches entre una regla nueva y se quede, con la tabla de escalada como datos: niebla (N6+, 50 %), rastro de olor (N7+), falso amanecer (N11-12, 20 %), condiciones apiladas (ya en Rules), apagon (hecho) y, desde la 25, una regla extra al azar de las anteriores sin repetir. Los avisos van al atardecer.",
+        "create_files": [
+          "src/game/server/hard/escalation/Escalation.ts",
+          "src/game/server/hard/escalation/Fog.ts",
+          "src/game/server/hard/escalation/Scent.ts",
+          "src/game/server/hard/escalation/FalseDawn.ts",
+          "src/game/client/hard/FogFx.ts",
+          "src/game/client/hard/FalseDawnFx.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/server/cycle/DayNight.ts",
+            "change": "Agregar `falseDawn(seconds: number)` : look('Day', 3) + Lighting.ClockTime hacia 6 y desvia el sol (Lighting.GeographicLatitude/TimeOfDay del lado equivocado), mantiene `phase = 'Night'` y NO dispara dayStarted/Nights.onDay; luego `endFalseDawn()` vuelve a la noche con look('Night', 4). Exponer `readonly falseDawnStarted/falseDawnEnded = new Signal()`."
+          },
+          {
+            "path": "src/game/shared/Remotes.ts",
+            "change": "`FalseDawn: ServerToClient<[on: boolean]>` (sonido y sol del lado equivocado en el cliente)."
+          },
+          {
+            "path": "src/game/shared/WorldState.ts",
+            "change": "WorldAttributes: `Fog: boolean`, `FalseDawn: boolean`."
+          },
+          {
+            "path": "src/game/server/hard/hunt/HardSon.ts",
+            "change": "Consumir `Escalation.sonHooks()`: niebla (oido x FOG_SON_HEAR_MULT), rastro (Scent.nearest(...) como objetivo de stalk/search durante SCENT_FOLLOW_TIME), falso amanecer (en duro, al salir del refugio durante el falso amanecer -> stalk->chase inmediato con senal previa de 1 s)."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "Escalation.start(), Fog.start(), Scent.start(), FalseDawn.start()."
+          },
+          {
+            "path": "src/game/client/hard/HardClient.ts",
+            "change": "startFogFx, startFalseDawnFx."
+          },
+          {
+            "path": "src/game/shared/Config.ts",
+            "change": "HardMode extras: FOG_FROM=6, FOG_CHANCE=0.5, FOG_PLAYER_SIGHT=30, FOG_SON_HEAR_MULT=1.5, SCENT_FROM=7, SCENT_BAG_FRACTION=0.5, SCENT_FOLLOW_TIME=20, FALSE_DAWN_NIGHTS=[11,12], FALSE_DAWN_AT=0.85, FALSE_DAWN_LENGTH=25."
+          },
+          {
+            "path": "src/game/server/economy/Shop.ts",
+            "change": "sold.fire ya existe: Scent.clear(player) lo escucha (no tocar Shop)."
+          }
+        ],
+        "details": "Escalation (singleton, datos): `RULES: { id: RuleId; fromNight: number; kind: 'announce' | 'passive' }[]` en el orden de la tabla: 'fourLegged' 1, 'charge' 2, 'learning' 3, 'conditions' 4, 'fog' 6, 'scent' 7, 'pack' 9, 'boss10' 10, 'falseDawn' 11, 'sellDrop' 13, 'blackout' 14, 'boss15' 15, 'fakeEco'/'fakeDoor' 16, 'scarcity' 18, 'pact' 18, 'boss20' 20, 'variants' 21. `active(rule, night): boolean` = night >= fromNight (cada modulo pregunta aqui, no a `DayNight.getDay()` suelto). Desde N>=25: `extraRule(night)` = Run.rng('esc', night) elige una regla de las anteriores no repetida respecto a la noche anterior (guardar lastExtra); un mini-jefe al azar cada H.BOSS_EVERY_LATE (5) noches (N25, 30, ...). Persistir `Escalation.todaysRules(night)` para los anuncios (solo anuncia lo NUEVO la primera vez + extra).\nNiebla: en duskStarted (whenHard) N>=6: Run.rng('fog', N) < H.FOG_CHANCE (0.5) -> writeWorld('Fog', true) hasta el amanecer; anuncio via Nights.announcers ('Niebla: ves a 30 studs...'). Cliente FogFx: BindToRenderStep despues del tween servidor: sube Atmosphere.Density/Offset y baja FogEnd local para ver ~30 studs (FOG_PLAYER_SIGHT); el hijo oye 1.5x (HuntStats.detect no cambia por vista; hearing multiplicado).\nRastro de olor: Scent.ts: cada 2 s por jugador con bolsa > bagCap*SCENT_BAG_FRACTION (PlayerData.bagCap, PlayerData.ts:120-123) deja un punto de rastro (lista con timestamp, tope 20 s = SCENT_FOLLOW_TIME); Shop.sold.connect -> borra el rastro del jugador. HardSon en stalk/search sigue el rastro mas reciente que este a su alcance de 'oido'. Desde N>=7 (cumulativo; 'Rastreador' en variantes lo ignora el peso).\nFalso amanecer: N en H.FALSE_DAWN_NIGHTS y Run.rng('falsedawn', N) < H.FALSE_DAWN_CHANCE; al 85 % (H.FALSE_DAWN_AT) de la noche, hilo con DayNight.progress() (patron DiaSinFin.ts:42-46 de sondeo, sin tocar DayNight.runPhase) -> DayNight.falseDawn(H.FALSE_DAWN_LENGTH): cielo aclara, Remotes.FalseDawn.fireAll(true) suena el amanecer (sonido existente 'ui.dusk' o similar); `DayNight.phase` sigue 'Night'; HardHunt coloca al hijo en la puerta del refugio; al volver a la noche, true->false. El doc 13 pide senal previa: el amanecer falso suena y el hijo ruge 1 s antes de moverse.\nSolo anuncia por Nights.announcers lo que cambia esa noche (niebla/variante) y nunca spoilea el falso amanecer.\nNOTA: Nights.onDay solo se ejecuta en dayStarted; el falso amanecer no debe ejecutarse a traves de DayNight.runPhase.",
+        "acceptance": [
+          "Build/check verdes.",
+          "Duro: N6+ una de cada dos noches hay niebla (visibilidad ~30 studs) con aviso; desde N7 un jugador con la bolsa a mas de la mitad deja rastro de 20 s que el hijo sigue y que vender borra.",
+          "N11-12, 20 %: al 85 % de la noche el cielo aclara y suena el amanecer pero la noche sigue; salir del refugio durante ese lapso expone a la persecucion.",
+          "Desde N25 cada noche se suma una regla anterior al azar sin repetir."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.hard.night(6)` y `_G.hard.fog(true)`; `_G.hard.night(7)` con bolsa llena; `_G.hard.falseDawn()`."
+      },
+      {
+        "id": "pack-bosses-variants",
+        "title": "Escalada II: manada, mini-jefes, variantes de cazador, imitador, Eco falso y puerta falsa",
+        "depends_on": ["escalation-conditions", "tools-eco-towers"],
+        "doc_sections": [
+          "8 (N9, N10, N15, N16-17, N20, N21-24, N25+)",
+          "9 (Nido de crias, parametro de manada)",
+          "13"
+        ],
+        "goal": "Manada (hijo chico), mini-jefes El que no duerme (N10), El Imitador (N15) y El Hijo Mayor (N20) con recompensa y titulo, variantes rotativas desde la N21 y el trio Imitador / Eco falso / puerta falsa.",
+        "create_files": [
+          "src/game/server/hard/escalation/Pack.ts",
+          "src/game/server/hard/escalation/Bosses.ts",
+          "src/game/server/hard/escalation/Variants.ts",
+          "src/game/server/hard/escalation/Mimic.ts",
+          "src/game/server/hard/escalation/FakeEco.ts",
+          "src/game/server/hard/escalation/FakeDoor.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/server/hard/hunt/HardHunt.ts",
+            "change": "count() (sin la manada) + Pack.count(night) para los hijos chicos; spawnOne(variant); API `daytimeHunt(seconds)` para la carta de mediodia (despues); guardar `bossActive`."
+          },
+          {
+            "path": "src/game/server/hard/hunt/HardSon.ts",
+            "change": "Aplicar HuntVariant: scale, speedMult, damage, fearsLight, canEnterShelter, usesPath, detectMult, hearMult, chargeCooldown, stunOnMiss, searchTime, alwaysDoorWait, chainCharges. Huir de la luz: si variant.fearsLight y hay luz (LampOn de un jugador, vela, bengala, luces del refugio) a < 15 studs, camina en sentido contrario."
+          },
+          {
+            "path": "src/game/shared/appearances/HardCreature.ts",
+            "change": "create(position, variant): escala 0.6 (manada) o 2 (Hijo Mayor)."
+          },
+          {
+            "path": "src/game/server/cycle/Nights.ts",
+            "change": "Sin cambios: el dinero del N10 (200) lo paga Bosses en Nights.survived."
+          },
+          {
+            "path": "src/game/server/hard/tools/HighPlaces.ts",
+            "change": "API `breakOne(night)` para el Hijo Mayor (rompe un lugar alto por noche)."
+          },
+          {
+            "path": "src/game/server/creatures/Eco.ts",
+            "change": "Sin cambios (el Eco falso es un modelo propio)."
+          },
+          {
+            "path": "src/game/shared/appearances/HardRefuge.ts",
+            "change": "Anadir fakeDoor()."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "Pack, Bosses, Variants, Mimic, FakeEco, FakeDoor .start()."
+          },
+          {
+            "path": "src/game/shared/Config.ts",
+            "change": "HardMode extras: BOSS_REWARD={10:200}, BOSS_SCALE_ELDER=2, PACK_SCALE=0.6, ELDER_CHARGES=3, TRACKER_HEAR_MULT=1.5, STALKER_SIGHT=20, STALKER_BREATH_MULT=2, CHARGER_COOLDOWN=4, CHARGER_STUN=3, PATIENT_SEARCH=60, MIMIC_INTERVAL=[20,40], FAKE_DOOR_DIST=40, FAKE_ECO_MIN_DIST=60, MIMIC_FROM=15, MIMIC_LATE_FROM=16."
+          }
+        ],
+        "details": "Variantes (tipo HuntVariant de hunt-core): Pack (N>=H.PACK_FROM=9): 1 hijo chico con scale 0.6, speedMult H.PACK_SPEED_MULT (0.8), damage H.PACK_DAMAGE (25), fearsLight=true, canEnterShelter=false, usesPath=false (la manada usa MoveTo simple, doc 14); la carta Nido de crias lo sube a 2 (flag Run.nightFlags.packExtra). Count total nunca supera MAX 6. Jefes (Bosses.ts, N en H.BOSS_NIGHTS=[10,15,20], luego cada H.BOSS_EVERY_LATE noches uno al azar de los tres, nunca el mismo dos veces): 'El que no duerme' (N10): durante la primera mitad de la noche nightFlags.noBreathers=true (sin respiros) y al sobrevivir (Nights.survived) PlayerData.addMoney(todos los vivos, H BOSS_REWARD[10]=200) y el logro hard_noche10 ya lo da rules.nightAchievement; 'El Imitador' (N15): habilita Mimic; 'El Hijo Mayor' (N20): scale 2 (hitbox 3.6), chainCharges=3 (3 embestidas seguidas; tras CUALQUIER golpe aplica retreat, doc 13), HighPlaces.breakOne(night) al inicio. Anunciar el jefe al atardecer (Nights.announcers). Variantes cazador (Variants.ts, N>=21, una por noche, Run.rng('variant', N) sin repetir la de ayer, anunciada): Rastreador (sigue el rastro con cualquier peso de bolsa, oye x1.5), Acechador (vision 20 studs pero respiracion maxDistance x2), Embestidor (CHARGE_COOLDOWN 4 y aturdimiento 3 s cada vez que falla), Paciente (SEARCH_TIME 60 s y espera en la puerta aunque no la haya aprendido). Desde N>=21: Learning usa umbrales x0.75 y caducidad 4 noches (ya parametrizado en heatmap-learning).\nImitador (Mimic.ts; Escalation.active('mimic') desde N15 como jefe y, desde N16, probabilidad H.MIMIC_CHANCE=0.25 por noche): durante stalk/search el hijo cada rng(MIMIC_INTERVAL) s elige entre: ladrido de Eco (Sfx.at en un punto lejano con 'eco.sniff' provisional), puerta del refugio (door.open cerca de la puerta) o pasos (son.step.* detras de un jugador); el objetivo es tentar al jugador a salir/moverse. Solo audio posicional + (opcional) Notify; el servidor registra `mimicActive` para Capture ('Te enganó el imitador').\nEco falso (FakeEco.ts, N16-17 y despues): modelo Eco (appearances de Companion) sin luz de collar a >= FAKE_ECO_MIN_DIST (60) del Eco real y del jugador, que ladra cada ~20 s; si un jugador se le acerca a < 8 studs se desvanece y el hijo recibe un Lure alto ahi (senal previa: ladrido + gruñido 1 s). El real lleva la luz de collar (tools-eco-towers).\nPuerta falsa (FakeDoor.ts): segunda puerta del refugio a FAKE_DOOR_DIST (40) del refugio, en la niebla, sin luz fluorescente (modelo en HardRefuge.fakeDoor()); prompt 'Entrar' al activarlo: sonido de puerta + 1 s de senal, y HardHunt.ambush(player) arranca windup directamente (el hijo estaba escondido detras); solo existe de noche y desaparece al amanecer; maximo 1.\nTodos respetan doc 13: >= 1 s de senal antes de golpear (windup).\nDebug: `_G.hard.boss(10|15|20)`, `_G.hard.variant('tracker'|...)`, `_G.hard.pack()`.",
+        "acceptance": [
+          "Build/check verdes.",
+          "Duro N9+: sale un hijo chico (20 % mas lento, 25 de dano, huye de la luz, no entra al refugio); N10: sin respiros la primera mitad y +200 al sobrevivir (con titulo Insomnio); N15 y N20 titulos; Hijo Mayor del doble de tamano embiste 3 veces y rompe un lugar alto.",
+          "N21+: variante distinta cada noche, anunciada; N25+: mini-jefe al azar cada 5 noches.",
+          "Imitador / Eco falso / puerta falsa funcionan y no dan golpes sin senal previa."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.hard.night(10)`, `_G.hard.boss(20)`, `_G.hard.variant('patient')`; `_G.hard.night(16)` con niebla para la puerta falsa."
+      },
+      {
+        "id": "hard-deck",
+        "title": "Mazo de eventos del modo dificil: 12 cartas nuevas y catalogo por modo",
+        "depends_on": ["tools-eco-towers", "shelter-phase2", "pack-bosses-variants"],
+        "doc_sections": ["9"],
+        "goal": "El mazo del modo dificil con las reglas del normal (una carta por dia, bolsa sin repetidos, enfriamiento, no dos fuertes seguidas) usando las 12 cartas nuevas y solo las del juego base que no dependen de la historia.",
+        "create_files": [
+          "src/game/server/hard/deck/HardCatalog.ts",
+          "src/game/server/hard/deck/cards/HuellasFrescas.ts",
+          "src/game/server/hard/deck/cards/EsconditeNuevo.ts",
+          "src/game/server/hard/deck/cards/CajaBengalas.ts",
+          "src/game/server/hard/deck/cards/LluviaRuidosa.ts",
+          "src/game/server/hard/deck/cards/CazaMediodia.ts",
+          "src/game/server/hard/deck/cards/MapaBorrado.ts",
+          "src/game/server/hard/deck/cards/Ofrenda.ts",
+          "src/game/server/hard/deck/cards/SilencioTotal.ts",
+          "src/game/server/hard/deck/cards/VendedorNocturno.ts",
+          "src/game/server/hard/deck/cards/NidoCrias.ts",
+          "src/game/server/hard/deck/cards/NocheLarga.ts",
+          "src/game/server/hard/deck/cards/CieloRojo.ts",
+          "src/game/shared/story/hard/HardEventCopy.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/server/cycle/Deck.ts",
+            "change": "Interfaz `DeckCatalog { cards: Config.Card[]; events: Record<string, DeckEvent>; noConsecutiveStrong: boolean }`. start(catalog?: DeckCatalog) con default { cards: Config.CARDS, events: DECK_EVENTS, noConsecutiveStrong: false }; reemplazar los usos de Config.CARDS (l.71-72 refill, l.97 force, l.214 refill, l.223 draw) y DECK_EVENTS[card.id] (l.197-198, runStep) por this.catalog.*; weightOf (l.170-184): si noConsecutiveStrong, una carta fuerte (min >= DECK_STRONG_MIN) es inelegible si la ultima robada (de dia O de noche) fue fuerte -> `yesterdayStrong` se actualiza con las de noche tambien (l.253-255). Agregar `readonly flagsCleared = new Signal()` que se dispara en onDawn justo despues de Run.clearDayFlags/clearNightFlags (l.108-111) y antes de robar. Cartas oncePerRun / objects: en Fase 2 las cartas con `objects` no son elegibles (isEligible consulta catalog.excludeInSurvival?: (card) => boolean)."
+          },
+          {
+            "path": "src/game/server/main.server.ts",
+            "change": "startModeSystems(mode): `Deck.start(mode === 'hard' ? HardCatalog : undefined)`."
+          },
+          {
+            "path": "src/game/shared/Config.ts",
+            "change": "Agregar `HARD_CARDS: Card[]` (12 entradas, early=late=peso del doc) y `HARD_BASE_CARD_IDS = ['Tranquilo','Lluvia','Pago','Estatica','LugarVerde','Robo','Pala']` (las del juego base que no dependen de NPC/historia; documentar el criterio y que Madruga/DiaSinFin/Visitante/etc. se excluyen). Card ya tiene los campos (l.343-352)."
+          },
+          {
+            "path": "src/game/client/hud/EventCardUi.ts",
+            "change": "l.106: `EventCopy.cards[info.id] ?? HardEventCopy.cards[info.id]`."
+          },
+          {
+            "path": "src/game/server/cycle/events/Madruga.ts",
+            "change": "Sin cambios (no entra al catalogo duro)."
+          }
+        ],
+        "details": "Tabla (id, kind, min noche, peso, cooldown): HuellasFrescas day 3/8/3; EsconditeNuevo day 3/7/3; CajaBengalas day 4/6/5; LluviaRuidosa day 4/7/3; CazaMediodia day 5/5/4; MapaBorrado day 6/4/6; Ofrenda day 6/5/5; SilencioTotal night 8/5/4; VendedorNocturno night 9/5/5; NidoCrias night 11/4/6; NocheLarga night 14/4/6; CieloRojo night 16/3/7. (El doc no da dia/noche: decision documentada; las de noche se roban al atardecer con 50 %, las de dia al amanecer.) Reg. cada una en HardCatalog.events con `DeckEvent {start, stop, dusk?, eligible?}` (events/DeckEvent.ts:5-21). Efectos con las APIs existentes:\n- HuellasFrescas: al start(), HeatMap.top5('route') + las rutas del hijo de anoche (HardHunt.lastNightTrail, lista de puntos que guarda el hijo cada 2 s) -> `Remotes.Marker`-like: usar Markers (world/Markers.ts) o MapIcons.add para dibujar huellas visibles en el mapa 1 dia; recompensa: informacion (lista de Learning.active() se manda con Notify).\n- EsconditeNuevo: Hideouts.spawnField(pos aleatoria con Field.randomFieldPoint(rng), world/economy/digging/Field.ts:32-43); stop() lo retira.\n- CajaBengalas: Digging.addSpecial(key, HeatMap.top5('route')[0] centro, radius, 1 golpe, onDug=Tools.give(player,'Bengala',3)).\n- LluviaRuidosa: Run.dayFlags.sellMult = 1.2 (Run.ts:27 -> Shop.ts:71); Noise.setScale('lluvia', 0.5) y BreathRange = 0 (silencia la respiracion) durante el dia.\n- CazaMediodia: a mitad del dia (DayNight.progress() >= 0.5 via hilo de sondeo) HardHunt.daytimeHunt(60) (un hijo cacero 60 s); recompensa 150 a cada vivo si nadie fue capturado (escuchar Death.died).\n- MapaBorrado: Learning.forgetStrongest() (el que lleva mas noches reforzado) y HeatMap.clear('route').\n- Ofrenda: ProximityPrompt en la mesa de Sol (CardKit.cardPrompt, events/CardKit.ts:13-23) 'Dejar 100': PlayerData.addMoney(-100) o Run.addPot(-100) y Run.nightFlags.noEntry = true (se lee en HardShelter; las banderas de noche las limpia Deck.onDawn).\n- SilencioTotal: Ambience silenciado (writeWorld('Silence', true) agregar a WorldAttributes; client/world/Ambience.ts lo respeta), Noise pasos x1.5 (Noise.setScale('pasos',1.5) para walk/run) y senales del hijo x2 (BreathRange x2); Run.nightFlags.dawnMult = 1.3 (Run.ts:34).\n- VendedorNocturno: a mitad de la noche abre 60 s una tienda lejos del refugio (Part con prompt, Shop-like): Velas y Vendas a mitad de precio solo ahi; Notify al abrir; ruido de campana (NOISE_TRADE) al comprar.\n- NidoCrias: Run.nightFlags.packExtra=true (2 hijos chicos) y dawnMult 1.5.\n- NocheLarga: DayNight.extendNight(60) (metodo nuevo junto a shortenDay, DayNight.ts:225-232, solo en fase Night, suma a this.length y publishEnds) y dawnMult 1.5.\n- CieloRojo: nightFlags.noBreathers = true, HardHunt speed x1.10 (flag Run.nightFlags.sonSlow negativo -> usar un campo nuevo `sonFast?: number` en NightFlags), el mapa completo visible (Remotes.Beacon-style o un atributo 'RedSky' que Ambience/MapUi leen), y en stop() deja `sellTomorrow = 1.5` que la carta aplica al escuchar `Deck.flagsCleared`: Run.dayFlags.sellMult = 1.5.\nColision de ids ya resuelta (ids propios). EventCopy: nombre y rumor para cada una en HardEventCopy.cards (no pisa EventCopy.cards). Registrar `Run.restarted` de Deck para limpiar bolsas (ya existe).\nAjustar los pesos de Rules? No: pesos fijos de la tabla (early=late).",
+        "acceptance": [
+          "Build/check verdes; el catalogo normal intacto (Deck.start() sin argumento hace lo de hoy).",
+          "Duro: cada dia/atardecer roba de las 12 + 7 base, con bolsa sin repetidos, enfriamiento por dias y sin dos cartas fuertes seguidas; las cartas con `objects` no salen en Fase 2.",
+          "Cada carta aplica su efecto y su recompensa (verificar con `_G.forceEvent('<id>')` que ya existe en Deck.force)."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.forceEvent('CajaBengalas')`, etc. para las 12; `_G.hard.night(9)` para el Vendedor nocturno."
+      },
+      {
+        "id": "capture-notes-retry-polish",
+        "title": "Cierre: notas de Sol, resumen del amanecer, 'como te encontro', fantasma, anti-campeo, metricas, sonidos y documentacion",
+        "depends_on": ["hard-deck"],
+        "doc_sections": ["10", "11", "12", "13", "14", "15", "2 (resumen del amanecer)"],
+        "goal": "Cerrar el modo: notas de Sol sobre tus habitos, resumen del amanecer con lo que aprendio el hijo, explicacion de cada captura con minimapa de 20 s, fantasma de la mejor partida, AFK, zonas frias, validaciones anti-trucos, metricas del anexo 15, sonidos nuevos y documentacion final. Aqui tambien se revisan los invariantes del doc 13.",
+        "create_files": [
+          "src/game/server/hard/notes/HabitNotes.ts",
+          "src/game/shared/story/hard/SolHabitNotes.ts",
+          "src/game/shared/story/hard/ZoneNames.ts",
+          "src/game/server/hard/retry/Capture.ts",
+          "src/game/server/hard/retry/Ghost.ts",
+          "src/game/server/hard/retry/AfkWatch.ts",
+          "src/game/server/hard/retry/ColdZones.ts",
+          "src/game/server/hard/retry/HardMetrics.ts",
+          "src/game/client/hard/CaptureCard.ts",
+          "src/game/client/hard/GhostFx.ts",
+          "src/game/client/hard/FrostFx.ts"
+        ],
+        "modify_files": [
+          {
+            "path": "src/game/shared/Remotes.ts",
+            "change": "SolNoteInfo (l.77-81): `text?: string` (si viene, NoteUi lo muestra); DawnSummary.learned?: string[] (ya agregado) ; `HardCapture: ServerToClient<[info: { line: string; learned: string[]; route: number[]; keyCells: number[] }]>`, `GhostRoute: ServerToClient<[night:number, samples:number[]]>`, `GhostSetting: ClientToServer<[off:boolean]>`, `Frost: ServerToClient<[on:boolean]>`; FinalScreen.hard (l.114-133) pasa de boolean a `{ line: string; learned: string[]; route: number[]; keyCells: number[] }`."
+          },
+          {
+            "path": "src/game/server/world/refuge/SolTable.ts",
+            "change": "buildNote (l.51-66, payload l.61-65): en duro `warm` siempre false (no filtrar Run.isVictim al cliente) y `text = HabitNotes.todaysNote()` (via gancho `SolTable.noteProvider?: () => string | undefined`, asignado por HardServer para no importar hard/); deliverAll sin cambios."
+          },
+          {
+            "path": "src/game/client/menus/NoteUi.ts",
+            "change": "l.208-211: si info.text existe usarlo en vez de SolNotes.forDay(info)."
+          },
+          {
+            "path": "src/game/server/cycle/Nights.ts",
+            "change": "payDawn (l.184-236): en duro DawnSummary.learned = HeatMap.learnedToday() via gancho `Nights.dawnExtras?: (summary) => void` asignado por HardServer."
+          },
+          {
+            "path": "src/game/client/hud/DawnUi.ts",
+            "change": "summaryLines (l.22-45): linea 'Lo que aprendio el hijo' con learned; en duro sin 'Lo de Sol'."
+          },
+          {
+            "path": "src/game/server/run/Death.ts",
+            "change": "onDied (l.175-211): en duro, si cause === 'Criatura', agregar a messages la linea de Capture.lineFor(player) (cabe en 8 lineas x 80 caracteres, DeathScreen.ts:15-16) y mandar Remotes.HardCapture. Acortar en DeathScreen.show no; la CaptureCard (client) se muestra 12 s sobre el espectador."
+          },
+          {
+            "path": "src/game/server/run/Endings.ts",
+            "change": "finishFor (l.76-89): en duro llenar FinalScreen.hard con Capture.finalFor(player); Ghost.saveIfBest(player, survived) antes."
+          },
+          {
+            "path": "src/game/client/menus/FinalUi.ts",
+            "change": "Mostrar linea, aprendizajes y CaptureMap en la pantalla final (recordLines l.57-76)."
+          },
+          {
+            "path": "src/common/server/Collection.ts",
+            "change": "SavedData: `hardGhost` (string JSON con nights + rutas por noche cuantizadas a int16/4 studs; tope ~60 KB) y `hardGhostOff: boolean` (sanitize/merge/toPlainTable, R5)."
+          },
+          {
+            "path": "src/game/server/run/Metrics.ts",
+            "change": "start() (l.38-86): conectar los eventos del anexo 15 (ver detalles) con log/logFor."
+          },
+          {
+            "path": "src/game/server/hard/HardServer.ts",
+            "change": "HabitNotes, Capture, Ghost, AfkWatch, ColdZones, HardMetrics .start(); asignar los ganchos SolTable.noteProvider, Nights.dawnExtras."
+          },
+          {
+            "path": "tools/gen_audio.py",
+            "change": "Agregar con @snd los sonidos nuevos: 'eco.bark' (variantes), 'tool.flare', 'tool.radio', 'tool.trap', 'tool.throw', 'hard.learn' (aviso), 'hard.falsedawn'. Respetar la moderacion de assets/audio/README.md (nada de ruido largo ni murmullos con vocales; viento/lluvia/fuego de la biblioteca de Roblox)."
+          },
+          {
+            "path": "src/common/shared/SoundAtlas.ts",
+            "change": "NO editar a mano: regenerar con `python3 tools/gen_audio.py` y commitear lo que salga; decir al usuario que .ogg nuevos debe subir y sus IDs en Sounds.ts (no cambiar los IDs existentes)."
+          },
+          {
+            "path": "AGENTS.md",
+            "change": "Revisar la seccion 'Modo dificil' y los comandos de depuracion."
+          },
+          {
+            "path": "docs/arquitectura.md",
+            "change": "Completar el mapa final de hard/."
+          },
+          {
+            "path": "docs/modo-dificil-progreso.md",
+            "change": "Marcar todo; dejar la lista de ajustes de playtest."
+          }
+        ],
+        "details": "Notas de Sol: story/hard/SolHabitNotes.ts con las 20 plantillas literales del doc 10 (campos {zona}, {zona_fria}, {escondite}, {lugar_alto}, {hora}, {veces}, {segundos}, {noche}, {record}, {velas}); fill(template, data). HabitNotes (servidor): al amanecer desde la Noche 3 (Nights.dawnSettled) elige el habito con mayor calor relativo (HeatMap.top5 por capa / maximo historico), cuenta {veces}, mapea la celda a {zona} con ZoneNames (rejilla 3x3 alrededor del refugio + anillos: 'el norte', 'los pozos del este'...; los nombres los define Paco: dejar un archivo story/hard/ZoneNames.ts con nombres provisionales), {zona_fria} = celda con menos ruta; no repite una linea en 5 noches (Map<lineId, lastNight>); si no hay datos suficientes sale la 9 o la 18. Sol es una cosa: ninguna plantilla usa genero (ya cumplen). Despues de que Sol murio las notas siguen con la misma letra (la mesa las muestra igual).\nCapture: HardSon.strike(prey, now, reason) llama Capture.note(player, reason, data); razones y lineas del doc 11: 'dig' ('Oyó tu pala en {zona}'), 'hide' ('Revisó tu escondite: {escondite}'), 'door' ('Te esperó en la puerta a las {hora}'), 'lamp' ('Te vio por la lámpara'), mas 'noise' ('Oyó tu carrera'), 'route' ('Patrulló tu ruta'), 'mimic'. La razon se infiere en el momento del golpe a partir de: el ultimo evento de ruido que atrajo al hijo (Noise.fired), si estaba en doorWait, si revisaba un escondite, si prey.LampOn y distancia > detect base. Guardar `HeatSampler.positionHistory[player]` (20 puntos de 1 s) -> route; `keyCells` = 3 celdas clave; `learned` = Learning.active() textos. CaptureCard (cliente): Ui.card + minimapa dibujado con Frames (linea entre puntos con Frame rotado, escala a la caja de la ruta; no usar Minimap: asume raiz viva, Minimap.ts:39-50 module-private); lista de aprendizajes; se cierra solo (12 s) o B. El Prey ya tiene seenAt/distance (Son.ts:28-35).\nFantasma (Ghost.ts): muestra 1 cada 2 s por jugador y noche (cuantizada); solo se guarda si la partida supera `Collection.records(player,'hard').best`; GhostRoute se manda a la noche N del dueno en nightStarted; GhostFx dibuja una silueta translucida (Rig humanoid simple con LowPoly, Transparency 0.6, solo cliente, solo el dueno); GhostSetting para apagarlo (persistente hardGhostOff).\nAnti-campeo/validaciones: AfkWatch: por jugador fuera del refugio, 90 s (H.AFK_TIME) sin movimiento > 1 stud, sin cavar ni usar herramientas ni hablar con Presence.noteAction -> Run.markInvalid(player) y Notify (esa partida no entra a tablas). ColdZones: al comenzar la partida, precalcular (repartido, 4 consultas/s para no bloquear) una rejilla gruesa de 16 studs: para cada celda `PathfindingService:CreatePath({AgentRadius=1.2,AgentHeight=1.8,AgentCanClimb=false})` desde el borde del mapa al centro de celda; las celdas sin ruta son 'frias'; el jugador que pasa > H.COLD_ZONE_TIME (10) s en una celda fria recibe H.COLD_ZONE_DAMAGE (5)/s con Remotes.Frost aviso + FrostFx (copiar ScreenOverlay.ts:35-64: tinte azul transparencia 0.82 + leyenda 'escarcha'). Refugio y puertos/hideouts excluidos. El servidor valida velocidad (WalkSpeed ya se controla en PlayerData), herramientas (Tools valida topes), noches (survivedNights). Coop: prioridad por ruido (ya en hunt-core).\nInvariantes doc 13 (revision final, escribir un `demo()` de comprobacion o prints en HardDebug: `_G.hard.invariants()`): ataque sin senal 0; embestida esquivable (cono 15); nunca aparece a < 40; un golpe no encadena (6 s); aprendizajes avisados con tope y caducidad; lampara y entrada anunciadas al atardecer con la tienda abierta; >= 1 escondite y 1 salida; atasco 3 s; topes de herramientas (2/3/5/1).\nMetricas (HardMetrics + Metrics.start): eventos de analytics: hard_noche_fin (valor noche), hard_fase2_alcanzada, hard_sol_abandono (el cliente manda Remotes.SolDeathClosed(segundos) y el servidor lo registra si < 8 s), hard_captura_<reason> (porcentaje 'door' < 25 %), hard_captura_sin_senal (siempre 0), hard_escondites_distintos (por jugador y noche), hard_vela_con_lampara_muerta (compras de vela en noches con lampara muerta), hard_doble_captura, hard_otra_vez (conversion), hard_mod_<id>. Las metas del doc 15 son objetivos de playtest, no codigo.\nSonidos: el generador es determinista: solo cambian/agregan los .ogg nuevos; despues de gen_audio sustituir en el codigo los nombres provisionales (eco.sniff->eco.bark, mine.blast->tool.flare, door.open->tool.trap...) y listar al usuario los archivos a subir. Ver reglas de moderacion (AGENTS.md seccion 5).",
+        "acceptance": [
+          "Build/check verdes; `python3 tools/gen_audio.py` corre y `git status` muestra solo los .ogg/SoundAtlas esperados.",
+          "Notas: desde la Noche 3 cada amanecer aparece una nota de Sol con datos reales, sin repetir linea en 5 noches, sin genero.",
+          "Cada captura (cause Criatura) muestra una linea de causa, el minimapa de 20 s y la lista de lo que habia aprendido (muerte y pantalla final).",
+          "El fantasma se puede apagar y solo aparece de tu mejor partida; AFK 90 s marca la partida como no valida; zonas frias dan 5 de dano por segundo tras 10 s con aviso.",
+          "Metricas registradas en Output/Analytics con los nombres listados.",
+          "docs/modo-dificil-progreso.md marca todas las rebanadas y lista los pendientes de playtest."
+        ],
+        "studio_test": "`_G.forceMode('hard')`, `_G.hard.night(5)`, dejarse atrapar y mirar la tarjeta; `_G.hard.notes()` fuerza la nota de hoy; `_G.hard.invariants()`; probar Frost entrando a una celda fria que imprime `_G.hard.cold()`."
+      }
+    ],
+    "deferred": [
+      "Afinar numeros del anexo (velocidad, deteccion, tiempos de fase, pesos del mazo, umbrales de aprendizaje, probabilidades de lampara y de irrupcion, metas del doc 15): el doc dice 'valores de arranque para afinar en playtests'. El plan deja todo en Config.HardMode con los nombres del anexo y metricas para medirlos, pero no se puede decidir el valor final sin playtests.",
+      "Metas de la seccion 15 (noche promedio 14-18, 50-70 % llegan a Fase 2, abandono de 'Sol murio' < 10 %, 'Otra vez' > 60 %, etc.) y la revision manual de 'capturas sin senal por reportes o grabaciones': se implementan los eventos de analitica y el contador de capturas sin senal, pero el cumplimiento de las metas solo se verifica con jugadores reales.",
+      "Pulido visual/animacion fino del cuerpo de cuatro patas, pasto que se aplana, escarcha y fantasma: se implementa de forma procedural con primitivas LowPoly y emisores, pero el 'se ve bien' requiere iterar en Studio con la camara (no se puede probar fuera de Studio, AGENTS.md seccion 6).",
+      "Subir a Roblox los .ogg nuevos y registrar sus IDs en Sounds.ts: el codigo y gen_audio.py quedan hechos en la ultima rebanada, pero la subida (y la moderacion de audio de Roblox) la hace el usuario a mano; mientras tanto Sfx es mudo sin error o usa nombres existentes del atlas.",
+      "Nombres de zonas del mapa ({zona}, {zona_fria}) y variantes de las 20 notas de Sol: se entregan nombres de zona provisionales en story/hard/ZoneNames.ts para que Paco los reescriba; las 20 plantillas del doc van literales.",
+      "Calibrar en Studio la altura real de la caja de colision del hijo (el doc habla de 5 -> 1.8 studs pero el HumanoidRootPart actual mide 2 con HipHeight 2), el comportamiento de PathfindingService con AgentCanClimb=false y la deteccion de atasco: se implementa con las constantes del anexo y herramientas de depuracion (_G.hard.*), no se puede validar sin correr el juego.",
+      "Viaje real lobby -> juego con TeleportData (Queue no funciona en Studio): se prueba la lectura con STUDIO_MODE / _G.forceMode y el lado lobby por separado; la prueba de extremo a extremo requiere publicar los dos places."
+    ]
+  },
+  "critics": [
+    {
+      "gaps": [
+        {
+          "doc_ref": "modo-dificil.md §4, «Al amanecer todas las capas pierden 15 % (HEAT_DECAY)»",
+          "problem": "heatmap-learning exime del decaimiento a los escondites y al regreso (solo caducan si no se usan en 3 noches). El doc dice que todas las capas pierden 15 % al amanecer.",
+          "fix": "Aplicar HEAT_DECAY a las cuatro capas, o cambiar el doc y registrar la excepción en la lista «Doc vs codigo» del plan."
+        },
+        {
+          "doc_ref": "modo-dificil.md §4, «lo avisa en ese momento» y «El efecto empieza en la siguiente fase de búsqueda»",
+          "problem": "El plan evalúa ruta, excavación, regreso y campeo solo al amanecer, así que el aviso sale al amanecer y no al cruzar el umbral. La aceptación «Aprendió dónde cavas antes del amanecer siguiente» no se puede cumplir con esa evaluación.",
+          "fix": "Evaluar excavación, regreso, alto y señuelo en vivo al cambiar la capa; ruta y campeo pueden revisarse al cerrar la ventana de dos noches. Corregir la aceptación."
+        },
+        {
+          "doc_ref": "modo-dificil.md §4, «Una franja de celdas suma 60 s de paso en las últimas 2 noches»",
+          "problem": "El plan calcula la franja con las celdas del top 5 adyacentes. Una franja con muchas celdas de poco paso nunca entra al top 5 y puede no llegar a 60 s.",
+          "fix": "Definir la franja como ventana contigua (p. ej. 3×3 alrededor de una celda) y sumar sobre todas las celdas; el top 5 queda solo para las consultas del hijo."
+        },
+        {
+          "doc_ref": "modo-dificil.md §10, «Cada amanecer, desde la Noche 3, aparece en la mesa una nota de Sol»",
+          "problem": "rules-cycle deja /home/tush/Documentos/Roblox/objetos-perdidos.worktrees/modo-dificil/src/game/server/world/refuge/SolTable.ts:43-44 (Remotes.SolNote.fireAll) dentro de if storyOn. En duro no se dispara, y NoteUi.ts:214 necesita ese disparo para mostrar la nota. capture-notes solo cambia buildNote y no define cuándo sale la nota diaria, así que las notas nunca aparecen.",
+          "fix": "Definir en capture-notes el disparo diario en duro (remoto o SolNote sin depender de Run.fragment) y no apagar fireAll en rules-cycle."
+        },
+        {
+          "doc_ref": "modo-dificil.md §8, N1 «Sin condiciones» y N2 «Embestida y sonido completo»",
+          "problem": "charge-quadruped-signals no condiciona la embestida a la noche 2 y hunt-core no condiciona el ruido completo. El hijo embiste desde la Noche 1.",
+          "fix": "Condicionar la embestida y el peso completo del ruido a noche >= 2 en HardSon/Charge y Noise; agregarlo a la aceptación."
+        },
+        {
+          "doc_ref": "modo-dificil.md §3, «Velocidad: 15 + 0.4 × N, tope 25» y la aceptación «velocidad de la Noche 10 = 19»",
+          "problem": "HuntStats copia los modificadores de Son.currentSpeed (velocidad extra de Roja, lentitud por Víctima, sonSlow, redPeak) y multiplica la detección por niebla o variante. En noches Roja o de Víctima la velocidad no sigue la tabla del doc. La niebla del doc solo afecta el oído (×1.5, §8 N6).",
+          "fix": "En duro usar la fórmula del doc y solo los modificadores que el doc nombra: lámpara ×2 de detección, variantes y niebla en oído."
+        },
+        {
+          "doc_ref": "modo-dificil.md §3, «Pérdida de rastro… Es el primer respiro corto»; §8 N10, «En la primera mitad de la noche no hay respiros»",
+          "problem": "El plan trata «lost» como no respiro: noBreathers y SinRespiros solo saltan «breather». Además noBreathers se activa al empezar la noche y nada lo apaga a mitad de noche, porque las banderas solo se limpian al amanecer.",
+          "fix": "Tratar «lost» como respiro bajo noBreathers y SinRespiros (o corregir el doc). Apagar noBreathers con DayNight.progress() >= 0.5 (existe en /home/tush/Documentos/Roblox/objetos-perdidos.worktrees/modo-dificil/src/game/server/cycle/DayNight.ts:210)."
+        },
+        {
+          "doc_ref": "modo-dificil.md §8 N20, «embiste 3 veces seguidas», contra §13 «nunca hay dos golpes seguidos» y §3 (fallo: aturdido 2.5 s; enfriamiento 8 s)",
+          "problem": "chainCharges no dice cómo encadenar tres embestidas sin pasar por aturdimiento y enfriamiento. «Tras cualquier golpe, retirada» no resuelve la tercera embestida.",
+          "fix": "Definir la cadena (p. ej. tres embestidas separadas por la señal mínima de 1 s, sin aturdimiento entre ellas; un fallo corta la cadena y aturde) y escribirlo en el doc."
+        },
+        {
+          "doc_ref": "modo-dificil.md §13, «nunca aparece a menos de 40 studs» y «nunca hay dos golpes seguidos»",
+          "problem": "SpawnRules cae al candidato «más lejano» si ninguno pasa, y ese punto puede quedar a menos de 40 studs. El guardia de 6 s es por jugador (lastHitAt[player]): con manada desde la Noche 9, dos cazadores pueden golpear a dos jugadores en 6 s.",
+          "fix": "Si no hay punto válido, reintentar cada segundo sin fallback. El guardia de golpe debe ser por partida o por hijo, no por jugador."
+        },
+        {
+          "doc_ref": "modo-dificil.md §5, «Mucho ruido: comerciar en la tienda o con el Cartero (35, suena la campana)»",
+          "problem": "NoiseSources solo engancha Shop.sold y Shop.bought. El Cartero cobra en /home/tush/Documentos/Roblox/objetos-perdidos.worktrees/modo-dificil/src/game/server/npcs/Cartero.ts:231 sin emitir ruido, y el Cartero está fuera de HARD_BASE_CARD_IDS. El doc pide un comercio que el plan no permite y no lo reconcilia.",
+          "fix": "Decidir si el Cartero existe en duro. Si sí: NOISE_TRADE en Cartero.ts:231 y revisar su misión de carta. Si no: quitar «con el Cartero» del doc."
+        },
+        {
+          "doc_ref": "modo-dificil.md §5, «Poco ruido: caminar (10)» y «Para esconderse: agacharse (3), quedarse quieto (0)»",
+          "problem": "El plan mapea walk (10) a sigilo con LeftShift, una postura que el doc no tiene, y la caminata normal queda sin valor definido. CROUCH_SPEED_MULT y SNEAK_SPEED_MULT no están en el anexo ni en las listas de Config.",
+          "fix": "Caminar = NOISE_WALK, agachado = NOISE_CROUCH, quieto = 0. Quitar el sigilo o agregarlo al doc con sus números en Config.HardMode."
+        },
+        {
+          "doc_ref": "modo-dificil.md §9, «Usa las reglas del mazo del modo normal: … no dos fuertes seguidas»",
+          "problem": "El plan agrega inelegibilidad de cartas fuertes solo en duro, distinta de la regla normal (pesos a la mitad, Deck.ts:6 y :173). Además actualiza yesterdayStrong con cartas de noche sin condicionarlo a duro, lo que cambia el mazo normal.",
+          "fix": "En duro usar la regla normal (pesos a la mitad) o corregir el doc. Si queda la inelegibilidad, condicionar también la actualización de noche a duro."
+        },
+        {
+          "doc_ref": "modo-dificil.md §9, «Mapa borrado: el hijo olvida su aprendizaje más fuerte»",
+          "problem": "El plan además llama HeatMap.clear('route'), que borra toda la capa de rutas. HeatMap.clear() no recibe capa en la rebanada heatmap-learning.",
+          "fix": "Solo Learning.forgetStrongest(). Quitar el borrado de capa."
+        },
+        {
+          "doc_ref": "modo-dificil.md §9, «Huellas frescas» y «Mapa borrado»",
+          "problem": "hard-deck usa HardHunt.lastNightTrail y Learning.forgetStrongest, que ninguna rebanada anterior crea: hunt-core y heatmap-learning no las listan.",
+          "fix": "Agregarlas en hunt-core (rastro del hijo, punto cada 2 s) y en heatmap-learning (forgetStrongest) antes de hard-deck."
+        },
+        {
+          "doc_ref": "modo-dificil.md §6, «Trampa… Después aprende dónde está y la rodea»",
+          "problem": "tools-eco-towers llama Intel.avoidTrap(pos), que no está en la interfaz IntelProvider de hideouts-intel y no es uno de los siete aprendizajes de §4: no tiene mensaje, tope ni caducidad, y no queda claro si cuenta.",
+          "fix": "Decidir si es un aprendizaje (con tope y aviso) o una regla fija, y declararlo en Intel."
+        },
+        {
+          "doc_ref": "modo-dificil.md §4, «siempre queda una ruta, un escondite y una hora que el hijo no conoce»",
+          "problem": "El tope limita los aprendizajes activos, pero nada garantiza que quede algo por aprender. La invariante no aparece en §13 ni en invariants().",
+          "fix": "Agregar la invariante y un mecanismo (p. ej. no aprender la última ruta, escondite u hora libre), o cambiar el texto del doc."
+        },
+        {
+          "doc_ref": "modo-dificil.md §12, «Dentro de uno no se puede estar más de 45 s seguidos… a los 60 s lo revisa»",
+          "problem": "El plan trata 45 s como inicio de olfateo y 60 s como revisión (límite blando). El doc dice «no se puede», que suena a límite duro. Sin decidir.",
+          "fix": "Decidir y escribirlo en el doc: si 45 s es límite duro, la salida es forzada; si es blando, cambiar «no se puede»."
+        },
+        {
+          "doc_ref": "modo-dificil.md §12, «Zonas que el hijo no alcanza: todo punto…»",
+          "problem": "ColdZones precalcula una rejilla de 16 studs (48 × 48 = 2 304 celdas) a 4 consultas por segundo: unos 576 s, más que el día 1 (300 s). Las zonas frías no existen durante casi diez minutos de partida.",
+          "fix": "Calcular bajo demanda al entrar a cada celda (con caché) o usar una rejilla más gruesa. Anotar el tiempo de activación."
+        },
+        {
+          "doc_ref": "modo-dificil.md §1, «la meta es que el 8.º objeto llegue entre la Noche 10 y la 14»",
+          "problem": "Ninguna métrica de §15 ni de HardMetrics registra la noche en que se entrega el 8.º objeto.",
+          "fix": "Agregar hard_fase2_noche (noche en que promote() activa la Fase 2) a HardMetrics."
+        },
+        {
+          "doc_ref": "modo-dificil.md §15, «Abandono en la pantalla Sol murió»",
+          "problem": "capture-notes manda Remotes.SolDeathClosed(segundos), pero ninguna lista de Remotes del plan lo declara. phases-sol-death-retry dice que el servidor mide con HardSolDeath y el primer movimiento.",
+          "fix": "Medirlo solo en servidor (HardSolDeath y primer movimiento), o declarar SolDeathClosed en Remotes y en phases. Elegir una de las dos."
+        },
+        {
+          "doc_ref": "modo-dificil.md §14, «al cliente solo le llegan… la ruta de 20 s», contra §11 «cada captura… con un minimapa»",
+          "problem": "El plan manda GhostRoute cada noche y HardCapture en cada captura. §14 dice «solo» y §11 pide el minimapa en cada captura: el doc se contradice y el plan añade un canal no documentado.",
+          "fix": "Aclarar en el doc que la ruta de captura va en cada muerte y que el fantasma envía muestras por noche; acotar su tamaño."
+        },
+        {
+          "doc_ref": "modo-dificil.md §11, «Modificadores opcionales: se eligen antes de empezar»",
+          "problem": "El plan bloquea SinLampara (logro hard_fase2) y SinRespiros (hard_noche10) y crea esos logros. El doc no pide desbloqueo: un jugador nuevo no puede elegir esos modificadores.",
+          "fix": "Confirmar con el dueño del diseño. Si no hay desbloqueo, quitar unlockedBy de los dos."
+        },
+        {
+          "doc_ref": "modo-dificil.md §11 (títulos) y §1 (pantalla de Sol)",
+          "problem": "El plan escribe «Presa dificil», «Record: N noches» y «Sol murio.»; el doc tiene «Presa difícil», «Récord: N noches» y «Sol murió.».",
+          "fix": "Usar las cadenas del doc con tildes en story/hard, TITLES y ACHIEVEMENTS."
+        },
+        {
+          "doc_ref": "modo-dificil.md, anexo («Todo va dentro de Config.HardMode»; «Texts»)",
+          "problem": "El plan saca Texts a story/hard (correcto según AGENTS §4) y pone MOD_NO_LAMP/ECO/BREATHERS en Catalog.HARD_MOD_MULTIPLIERS. Ninguna de las dos desviaciones está en la lista «Doc vs codigo». SinEco ya vale 1.3 en /home/tush/Documentos/Roblox/objetos-perdidos.worktrees/modo-dificil/src/common/shared/Catalog.ts:266-269.",
+          "fix": "Registrar las dos desviaciones y dejar una sola fuente para MOD_* (Config.HardMode o el recordMultiplier de Catalog)."
+        },
+        {
+          "doc_ref": "modo-dificil.md, anexo («Las claves que no aparecen aquí usan el valor del modo normal»)",
+          "problem": "El plan agrega decenas de claves fuera del anexo (HUNT_TICK, PATH_INTERVAL_*, SPAWN_*, HEAT_LATE_*, FOG_*, SCENT_*, LAMP_OFF_*, BOSS_REWARD…) sin valor normal con qué compararlas. Eso contradice la regla del anexo.",
+          "fix": "Dejarlas en el bloque «(no esta en el anexo)» y cambiar la regla del doc: las claves fuera del anexo son ajustes técnicos."
+        },
+        {
+          "doc_ref": "modo-dificil.md §7, «Venda: Cura 35 en 3 s, y te deja quieto mientras te curas»",
+          "problem": "El plan agrega que la venda se cancela si recibes daño durante el canal. El doc no lo dice.",
+          "fix": "Quitarlo o agregarlo al doc."
+        },
+        {
+          "doc_ref": "modo-dificil.md §1 y §7 («no hay… Carta, Ojo»)",
+          "problem": "Carta y Ojo solo desaparecen por exclusión de cartas. Las misiones del Cartero (/home/tush/Documentos/Roblox/objetos-perdidos.worktrees/modo-dificil/src/game/server/npcs/Cartero.ts:258-260: giveCollectible y award «cartero») no tienen compuerta de storyOn si el NPC aparece.",
+          "fix": "Añadir compuerta storyOn a esas misiones, o documentar que dependen de la exclusión de cartas."
+        }
+      ],
+      "wrong_assumptions": [
+        {
+          "slice": "hard-deck (y el doc §9 que lo justifica)",
+          "claim": "El mazo normal ya prohíbe dos cartas fuertes seguidas («no dos fuertes seguidas»), y hard solo lo reutiliza.",
+          "reality": "En /home/tush/Documentos/Roblox/objetos-perdidos.worktrees/modo-dificil/src/game/server/cycle/Deck.ts:6 y :173, la regla normal baja a la mitad el peso de una carta fuerte si ayer salió una fuerte. No la prohíbe."
+        },
+        {
+          "slice": "foundation-mode-flag (detalle 3)",
+          "claim": "Deck y Endings no hace falta reiniciarlos al cambiar con _G.forceMode; whenHard vuelve seguro el cambio.",
+          "reality": "/home/tush/Documentos/Roblox/objetos-perdidos.worktrees/modo-dificil/src/game/server/run/Endings.ts:98 conecta Run.allDelivered sin condición; Deck conserva el catálogo normal; whenHard solo protege los manejadores de duro. Tras forceMode('hard') sigue saliendo el final normal al entregar el 8.º objeto."
+        },
+        {
+          "slice": "shelter-phase2",
+          "claim": "Las partes del refugio agrietadas se reparan a CRACK_REPAIR_COST (40 %) por la ruta de reparación existente.",
+          "reality": "/home/tush/Documentos/Roblox/objetos-perdidos.worktrees/modo-dificil/src/game/client/menus/ShopUi.ts:214-219 cobra la reparación de partes del refugio con REPAIR_COST = 0.3 (src/game/shared/Config.ts:757). CRACK_REPAIR_COST (0.4, Config.ts:791) solo se usa para mejoras (ShopUi.ts:178)."
+        },
+        {
+          "slice": "noise-presence-posture",
+          "claim": "PlayerData lee HardMode.CROUCH_SPEED_MULT y HardMode.SNEAK_SPEED_MULT.",
+          "reality": "Ninguna de las dos claves está en el anexo ni en las listas de Config de ninguna rebanada. Es una referencia indefinida que da error de TypeScript al compilar."
+        },
+        {
+          "slice": "hideouts-intel (y hard-deck)",
+          "claim": "La trampilla lleva a la alcantarilla existente (Sewer.ts).",
+          "reality": "/home/tush/Documentos/Roblox/objetos-perdidos.worktrees/modo-dificil/src/game/server/main.server.ts:62 arranca Sewer siempre, pero la entrada la coloca solo la carta Alcantarilla (src/game/server/cycle/events/Alcantarilla.ts:9-12: placeEntrance/removeEntrance), que hard-deck excluye."
+        },
+        {
+          "slice": "hard-deck (HARD_BASE_CARD_IDS)",
+          "claim": "Las 7 cartas base elegidas son las únicas del juego base que no dependen de la historia.",
+          "reality": "/home/tush/Documentos/Roblox/objetos-perdidos.worktrees/modo-dificil/src/game/shared/Config.ts:357-554 define 25 cartas base. Las 18 restantes se excluyen sin justificación por carta, incluida Alcantarilla (ver la entrada sobre la trampilla). El criterio «no depende de la historia» no está definido."
+        }
+      ],
+      "ordering_issues": [
+        "rules-cycle (paso 2) usa en nightAchievement los ids hard_noche10/15/20, que persistence-records-titles (paso 3) declara en Catalog. Hasta entonces rewardSurvivor puede entregar ids desconocidos: declararlos en el paso 2 o adelantar Catalog.",
+        "hard-deck (paso 15) necesita HardHunt.lastNightTrail, Learning.forgetStrongest y HeatMap.clear(capa), que hunt-core (paso 6) y heatmap-learning (paso 8) no crean. Hay que agregarlos en esos pasos.",
+        "Las pruebas de Studio desde phases-sol-death-retry (paso 4) en adelante (forceMode, entregar los 8, mazo duro) requieren que foundation-mode-flag (paso 1) deje Endings y Deck en el modo activo (ver WA2). Corregirlo en el paso 1, no después.",
+        "El reinicio de «Otra vez» (paso 4) debe limpiar cada sistema posterior (lámpara, escondites, mapa de calor, lugares altos, pacto, manada y jefes, fantasma, zonas frías). Cada rebanada debe registrar su propio Run.restarted; la aceptación de menos de 10 s no se puede verificar antes de que existan.",
+        "hunt-core (paso 6) mezcla la refactorización de Son.ts y Creature.ts (PreyKit, Edge) con el hijo nuevo. Esa refactor toca el modo normal: conviene hacerla como paso propio y verificable antes de HardSon, para aislar regresiones.",
+        "Propiedad compartida sin dueño: PlayerData.applyLamp lo editan noise-presence (paso 5) y consumables-lamp (paso 10); Rules.partOrder y RefugePartId los editan tools-eco-towers (paso 11) y shelter-phase2 (paso 12). Asignar un dueño por función."
+      ]
+    },
+    {
+      "gaps": [
+        {
+          "doc_ref": "tools-eco-towers (Eco.ts, Companion.ts)",
+          "problem": "Violacion de capas del propio plan (principio 4: nada fuera de hard/ importa de hard/, salvo main.server.ts). Eco.ts (creatures/) importaria Lures y Noise de hard/ para el ladrido (EcoActivity 'bark'); Companion.ts (creatures/) importaria hard/tools/EcoBark.",
+          "fix": "Invertir la dependencia: Companion.start recibe el handler de ladrido y Eco recibe una funcion de ladrido; HardServer las asigna. Ningun archivo fuera de hard/ importa de hard/."
+        },
+        {
+          "doc_ref": "capture-notes-retry-polish (Death.ts, Endings.ts)",
+          "problem": "Violacion de capas: Death.ts (run/) llamaria Capture.lineFor y Endings.ts (run/) llamaria Capture.finalFor y Ghost.saveIfBest, todos en hard/retry/. Mismo incumplimiento del principio 4.",
+          "fix": "Usar ganchos asignados desde HardServer, como ya hace el plan con Death.crackHook y Nights.recordSink (p. ej. Death.captionHook y Endings.finalHook)."
+        },
+        {
+          "doc_ref": "hunt-core + tools-eco-towers (HardSon, Flares, Traps, Throwing)",
+          "problem": "Ciclo de imports: la rebanada de tools dice que HardSon.safeGoal consulta Flares.list() y que Flares/Traps llaman HardSon.stun(). Si ambos archivos se importan, npm run check falla.",
+          "fix": "Registro hoja en hunt/ (solo datos: posicion, radio, expiracion) que HardSon lee; tools escriben ahi; el aturdimiento llega por una Signal que HardSon escucha. Tools nunca importa HardSon."
+        },
+        {
+          "doc_ref": "heatmap-learning + hideouts-intel (Learning, Hideouts)",
+          "problem": "Riesgo de ciclo: el plan dice que Hideouts 'reporta' usos a Learning y que Learning llama Hideouts.break(id). La direccion no esta fijada y heatmap-learning usa Hideouts antes de que exista (rebanada posterior).",
+          "fix": "Hideouts expone Signal used y broken; Learning se suscribe y llama Hideouts.break. Mover la regla 'hide' a hideouts-intel."
+        },
+        {
+          "doc_ref": "foundation-mode-flag (Run.rules, client/Mode.ts)",
+          "problem": "Run.rules() y client/Mode.ts rules() importan game/shared/Rules.ts, que no esta en create_files de esta rebanada y solo aparece en rules-cycle. La rebanada no compila tal cual.",
+          "fix": "Crear game/shared/Rules.ts como stub (NORMAL_RULES) en foundation, o dejar rules() fuera de foundation hasta rules-cycle."
+        },
+        {
+          "doc_ref": "foundation-mode-flag (startModeSystems, Run.forceMode, Deck, Endings)",
+          "problem": "startModeSystems se vuelve a ejecutar en cada modeKnown.fire (incluido forceMode) y llama Deck.start() y Endings.start(mode), que no son idempotentes (Deck.ts:70-76, Endings.ts:97-106). El catalogo de Deck queda fijado en el primer start.",
+          "fix": "Conectar cada senal una sola vez en start(), sin guarda de modo, y decidir por modo al momento: Deck toma catalogFor(Run.mode()) al robar; los manejadores de Endings usan whenHard/Run.isHard(). Asi forceMode solo cambia datos y no duplica listeners."
+        },
+        {
+          "doc_ref": "foundation-mode-flag (main.server.ts, Run.markReady)",
+          "problem": "markReady() va al final de startModeSystems. Si un start() lanza, DayNight.waitForReady() espera para siempre y el juego se queda sin dias.",
+          "fix": "Envolver cada start de startModeSystems en startSafely y llamar markReady() siempre (bloque protegido que se ejecute aunque falle un sistema)."
+        },
+        {
+          "doc_ref": "foundation-mode-flag (_G hooks, HardDebug)",
+          "problem": "Asignar _G.forceMode directamente no esta tipado en roblox-ts (el repo ya tiene un caso en Deck.ts:86-91).",
+          "fix": "Usar el mismo cast del repo: (_G as unknown as { forceMode?: ... }).forceMode = ..., dentro de RunService.IsStudio()."
+        },
+        {
+          "doc_ref": "hard-deck (modify_files)",
+          "problem": "Faltan archivos en modify_files que su propio detalle usa: DayNight.ts (extendNight), WorldState.ts (atributo Silence), client/world/Ambience.ts (hoy no lee ningun atributo de silencio), hunt/HardHunt.ts (lastNightTrail), heat/HeatMap.ts y Learning.ts (clear(layer), forgetStrongest), y la funcion give de herramientas.",
+          "fix": "Anadir esos archivos a modify_files y crear los productores antes de usarlos (ver wrong_assumptions de hard-deck)."
+        },
+        {
+          "doc_ref": "consumables-lamp; escalation-conditions",
+          "problem": "consumables-lamp usa HardStory.lampStable/lampFailing/lampDead y pactQuestion sin listar story/hard/HardStory.ts en modify_files. escalation-conditions pone texto inline ('Niebla: ves a 30 studs...'), contra la regla del plan de que los textos van en story/hard/.",
+          "fix": "Listar story/hard/HardStory.ts en modify_files de consumables-lamp y mover el texto de escalation a story/hard/."
+        },
+        {
+          "doc_ref": "phases-sol-death-retry + capture-notes-retry-polish (Remotes.FinalScreen, FinalChoice)",
+          "problem": "FinalScreen.hard es boolean en phases y pasa a objeto {line, learned, route, keyCells} en capture; FinalChoice se cambia en phases. Dos rebanadas tocan el mismo tipo con formas distintas.",
+          "fix": "Declarar la forma final en phases (hard? con campos opcionales) y que capture solo la rellene."
+        },
+        {
+          "doc_ref": "hunt-core (REFUGE_EDGE)",
+          "problem": "El plan dice copiar keepOutRadius/safeGoal porque 'usan REFUGE_EDGE', pero REFUGE_EDGE es una constante local de Son.ts:39 (REFUGE_RADIUS + 3); no existe en Config.",
+          "fix": "Definir HARD_REFUGE_EDGE = Config.REFUGE_RADIUS + 3 en HardSon, o exportar la constante desde PreyKit.ts."
+        },
+        {
+          "doc_ref": "capture-notes-retry-polish (Remotes.SolDeathClosed)",
+          "problem": "El cliente debe mandar Remotes.SolDeathClosed(segundos) para la metrica de abandono, pero ninguna rebanada define esa remota (phases dice que no hace falta y capture no la lista en Remotes.ts).",
+          "fix": "Definirla en phases como ClientToServer<[seconds: number]> y que capture solo la registre en Metrics."
+        },
+        {
+          "doc_ref": "varias rebanadas (rutas de archivos)",
+          "problem": "Rutas que no existen: src/common/client/ScreenOverlay.ts (real: src/game/client/hud/cards/ScreenOverlay.ts); src/common/client/Alarm.ts (real: src/game/client/hud/Alarm.ts); src/game/server/run/DeathScreen.ts (real: src/game/client/menus/DeathScreen.ts, limites en l.15-16); world/economy/digging/Field.ts (real: src/game/server/economy/digging/Field.ts); economy/LooseItems.ts (real: src/game/server/economy/digging/LooseItems.ts); Digging/Detector.ts (real: src/game/server/economy/digging/Detector.ts); Camp.ts (real: src/game/server/world/refuge/Camp.ts); Sewer.ts (real: src/game/server/creatures/Sewer.ts).",
+          "fix": "Corregir las rutas en el plan antes de implementar. Tambien: tools/gen_audio.py usa una llamada snd(atlas, name, ...) (l.49), no un decorador @snd."
+        },
+        {
+          "doc_ref": "foundation-mode-flag (Config.ts)",
+          "problem": "El ancla 'antes del bloque de utilidades (l.934)' no existe: no hay marcador de utilidades; isInRefuge esta en l.934 y getLostItem en l.939.",
+          "fix": "Anclar en 'despues de LOST_ITEMS' o al final del archivo, sin depender de numeros de linea."
+        },
+        {
+          "doc_ref": "tools-eco-towers (MapIcons)",
+          "problem": "El plan usa MapIcons.add(parte,'escalera') para los lugares altos, pero MapIcons.KINDS no tiene 'escalera' y src/game/shared/MapIcons.ts no esta en modify_files de ninguna rebanada.",
+          "fix": "Anadir la clave 'escalera' en src/game/shared/MapIcons.ts dentro de la rebanada tools-eco-towers."
+        }
+      ],
+      "wrong_assumptions": [
+        {
+          "slice": "foundation-mode-flag",
+          "claim": "startModeSystems es idempotente: Deck y Endings no se reinician, y forceMode solo re-arranca Creature.",
+          "reality": "Deck.start() (Deck.ts:70-76) y Endings.start() (Endings.ts:97-106) conectan senales sin guarda. forceMode vuelve a disparar startModeSystems, asi que duplica listeners de cartas; el catalogo de Deck queda fijado en el primer start; y al pasar de normal a duro el Endings normal sigue escuchando Run.allDelivered, por lo que la FinalUi aparece en duro."
+        },
+        {
+          "slice": "foundation-mode-flag",
+          "claim": "Normal intacto: Creature, Deck, Endings y DayNight arrancan igual.",
+          "reality": "runForever con Run.waitForReady() (DayNight.ts:272) afecta tambien al modo normal. Hoy el dia 1 arranca un frame despues de start() (task.defer, DayNight.ts:181-184); con el plan espera al primer jugador. Contradice la aceptacion."
+        },
+        {
+          "slice": "foundation-mode-flag (principio 1)",
+          "claim": "Fuera de Run.rules() nadie pregunta 'es modo dificil'.",
+          "reality": "Las propias rebanadas anaden Run.isHard()/Run.isSurvival() en Nights.payDawn (persistence), en Endings FinalChoice 'again', en Shop.buyUpgrade y SolTable (phases), y Death/Endings llaman a Capture/Ghost (capture). Hay que ajustar el principio o usar ganchos."
+        },
+        {
+          "slice": "tools-eco-towers",
+          "claim": "Lata es un consumible nuevo (ConsumableId 'Lata').",
+          "reality": "Lata ya es un objeto vendible: Config.ts:93 (ITEMS.Lata), Config.ts:106 (ITEMS_BY_TIER.loose), Items.ts:89 (modelo), Refuge.ts:295 y :465 (decoracion). Reutilizar el id colisiona con el objeto de la bolsa; usar otro id (p. ej. LataTiro)."
+        },
+        {
+          "slice": "tools-eco-towers",
+          "claim": "MapIcons.add(parte, 'escalera') marca los lugares altos.",
+          "reality": "MapIcons.KINDS (src/game/shared/MapIcons.ts:16-26) solo tiene Cartero, Oculista, nest, sewer, door, tv, green, pool. No existe 'escalera' y el archivo no esta en modify_files."
+        },
+        {
+          "slice": "hideouts-intel",
+          "claim": "Ducto (-20,24) y trampilla (24,20) estan dentro de REFUGE_RADIUS (30).",
+          "reality": "Ambos estan a 31.2 studs del centro, fuera de REFUGE_RADIUS = 30 (Config.ts:50), que tambien es el radio del suelo (Camp.ts:38). Solo el ducto lleva la nota 'ajustar'. Por ejemplo (-20,18) esta a 26.9."
+        },
+        {
+          "slice": "noise-presence-posture",
+          "claim": "Ninguna de esas teclas esta usada hoy (la lampara en DPadUp).",
+          "reality": "DPadUp ya se usa para navegacion de mando (src/common/client/Input.ts, src/common/client/CollectionUi.ts, src/common/client/ui/Modals.ts, src/game/client/menus/VoteUi.ts). L, LeftShift, LeftControl, ButtonL3/R3 y ButtonSelect si estan libres."
+        },
+        {
+          "slice": "heatmap-learning",
+          "claim": "Hideouts reporta usos a Learning y Learning llama Hideouts.break(id).",
+          "reality": "Hideouts no existe hasta hideouts-intel y la direccion de la dependencia no esta fijada; si ambos se importan hay ciclo."
+        },
+        {
+          "slice": "hunt-core",
+          "claim": "REFUGE_EDGE es una constante compartida (de Config) que se copia en keepOutRadius/safeGoal.",
+          "reality": "REFUGE_EDGE es local en src/game/server/creatures/Son.ts:39 (REFUGE_RADIUS + 3). No esta en Config."
+        },
+        {
+          "slice": "hard-deck",
+          "claim": "Usa las reglas del mazo normal, 'no dos fuertes seguidas' como inelegible.",
+          "reality": "El normal aplica peso x0.5 si la carta anterior fue fuerte (Deck.ts:173-175), no exclusion. La rebanada cambia la semantica sin decirlo."
+        },
+        {
+          "slice": "hard-deck",
+          "claim": "Existen HardHunt.lastNightTrail, Learning.forgetStrongest(), HeatMap.clear('route') y Tools.give(player,'Bengala',3).",
+          "reality": "Ninguna rebanada previa los produce. heatmap-learning define clear() sin argumento y no define forgetStrongest (su API es active/has/reinforce/armPending/freezeNight). Consumables no tiene give (solo take, placeCandle, refresh, use). DayNight.extendNight no esta en modify_files."
+        },
+        {
+          "slice": "pack-bosses-variants",
+          "claim": "FakeDoor llama HardHunt.ambush(player).",
+          "reality": "ambush no aparece en la lista de cambios de HardHunt de esta rebanada (solo count, spawnOne, daytimeHunt y bossActive)."
+        },
+        {
+          "slice": "capture-notes-retry-polish",
+          "claim": "El cliente manda Remotes.SolDeathClosed(segundos).",
+          "reality": "Ninguna rebanada define esa remota (phases dice que no hace falta; capture no la lista en Remotes.ts)."
+        },
+        {
+          "slice": "capture-notes-retry-polish",
+          "claim": "El patron de temporizador es DiaSinFin.ts:51 (task.delay).",
+          "reality": "DiaSinFin.ts no usa task.delay (solo task.wait en l.44). El patron real esta en Endings.ts:155 y Endings.ts:203."
+        },
+        {
+          "slice": "tools-eco-towers",
+          "claim": "Eco.ts update() esta en l.318-324 y Items BUILDERS en l.376-383.",
+          "reality": "update(chatty) empieza en Eco.ts:290. BUILDERS es el record de Items.ts:87; las lineas 376-383 son build()."
+        }
+      ],
+      "ordering_issues": [
+        "foundation-mode-flag: el registro de Run.onMode(startModeSystems) debe ir despues de la ultima linea de main.server.ts (Metrics, l.67). Si va antes o justo despues de Run.start() (l.47), Run.ts:91-93 puede ejecutarlo de forma sincrona para jugadores presentes y arrancar Creature/Endings/Deck antes de PlayerData, World, DayNight, Npcs, Vote (main.server.ts:48-64), contra el orden que documenta la linea 66.",
+        "foundation-mode-flag -> rules-cycle: Run.rules() y client/Mode.ts dependen de Rules.ts, que solo existe en rules-cycle. Foundation no compila sin un stub.",
+        "heatmap-learning antes de hideouts-intel: las reglas 'hide' y Hideouts.break son referencias hacia adelante. Mover esa parte a hideouts-intel o fijar la Signal en heatmap-learning.",
+        "hunt-core antes de tools-eco-towers: HardSon.safeGoal (Flares) y el aturdimiento vienen de tools. Es una referencia hacia adelante y un ciclo (ver gaps de Flares/HardSon).",
+        "rules-cycle antes de persistence-records-titles: rules.nightAchievement emite hard_noche10/15/20, pero Collection.award descarta ids que no estan en el catalogo (Collection.ts:278-281). Se pierde en silencio hasta persistence y la aceptacion de rules-cycle no lo verifica.",
+        "hard-deck depende transitivamente de todo, pero varios productores que usa no existen en ninguna rebanada (ver wrong_assumptions de hard-deck). La rebanada no debe arrancar hasta que existan.",
+        "phases-sol-death-retry y capture-notes-retry-polish tocan Remotes.FinalScreen y FinalChoice en dos rebanadas con formas distintas. Definir la forma final una sola vez, en phases.",
+        "foundation-mode-flag: si markReady() no se llega a llamar, DayNight espera para siempre (ver gap de markReady). Cerrar ese riesgo en foundation antes de rules-cycle."
+      ]
+    }
+  ]
+}
