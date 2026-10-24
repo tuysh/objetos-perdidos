@@ -103,12 +103,12 @@ Reglas: los pasos suenan cuando el pie toca el suelo (el sonido depende del suel
 
 ## 6. Luz por fase
 
-| Fase      | Luz                                                          | Efectos                                         |
-| :-------- | :----------------------------------------------------------- | :---------------------------------------------- |
-| Día       | brillante pero legible (nunca quemado), pastel, neblina rosada                  | bloom, rayos de sol suaves, desenfoque de lejos |
-| Atardecer | rosa y naranja, sombras largas                               | suena la _Gnossienne_ lenta                     |
-| Noche     | azul casi negro, solo la Luna, la fogata y los fluorescentes | desenfoque más fuerte de lejos                  |
-| Luna roja | tinte rojo, la Luna gotea                                    | —                                               |
+| Fase      | Luz                                                            | Efectos                                         |
+| :-------- | :------------------------------------------------------------- | :---------------------------------------------- |
+| Día       | brillante pero legible (nunca quemado), pastel, neblina rosada | bloom, rayos de sol suaves, desenfoque de lejos |
+| Atardecer | rosa y naranja, sombras largas                                 | suena la _Gnossienne_ lenta                     |
+| Noche     | azul casi negro, solo la Luna, la fogata y los fluorescentes   | desenfoque más fuerte de lejos                  |
+| Luna roja | tinte rojo, la Luna gotea                                      | —                                               |
 
 Siempre encima: el filtro VHS (`client/fx/Vhs.ts`).
 
@@ -186,6 +186,9 @@ El generador escribe `src/common/shared/SoundAtlas.ts` con dónde empieza y term
 | **En un panel:** pestañas               | clic             | LB / RB                     | tocar                |
 | Pasar el diálogo                        | E / Enter / clic | A                           | tocar                |
 | Mapa: marcar / borrar la tuya           | clic             | A (con el cursor del stick) | tocar                |
+| Agacharse (modo difícil, alterna)       | LeftControl      | R3                          | —                    |
+| Correr (modo difícil)                   | LeftShift        | L3 (alterna)                | —                    |
+| Lámpara encendida / apagada (difícil)   | L                | Select                      | —                    |
 
 Reglas de consola: nada necesita cursor; B siempre cierra; los paneles eligen solo su primer botón; fuera de los menús nunca se roba el stick; los glifos siguen al último dispositivo que se tocó; todo dentro de la zona segura de la tele.
 

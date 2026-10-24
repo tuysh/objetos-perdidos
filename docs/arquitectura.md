@@ -171,7 +171,17 @@ src/game/
 ### Arranque en el servidor (`src/game/server/main.server.ts`)
 
 Primero arrancan los módulos comunes (`startAvatar()`, `removeTemplateLeftovers()`, `Collection.start()`) y luego los del juego en este orden exacto (el orden importa porque los oyentes de `Signal` se ejecutan en el orden en que se conectaron):
-1. `TerrainGen` → 2. `Run` → 3. `PlayerData` → 4. `World` → 5. `DayNight` → 6. `Shop` → 7. `Consumables` → 8. `Markers` → 9. `Digging` → 10. `Creature` → 11. `Death` → 12. `Mines` → 13. `Liminal` → 14. `Companion` → 15. `Nights` → 16. `Dialogue` → 17. `Sewer` → 18. `Npcs` → 19. `Vote` → 20. `Endings` → 21. `Deck` → 22. `Metrics`.
+1. `TerrainGen` → 2. `Run` → 3. `PlayerData` → 4. `World` → 5. `Shop` → 6. `Consumables` → 7. `Markers` → 8. `Digging` → 9. `Death` → 10. `Mines` → 11. `Liminal` → 12. `Companion` → 13. `Nights` → 14. `Dialogue` → 15. `Sewer` → 16. `Npcs` → 17. `Vote`.
+
+Después, `Run.waitForMode()` espera al primer jugador (con él llega el modo) y arrancan los que dependen del modo: `Creature` (normal) o `HardServer` (difícil) → `Endings` → `Deck` → `Metrics` → `DayNight`, que va el último para que su día 1 ya conozca el modo y todos los oyentes estén conectados. En el modo normal el día 1 empieza al llegar el primer jugador.
+
+### Modo difícil (`docs/modo-dificil.md`)
+
+Es el mismo place del juego con otro modo, fijo por servidor (no se cambia en vivo):
+- **Flujo:** el lobby (`lobby/server/Boards.ts`, atril de modificadores) guarda el modo elegido → `Queue.ts` lo manda en el `TeleportData` (`{ mode, mods }`) → `Run.readJoinData` lo lee con `parseMode` (lista blanca de `common/shared/GameMode.ts`) y lo publica en `workspace.Mode` → `main.server.ts` y `main.client.ts` ramifican **una vez**. En Studio, sin `TeleportData`, vale el atributo `workspace:SetAttribute("StudioMode", "hard")` y, si no hay, `STUDIO_MODE`.
+- **Carpetas exclusivas:** `src/game/server/hard/` (`HardServer.ts` arranca cada sistema duro con su `startSafely`; notas en `notes/`, reintento en `retry/`), `src/game/client/hard/` (`HardClient.ts`), `src/game/shared/story/hard/` (textos) y `src/game/shared/appearances/Hard*.ts` (modelos). Los números van en `Config.HardMode`.
+- **Reglas por modo:** `Run.rules()` (servidor) y `rules()` de `client/Mode.ts` (cliente) devuelven el `RuleSet` de `game/shared/Rules.ts`. Los sistemas normales no preguntan "¿es difícil?"; leen sus reglas de ahí o exponen un gancho tipado que conecta `HardServer`.
+- **DAG:** nada fuera de `hard/` importa de `hard/`, salvo `main.server.ts` y `main.client.ts`.
 
 ### Reglas clave del DAG en el servidor
 
@@ -216,9 +226,9 @@ Para evitar ciclos de imports entre sistemas:
 | Añadir una frase a Eco                       | `src/game/shared/story/EcoLines.ts`                                                                                                                |
 | Cambiar el título o rumor de una carta       | `src/game/shared/story/EventCopy.ts`                                                                                                               |
 | Cambiar el modelo del hijo o de Eco          | `src/game/shared/appearances/Creature.ts` / `Companion.ts`                                                                                         |
-| Cambiar la Luna o las nubes con ojos         | `src/game/client/world/moon/MoonModel.ts` (cómo se ve), `Moon.ts` (cómo se mueve) / `Clouds.ts` y `clouds/CloudEye.ts`                            |
+| Cambiar la Luna o las nubes con ojos         | `src/game/client/world/moon/MoonModel.ts` (cómo se ve), `Moon.ts` (cómo se mueve) / `Clouds.ts` y `clouds/CloudEye.ts`                             |
 | Cambiar una tarjeta del HUD                  | `src/game/client/hud/cards/<Tarjeta>.ts`                                                                                                           |
-| Cambiar el personaje de los jugadores        | `src/common/server/avatar/DreamerLook.ts` (lo que se ve), `DreamerSkeleton.ts` (huesos), colores en `common/server/Avatar.ts`                     |
+| Cambiar el personaje de los jugadores        | `src/common/server/avatar/DreamerLook.ts` (lo que se ve), `DreamerSkeleton.ts` (huesos), colores en `common/server/Avatar.ts`                      |
 | Cambiar los textos de la colección           | `src/common/shared/CollectionCopy.ts`                                                                                                              |
 | Ajustar velocidades, precios o tiempos       | `src/game/shared/Config.ts`                                                                                                                        |
 | Añadir una carta nueva al mazo               | 1) `Config.CARDS` y `Config.EVENT`, 2) `story/EventCopy.ts`, 3) `server/cycle/events/<Id>.ts`, 4) registrarla en `server/cycle/events/registry.ts` |
