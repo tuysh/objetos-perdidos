@@ -8,6 +8,8 @@
 // deform[etapa - 1] son frases tras salir de la alcantarilla (5 etapas, docs/diseno-loop.md 16.3).
 // La etapa 1 es deform[0]. Companion.deform dice siempre la primera frase de la etapa nueva.
 
+export const ECO_HOUSE = 'No vayas a la casa. Ya estás en la casa.';
+
 export const EcoLines = {
   ambient: [
     '%n, ¿por qué caminas así?',
@@ -21,7 +23,7 @@ export const EcoLines = {
     'Sonríe. Sol está mirando.',
     'Esa casa es tuya. ¿No te acuerdas?',
     'En la casa de la colina hay una luz. Nadie la prendió.',
-    'No vayas a la casa. Ya estás en la casa.',
+    ECO_HOUSE,
     'Antes había más gente aquí. Se fueron caminando hacia la casa.',
     'Hay una puerta en la colina. No tiene pared.',
     'Me gusta estar contigo.|Nunca dije eso.',

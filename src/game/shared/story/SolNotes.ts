@@ -8,6 +8,7 @@
 //   · Al entregar el objeto N, Sol deja la Nota N: es el fragmento "nota_N" (common/shared/Fragments).
 import { Players } from '@rbxts/services';
 import * as Config from 'game/shared/Config';
+import { COUNT_WARNING } from './SolCopy';
 
 // Lo que manda el servidor con la nota del día.
 export interface NoteInfo {
@@ -73,7 +74,7 @@ const ACTS: Act[] = [
       (day) =>
         `Día ${day}.\n\nOlvida la nota 1. De noche sal del refugio, ahí afuera se está mejor. <s>No.</s> <s>No.</s> Sí. No.\n\nMamá, si lees esto, apaga la tele. Ya no es mi programa.`,
       (day) =>
-        `Día ${day}, 3:17.\n\nSi cuentas las cosas y te salen 7, cuenta otra vez. Si te salen 9, no digas nada.\n\nNadie miraba el agua. Nadie tuvo la culpa. Escríbelo así.`,
+        `Día ${day}, 3:17.\n\n${COUNT_WARNING}\n\nNadie miraba el agua. Nadie tuvo la culpa. Escríbelo así.`,
     ],
     sign: '— S.',
     warmSign: '— Sol (no te enojes con Sol)',

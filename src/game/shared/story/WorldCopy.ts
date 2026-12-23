@@ -2,6 +2,8 @@
 // Quién los usa: server/Liminal, client/Border, client/Glitches, server/World y
 // shared/appearances/Refuge (el campamento).
 
+export const POOL_CLOSED = 'CERRADO DESDE 1996';
+
 export const WorldCopy = {
   // El campamento: carteles de las estaciones y lo que dice cada prompt.
   refuge: {
@@ -41,7 +43,7 @@ export const WorldCopy = {
     'NO HAY NADA DETRÁS DE TI',
     '¿RECUERDAS ESTE LUGAR?',
     'SALIDA',
-    'CERRADO DESDE 1996',
+    POOL_CLOSED,
     'SONRÍE',
     'NO MIRES ARRIBA',
     'YA ESTUVISTE AQUÍ',
