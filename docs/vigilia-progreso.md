@@ -16,7 +16,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
   - `build` y `check` en verde. `test-album` probó las diez salas y retiró las apariciones al salir. `test-chapter 2 0` mantuvo dos finales independientes. Se reabrieron los dos proyectos en Blender 4.3 y se inspeccionaron los nodos GLB.
   - Primera parte compilada en `appearances/dream`, `sculpt` y `Relief.ts`. `test-figures` midió 45 552 triángulos en el Vigía y 39 832 en la Jardinera. `test-relief` simula carga, falta de memoria, permisos y abandono.
   - `tools/blender-figures.py` crea proyectos editables y GLB por separado. Probar permisos reales en Studio y tiempo de montaje en móviles.
-- [ ] Abrir la pradera, el invernadero y los desvíos.
+- [x] Abrir la pradera, el invernadero y los desvíos.
+  - La pradera y los ocho desvíos añaden aproximadamente 77 146 studs² antes de restar obstáculos. El cuarto oscuro suma otros 884. Se conservaron las entradas y el anillo de conexiones.
+  - Build y ciclos en verde. En Lune pasaron las llegadas de seis partidas, la interfaz y la ruta en pareja del plano 2. Se revisaron los encuadres de las ocho cámaras en Blender. Pendientes las colisiones físicas y las luces de Studio.
 - [ ] Integrar las pruebas, los negativos y la llave en el álbum compartido.
 - [ ] Revisar el recorrido, las pruebas y la entrega.
 

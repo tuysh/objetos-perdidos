@@ -2,7 +2,9 @@ import * as F from 'common/shared/appearances/Furniture';
 import { Colors as C } from 'common/shared/Theme';
 import * as Items from 'game/shared/appearances/Items';
 import * as Copy from 'game/shared/story/Dream';
+import { darkroom } from './Darkroom';
 import * as Gate from './Gate';
+import { tokens } from './Prints';
 import type { Stage } from './Stage';
 
 // Vuelve la habitación del vestíbulo. Cada devolución deja algo físico en ella.
@@ -74,8 +76,15 @@ export function buildBedroom(s: Stage, beds: number) {
   s.box('Ceiling', 0, 14.5, 0, 29, 1, 34, C.paper, true);
   s.box('Wall', -14.5, 7, 0, 1, 14, 34, wallpaper, true);
   for (const z of [-17.5, 17.5]) {
-    s.box('Wall', 0, 7, z, 30, 14, 1, wallpaper, true);
+    if (z < 0) {
+      s.box('Wall', 0, 7, z, 30, 14, 1, wallpaper, true);
+    } else {
+      darkroom(s, wallpaper);
+    }
     for (let i = -6; i <= 6; i++) {
+      if (z > 0 && i >= 3) {
+        continue;
+      }
       s.box('Stripe', i * 2, 7, z * 0.97, 0.43, 14, 0.07, colors[beds]);
     }
   }
@@ -96,6 +105,7 @@ export function buildBedroom(s: Stage, beds: number) {
   F.chair(s.cf.mul(new CFrame(8, 0, -14.87)), C.inkSoft, s.parent);
   const extra = s.detail('ExtraBed', new CFrame(13.8, 0, -5).mul(CFrame.Angles(0, math.pi / 2, 0)));
   F.bed(extra.cf, C.paper, extra.parent);
+  tokens(extra);
   s.object('Llave', new CFrame(11.79, 2.49, -5).mul(CFrame.Angles(0, 1.57, 0)), 2);
   const stand = F.nightstand(
     s.cf.mul(new CFrame(11.5, 0, -9)).mul(CFrame.Angles(0, math.pi, 0)),
