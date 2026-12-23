@@ -231,7 +231,21 @@ click("tab_memory")
 local view = panel:FindFirstChildWhichIsA("ViewportFrame", true)
 assert(view and not view.Bedroom:FindFirstChild("Lookout"))
 assert((view.Camera.CFrame.Position - rooms.Bedroom.views.Bed.Position).Magnitude < 0.001)
+assert(view.Bedroom:FindFirstChildWhichIsA("BasePart", true).LocalTransparencyModifier == 0)
 click("tab_audio")
+local film = game.Lighting.DreamFilmColorCorrectionEffect
+local glow = game.Lighting.DreamFilmBloomEffect
+local lens = game.Lighting.DreamFilmDepthOfFieldEffect
+local full = film.Saturation
+assert(film.Enabled and glow.Enabled and lens.Enabled and gui.DreamFilm.Enabled)
+assert(lens.NearIntensity == 0 and full > 0)
+click("Film")
+assert(button("Film").Text == story.album.soft and film.Saturation == full / 2)
+click("Film")
+assert(not film.Enabled and not glow.Enabled and not lens.Enabled and not gui.DreamFilm.Enabled)
+assert(button("Film").Text == story.album.off)
+click("Film")
+assert(film.Enabled and film.Saturation == full and button("Film").Text == story.album.rich)
 click("ToggleHints")
 assert(button("ToggleHints").Text == story.album.disable)
 for _, channel in { "music", "air", "effects" } do
@@ -275,6 +289,10 @@ assert(last == "Ready" and number == 15 and probes == 4)
 arrive("Bedroom")
 for name, room in rooms do
 	arrive(name)
+	for id, other in rooms do
+		local floor = other.model:FindFirstChildWhichIsA("BasePart", true)
+		assert((floor.LocalTransparencyModifier == 1) == (id ~= name))
+	end
 	for id, pose in room.views do
 		update:Fire({ kind = "View", id = id, pose = pose })
 		assert(hp.WalkSpeed == 0)
@@ -284,6 +302,7 @@ for name, room in rooms do
 end
 arrive("Field")
 update:Fire({ kind = "Finale", threshold = rooms.Field.threshold })
+assert(not film.Enabled and not gui.DreamFilm.Enabled)
 assert(game.SoundService.DreamEffects.World.Volume == 0 and root.LocalTransparencyModifier == 1)
 for _ = 1, 24 do
 	task.wait(0.15)
@@ -292,6 +311,7 @@ end
 assert(gui.DreamCut.Credits.Visible)
 arrive("Field")
 assert(not gui.DreamCut:FindFirstChild("Credits"))
+assert(film.Enabled and gui.DreamFilm.Enabled)
 assert(camera.FieldOfView == 75 and root.LocalTransparencyModifier == 0)
 assert(game.SoundService.DreamEffects.World.Volume == 1 and game.SoundService.DreamAmbience.Music.Volume == 0.75)
 print("Álbum, fotos, ocho notas, pistas, mando, llegada y regreso desde los créditos.")

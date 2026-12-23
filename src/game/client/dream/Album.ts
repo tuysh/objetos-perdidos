@@ -7,6 +7,7 @@ import type { SceneId } from 'game/shared/dream/Map';
 import { Remotes } from 'game/shared/Remotes';
 import { album as copy, hint, lines, noteFor, places } from 'game/shared/story/Dream';
 import { audio } from './AudioPage';
+import type { Film } from './Film';
 import type { Mix } from './Mix';
 import { chart, photo } from './Pages';
 import type { SoundHints } from './SoundHints';
@@ -77,6 +78,7 @@ export class Album {
     gui: ScreenGui,
     private readonly mix: Mix,
     private readonly hints: SoundHints,
+    private readonly film: Film,
     private readonly onOpen: () => void,
   ) {
     this.hud = Ui.make(
@@ -172,7 +174,7 @@ export class Album {
         }
       });
       if (this.tab === 'audio') {
-        audio(body, this.mix, this.hints);
+        audio(body, this.mix, this.hints, this.film);
         return;
       }
       if (this.tab === 'photo') {

@@ -8,7 +8,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Corregir la visibilidad entre salas.
   - `Sight.ts` y `DreamClient.ts` ocultan partes, carteles, luces y efectos de otras salas sin mover el suelo ni tocar a otros jugadores. El cambio espera a `Here`.
   - Build y ciclos en verde. `test-album` cubre ida y vuelta, adición tardía, retirada y restauración de transparencia. Probar con streaming y con gráficos al máximo en Studio.
-- [ ] Graduar la fotografía del sueño desde el álbum.
+- [x] Graduar la fotografía del sueño desde el álbum.
+  - El cliente monta `Film`, una viñeta suave, color por sala, halo y foco lejano. `Álbum → Ajustes` cambia la intensidad local sin afectar el sonido. La foto recupera la visibilidad de su propia copia del cuarto.
+  - Build, ciclos, Biome, `test-album` y `test-audio` en verde. Probar los tres niveles en pantallas reales con calidad alta y baja.
 - [ ] Modelar y animar las dos apariciones.
 - [ ] Abrir la pradera, el invernadero y los desvíos.
 - [ ] Integrar las pruebas, los negativos y la llave en el álbum compartido.

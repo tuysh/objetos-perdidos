@@ -1,6 +1,7 @@
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { album as text } from 'game/shared/story/Dream';
+import type { Film } from './Film';
 import { CHANNELS, type Channel, type Mix } from './Mix';
 import type { SoundHints } from './SoundHints';
 
@@ -88,7 +89,7 @@ function volume(body: ScrollingFrame, mix: Mix, key: Channel, order: number) {
 }
 
 // Los controles se renuevan sin reconstruir la página ni perder el foco del mando.
-export function audio(body: ScrollingFrame, mix: Mix, hints: SoundHints) {
+export function audio(body: ScrollingFrame, mix: Mix, hints: SoundHints, film: Film) {
   const refresh = CHANNELS.map((key, i) => volume(body, mix, key, i + 1));
   const toggle = Ui.row(body, {
     grow: true,
@@ -110,12 +111,30 @@ export function audio(body: ScrollingFrame, mix: Mix, hints: SoundHints) {
       },
     },
   });
+  const filter = Ui.row(body, {
+    grow: true,
+    title: text.film,
+    description: text.filmHelp,
+    height: 94,
+    order: 5,
+    action: {
+      name: 'Film',
+      text: film.label(),
+      color: Colors.lavender,
+      onClick: () => {
+        const button = filter.FindFirstChild('Film');
+        if (button?.IsA('TextButton')) {
+          button.Text = film.cycle();
+        }
+      },
+    },
+  });
   Ui.row(body, {
     grow: true,
     title: text.mix,
     description: text.personal,
     height: 80,
-    order: 5,
+    order: 6,
     action: {
       name: 'ResetSound',
       text: text.reset,

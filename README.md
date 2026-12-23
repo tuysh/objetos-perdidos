@@ -23,7 +23,7 @@ El grupo comparte la foto, el mapa recorrido, las entregas y las notas de Sol. C
 | Cambiar de página | Clic | LB o RB | Tocar la pestaña |
 | Salir de un primer plano | Espacio | B | Volver |
 
-En **Álbum → Audio** ajusta música, ambiente y efectos por separado. Los subtítulos opcionales indican de dónde viene cada pista. La mezcla es personal y dura hasta salir de la partida.
+En **Álbum → Ajustes** ajusta música, ambiente y efectos por separado. Los subtítulos opcionales indican de dónde viene cada pista. La mezcla es personal y dura hasta salir de la partida.
 
 ## Supervivencia normal
 

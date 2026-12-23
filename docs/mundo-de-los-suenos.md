@@ -39,7 +39,9 @@ En el Campo suena la *Gymnopédie* de Satie en una caja de música. La nana de B
 
 Las piezas se funden al cruzar y continúan donde quedaron al volver. Al terminar una pieza hay 48 segundos de descanso antes de que pueda empezar de nuevo. En la Piscina, la Escuela, la Terminal y la Playa se oyen el ambiente, los pasos y las pistas sin música de fondo.
 
-**Álbum → Audio** regula Música, Ambiente y Efectos y pistas de forma independiente. La última categoría incluye los pasos, los botones y los anticipos musicales de las puertas. El fondo baja un instante para que se distinga la pista. Si silencias esa categoría, el fondo se mantiene.
+**Álbum → Ajustes** regula Música, Ambiente y Efectos y pistas de forma independiente. La última categoría incluye los pasos, los botones y los anticipos musicales de las puertas. El fondo baja un instante para que se distinga la pista. Si silencias esa categoría, el fondo se mantiene.
+
+El **Filtro de sueño** empieza en Intenso. Toca el botón para pasar a Suave, Apagado y otra vez Intenso. La imagen de otra persona se conserva al cambiar el filtro.
 
 En la misma página puedes activar **Subtítulos de pistas**. Aparecen durante unos segundos y siguen la orientación de la cámara. Indican «Un vals · a la izquierda» sin escribir el nombre de la siguiente sala. Funcionan con el sonido apagado. Las preferencias duran hasta salir de la partida y cada persona elige las suyas.
 

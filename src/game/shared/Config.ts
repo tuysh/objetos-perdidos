@@ -1448,6 +1448,7 @@ export function toolOrder(mode: GameMode = 'normal'): string[] {
 
 // Capítulo 1. Valores de la rama de exploración (c2ae6e7), independientes del reloj de supervivencia.
 export const DREAM = {
+  film: 1,
   mapId: undefined as number | undefined, // 0..191 para repetir un plano
   variant: undefined as 0 | 1 | undefined, // 0 o 1 para fijar las pistas
   spacing: 1100,

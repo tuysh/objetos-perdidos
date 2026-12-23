@@ -10,6 +10,7 @@ import { Album } from './Album';
 import { Ambience } from './Ambience';
 import { Captions } from './Captions';
 import { Director } from './Director';
+import { Film } from './Film';
 import { finale } from './Finale';
 import { playStep } from './Footsteps';
 import { Mix } from './Mix';
@@ -20,6 +21,7 @@ import { SoundHints } from './SoundHints';
 
 class DreamClient {
   private readonly sight = new Sight();
+  private readonly film = new Film();
   private readonly mix = new Mix();
   private readonly score = new Score(this.mix);
   private readonly hints = new SoundHints();
@@ -37,7 +39,7 @@ class DreamClient {
   constructor() {
     const gui = screenGui('DreamAlbum');
     gui.DisplayOrder = 12;
-    this.album = new Album(gui, this.mix, this.hints, () => this.captions.clear());
+    this.album = new Album(gui, this.mix, this.hints, this.film, () => this.captions.clear());
     this.director = new Director(this.album);
   }
 
@@ -61,6 +63,7 @@ class DreamClient {
     this.album.setRoom(room);
     this.director.release(pose);
     this.ambience.enter(room, pose);
+    this.film.enter(room);
     this.motion.clear();
     if (previous !== room) {
       this.captions.show(places[room], true);
@@ -104,6 +107,7 @@ class DreamClient {
         break;
       case 'Finale':
         this.captions.clear();
+        this.film.pause();
         this.score.quiet(true);
         finale(this.director, event.threshold, this.mix);
         break;

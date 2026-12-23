@@ -41,6 +41,12 @@ function bedroom(paper: Frame, memory: boolean) {
   viewport.CurrentCamera = Ui.make('Camera', { FieldOfView: memory ? 70 : 50, CFrame: pose }, viewport);
   const copy = room.Clone();
   copy.FindFirstChild('Lookout')?.Destroy();
+  // La fotografía se revela aunque Sight haya ocultado el cuarto en el mundo.
+  for (const p of copy.GetDescendants()) {
+    if (p.IsA('BasePart') || p.IsA('Decal')) {
+      p.LocalTransparencyModifier = 0;
+    }
+  }
   copy.Parent = viewport;
 }
 

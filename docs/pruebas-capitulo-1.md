@@ -41,7 +41,7 @@ El cruce con hilo rosa varía incluso con el mapa fijo. Atraviésalo en ambos se
 
 ## Prueba de escucha
 
-Usa el mapa 002 y la variante 0. Haz una pasada con auriculares y otra con el altavoz de un móvil. En **Álbum → Audio**, los botones cambian el nivel de cada canal en pasos de 25 %. **Restablecer** devuelve los tres al 100 %.
+Usa el mapa 002 y la variante 0. Haz una pasada con auriculares y otra con el altavoz de un móvil. En **Álbum → Ajustes**, los botones cambian el nivel de cada canal en pasos de 25 %. **Restablecer** devuelve los tres al 100 %.
 
 1. Acércate al tendedero. El vals debe llegar desde las sábanas una sola vez. Quédate quieto diez segundos, aléjate unos 30 studs y regresa. Debe volver a sonar. Al cruzar, escucha si distingues el vals sobre el zumbido y si la puerta de llegada guarda silencio.
 2. Pasa del Pasillo a la Piscina. Debe quedar el goteo, sin vals. Vuelve por el mismo armario y comprueba que la melodía continúe. Repite deprisa para descartar dos valses superpuestos.
