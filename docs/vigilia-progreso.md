@@ -12,6 +12,8 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
   - El cliente monta `Film`, una viñeta suave, color por sala, halo y foco lejano. `Álbum → Ajustes` cambia la intensidad local sin afectar el sonido. La foto recupera la visibilidad de su propia copia del cuarto.
   - Build, ciclos, Biome, `test-album` y `test-audio` en verde. Probar los tres niveles en pantallas reales con calidad alta y baja.
 - [ ] Modelar y animar las dos apariciones.
+  - Primera parte compilada en `appearances/dream`, `sculpt` y `Relief.ts`. `test-figures` midió 45 552 triángulos en el Vigía y 39 832 en la Jardinera. `test-relief` simula carga, falta de memoria, permisos y abandono.
+  - `tools/blender-figures.py` crea proyectos editables y GLB por separado. Probar permisos reales en Studio y tiempo de montaje en móviles.
 - [ ] Abrir la pradera, el invernadero y los desvíos.
 - [ ] Integrar las pruebas, los negativos y la llave en el álbum compartido.
 - [ ] Revisar el recorrido, las pruebas y la entrega.
