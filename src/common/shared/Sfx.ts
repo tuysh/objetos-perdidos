@@ -13,6 +13,12 @@ import { Debris, SoundService, TweenService } from '@rbxts/services';
 import { SoundAtlas, type SoundRegion } from './SoundAtlas';
 import { SoundFileIds } from './Sounds';
 
+// Opcional y local al cliente. Un grupo explícito (música o ambiente) siempre gana.
+let defaultGroup: SoundGroup | undefined;
+export function setDefaultGroup(group?: SoundGroup) {
+  defaultGroup = group;
+}
+
 export interface SoundOptions {
   volume?: number;
   speed?: number; // × la velocidad base
@@ -135,8 +141,9 @@ function build(
     sound.RollOffMinDistance = options.minDistance ?? 8;
     sound.RollOffMaxDistance = options.maxDistance ?? 120;
   }
-  if (options.group) {
-    sound.SoundGroup = options.group;
+  const group = options.group ?? defaultGroup;
+  if (group) {
+    sound.SoundGroup = group;
   }
   sound.Parent = parent;
   return [sound, length !== undefined ? length / math.max(speed, 0.05) : undefined];

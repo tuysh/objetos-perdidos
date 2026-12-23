@@ -60,6 +60,19 @@ function footstepSound(hit: RaycastResult | undefined): string {
   return 'step.grass';
 }
 
+// El capítulo usa varias capas por superficie. Los otros recorridos conservan el sonido normal.
+type StepPlayer = (
+  root: BasePart,
+  hit: RaycastResult | undefined,
+  base: string,
+  volume: number,
+  isLocal: boolean,
+) => void;
+let stepPlayer: StepPlayer | undefined;
+export function setStepPlayer(player?: StepPlayer) {
+  stepPlayer = player;
+}
+
 export abstract class RigAnimation {
   readonly model: Model;
   readonly root: BasePart;
@@ -136,10 +149,15 @@ export abstract class RigAnimation {
     return true;
   }
 
-  protected playFootstep(volume: number) {
+  protected playFootstep(volume: number, localPlayer: boolean) {
     groundRay.FilterDescendantsInstances = [this.model];
     const hit = Workspace.Raycast(this.root.Position, new Vector3(0, -9, 0), groundRay);
-    Sfx.at(this.root, footstepSound(hit), {
+    const sound = footstepSound(hit);
+    if (stepPlayer) {
+      stepPlayer(this.root, hit, sound, volume, localPlayer);
+      return;
+    }
+    Sfx.at(this.root, sound, {
       volume,
       vary: 0.08,
       minDistance: 6,

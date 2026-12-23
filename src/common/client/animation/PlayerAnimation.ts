@@ -95,7 +95,10 @@ export class PlayerAnimation extends RigAnimation {
     this.applyPose(pose);
 
     if (isGrounded && this.walkAmount > 0.25 && !isDead && this.footTouchedGround()) {
-      this.playFootstep((this.isLocalPlayer ? 0.3 : 0.4) * math.clamp(this.walkAmount, 0.5, 1));
+      this.playFootstep(
+        (this.isLocalPlayer ? 0.3 : 0.4) * math.clamp(this.walkAmount, 0.5, 1),
+        this.isLocalPlayer,
+      );
     }
   }
 
