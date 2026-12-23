@@ -1,0 +1,215 @@
+import { UserInputService } from '@rbxts/services';
+import * as Ui from 'common/client/ui';
+import { Colors } from 'common/shared/Theme';
+import { DREAM, LOST_ITEMS } from 'game/shared/Config';
+import { type AlbumData, hasPending, hasPhoto } from 'game/shared/dream/Album';
+import type { SceneId } from 'game/shared/dream/Map';
+import { Remotes } from 'game/shared/Remotes';
+import { album as copy, hint, lines, noteFor, places } from 'game/shared/story/Dream';
+import { audio } from './AudioPage';
+import type { Mix } from './Mix';
+import { chart, photo } from './Pages';
+import type { SoundHints } from './SoundHints';
+
+const tabs = [
+  { id: 'photo', label: copy.photo },
+  { id: 'chart', label: copy.chart },
+  { id: 'items', label: copy.items },
+  { id: 'audio', label: copy.audio },
+];
+const fullTabs = [...tabs, { id: 'memory', label: copy.memoryTab }];
+
+function caption(data: AlbumData, room: SceneId) {
+  if (!data.flags.HallCorner && !data.flags.PoolCorner) {
+    return copy.empty;
+  }
+  if (!hasPhoto(data.flags)) {
+    return copy.half;
+  }
+  if (data.count === DREAM.total) {
+    return copy.copy;
+  }
+  if (data.count === DREAM.total - 1 && !data.found.Llave && room !== 'Bedroom') {
+    return lines.Under;
+  }
+  if (room === 'Bedroom') {
+    return copy.home;
+  }
+  return data.found.Foto ? copy.copy : copy.whole;
+}
+
+// Las notas se leen en el orden en que Sol recibió las cosas, incluso si llegaron varias de golpe.
+function objects(body: ScrollingFrame, data: AlbumData, counter: string) {
+  const warning = data.count >= DREAM.total - 1;
+  const pending = hasPending(data) ? copy.pending : undefined;
+  Ui.row(body, {
+    title: counter,
+    description: warning ? lines.Count : pending,
+    height: warning ? 105 : 77,
+    order: 1,
+  });
+  LOST_ITEMS.forEach((item, i) => {
+    const held = data.found[item.id];
+    const index = data.delivered[item.id];
+    const available = held ? copy.held : copy.missing;
+    Ui.row(body, {
+      title: held ? item.name : copy.unknown,
+      description: index !== undefined ? `${copy.returned} · ${index}\n${noteFor(index) ?? ''}` : available,
+      dim: !held,
+      order: 2 + (index ?? DREAM.total + i + 1),
+      height: index !== undefined ? 130 : 62,
+    });
+  });
+}
+
+export class Album {
+  private room: SceneId = 'Field';
+  private data?: AlbumData;
+  private tab = 'photo';
+  private readonly hud: Frame;
+  private readonly button: TextButton;
+  private readonly panel: Frame;
+  private readonly body: ScrollingFrame;
+
+  constructor(
+    gui: ScreenGui,
+    private readonly mix: Mix,
+    private readonly hints: SoundHints,
+    private readonly onOpen: () => void,
+  ) {
+    this.hud = Ui.make(
+      'Frame',
+      {
+        Size: UDim2.fromOffset(114, 40),
+        Position: new UDim2(1, -16, 0, 13),
+        AnchorPoint: new Vector2(1, 0),
+        BackgroundTransparency: 1,
+      },
+      gui,
+    );
+    Ui.fitToScreen(this.hud);
+    this.button = Ui.button(
+      copy.name,
+      {
+        Size: UDim2.fromScale(1, 1),
+        BackgroundColor3: Colors.paper,
+        Selectable: false,
+      },
+      this.hud,
+      () => this.toggle(),
+    );
+    Ui.glyphHint(this.button, Enum.KeyCode.C, Enum.KeyCode.DPadUp);
+    const { frame, body } = Ui.panel(gui, copy.title, new Vector2(512, 558));
+    this.panel = frame;
+    this.body = body;
+    Ui.listLayout(body, 9);
+    frame.GetPropertyChangedSignal('Visible').Connect(() => {
+      if (!frame.Visible) {
+        Ui.clearList(body);
+      }
+    });
+    UserInputService.InputBegan.Connect((key, processed) => {
+      if (processed || UserInputService.GetFocusedTextBox()) {
+        return;
+      }
+      if (key.KeyCode === Enum.KeyCode.C || (key.KeyCode === Enum.KeyCode.DPadUp && !this.panel.Visible)) {
+        this.toggle();
+      }
+    });
+  }
+
+  isOpen() {
+    return this.panel.Visible;
+  }
+
+  setRoom(room: SceneId) {
+    this.room = room;
+    this.panel.Visible = false;
+  }
+
+  setData(data: AlbumData) {
+    this.data = data;
+    this.button.BackgroundColor3 = hasPhoto(data.flags) && !data.found.Foto ? Colors.butter : Colors.paper;
+    if (this.panel.Visible) {
+      this.draw(data);
+    }
+  }
+
+  hide(busy: boolean) {
+    this.hud.Visible = !busy;
+    if (busy) {
+      this.panel.Visible = false;
+    }
+  }
+
+  private toggle() {
+    if (!this.data || !this.hud.Visible) {
+      return;
+    }
+    if (this.panel.Visible) {
+      this.panel.Visible = false;
+    } else if (!Ui.isModalOpen()) {
+      this.tab = 'photo';
+      this.body.CanvasPosition = Vector2.zero;
+      this.draw(this.data);
+      this.onOpen();
+      this.panel.Visible = true;
+    }
+  }
+
+  private draw(data: AlbumData) {
+    const body = this.body;
+    const counter = string.format(copy.counter, data.count);
+    Ui.rebuildKeepingSelection(this.panel, () => {
+      Ui.clearList(body);
+      Ui.tabs(body, this.panel, data.flags.Memory ? fullTabs : tabs, this.tab, (id) => {
+        this.tab = id;
+        body.CanvasPosition = Vector2.zero;
+        if (this.data) {
+          this.draw(this.data);
+        }
+      });
+      if (this.tab === 'audio') {
+        audio(body, this.mix, this.hints);
+        return;
+      }
+      if (this.tab === 'photo') {
+        if (hasPhoto(data.flags) && this.room !== 'Bedroom') {
+          Ui.button(
+            copy.door,
+            {
+              Name: 'Enter',
+              Size: new UDim2(1, 0, 0, 44),
+              LayoutOrder: 1,
+              BackgroundColor3: Colors.mint,
+              SelectionOrder: -1,
+            },
+            body,
+            () => {
+              this.panel.Visible = false;
+              Remotes.DreamIntent.fireServer('Photo');
+            },
+          );
+        }
+        photo(body, data);
+        Ui.row(body, { title: counter, description: caption(data, this.room), height: 85, order: 3 });
+      } else if (this.tab === 'memory') {
+        photo(body, data, true);
+        Ui.row(body, { title: copy.memory, description: lines.Memory, height: 87, order: 3 });
+      } else if (this.tab === 'chart') {
+        chart(body, data, this.room);
+        Ui.row(body, { title: copy.chart, description: copy.discovered, height: 91, order: 2 });
+      } else {
+        objects(body, data, counter);
+      }
+      if (this.tab === 'photo' || data.count < DREAM.total) {
+        Ui.row(body, {
+          title: places[this.room],
+          description: hint(this.room, data),
+          height: 105,
+          order: 20,
+        });
+      }
+    });
+  }
+}
