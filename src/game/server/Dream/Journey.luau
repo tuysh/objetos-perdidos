@@ -107,7 +107,7 @@ function Journey:act(id)
 			return "Pillow", true
 		end
 		return "Given", true
-	elseif id == "Eco" or id:match("^Door%d+$") then
+	elseif id == "Eco" or id:match("^Rest%d$") or id:match("^Door%d+$") then
 		return id
 	elseif clues[id] then
 		local first = not self.flags[id]
