@@ -1,4 +1,6 @@
 local Storage = game:GetService("ReplicatedStorage")
+local Physics = game:GetService("PhysicsService")
+local GROUP = "Dreamers"
 local Config = require(Storage.Shared.Config).DREAM
 local Events = require(Storage.Shared.DreamRemotes)
 local Passages = require(script.Parent.Passages)
@@ -12,6 +14,9 @@ local function place(character,root,cf)
 end
 
 function Travel.new(rooms,run,onChange)
+	-- Varios jugadores pueden aparecer en la misma salida sin empujarse al otro lado.
+	if not Physics:IsCollisionGroupRegistered(GROUP) then Physics:RegisterCollisionGroup(GROUP) end
+	Physics:CollisionGroupSetCollidable(GROUP,GROUP,false)
 	return setmetatable({
 		rooms=rooms,run=run,onChange=onChange,people={},serial=0,
 	},Travel)
@@ -38,6 +43,9 @@ function Travel:spawn(player)
 	if not root or not body or body.Health<=0 then
 		retry()
 		return
+	end
+	for _,p in character:GetDescendants() do
+		if p:IsA("BasePart") then p.CollisionGroup = GROUP end
 	end
 	body.Died:Once(retry)
 	state.body,state.root = body,root

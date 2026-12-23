@@ -47,7 +47,10 @@ function Director:release(arrival)
 	for p,before in self.hidden or {} do
 		if p.Parent then p.LocalTransparencyModifier = before end
 	end
-	self.hidden = nil
+	for tag,enabled in self.tags or {} do
+		if tag.Parent then tag.Enabled = enabled end
+	end
+	self.hidden,self.tags = nil,nil
 	local falling = self.mode=="fall"
 	self.mode,self.skip.Visible = nil,false
 	self.album:hide(false)
@@ -63,14 +66,23 @@ end
 
 function Director:take(mode)
 	self:release()
-	-- Un encuadre a ras del asiento puede quedar dentro del propio pijama.
-	local avatar = Players.LocalPlayer.Character
-	if avatar and (mode=="view" or mode=="end") then
-		self.hidden = {}
-		for _,p in avatar:GetDescendants() do
-			if p:IsA("BasePart") then
-				self.hidden[p] = p.LocalTransparencyModifier
-				p.LocalTransparencyModifier = 1
+	-- En los primeros planos un pijama o un nombre sobre la puerta taparía la pista.
+	if mode=="view" or mode=="end" then
+		self.hidden,self.tags = {},{}
+		for _,player in Players:GetPlayers() do
+			local avatar = player.Character
+			if not avatar then continue end
+			for _,p in avatar:GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency<1 then
+					self.hidden[p] = p.LocalTransparencyModifier
+					p.LocalTransparencyModifier = 1
+				end
+			end
+		end
+		for _,gui in self.gui.Parent:GetChildren() do
+			if gui.Name=="NameTag" and gui:IsA("BillboardGui") then
+				self.tags[gui] = gui.Enabled
+				gui.Enabled = false
 			end
 		end
 	end
