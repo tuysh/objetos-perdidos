@@ -5,10 +5,12 @@ local luau = require("@lune/luau")
 local r = require("@lune/roblox")
 local place = r.deserializePlace(fs.readFile("game.rbxlx"))
 local loaded = {}
+local overrides = {}
 -- Las pruebas solo construyen modelos, sin arrancar los servicios de cuenta.
-loaded[place.ReplicatedStorage.rbxts_include.node_modules["@rbxts"].services] = {
-	Players=place:GetService("Players"), StarterPlayer=place:GetService("StarterPlayer"),
-}
+local services = setmetatable({}, {
+	__index = function(_, key) return place:GetService(key) end,
+})
+loaded[place.ReplicatedStorage.rbxts_include.node_modules["@rbxts"].services] = services
 local TS = {}
 
 r.implementMethod("Instance", "WaitForChild", function(parent, name)
@@ -27,6 +29,7 @@ local function loadModule(module)
 			NextNumber = function(_, a, b) return if a then (a + b) / 2 else 0.5 end,
 		}
 	end }
+	for key,value in overrides do env[key]=value end
 	local chunk = luau.load(module.Source, { debugName = module:GetFullName(), environment = env })
 	loaded[module] = chunk()
 	return loaded[module]
@@ -37,4 +40,4 @@ function TS.import(_, parent, ...)
 	return loadModule(parent)
 end
 
-return { place = place, load = loadModule }
+return { place = place, load = loadModule, overrides = overrides }
