@@ -25,6 +25,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Dar una anatomía común a los ojos del capítulo y esculpir las setas en Blender.
   - El ojo de los tres protagonistas comparte la misma bóveda que cubre el blanco al cerrar. El Vigía usa 52 536 triángulos, la Jardinera 46 816 y las Cantoras comparten un juego de 57 184. Las tres animaciones editables de Blender se reproducen a 24 fps.
   - Build y ciclos en verde. Pasaron en Lune las pruebas de mallas, sala, álbum y óptica. La decoración local admite seis miradas articuladas a la vez y dos en primer plano. Los durmientes mantienen los ojos cerrados.
+- [x] Comparar el tratamiento de cámara con la cinta original y ajustar el color de las salas.
+  - En `a342af5` los sueños usaban luz y niebla por lugar. En `v1.0.0` y en supervivencia el vídeo usa contraste +0,1 y saturación −0,1. `Film.ts` permite recuperar esa paleta y las líneas de la cinta. `test-album`, `test-optics`, build y ciclos en verde.
+- [ ] Revisar los materiales y la escena de entrada con la nueva dirección de arte.
 - [ ] Revisar el recorrido, las pruebas y la entrega.
 
 ## Cómo retomar

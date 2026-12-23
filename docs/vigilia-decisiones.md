@@ -24,7 +24,7 @@ Las tres setas del invernadero presentan el mismo detalle anatómico que las dos
 | melodySize | 4 | Notas a repetir, entre tres setas numeradas |
 | tags | 3 | Etiquetas de equipaje que hay que comparar con el resguardo |
 | beamRadius | 4 | Radio en studs para detectar los pies sobre una mancha de luz |
-| film | 1 | Filtro completo de inicio, con opciones suave y apagado |
+| film | `print` | Foto al inicio. El mismo botón recorre Suave, VHS 99 y Apagado. |
 
 Ajustes técnicos a confirmar. `lead` de 0,52 s antes de empezar a cantar para que el cliente reciba el mensaje, `pace` de 28 studs por segundo y `slack` de 4 studs por muestra para tolerar paquetes irregulares al caminar.
 

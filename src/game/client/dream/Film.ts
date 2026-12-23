@@ -1,15 +1,97 @@
 // El color se aplica al mundo. La viñeta deja el centro de la imagen y los controles libres.
-import { Lighting } from '@rbxts/services';
+import { Lighting, Workspace } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
-import { DREAM } from 'game/shared/Config';
+import { DREAM, type DreamFilm } from 'game/shared/Config';
 import type { SceneId } from 'game/shared/dream/Map';
 import { album } from 'game/shared/story/Dream';
 
 const white = Color3.fromRGB(255, 255, 255);
-const ivory = Color3.fromRGB(255, 246, 233);
-const sky = Color3.fromRGB(241, 249, 255);
-const blueHour = Color3.fromRGB(248, 235, 255);
+const tapeTint = Color3.fromRGB(255, 245, 235);
+const nextStock: Record<DreamFilm, DreamFilm> = { print: 'soft', soft: 'tape', tape: 'off', off: 'print' };
+const label: Record<DreamFilm, string> = {
+  print: album.rich,
+  soft: album.soft,
+  tape: album.tape,
+  off: album.off,
+};
+
+// Las altas luces son más frías junto al agua. En el Parque el negro levantado
+// conserva el borde de las pupilas y en el Campo baja la saturación del pasto.
+const daylight = {
+  tint: Color3.fromRGB(250, 249, 255),
+  contrast: 0.069,
+  color: 0.146,
+  lift: 0.018,
+  glow: 0.227,
+};
+const shore = { tint: Color3.fromRGB(242, 252, 255), contrast: 0.082, color: 0.18, lift: 0.008, glow: 0.222 };
+const dusk = { tint: Color3.fromRGB(255, 243, 252), contrast: 0.016, color: 0.089, lift: 0.052, glow: 0.186 };
+const paper = {
+  tint: Color3.fromRGB(255, 247, 233),
+  contrast: 0.061,
+  color: 0.064,
+  lift: 0.021,
+  glow: 0.233,
+};
+const roomTone: Record<SceneId, typeof paper> = {
+  Field: daylight,
+  Hall: paper,
+  Pool: shore,
+  School: paper,
+  Park: dusk,
+  Gallery: paper,
+  Party: dusk,
+  Station: dusk,
+  Beach: shore,
+  Bedroom: paper,
+};
+
+// Un solo dibujo estático por franja, sin ruido ni temblor. No interviene
+// el controlador VHS de supervivencia, que escucha a la criatura y al alcantarillado.
+function interlace(gui: ScreenGui) {
+  const lines = Ui.make(
+    'Frame',
+    {
+      Name: 'Scanlines',
+      Size: UDim2.fromScale(1, 1),
+      BackgroundTransparency: 1,
+      Active: false,
+      Interactable: false,
+    },
+    gui,
+  );
+  const points = [new NumberSequenceKeypoint(0, 1)];
+  for (let i = 0; i < 6; i++) {
+    const y = (i + 0.5) / 6;
+    points.push(
+      new NumberSequenceKeypoint(y - 0.04, 1),
+      new NumberSequenceKeypoint(y, 0),
+      new NumberSequenceKeypoint(y + 0.04, 1),
+    );
+  }
+  points.push(new NumberSequenceKeypoint(1, 1));
+  const stripe = new NumberSequence(points);
+  const bands = math.clamp(math.round((Workspace.CurrentCamera?.ViewportSize.Y ?? 720) / 27), 14, 43);
+  for (let i = 0; i < bands; i++) {
+    const band = Ui.make(
+      'Frame',
+      {
+        Name: 'Band',
+        Size: UDim2.fromScale(1, 1 / bands),
+        Position: UDim2.fromScale(0, i / bands),
+        BackgroundColor3: Colors.night,
+        BackgroundTransparency: 0.883,
+        BorderSizePixel: 0,
+        Active: false,
+        Interactable: false,
+      },
+      lines,
+    );
+    Ui.make('UIGradient', { Rotation: 90, Transparency: stripe }, band);
+  }
+  return lines;
+}
 
 function edge(gui: ScreenGui, degrees: number) {
   const frame = Ui.make(
@@ -49,7 +131,8 @@ export class Film {
   private readonly gui = Ui.screenGui('DreamFilm', true);
   private readonly edges = [edge(this.gui, 0), edge(this.gui, 90)];
   private room: SceneId = 'Field';
-  private amount = DREAM.film;
+  private stock = DREAM.film;
+  private lines?: Frame;
   private paused = false;
 
   constructor() {
@@ -65,14 +148,11 @@ export class Film {
   }
 
   label() {
-    if (this.amount === 1) {
-      return album.rich;
-    }
-    return this.amount > 0 ? album.soft : album.off;
+    return label[this.stock];
   }
 
   cycle() {
-    this.amount = this.amount > 0 ? this.amount - 0.5 : 1;
+    this.stock = nextStock[this.stock];
     this.apply();
     return this.label();
   }
@@ -89,25 +169,32 @@ export class Film {
   }
 
   private apply() {
-    const k = this.paused ? 0 : this.amount;
-    const day = this.room === 'Field' || this.room === 'Pool' || this.room === 'Beach';
-    const night = this.room === 'Station' || this.room === 'Park' || this.room === 'Party';
-    this.gui.Enabled = k > 0;
-    this.grade.Enabled = k > 0;
-    this.glow.Enabled = k > 0;
-    this.lens.Enabled = k > 0;
-    for (const edge of this.edges) {
-      edge.BackgroundTransparency = 1 - 0.155 * k;
+    const tape = this.stock === 'tape' && !this.paused;
+    const on = this.stock !== 'off' && !this.paused;
+    const k = this.stock === 'soft' ? 0.5 : 1;
+    const tone = roomTone[this.room];
+    this.gui.Enabled = on;
+    this.grade.Enabled = on;
+    this.glow.Enabled = on && !tape;
+    this.lens.Enabled = on;
+    if (tape && !this.lines) {
+      this.lines = interlace(this.gui);
     }
-    const inside = night ? blueHour : ivory;
-    this.grade.TintColor = white.Lerp(day ? sky : inside, k);
-    this.grade.Contrast = (night ? 0.048 : 0.092) * k;
-    this.grade.Saturation = (day ? 0.23 : 0.09) * k;
-    this.grade.Brightness = (night ? 0.042 : 0.012) * k;
-    this.glow.Intensity = (night ? 0.23 : 0.32) * k;
-    // El desenfoque empieza detrás del objeto de interacción, incluso con la cámara alejada.
-    this.lens.FocusDistance = this.room === 'Field' ? 57 : 30;
+    if (this.lines) {
+      this.lines.Visible = tape;
+    }
+    for (const edge of this.edges) {
+      edge.BackgroundTransparency = 1 - (tape ? 0.266 : 0.155 * k);
+    }
+    this.grade.TintColor = tape ? tapeTint : white.Lerp(tone.tint, k);
+    this.grade.Contrast = tape ? 0.1 : tone.contrast * k;
+    this.grade.Saturation = tape ? -0.1 : tone.color * k;
+    this.grade.Brightness = tape ? 0 : tone.lift * k;
+    this.glow.Intensity = tone.glow * k;
+    // El frente se mantiene nítido, también con la cinta. La casa sigue legible desde la mesa.
+    this.lens.FocusDistance = this.room === 'Field' ? 67 : 34;
     this.lens.InFocusRadius = this.lens.FocusDistance + 10;
-    this.lens.FarIntensity = (night ? 0.085 : 0.13) * k;
+    const far = tone === dusk ? 0.071 : 0.101;
+    this.lens.FarIntensity = tape ? 0.134 : far * k;
   }
 }

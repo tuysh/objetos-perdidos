@@ -1465,8 +1465,10 @@ export const VIGIL = {
   slack: 4, // (no está en el anexo) corrección entre paquetes de movimiento
 };
 
+export type DreamFilm = 'print' | 'soft' | 'tape' | 'off';
+
 export const DREAM = {
-  film: 1,
+  film: 'print' as DreamFilm, // (no está en el anexo) aspecto inicial del capítulo
   mapId: undefined as number | undefined, // 0..191 para repetir un plano
   variant: undefined as 0 | 1 | undefined, // 0 o 1 para fijar las pistas
   spacing: 1100,

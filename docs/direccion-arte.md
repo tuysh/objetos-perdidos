@@ -123,7 +123,9 @@ Reglas: los pasos suenan cuando el pie toca el suelo (el sonido depende del suel
 | Noche     | azul casi negro, solo la Luna, la fogata y los fluorescentes   | desenfoque más fuerte de lejos                  |
 | Luna roja | tinte rojo, la Luna gotea                                      | —                                               |
 
-En supervivencia se conserva el filtro VHS (`client/fx/Vhs.ts`). En el capítulo 1 el tratamiento imita una foto impresa. Hay un poco más de color, halo en altas luces, esquinas oscurecidas y suavidad en el fondo. La interfaz permanece nítida. La intensidad es personal y se puede apagar desde el álbum. Una pista debe poder entenderse sin posprocesado.
+En supervivencia se conserva el filtro VHS (`client/fx/Vhs.ts`). En el capítulo de sueños, `client/dream/Film.ts` trata cada espacio como una foto impresa. En el Campo hay que distinguir hierba y horizonte. Los verdes no deben comerse la casa. En la Piscina y la Playa el blanco tira a cian. En el Parque, el Salón y la Terminal se levantan las sombras para leer una mirada en la oscuridad. En interiores cálidos, el papel de una nota y la piel de un muñeco comparten el mismo marfil.
+
+**VHS 99** comparte contraste, desaturación y tinte con la cinta original de supervivencia. Sus líneas se quedan quietas. La viñeta es más tenue y el desenfoque empieza en el fondo, para poder leer un número en una maleta. Se prescinde de los avisos de criatura, los cortes y la vibración de cámara de supervivencia. La interfaz permanece nítida. El filtro es personal y se puede apagar desde el álbum. Una pista debe poder entenderse sin posprocesado.
 
 ---
 

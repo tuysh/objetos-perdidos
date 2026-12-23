@@ -41,7 +41,7 @@ Las piezas se funden al cruzar y continúan donde quedaron al volver. Al termina
 
 **Álbum → Ajustes** regula Música, Ambiente y Efectos y pistas de forma independiente. La última categoría incluye los pasos, los botones y los anticipos musicales de las puertas. El fondo baja un instante para que se distinga la pista. Si silencias esa categoría, el fondo se mantiene.
 
-El **Filtro de sueño** empieza en Intenso. Toca el botón para pasar a Suave, Apagado y otra vez Intenso. La imagen de otra persona se conserva al cambiar el filtro.
+En **Álbum → Ajustes**, toca **Filtro de sueño** para recorrer **Foto → Suave → VHS 99 → Apagado**. Foto varía con la luz de cada lugar. Suave reduce el tratamiento a la mitad. VHS 99 recupera el tinte y las líneas de la cinta. Apagado conserva la luz y la niebla propias del espacio. La elección es personal y se mantiene al cambiar de habitación durante esa partida.
 
 En la misma página puedes activar **Subtítulos de pistas**. Aparecen durante unos segundos y siguen la orientación de la cámara. Indican «Un vals · a la izquierda» sin escribir el nombre de la siguiente sala. Funcionan con el sonido apagado. Las preferencias duran hasta salir de la partida y cada persona elige las suyas.
 
