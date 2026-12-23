@@ -33,6 +33,21 @@ El cruce con hilo rosa varía incluso con el mapa fijo. Atraviésalo en ambos se
 
 </details>
 
+## Prueba de escucha
+
+Usa el mapa 002 y la variante 0. Haz una pasada con auriculares y otra con el altavoz de un móvil. En **Álbum → Audio**, los botones cambian el nivel de cada canal en pasos de 25 %. **Restablecer** devuelve los tres al 100 %.
+
+1. Acércate al tendedero. El vals debe llegar desde las sábanas una sola vez. Quédate quieto diez segundos, aléjate unos 30 studs y regresa. Debe volver a sonar. Al cruzar, escucha si distingues el vals sobre el zumbido y si la puerta de llegada guarda silencio.
+2. Pasa del Pasillo a la Piscina. Debe quedar el goteo, sin vals. Vuelve por el mismo armario y comprueba que la melodía continúe. Repite deprisa para descartar dos valses superpuestos.
+3. En el Parque busca los dos clics que acompañan a los latidos del reloj. Al recogerlo, la raíz debe quedar en silencio. En la Galería detente en las huellas y cuenta cinco pasos más. En la Playa compara la arena con el agua.
+4. Silencia **Efectos y pistas** y activa **Subtítulos de pistas**. Al girar con el marco a un lado, el texto debe cambiar de dirección sin bajar la música. Cambia de sala y comprueba que los ajustes se conserven. Restablece el volumen.
+5. Pide a otra persona que recoja un objeto lejos de ti. La novedad llega al álbum sin que suene una recogida junto a tu oído. Comparad los niveles de ambos clientes después de cambiar solo uno.
+6. En la subida final, vuelve a bajar antes de llegar a la casa. Deben regresar el viento y la música. Sube de nuevo. Escucha los pasos sobre madera, el giro de la puerta y el silencio de los créditos. **Seguir explorando** recupera el ambiente del Campo con tus ajustes.
+
+Si falta un sonido, busca `[Dream/Audio]` en **Output**. El aviso indica el nombre, el ID y el estado que devolvió Roblox al precargarlo. Comprueba el permiso del recurso para la experiencia de prueba y repite con buena conexión. El cruce funciona aunque falle la descarga. Los [archivos e IDs del proyecto](../assets/audio/README.md) se conservan.
+
+Para comprobar las órdenes de reproducción fuera de Studio, compila con `rojo build game.project.json -o game.rbxlx` y ejecuta `lune run tools/test-audio`. La prueba simula el reloj y la carga de recursos. Los permisos, la acústica y la posición que se oye en cada dispositivo requieren una prueba en Roblox.
+
 ## En grupo y en dispositivos
 
 - En Studio usa **Server & Clients** con dos clientes. Repartid las dos esquinas. Si alguien sale, la otra persona debe conservar las dos. Pulsar a la vez sobre un objeto cuenta una sola vez.

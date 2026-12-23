@@ -18,6 +18,31 @@ Una línea blanca atraviesa el límite entre dos sitios. No hay una línea conti
 
 La transición ocurre al cruzar una superficie que tapa la vista durante un instante. Se conserva la dirección de marcha. Al salir, el paso queda a tu espalda, con las señales del origen. Si retrocedes, vuelves. En un cruce, el material del próximo espacio permite elegir antes de entrar. En el Campo, Eco da una pista sobre las dos entradas.
 
+## Escuchar antes de cruzar
+
+Al acercarte al tendedero oyes unos segundos del lugar que hay detrás. El sonido sale del marco. Gira la cámara para situarlo. Si te quedas junto a él se calla. Al alejarte y regresar puedes volver a escucharlo. El paso por el que acabas de entrar espera a que te alejes antes de anunciarse.
+
+En el Campo suena la *Gymnopédie* de Satie en una caja de música. La nana de Brahms del vestíbulo se oye cantada en el Salón de cumpleaños. Al atravesar la foto, la misma melodía sale de un reloj de cuerda. Las [fuentes de la música](../assets/audio/README.md) incluyen las interpretaciones y sus licencias.
+
+| Lugar | Qué se oye dentro |
+| --- | --- |
+| Campo | Caja de música, viento y hierba. Las pisadas cambian al tocar el asfalto o subir a la madera. |
+| Pasillo 204 | Vals de Fetrás, fluorescentes y pies sobre alfombra. |
+| Piscina vacía | Goteo y pasos duros que resuenan contra el azulejo. |
+| Escuela de domingo | Pisadas sobre la rayuela y la madera de un pupitre al abrirse. |
+| Parque de las tres | El nocturno de Chopin, grillos y dos latidos con un clic de cuerda junto a la raíz. |
+| Galería cerrada | La *Gnossienne* de Satie y cinco pisadas de cristal cuando tú ya te has detenido. |
+| Salón de cumpleaños | La voz de la nana de 1915 y un tintineo bajo el mantel. |
+| Terminal sin salidas | Una nota grave sostenida, asfalto y el roce de un sobre dentro del autobús. |
+| Playa cubierta | Viento, arena y el chapoteo que acompaña a la espuma. |
+| Tu cuarto | La nana sin voz y un latido donde antes no había cama. |
+
+Las piezas se funden al cruzar y continúan donde quedaron al volver. Al terminar una pieza hay 48 segundos de descanso antes de que pueda empezar de nuevo. En la Piscina, la Escuela, la Terminal y la Playa se oyen el ambiente, los pasos y las pistas sin música de fondo.
+
+**Álbum → Audio** regula Música, Ambiente y Efectos y pistas de forma independiente. La última categoría incluye los pasos, los botones y los anticipos musicales de las puertas. El fondo baja un instante para que se distinga la pista. Si silencias esa categoría, el fondo se mantiene.
+
+En la misma página puedes activar **Subtítulos de pistas**. Aparecen durante unos segundos y siguen la orientación de la cámara. Indican «Un vals · a la izquierda» sin escribir el nombre de la siguiente sala. Funcionan con el sonido apagado. Las preferencias duran hasta salir de la partida y cada persona elige las suyas.
+
 ## Los diez lugares
 
 El nombre corto de cada fila es el del mapa. Cada sitio conserva su personalidad y su hallazgo en todas las partidas. Cambian sus vecinos, el punto de interés dentro del espacio y pequeñas escenas opcionales.

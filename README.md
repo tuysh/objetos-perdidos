@@ -6,6 +6,7 @@ Juego de terror y exploración en Roblox para **1 a 6 personas**. En el capítul
 
 - Sigue las rayas blancas que pasan bajo las puertas. Cada lugar deja ver y oír algo del siguiente. Puedes volver por donde entraste.
 - El álbum dibuja solo los caminos recorridos. Reúne las dos esquinas de una foto y prueba a atravesarla. Tu cuarto cambia con cada entrega.
+- En **Álbum → Audio** puedes ajustar música, ambiente y efectos por separado. Activa los subtítulos de pistas si quieres leer de dónde viene cada sonido. Los ajustes solo afectan a tu partida.
 - El grupo comparte los hallazgos, incluso si alguien se desconecta. Cada persona elige cuándo cruzar la foto y cuándo terminar el capítulo.
 - Los diez escenarios se construyen en Luau. En cada partida el servidor elige uno de 192 planos, dos posibles posiciones por pista y un paso con un secreto.
 
