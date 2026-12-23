@@ -10,6 +10,8 @@ Al principio reconoces la almohada del vestíbulo, colgada en el Campo. Después
 
 El Campo conserva sus colinas verdes, la mesa de Sol, a Eco y una casa blanca de tejado rojo. Desde la mesa se ven dos lomas. En una se levantan las sábanas del tendedero. En la otra asoman las barandillas de una escalera de piscina. Puedes ir a cualquiera desde el primer minuto. La ventana iluminada de la casa sigue en el horizonte.
 
+A la derecha de la mesa de Sol hay una cámara roja marcada PRUEBA. Al mirar por el visor ves al Vigía y aprendes la regla de las alas sin salir de donde estás. La tira bajo la cámara recupera la pluma y el pétalo a medida que el grupo los consigue. La foto de prueba se puede repetir y queda fuera de las dos series de negativos.
+
 ## Cómo reconocer un paso
 
 Una línea blanca atraviesa el límite entre dos sitios. No hay una línea continua que resuelva el recorrido. Cada vez tienes que reconocerla en algo del lugar, como un dobladillo, un carril o una raya de tiza. Cerca del paso, la superficie y el sonido del otro lado se adelantan unos metros. Hay una pista visible incluso con el sonido apagado.
@@ -46,6 +48,8 @@ En **Álbum → Ajustes**, toca **Filtro de sueño** para recorrer **Foto → Su
 En la misma página puedes activar **Subtítulos de pistas**. Aparecen durante unos segundos y siguen la orientación de la cámara. Indican «Un vals · a la izquierda» sin escribir el nombre de la siguiente sala. Funcionan con el sonido apagado. Las preferencias duran hasta salir de la partida y cada persona elige las suyas.
 
 ## Los diez lugares
+
+La [tabla de medidas](medidas-vigilia.md) distingue el tamaño de cada sala del suelo que añade su desvío.
 
 El nombre corto de cada fila es el del mapa. Cada sitio conserva su personalidad y su hallazgo en todas las partidas. Cambian sus vecinos, el punto de interés dentro del espacio y pequeñas escenas opcionales.
 

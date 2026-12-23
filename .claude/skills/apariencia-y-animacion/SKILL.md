@@ -9,7 +9,7 @@ No hay assets ni Studio: todo se construye con `new Instance(...)` vía `src/com
 
 ## Apariciones fijas del capítulo 1
 
-Aplica el detalle selectivo de `docs/direccion-arte.md` `4. Usa `Stage` y las formas lisas de Part allí donde ayuden a la anatomía, la óptica o la tela. Modela en `shared/appearances/dream`. Para una figura que solo ve el cliente local, agrupa las partes ancladas por pivotes, sin física ni consultas. Anima en `client/dream`, reduce las actualizaciones a distancia y destruye la figura al salir. El servidor conserva el control de la prueba y sus recompensas. El flujo de Rig que sigue es para personajes móviles replicados.
+Aplica el detalle selectivo de `docs/direccion-arte.md` (apartado 4). Usa `Stage` y las formas lisas de Part allí donde ayuden a la anatomía, la óptica o la tela. Modela en `shared/appearances/dream`. Para una figura que solo ve el cliente local, agrupa las partes ancladas por pivotes, sin física ni consultas. Anima en `client/dream`, reduce las actualizaciones a distancia y destruye la figura al salir. El servidor conserva el control de la prueba y sus recompensas. El flujo de Rig que sigue es para personajes móviles replicados.
 
 ## Modelo mental
 

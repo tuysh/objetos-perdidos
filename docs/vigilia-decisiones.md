@@ -6,7 +6,9 @@ El alcance es el capítulo de sueños en la rama de prueba. Se conserva la ident
 
 - Los dos encuentros y el camino de los negativos confluyen en la cama. Las dos señales pueden completarse en paralelo y duran lo mismo que el álbum. La ruta fotográfica permite evitar una prueba o ambas. Siguen existiendo ocho entregas, ocho notas y un final personal.
 - Objetivo de la ampliación. Añadir suelo transitable y escenas con una segunda lectura, manteniendo las distancias de interacción, las conexiones originales y los 192 planos. Las zonas lejanas se ocultan localmente hasta confirmar la llegada a su sala. Las vistas construidas dentro de la sala, como la maqueta del Campo, se conservan.
-- El filtro se puede reducir o apagar para cada jugador. El color, el sonido y el texto se complementan. Todo usa primitivas y audios ya disponibles en el juego.
+- La cámara junto a la mesa permite ensayar la mirada sin gastar un turno ni añadir una foto al álbum. Su encuadre es personal. Confirmar que el letrero PRUEBA y las dos casillas de la tira se entienden desde la aparición.
+- La fotografía de cada sala tiene un tratamiento de color local. En Ajustes se puede elegir Foto, Suave, VHS 99 o Apagado. La cinta recupera la temperatura, la saturación y las líneas de la antigua grabación. El texto y el primer plano se mantienen nítidos.
+- Los modelos combinan formas de Roblox y superficies opcionales de `EditableMesh`. El jugador conserva las mismas pistas y controles si el dispositivo necesita la versión de primitivas. El audio procede de los atlas ya disponibles en el juego.
 
 ## Dirección de las miradas
 
