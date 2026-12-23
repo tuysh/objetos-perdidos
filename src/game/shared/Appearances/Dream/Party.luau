@@ -19,7 +19,7 @@ local function garland(s, z)
 	end
 end
 
--- Octógonos de siete piezas, incluso vistos desde arriba.
+-- Octógonos de seis piezas, incluso vistos desde arriba.
 local function layer(s, name, x, y, z, radius, height, color)
 	local pose = s.cf*CFrame.new(x,y,z)*CFrame.Angles(math.pi/2,0,0)
 	LP.bevelBox(pose,v(radius*2,radius*2,height),radius*0.58,s:props(name,color))
