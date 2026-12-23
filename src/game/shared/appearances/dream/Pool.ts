@@ -1,6 +1,7 @@
 import { Colors as C } from 'common/shared/Theme';
 import { sign } from 'game/shared/story/Dream';
 import * as Gate from './Gate';
+import { showers } from './Showers';
 import type { Stage } from './Stage';
 
 const sea = Color3.fromRGB(55, 163, 188);
@@ -103,7 +104,9 @@ function hall(s: Stage) {
   fence.sign(notice, sign.closed, C.rose);
   s.box('Roof', 0, 33.5, 0, 82, 1, 98, C.paper, true);
   for (const dir of [-1, 1]) {
-    s.box('Wall', 40.5 * dir, 19, 0, 1, 28, 96, sea, true);
+    if (dir < 0) {
+      s.box('Wall', 40.5 * dir, 19, 0, 1, 28, 96, sea, true);
+    }
     s.box('Wall', 0, 19, 48.5 * dir, 82, 28, 1, tile, true);
     for (let i = -3; i <= 3; i++) {
       const z = i * 14;
@@ -135,6 +138,7 @@ function hall(s: Stage) {
 }
 
 export function buildPool(s: Stage) {
+  showers(s, sea);
   bath(s);
   bed(s);
   hall(s);
