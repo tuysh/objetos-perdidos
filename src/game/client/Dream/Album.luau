@@ -12,10 +12,11 @@ Album.__index = Album
 
 local tabs = {
 	{ id="photo",label=Copy.photo }, { id="chart",label=Copy.chart }, { id="items",label=Copy.items },
+	{ id="audio",label=Copy.audio },
 }
 
 local fullTabs = table.clone(tabs)
-table.insert(fullTabs,{ id="memory",label=Copy.memoryTab })
+table.insert(fullTabs,#fullTabs,{ id="memory",label=Copy.memoryTab })
 
 local function caption(data,room)
 	local flags = data.flags
@@ -57,6 +58,8 @@ function Album:draw()
 			end
 			Pages.photo(body,data)
 			Ui.row(body,{ title=counter, desc=caption(data,self.room), height=85, order=3 })
+		elseif self.tab=="audio" then
+			Pages.audio(body)
 		elseif self.tab=="memory" then
 			Pages.photo(body,data,true)
 			Ui.row(body,{title=Copy.memory,desc=Story.lines.Memory,height=80,order=3})
@@ -76,7 +79,7 @@ function Album:draw()
 			end
 			Ui.row(body,{title=counter,desc=if pending then Copy.pending else nil,height=65,order=1})
 		end
-		if self.tab=="photo" or data.count<8 then
+		if self.tab~="audio" and (self.tab=="photo" or data.count<8) then
 			Ui.row(body,{
 				title=Story.places[self.room],order=if self.tab=="photo" then 4 else 20,height=90,
 				desc=Story.hint(self.room,data),

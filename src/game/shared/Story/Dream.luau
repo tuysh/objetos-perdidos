@@ -96,7 +96,10 @@ Dream.album = {
 	memory = "La cama que sobra", memoryTab = "Recuerdo",
 	pending = "Hay algo para devolver en la mesa del Campo.",
 	complete = "La llave ha abierto la valla del Campo. Sigue la pasarela blanca hasta la casa.",
-	stay = "Seguir explorando",
+	stay = "Seguir explorando", audio = "Audio",
+	music = "Música", air = "Ambiente", effects = "Efectos y pistas",
+	lower = "Bajar", raise = "Subir", reset = "Restablecer",
+	mix = "Volumen", personal = "Solo para ti en esta partida.",
 }
 
 -- El mismo plano sirve para quien abrió la pista y para quien llegó después.

@@ -4,6 +4,7 @@ local Ui = require(Storage.Common.Ui)
 local Theme = require(Storage.Common.Theme)
 local Copy = require(Storage.Shared.Story.Dream)
 local C = Theme.color
+local Mix = require(script.Parent.Mix)
 local Pages = {}
 
 local function piece(parent,x,y,w,h,color,z)
@@ -97,6 +98,55 @@ function Pages.chart(parent,album,current)
 		},node)
 		Ui.new("UITextSizeConstraint",{MaxTextSize=18},name)
 	end
+end
+
+function Pages.audio(body)
+	local text = Copy.album
+	local refresh = {}
+	for i,key in {"music","air","effects"} do
+		local row = Ui.card({
+			Name="Volume_"..key,LayoutOrder=i,Size=UDim2.new(1,0,0,88),BackgroundColor3=C.paper,
+		},body)
+		local label = Ui.label({
+			Name="Level",Size=UDim2.new(1,-20,0,23),Position=UDim2.fromOffset(10,6),
+			FontFace=Theme.font.bodyBold,
+		},row)
+		local bars = Ui.new("Frame",{
+			Size=UDim2.new(0.46,0,0,15),Position=UDim2.new(0.27,0,0,48),BackgroundTransparency=1,
+		},row)
+		local steps = {}
+		for j=1,4 do
+			local p = piece(bars,(j-0.5)/4,0.5,0.224,1,C.paperDim)
+			Ui.new("UICorner",{CornerRadius=UDim.new(0,4)},p)
+			steps[j] = p
+		end
+		local function adjust(amount)
+			Mix.adjust(key,amount)
+			refresh[i]()
+		end
+		local lower = Ui.button(text.lower,{
+			Name=key.."_down",Position=UDim2.fromOffset(9,34),Size=UDim2.new(0.25,-8,0,44),BackgroundColor3=C.sky,
+		},row,function() adjust(-25) end)
+		local raise = Ui.button(text.raise,{
+			Name=key.."_up",Position=UDim2.new(0.75,-1,0,34),Size=UDim2.new(0.25,-8,0,44),BackgroundColor3=C.mint,
+		},row,function() adjust(25) end)
+		lower.NextSelectionRight,raise.NextSelectionLeft = raise,lower
+		refresh[i] = function()
+			local level = Mix.level(key)
+			label.Text = text[key].."   "..level.." %"
+			for j,p in steps do p.BackgroundColor3 = if 25*j<=level then C.rose else C.paperDim end
+			lower.BackgroundColor3 = if level==0 then C.paperDim else C.sky
+			raise.BackgroundColor3 = if level==100 then C.paperDim else C.mint
+		end
+		refresh[i]()
+	end
+	Ui.row(body,{
+		title=text.mix,desc=text.personal,height=75,order=4,
+		button={name="ResetSound",text=text.reset,color=C.butter,onClick=function()
+			Mix.reset()
+			for _,draw in refresh do draw() end
+		end},
+	})
 end
 
 return Pages
