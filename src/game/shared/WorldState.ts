@@ -5,7 +5,7 @@
 // Los nombres son los mismos que en Luau: no los cambies sin cambiar a todos los que los usan.
 // Las etiquetas propias de un modelo (Rig, MapIcon, ItemTier, Loose…) viven en el módulo que las pone.
 import { Workspace } from '@rbxts/services';
-import type { GameMode } from 'common/shared/GameMode';
+import type { Destination } from 'common/shared/GameMode';
 
 export type DayPhase = 'Day' | 'Night';
 export type RefugePartState = 'owned' | 'broken' | 'stolen' | 'cracked';
@@ -21,8 +21,8 @@ export type Posture = 'stand' | 'crouch' | 'run';
 
 // En workspace: lo de todos.
 export interface WorldAttributes {
-  StudioMode: string; // solo Studio: atributo que el desarrollador pone a mano para elegir el modo (ver Run)
-  Mode: GameMode; // Run: modo de la partida (fijo por servidor; sin valor hasta que se sabe)
+  StudioMode: string; // solo Studio: atributo que el desarrollador pone a mano para elegir el recorrido
+  Mode: Destination; // main.server: recorrido (fijo por servidor; sin valor hasta que se sabe)
   HardPhase: number; // Run: fase del modo difícil (1 = caza de objetos, 2 = supervivencia; solo en duro)
   HardMods: string; // Run: JSON con los ids de los modificadores activos
   LampState: 'stable' | 'failing' | 'dead'; // Lamp: estado de la lámpara en la noche del modo difícil

@@ -6,12 +6,6 @@ export type GameMode = 'normal' | 'hard';
 
 export const GAME_MODES: GameMode[] = ['normal', 'hard'];
 
-// Modo que usa Studio cuando no hay TeleportData ni el atributo "StudioMode" en workspace.
-// Para probar el modo difícil sin lobby: en la barra de comandos (modo edición)
-//   workspace:SetAttribute("StudioMode", "hard")
-// y se queda guardado en el place. Esta constante es solo el valor de respaldo.
-export const STUDIO_MODE: GameMode = 'normal';
-
 // Cualquier cosa que no sea un modo conocido cuenta como normal (lo manda el cliente).
 export function parseMode(value: unknown): GameMode {
   if (typeIs(value, 'string') && (GAME_MODES as string[]).includes(value)) {
@@ -23,6 +17,8 @@ export function parseMode(value: unknown): GameMode {
 // La exploración usa su propio álbum y su propio final. GameMode solo rige la supervivencia.
 export type Destination = 'dream' | GameMode;
 export const DEFAULT_DESTINATION: Destination = 'dream';
+// En modo edición se puede elegir con workspace:SetAttribute("StudioMode", "normal") o "hard".
+export const STUDIO_MODE: Destination = DEFAULT_DESTINATION;
 export const DESTINATIONS: Destination[] = ['dream', ...GAME_MODES];
 
 export type Trip = { mode: 'dream'; beds: number } | { mode: GameMode; mods: string[] };

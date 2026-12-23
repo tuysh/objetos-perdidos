@@ -1,12 +1,12 @@
-// El modo de la partida, visto desde el cliente. Lo publica el servidor (Run) en workspace como el
+// El modo de la partida, visto desde el cliente. Lo publica el servidor en workspace como el
 // atributo "Mode"; hasta que llega vale 'normal'. No cambia mientras el servidor vive.
 import { HttpService } from '@rbxts/services';
-import type { GameMode } from 'common/shared/GameMode';
+import { type GameMode, parseMode } from 'common/shared/GameMode';
 import { type RuleSet, rulesFor } from 'game/shared/Rules';
 import { readWorld } from 'game/shared/WorldState';
 
 export function currentMode(): GameMode {
-  return readWorld('Mode') ?? 'normal';
+  return parseMode(readWorld('Mode'));
 }
 
 export function isHardMode(): boolean {

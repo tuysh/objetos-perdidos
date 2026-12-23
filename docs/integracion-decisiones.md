@@ -12,5 +12,5 @@
 - El capítulo 1 usa el álbum compartido de la partida y termina al abrir la casa. Normal conserva sus tres finales y difícil su ciclo de caza y reintento. Los hallazgos del capítulo no otorgan recompensas de supervivencia ni cambian los requisitos del archivo persistente.
 - Los nombres y descripciones de objetos, Eco, los pijamas, el mobiliario, los controles y el audio se comparten. Se conservan los identificadores de Roblox, los atlas, los 27 fragmentos y las claves de guardado.
 - Los valores de exploración proceden del capítulo de Luau en `c2ae6e7`. La referencia para las pistas de la casa y las 3:17 es el apartado 16 de [diseño](diseno-loop.md).
-- A confirmar en una prueba de grupo, se propone el capítulo como primera opción del vestíbulo, con normal y difícil accesibles desde el mismo tablero. Un servidor de supervivencia nunca arranca el capítulo por un cambio de modo en caliente.
+- El capítulo se ofrece primero en el vestíbulo y en Studio. El atributo `StudioMode` permite elegir `normal` o `hard` antes de jugar. Se conserva el inicio en normal de un acceso directo publicado sin datos de viaje. Esta elección sustituye el respaldo anterior de Studio.
 - A confirmar en Studio, Eco habla a 60 studs de la puerta para dar tiempo a leer su frase al subir por la pasarela.

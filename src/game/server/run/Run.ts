@@ -3,33 +3,24 @@
 // modificadores, semilla del día, el bote del refugio, dónde está cada objeto perdido y las
 // banderas que dejan los eventos del mazo. Lo de cada jugador está en PlayerData.
 //
-// Publica en workspace (para el cliente): Mode · HardPhase (solo en duro) · Delivered · DeliveredIds (JSON) · Pot · DayEvent.
+// Publica en workspace (para el cliente): HardPhase (solo en duro) · Delivered · DeliveredIds (JSON) · Pot · DayEvent.
 // El medidor y la piedad NO se publican: el jugador nunca debe verlos.
-import { HttpService, Players, RunService } from '@rbxts/services';
+import { HttpService, Players } from '@rbxts/services';
 import { Collection } from 'common/server/Collection';
 import { modifierById, recordMultiplierOf } from 'common/shared/Catalog';
 import { daySeed } from 'common/shared/Daily';
-import { type GameMode, parseMode, STUDIO_MODE } from 'common/shared/GameMode';
+import type { GameMode } from 'common/shared/GameMode';
 import { Signal } from 'common/shared/Signal';
 import * as Config from 'game/shared/Config';
 import { type RuleSet, rulesFor } from 'game/shared/Rules';
-import { readWorld, writeWorld } from 'game/shared/WorldState';
+import { writeWorld } from 'game/shared/WorldState';
 
 // Dónde está un objeto perdido: suelto en el campo, en la mano de alguien, en el bulto de un
 // muerto o ya en la mesa de Sol.
 export type LostState = 'free' | 'carried' | 'bundle' | 'delivered';
 
 // Qué cambió (lo escuchan los sistemas que dependen de la partida, p. ej. Digging con "lost").
-export type RunChange =
-  | 'start'
-  | 'restart'
-  | 'delivered'
-  | 'lost'
-  | 'meter'
-  | 'pot'
-  | 'mods'
-  | 'event'
-  | 'phase';
+export type RunChange = 'start' | 'restart' | 'delivered' | 'lost' | 'meter' | 'pot' | 'event' | 'phase';
 
 // Efectos del día actual que deja una carta para otros sistemas. Se borran al amanecer (Deck).
 export interface DayFlags {
@@ -103,33 +94,17 @@ class SharedRun {
   private attempt = 0;
   private state = newRunState(0);
   private readonly activeMods = new Set<string>();
-  private modsLocked = false;
   // Jugadores cuya partida no es válida para las tablas de récord (ausente, trampa…): ver isValid.
   private readonly invalid = new Set<Player>();
-  // El modo se fija una vez, con el primer jugador, y no cambia mientras el servidor vive
-  // (ni con restart()). Hasta entonces `modeReady` es false.
+  // main.server resuelve el viaje una sola vez. Se conserva al reiniciar.
   private gameMode: GameMode = 'normal';
-  private modeReady = false;
 
-  start() {
+  start(mode: GameMode, mods: string[]) {
+    this.gameMode = mode;
+    this.readMods(mods);
     this.publish('start');
-    Players.PlayerAdded.Connect((player) => this.readJoinData(player));
-    for (const player of Players.GetPlayers()) {
-      this.readJoinData(player);
-    }
   }
 
-  // Modo de la partida ---------------------------------------------------------------------
-
-  // Espera a que llegue el primer jugador (con él se sabe el modo). Para main.server.ts.
-  waitForMode(): GameMode {
-    while (!this.modeReady) {
-      task.wait(0.1);
-    }
-    return this.gameMode;
-  }
-
-  // Antes de saber el modo devuelve 'normal'.
   mode(): GameMode {
     return this.gameMode;
   }
@@ -207,33 +182,6 @@ class SharedRun {
   // Puntaje de una partida: noches sobrevividas por el multiplicador de los modificadores.
   score(nights: number): number {
     return math.floor(nights * this.modsMultiplier() * 100) / 100;
-  }
-
-  // El modo y los modificadores llegan en el TeleportData del lobby: { mode: string, mods: string[] }.
-  // Los fija el primer jugador que llega; el seguro (modsLocked) es el mismo para los dos.
-  private readJoinData(player: Player) {
-    if (this.modsLocked) {
-      return;
-    }
-    this.modsLocked = true;
-    const [ok, teleportData] = pcall(() => player.GetJoinData().TeleportData);
-    const data =
-      ok && typeIs(teleportData, 'table') ? (teleportData as { mode?: unknown; mods?: unknown }) : undefined;
-    this.gameMode = data !== undefined ? parseMode(data.mode) : this.studioMode();
-    if (data !== undefined && typeIs(data.mods, 'table')) {
-      this.readMods(data.mods as unknown[]);
-    }
-    this.modeReady = true;
-    this.publish('mods');
-  }
-
-  // Sin TeleportData solo Studio puede elegir el modo (ver common/shared/GameMode).
-  private studioMode(): GameMode {
-    if (!RunService.IsStudio()) {
-      return 'normal';
-    }
-    const attribute = readWorld('StudioMode');
-    return attribute !== undefined ? parseMode(attribute) : STUDIO_MODE;
   }
 
   // Solo entran los modificadores que existen y que se pueden usar en el modo de la partida.
@@ -464,7 +412,6 @@ class SharedRun {
   }
 
   private publish(key: RunChange) {
-    writeWorld('Mode', this.modeReady ? this.gameMode : undefined);
     writeWorld('HardPhase', this.hardPhase());
     writeWorld('HardMods', HttpService.JSONEncode([...this.activeMods]));
     writeWorld('Delivered', this.deliveredCount());
