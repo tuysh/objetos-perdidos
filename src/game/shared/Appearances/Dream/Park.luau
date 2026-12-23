@@ -42,7 +42,7 @@ local function swings(s)
 end
 
 local function perimeter(s)
-	s:box("Rubber",0,-0.5,0,96,1,96,rubber,true)
+	s:box("Rubber",0,-0.5,0,96,1,96,rubber,true,Enum.Material.Rubber)
 	s:box("Town",0,-1.72,0,480,2,480,C.inkSoft)
 	for i=1,4 do
 		local face = s:at(CFrame.Angles(0,math.pi/2*i,0))

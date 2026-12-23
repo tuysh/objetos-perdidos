@@ -39,6 +39,7 @@ local function road(s)
 		local a,b = mid+across*7.5,mid-across*7.5
 		if lastA then
 			local p = s:props("Asphalt",rgb(128,122,135),Enum.Material.Asphalt)
+			p.CanQuery = true
 			LP.slab(s.cf*a,s.cf*b,s.cf*lastA,0.17,p)
 			LP.slab(s.cf*b,s.cf*lastA,s.cf*lastB,0.17,p)
 			for _,t in { 0.026,0.49,0.51,0.974 } do

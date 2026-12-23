@@ -29,7 +29,9 @@ local function hangar(s)
 		end
 	end
 	s:box("Sand",0,-0.5,0,124,1,140,sand,true,Enum.Material.Sand)
-	s:box("Sea",-43,0.035,0,38,0.061,140,sea)
+	local water = s:box("Sea",-43,0.035,0,38,0.061,140,sea)
+	water.CanQuery = true
+	water:SetAttribute("ShallowWater",true)
 	for i=1,14 do
 		local wave = s:box("Foam",-24+math.sin(i),0.16,10*i-75,6,0.18,10,C.paper)
 		wave:SetAttribute("Wave",i)

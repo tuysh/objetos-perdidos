@@ -76,7 +76,7 @@ return function(s, beds)
 	local glass = F.window(window,Vector2.new(8,5.5),C.paper,s.parent)
 	glass.Color,glass.Material = C.sky,Enum.Material.Neon
 	s:lamp(glass,C.sky,22,1.12,Enum.NormalId.Front)
-	s:box("Rug",0,0.04,0,11,0.08,15,C.lavender,false,Enum.Material.Fabric)
+	s:box("Rug",0,0.04,0,11,0.08,15,C.lavender,false,Enum.Material.Fabric).CanQuery = true
 	for i=1,beds do
 		local cf = CFrame.new(-13.8,0,(i-(beds+1)/2)*math.min(8,30/beds))*CFrame.Angles(0,-math.pi/2,0)
 		F.bed(s.cf*cf,wallpaper,s.parent)

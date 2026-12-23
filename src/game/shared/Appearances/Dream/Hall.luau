@@ -68,7 +68,7 @@ end
 
 return function(s)
 	walker(s)
-	s:box("Floor",0,-0.5,0,19,1,114,oak,true)
+	s:box("Floor",0,-0.5,0,19,1,114,oak,true,Enum.Material.Wood)
 	s:box("Runner",0,0.015,0,11,0.03,112,velvet,false,Enum.Material.Fabric).CanQuery = true
 	s:box("Ceiling",0,12.53,0,19,1,114,C.paper,true)
 	for _, side in { -1,1 } do

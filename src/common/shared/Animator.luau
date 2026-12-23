@@ -57,20 +57,26 @@ local TILE = { Marble = true, Granite = true, Slate = true, Concrete = true, Gla
 local function step(st, volume: number)
 	params.FilterDescendantsInstances = { st.model }
 	local hit = workspace:Raycast(st.root.Position, Vector3.new(0, -9, 0), params)
-	local name = "step.grass"
+	local name, speed = "step.grass", 1
 	if hit then
 		local mat = hit.Material.Name
-		if hit.Instance:FindFirstAncestor("Ground") then
+		if hit.Instance:GetAttribute("ShallowWater") then
+			name, speed, volume = "splash", 1.47, volume * 0.48
+		elseif mat == "Asphalt" then
+			name, speed = "step.tile", 0.71
+		elseif mat == "Sand" then
+			speed = 0.74
+		elseif hit.Instance:FindFirstAncestor("Ground") then
 			name = "step.grass"
 		elseif mat == "Wood" or mat == "WoodPlanks" or mat == "Cardboard" then
 			name = "step.wood"
-		elseif mat == "Fabric" or mat == "Carpet" or mat == "Leather" then
+		elseif mat == "Fabric" or mat == "Carpet" or mat == "Leather" or mat == "Rubber" then
 			name = "step.fabric"
 		elseif TILE[mat] then
 			name = "step.tile"
 		end
 	end
-	Sfx.at(st.root, name, { volume = volume, vary = 0.08, min = 6, max = 50 })
+	Sfx.at(st.root, name, { volume = volume, speed = speed, vary = 0.08, min = if st.isLocal then 10 else 6, max = 50 })
 end
 
 -- Cambió de pie (dos veces por ciclo): true si toca suena el paso.
