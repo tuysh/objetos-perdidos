@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Sfx = require(script.Parent.Sfx)
+local Footsteps = require(script.Parent.Footsteps)
 
 local Animator = {}
 
@@ -57,26 +58,28 @@ local TILE = { Marble = true, Granite = true, Slate = true, Concrete = true, Gla
 local function step(st, volume: number)
 	params.FilterDescendantsInstances = { st.model }
 	local hit = workspace:Raycast(st.root.Position, Vector3.new(0, -9, 0), params)
-	local name, speed = "step.grass", 1
+	local surface = "grass"
 	if hit then
 		local mat = hit.Material.Name
 		if hit.Instance:GetAttribute("ShallowWater") then
-			name, speed, volume = "splash", 1.47, volume * 0.48
+			surface = "water"
 		elseif mat == "Asphalt" then
-			name, speed = "step.tile", 0.71
+			surface = "asphalt"
 		elseif mat == "Sand" then
-			speed = 0.74
+			surface = "sand"
 		elseif hit.Instance:FindFirstAncestor("Ground") then
-			name = "step.grass"
+			surface = "grass"
 		elseif mat == "Wood" or mat == "WoodPlanks" or mat == "Cardboard" then
-			name = "step.wood"
-		elseif mat == "Fabric" or mat == "Carpet" or mat == "Leather" or mat == "Rubber" then
-			name = "step.fabric"
+			surface = "wood"
+		elseif mat == "Fabric" or mat == "Carpet" or mat == "Leather" then
+			surface = "fabric"
+		elseif mat == "Rubber" then
+			surface = "rubber"
 		elseif TILE[mat] then
-			name = "step.tile"
+			surface = "tile"
 		end
 	end
-	Sfx.at(st.root, name, { volume = volume, speed = speed, vary = 0.08, min = if st.isLocal then 10 else 6, max = 50 })
+	Footsteps.at(st.root, surface, volume, if st.isLocal then 10 else 6, 50)
 end
 
 -- Cambió de pie (dos veces por ciclo): true si toca suena el paso.

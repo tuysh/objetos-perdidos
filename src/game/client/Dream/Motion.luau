@@ -3,6 +3,7 @@
 local Storage = game:GetService("ReplicatedStorage")
 local Sfx = require(Storage.Common.Sfx)
 local Score = require(script.Parent.Score)
+local Footsteps = require(Storage.Common.Footsteps)
 local v = Vector3.new
 local Motion = {}
 local marked = {
@@ -117,7 +118,7 @@ local function hop(t,flags,pos)
 	if Motion.lastHop~=index then
 		Motion.lastHop = index
 		if (from.Position-pos).Magnitude<37 then
-			Sfx.at(from,"step.wood",{volume=0.26,max=45})
+			Footsteps.at(from,"wood",0.34,10,45)
 		end
 	end
 	local a = math.clamp((cycle%1-0.64)/0.36,0,1)
@@ -158,7 +159,7 @@ function Motion.update(t,pos,flags,count)
 			y = 0.15*math.abs(math.sin(a*5*math.pi))
 			if step<5 and step~=Motion.step then
 				Motion.step = step
-				Sfx.at(Motion.mirror.Head,"step.tile",{volume=0.39,max=39})
+				Footsteps.at(Motion.mirror.Head,"glass",0.36,10,39)
 			end
 		end
 		Motion.mirror:PivotTo(Motion.origin+v(0,y,z))
