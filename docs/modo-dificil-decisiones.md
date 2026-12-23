@@ -5,9 +5,9 @@
 ## Arquitectura
 
 1. **El modo es fijo por servidor; no se cambia en vivo.** No hay `_G.forceMode` ni `Run.forceMode`, y ningún sistema necesita ser idempotente para cambiar de modo.
-   - El modo sale del TeleportData del primer jugador (`mode`, con lista blanca `normal`/`hard`), con el mismo seguro que ya tienen los modificadores en `Run.ts`.
-   - **Studio** (sin TeleportData): se usa `workspace:GetAttribute("StudioMode")`. Se pone en modo edición desde la barra de comandos con `workspace:SetAttribute("StudioMode", "hard")` y queda guardado en el place. Si no hay atributo, la constante `STUDIO_MODE` de `common/shared/GameMode.ts` (`'normal'`).
-   - `main.server.ts` arranca los sistemas comunes, luego espera el modo con `Run.waitForMode()` y después arranca los que dependen del modo, **cada uno dentro de `startSafely`/pcall** para que un fallo no deje el juego sin días. Esos sistemas son Creature (normal) o HardServer (difícil), Deck con su catálogo, Endings con el modo, y DayNight al final, para que el día 1 ya use la duración del modo.
+   - Desde la [integración del capítulo 1](integracion-decisiones.md), `main.server.ts` lee el viaje al entrar el primer jugador. Los destinos de supervivencia siguen siendo `normal` y `hard`. `dream` inicia la exploración por separado.
+   - En Studio, escribe `workspace:SetAttribute("StudioMode", "hard")` en modo edición. Sin el atributo, Studio inicia el capítulo 1.
+   - El destino se fija antes de construir el mundo. `Run.start(mode, mods)` recibe la selección de supervivencia. Cada sistema se inicia dentro de `startSafely` con `pcall`. El [orden de arranque](arquitectura.md#orden-de-supervivencia) conserva el reloj al final.
    - No hay `markReady`. En el modo normal, el día 1 empieza al llegar el primer jugador en vez de antes; se acepta y se deja escrito.
    - `main.client.ts`: un vigilante de `readWorld('Mode')` arranca `startHardClient()` una sola vez.
 2. **`game/shared/Rules.ts` se crea en la rebanada 1**, como `NORMAL_RULES` y `HARD_RULES` mínimos; las rebanadas siguientes le agregan campos. Sin esto, la rebanada 1 no compila.

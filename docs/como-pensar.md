@@ -6,7 +6,9 @@ Este documento recoge el criterio con que se toman las decisiones en el juego, p
 
 ## 1. Qué es este juego
 
-"Objetos Perdidos" es un juego de Roblox **liminal y dreamcore**: incómodo y un poco sin sentido, pero **justo y jugable**. Se cava, se vende, se mejora y se devuelven objetos a Sol mientras el hijo caza de noche. El modo difícil le quita la red de seguridad, pero no la justicia: todo ataque se anuncia, todo lo que aprende el hijo se avisa y siempre queda una salida.
+**Objetos Perdidos** es un juego de Roblox de terror liminal y dreamcore. Lo conocido se vuelve extraño. En el [capítulo 1](mundo-de-los-suenos.md), un sonido, una sombra o una raya blanca invitan a explorar. El mapa recuerda los pasos del grupo y siempre permite volver. Las ocho cosas de Sol abren la casa.
+
+En supervivencia se cava, se vende y se mejora el refugio mientras el hijo caza de noche. En difícil, cada ataque se anuncia, cada nuevo hábito que aprende el hijo se comunica y siempre queda una salida.
 
 Lo que importa, en este orden:
 1. **Que la mecánica funcione y sea justa** (`docs/diseno-loop.md` §1, pilar 3 «El azar se siente justo», y `docs/modo-dificil.md` §13 «Justicia y anti-trucos»).

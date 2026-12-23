@@ -66,6 +66,8 @@ Las rutas del resto de este documento (`shared/`, `server/`, `client/`) son rela
 ```
 src/game/
   shared/
+    dream/                   # Map (plano por semilla) y Album (datos compartidos)
+    appearances/dream/       # Stage y las diez salas del capítulo 1
     Config.ts                # todos los números del diseño, cartas, mejoras, tienda y refugio
     Remotes.ts               # definición y tipos de todos los RemoteEvents del juego
     WorldState.ts            # lectura/escritura tipada de atributos en Workspace, Player y Character
@@ -96,6 +98,7 @@ src/game/
 
   server/
     main.server.ts           # punto de entrada: arranca sistemas comunes y del juego en orden
+    dream/                   # DreamServer, Journey, World, Passages y Travel
     run/
       Run.ts                 # estado compartido de la partida (semilla, objetos, piedad, medidor, bote, flags)
       PlayerData.ts          # perfil por jugador (dinero, bolsa, mejoras, grietas, racha)
@@ -146,6 +149,7 @@ src/game/
 
   client/
     main.client.ts           # arranca cada módulo de cliente en su propio hilo con pcall
+    dream/                   # DreamClient, álbum, cámaras, movimiento, pistas y música
     hud/
       Hud.ts                 # crea las tarjetas del HUD y les pasa lo que llega del servidor
       cards/                 # PhaseCard, StatsCard, VitalsCard, Toasts, DetectorBar, ScreenOverlay, TierColors
@@ -170,15 +174,34 @@ src/game/
 
 ### Arranque en el servidor (`src/game/server/main.server.ts`)
 
-Primero arrancan los módulos comunes (`startAvatar()`, `removeTemplateLeftovers()`, `Collection.start()`) y luego los del juego en este orden exacto (el orden importa porque los oyentes de `Signal` se ejecutan en el orden en que se conectaron):
-1. `TerrainGen` → 2. `Run` → 3. `PlayerData` → 4. `World` → 5. `Shop` → 6. `Consumables` → 7. `Markers` → 8. `Digging` → 9. `Death` → 10. `Mines` → 11. `Liminal` → 12. `Companion` → 13. `Nights` → 14. `Dialogue` → 15. `Sewer` → 16. `Npcs` → 17. `Vote`.
+El servidor prepara el avatar y limpia la plantilla. Luego `firstTrip()` lee el viaje del primer jugador y fija el destino. El tablero del vestíbulo guarda la selección. `Queue` toma la del primero del cuarto y `tripFor` arma los datos de viaje que valida `readTrip` en [GameMode.ts](../src/common/shared/GameMode.ts).
 
-Después, `Run.waitForMode()` espera al primer jugador (con él llega el modo) y arrancan los que dependen del modo: `Creature` (normal) o `HardServer` (difícil) → `Endings` → `Deck` → `Metrics` → `DayNight`, que va el último para que su día 1 ya conozca el modo y todos los oyentes estén conectados. En el modo normal el día 1 empieza al llegar el primer jugador.
+| Destino | Datos de viaje | Arranque |
+| --- | --- | --- |
+| Capítulo 1 | `{ mode: "dream", beds }` | `DreamServer` construye el plano y las salas, conecta los mensajes y prepara los personajes. Después se publica `Mode`. |
+| Supervivencia | `{ mode: "normal" o "hard", mods }` | Se publica `Mode` y se llama a `startSurvival`. `Run.start` filtra los modificadores compatibles con el modo. |
+
+El número de camas viene del aforo del cuarto. Un servidor publicado sin datos de viaje conserva el arranque normal. Studio consulta `StudioMode` y por defecto abre el capítulo 1. Los que se incorporan más tarde reciben el recorrido del grupo.
+
+### El capítulo 1
+
+- `Journey` comparte el orden de entrega, los hallazgos y el hilo rosa. `World` dibuja las diez salas y actualiza los objetos visibles. Solo se copian en el álbum las conexiones que el grupo ha recorrido.
+- `Passages` comprueba posición y alcance. `Travel` decide el destino, inmoviliza al personaje y espera la confirmación de suelo con un identificador de viaje. Un fallo deja al jugador en el origen. La puerta de la casa y la opción de volver son individuales.
+- El cliente arranca la interfaz común, los prompts, las etiquetas y las animaciones. Espera el atributo `Mode` mediante `WorldState`. `DreamClient` escucha `DreamUpdate` antes de enviar `Sync` por `DreamIntent`. En supervivencia se abre la colección con C. En el capítulo, C abre el álbum de la sesión.
+- El capítulo usa `Config.LOST_ITEMS`, las notas de `Fragments`, el mobiliario compartido y la biblioteca de sonido. La lectura de notas no escribe en el almacén de datos. Las reglas y los finales de supervivencia se ejecutan en su propio recorrido.
+
+### Orden de supervivencia
+
+El orden de las conexiones a `Signal` determina el de los oyentes. Primero se inician `Collection` y `Titles`. Después se ejecutan estos grupos en orden.
+
+1. `TerrainGen` → `Run` → `PlayerData` → `World` → `Shop` → `Consumables` → `Markers` → `Digging`.
+2. `Death` → `Mines` → `Liminal` → `Companion` → `Nights` → `Dialogue` → `Sewer` → `Npcs` → `Vote`.
+3. `Creature` en normal o `HardServer` en difícil. Luego `Endings` → `Deck` → `Metrics` → `DayNight`. El día 1 arranca con el modo y todos los oyentes preparados.
 
 ### Modo difícil (`docs/modo-dificil.md`)
 
 Es el mismo place del juego con otro modo, fijo por servidor (no se cambia en vivo):
-- **Flujo:** el lobby (`lobby/server/Boards.ts`, atril de modificadores) guarda el modo elegido → `Queue.ts` lo manda en el `TeleportData` (`{ mode, mods }`) → `Run.readJoinData` lo lee con `parseMode` (lista blanca de `common/shared/GameMode.ts`) y lo publica en `workspace.Mode` → `main.server.ts` y `main.client.ts` ramifican **una vez**. En Studio, sin `TeleportData`, vale el atributo `workspace:SetAttribute("StudioMode", "hard")` y, si no hay, `STUDIO_MODE`.
+- El lobby envía el destino y los modificadores a un servidor reservado. Los reintentos del modo difícil conservan la misma selección.
 - **Carpetas exclusivas:** `src/game/server/hard/` (`HardServer.ts` arranca cada sistema duro con su `startSafely`; notas en `notes/`, reintento en `retry/`), `src/game/client/hard/` (`HardClient.ts`), `src/game/shared/story/hard/` (textos) y `src/game/shared/appearances/Hard*.ts` (modelos). Los números van en `Config.HardMode`.
 - **Reglas por modo:** `Run.rules()` (servidor) y `rules()` de `client/Mode.ts` (cliente) devuelven el `RuleSet` de `game/shared/Rules.ts`. Los sistemas normales no preguntan "¿es difícil?"; leen sus reglas de ahí o exponen un gancho tipado que conecta `HardServer`.
 - **DAG:** nada fuera de `hard/` importa de `hard/`, salvo `main.server.ts` y `main.client.ts`.
