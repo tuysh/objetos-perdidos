@@ -45,6 +45,7 @@ function Travel:spawn(player)
 end
 
 function Travel:reset(player,state)
+	state.pause = nil
 	local cf = self.rooms.Field.spawn
 	place(player.Character,state.root,cf)
 	state.moving,state.room,state.after = false,"Field",os.clock()+Config.reentry
@@ -69,6 +70,7 @@ function Travel:move(player, step)
 	local state = self:ready(player)
 	if not state or os.clock()<state.after then return end
 	if not step and (state.room=="Bedroom" or not self.run:photo()) then return end
+	state.pause = nil
 	local origin = state.room
 	local dest = if step then step.room else "Bedroom"
 	local arrival = Passages.landing(self.rooms[dest],step and step.port)
@@ -128,7 +130,7 @@ function Travel:stay(player)
 	end
 end
 
-function Travel:tick(onSquare)
+function Travel:tick(discover)
 	for player in self.people do
 		local state = self:ready(player)
 		if not state or os.clock()<state.after then continue end
@@ -144,7 +146,10 @@ function Travel:tick(onSquare)
 			task.spawn(function() self:move(player,step) end)
 		elseif not self.run.flags.Skip and Passages.onSquare(room,p)
 			and state.body.FloorMaterial~=Enum.Material.Air then
-			onSquare(player)
+			discover(player,room,"Skip")
+		elseif room.still and not self.run.flags.Reflection
+			and Passages.paused(room,state,p,state.body.FloorMaterial~=Enum.Material.Air,os.clock()) then
+			discover(player,room,"Reflection")
 		end
 	end
 end

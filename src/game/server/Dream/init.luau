@@ -124,13 +124,12 @@ function Dream.start()
 	Players.PlayerAdded:Connect(join)
 	for _,player in Players:GetPlayers() do join(player) end
 
-	local function step(player) interact(player,rooms.School,"Skip") end
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)
 		elapsed += dt
 		if elapsed>=Config.tick then
 			elapsed = 0
-			travel:tick(step)
+			travel:tick(interact)
 		end
 	end)
 end

@@ -73,6 +73,16 @@ for i,seed in {2,119,32,64,167,16} do
 	local square = rooms.School.square
 	assert(Passages.onSquare(rooms.School,square*r.Vector3.new(0,2.5,0)))
 	assert(not Passages.onSquare(rooms.School,square*r.Vector3.new(0,5,0)))
+	local gallery = rooms.Gallery
+	local foot = gallery.still*r.Vector3.new(0,2.5,0)
+	local waiting,moving = {},{}
+	local pause = Passages.paused
+	assert(not pause(gallery,waiting,foot,true,0))
+	assert(not pause(gallery,moving,foot,true,1))
+	assert(not pause(gallery,moving,foot+r.Vector3.new(0,0,2),true,3))
+	assert(not pause(gallery,moving,foot,false,8))
+	assert(pause(gallery,waiting,foot,true,Config.DREAM.stillTime))
+	assert(not pause(gallery,waiting,foot+r.Vector3.new(0,0,8),true,4))
 	local function check(room,id,shown)
 		local action = rooms[room].actions[id]
 		assert(Passages.inReach(rooms[room],action,action.part.CFrame.Position)==shown,id)

@@ -18,6 +18,22 @@ function Passages.onSquare(room, position)
 	return math.abs(p.X)<2.45 and math.abs(p.Z)<2.45 and p.Y>0 and p.Y<3.9
 end
 
+-- La referencia se queda en el primer punto, así no se puede resolver caminando
+-- despacio. Cada persona mide su propia pausa y la pista se resuelve para todos.
+function Passages.paused(room, state, position, grounded, now)
+	local p = room.still:PointToObjectSpace(position)
+	if not grounded or math.abs(p.X)>5.6 or math.abs(p.Z)>3.8 or p.Y<=0 or p.Y>4.1 then
+		state.pause = nil
+		return false
+	end
+	local pause = state.pause
+	if not pause or (position-pause.at).Magnitude>Config.stillRadius then
+		state.pause = { at=position, started=now }
+		return false
+	end
+	return now-pause.started>=Config.stillTime
+end
+
 function Passages.landing(room, port)
 	if not port then return room.spawn end
 	return room.gates[port]*CFrame.new(0,0,-Config.landing)

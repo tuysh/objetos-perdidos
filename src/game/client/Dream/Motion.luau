@@ -20,6 +20,7 @@ function Motion.clear()
 	if Motion.mirror and Motion.mirror.Parent then Motion.mirror:PivotTo(Motion.origin) end
 	Motion.parts,Motion.doors,Motion.hops,Motion.times = {},{},{},{}
 	Motion.mirror,Motion.shadow,Motion.spot,Motion.lastHop = nil,nil,nil,nil
+	Motion.startZ,Motion.step = nil,nil
 end
 
 function Motion.enter(model)
@@ -50,6 +51,9 @@ function Motion.enter(model)
 end
 
 function Motion.show(id)
+	if id=="Reflection" and Motion.mirror then
+		Motion.startZ = Motion.mirror:GetPivot().Position.Z-Motion.origin.Position.Z
+	end
 	Motion.times[id] = os.clock()
 end
 
@@ -78,8 +82,18 @@ function Motion.update(t,pos,flags)
 	hop(t,flags)
 	if Motion.mirror then
 		local initial = math.clamp(pos.Z-Motion.origin.Position.Z,-4,4)
-		local z = if flags.Reflection then Motion.dir*14*progress("Reflection",t) else initial
-		Motion.mirror:PivotTo(Motion.origin+v(0,0,z))
+		local z,y = initial,0
+		if flags.Reflection then
+			local a = progress("Reflection",t)
+			z = (Motion.startZ or 0)*(1-a) + Motion.dir*14*a
+			local step = math.floor(5*a)
+			y = 0.15*math.abs(math.sin(a*5*math.pi))
+			if step<5 and step~=Motion.step then
+				Motion.step = step
+				Sfx.at(Motion.mirror.Head,"step.tile",{volume=0.39,max=39})
+			end
+		end
+		Motion.mirror:PivotTo(Motion.origin+v(0,y,z))
 	end
 	for _,entry in Motion.parts do
 		local p,k,n,cf = entry.part,entry.kind,entry.n,entry.cf

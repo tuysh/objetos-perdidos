@@ -27,7 +27,16 @@ local function jeweller(s)
 		figure:box("Arm",1.14*a,0,0,0.45,2.4,0.17,C.plum)
 	end
 	figure.parent:SetAttribute("Reflection",dir)
-	wall:action("Reflection",0,4,-3.33,7)
+	-- Basta con parar. Las huellas miran al cristal de la vitrina central.
+	s.still = wall.cf*CFrame.new(0,0,-7.45)
+	local plate = wall:box("Plate",0,1.49,-3.95,8.7,1.62,0.18,C.plum)
+	wall:sign(plate,Copy.sign.wait,C.paper)
+	for _,side in { -1,1 } do
+		local foot = wall:at(CFrame.new(side*0.77,0.04,-7.45)*CFrame.Angles(0,0.13*side,0))
+		foot:box("Heel",0,0,-0.68,0.82,0.05,0.53,C.plum)
+		foot:box("Sole",0,0,0.39,1.04,0.05,1.27,C.plum)
+		foot:box("Toe",0,0,1.09,0.72,0.05,0.24,C.plum)
+	end
 	wall:view("Reflection",v(dir*4,5,-14),v(dir*7,4,0))
 	wall:box("Cushion",dir*14,3.1,-2.3,3.3,0.5,2.4,C.rose)
 	wall:object("Anillo",CFrame.new(dir*14,3.38,-2.28),2.6)
