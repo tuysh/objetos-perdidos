@@ -1445,3 +1445,25 @@ export function consumableOrder(mode: GameMode = 'normal'): ConsumableId[] {
 export function toolOrder(mode: GameMode = 'normal'): string[] {
   return ['Pala', ...consumableOrder(mode)];
 }
+
+// Capítulo 1. Valores de la rama de exploración (c2ae6e7), independientes del reloj de supervivencia.
+export const DREAM = {
+  mapId: undefined as number | undefined, // 0..191 para repetir un plano
+  variant: undefined as 0 | 1 | undefined, // 0 o 1 para fijar las pistas
+  spacing: 1100,
+  landing: 6.5,
+  trigger: 1.95,
+  tick: 0.06,
+  stillTime: 1.25,
+  stillRadius: 0.56,
+  reentry: 0.72,
+  rescue: -20,
+  streamTimeout: 6,
+  fade: 0.23,
+  doorTime: 1.4,
+  respawn: 2,
+  actionCooldown: 0.35,
+  syncCooldown: 1,
+  exitCooldown: 4,
+  total: LOST_ITEMS.size(),
+};
