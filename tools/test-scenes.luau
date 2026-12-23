@@ -102,7 +102,12 @@ for i,seed in {2,119,32,64,167,16} do
 	assert(run:act("Llave"))
 	World.refresh(rooms,run)
 	assert(not bedroom.details.Sealed.Parent and not bedroom.details.Llave.Parent)
-	assert(run:act("Table")=="End" and run.count==#Config.LOST_ITEMS)
+	assert(run:act("Table")=="Path" and run.count==#Config.LOST_ITEMS)
+	World.refresh(rooms,run)
+	local field = rooms.Field
+	assert(not field.details.Latch.Parent and field.details.LastPath.Parent)
+	assert(Passages.inReach(field,field.actions.EnterHouse,field.threshold*r.Vector3.new(0,3,5)))
+	assert(run:act("EnterHouse")=="End")
 	world:Destroy()
 end
 assert(count==6*23)

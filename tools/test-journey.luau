@@ -11,6 +11,7 @@ for seed=0,Map.count-1 do
 	local seam = 9+seed%3
 	local run = Journey.new(map,seam)
 	assert(#run:album().links==0 and not run:album().positions.Hall)
+	assert(not run:act("EnterHouse") and run:visible("Latch") and not run:visible("LastPath"))
 	assert(not run:act("Llave") and not run:act("Foto") and not run:act("Window"))
 	assert(not run:act("HallCorner") and not run:act("PoolCorner"))
 	assert(not run:arrive("Bedroom") and not run.found.Foto)
@@ -50,7 +51,10 @@ for seed=0,Map.count-1 do
 	for _,pair in pairsOfClues do assert(run:visible("Trace_"..pair[2])) end
 	assert(run:act("Llave")=="Llave" and not run:act("Llave"))
 	assert(run:act("Window")=="Window" and not run:visible("Sealed"))
-	assert(run:act("Table")=="End" and run.count==8)
+	assert(not run:act("EnterHouse"))
+	assert(run:act("Table")=="Path" and run.count==8)
+	assert(not run:visible("Latch") and run:visible("LastPath"))
+	assert(run:act("EnterHouse")=="End" and run:act("EnterHouse")=="End")
 	assert(run:act("Table")=="Note" and run.count==8)
 end
 print("192 recorridos compartidos, foto antes, entre o después de los otros seis hallazgos.")

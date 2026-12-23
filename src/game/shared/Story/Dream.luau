@@ -19,6 +19,7 @@ Dream.sign = {
 }
 
 local prompts = {
+	EnterHouse = { "Abrir", "La casa" },
 	Lock = { "Tirar", "Candado" },
 	Table = { "Mirar la nota", "Mesa de Sol" }, Give = { "Devolver objetos", "Mesa de Sol" },
 	Eco = { "Escuchar", "Eco" }, Door = { "Llamar", "Habitación 204" },
@@ -72,7 +73,8 @@ Dream.lines = {
 	Under = "Siete cosas. Sol ha puesto la última bajo la almohada que sobra.",
 	Llave = "Una llave. Donde había una pared acaba de aparecer un pasillo.",
 	Window = "Esa es la mesa de Sol. Abajo, en la hierba, sigues durmiendo.",
-	End = "Ocho cosas en la mesa. Alguien cierra el álbum desde el otro lado.",
+	Path = "Ocho cosas en la mesa. Se ha abierto la valla. La casa te espera.",
+	End = "Fin del capítulo 1",
 	Memory = "Un instante, tu cuarto. La vista desde la cama que no era tuya.",
 	Stay = "El otro lado todavía no aparece. Aléjate un paso y vuelve a intentarlo.",
 	Studio = "El viaje al vestíbulo solo funciona en Roblox publicado.",
@@ -92,7 +94,8 @@ Dream.album = {
 	counter = "%d de 8 en la mesa", unknown = "Sin encontrar",
 	memory = "Recuerdo de la costura", pillow = "La cama que sobra",
 	pending = "Hay algo para devolver en la mesa del Campo.",
-	complete = "Ya puedes despertar. También puedes quedarte un poco más.",
+	complete = "La llave ha abierto la valla del Campo. Sigue la pasarela blanca hasta la casa.",
+	stay = "Seguir explorando",
 }
 
 return Dream

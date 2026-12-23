@@ -99,6 +99,31 @@ function Travel:move(player, step)
 	if step then self.onChange(story,player) end
 end
 
+-- Cada jugador abre la puerta en su momento. No hay una pantalla final global.
+function Travel:finish(player)
+	local state = self:ready(player)
+	if not state or state.room~="Field" or self.run.count~=8 then return end
+	local threshold = self.rooms.Field.threshold
+	state.moving,state.ending = true,true
+	state.root.Anchored = true
+	place(player.Character,state.root,threshold*CFrame.new(0,0,5.7))
+	Events.Update:FireClient(player,"Finale",threshold)
+	task.delay(Config.doorTime,function()
+		if self.people[player]==state and state.ending and state.root.Parent then
+			place(player.Character,state.root,threshold*CFrame.new(0,0,-3))
+		end
+	end)
+end
+
+function Travel:stay(player)
+	local state = self.people[player]
+	if state and state.ending and state.body.Health>0 then
+		state.ending = false
+		self:reset(player,state)
+		state.root.Anchored = false
+	end
+end
+
 function Travel:tick(onSquare)
 	for player in self.people do
 		local state = self:ready(player)

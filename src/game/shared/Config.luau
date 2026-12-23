@@ -16,6 +16,7 @@ Config.DREAM = {
 	rescue = -20,
 	streamTimeout = 6,
 	fade = 0.23,
+	doorTime = 1.4,
 	respawn = 2,
 }
 

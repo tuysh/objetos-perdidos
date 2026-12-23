@@ -52,7 +52,7 @@ end
 function Journey:visible(id)
 	if id == "Latch" then
 		return self.count<8
-	elseif id == "LastPath" then
+	elseif id == "LastPath" or id == "EnterHouse" then
 		return self.count==8
 	elseif id == "ExtraPillow" or id == "ExtraBed" then
 		return self.delivered.Foto
@@ -104,7 +104,7 @@ function Journey:act(id)
 			end
 		end
 		if before == self.count then return "Note" end
-		if self.count == 8 then return "End", true end
+		if self.count == 8 then return "Path", true end
 		if self.count == 7 then return "Under", true end
 		if self.delivered.Foto and not self.flags.Pillow then
 			self.flags.Pillow = true
@@ -124,6 +124,8 @@ function Journey:act(id)
 		elseif needs[id] or id == "Llave" then
 			self.found[id] = true
 			return id, true
+		elseif id == "EnterHouse" then
+			return "End"
 		elseif id == "Window" then
 			return id
 		end

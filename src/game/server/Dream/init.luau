@@ -54,6 +54,10 @@ function Dream.start()
 	local function interact(player,room,id)
 		local line,update = run:act(id)
 		if not line then return end
+		if line=="End" then
+			travel:finish(player)
+			return
+		end
 		if update then
 			changed(line,player)
 		else
@@ -95,7 +99,10 @@ function Dream.start()
 			if state then Events.Update:FireClient(player,"Here",state.room,state.root.CFrame) end
 		elseif op=="Photo" then
 			travel:move(player)
-		elseif op=="Lobby" and run.count==8 and os.clock()>=(nextExit[player] or 0) then
+		elseif op=="Stay" then
+			travel:stay(player)
+		elseif op=="Lobby" and travel.people[player] and travel.people[player].ending
+			and os.clock()>=(nextExit[player] or 0) then
 			nextExit[player] = os.clock()+4
 			wake(player)
 		end
