@@ -1,5 +1,6 @@
 import * as LP from 'common/shared/LowPoly';
 import { Colors as C } from 'common/shared/Theme';
+import { VIGIL } from 'game/shared/Config';
 import * as Coast from './Coast';
 import * as Fence from './Fence';
 import { buildHouse as House } from './House';
@@ -7,7 +8,27 @@ import type { Stage } from './Stage';
 
 // Dos lomas a la vista desde la mesa. La segunda tiene un hueco de 20 x 20
 // para que se pueda bajar al vestuario sin atravesar el terreno.
-const xAxis = [-380, -260, -205, -150, -110, -90, -70, -50, -30, -10, 10, 30, 50, 70, 90, 110];
+const xAxis = [
+  -380,
+  VIGIL.west,
+  -230,
+  -205,
+  -185,
+  -150,
+  -130,
+  -110,
+  -90,
+  -70,
+  -50,
+  -30,
+  -10,
+  10,
+  30,
+  50,
+  70,
+  90,
+  110,
+];
 const zAxis = [
   -380, -270, -230, -210, -190, -170, -150, -130, -110, -90, -70, -50, -30, -10, 10, 30, 50, 70, 90, 110,
 ];
@@ -27,6 +48,11 @@ function height(x: number, z: number) {
   const dz = math.abs(z);
   if (x >= 70 || z >= 70) {
     return 8;
+  }
+  if (x <= -70 && x >= VIGIL.west && z >= -90) {
+    const side = math.max(0, math.abs(z - 10) - 20);
+    const back = math.max(0, -x - 205);
+    return 8 + side * (0.094 + 0.085 * math.sin(0.047 * x)) + back * 0.082;
   }
   if (dx <= 50 && path[z] !== undefined) {
     return path[z];
@@ -72,11 +98,11 @@ function meadow(s: Stage) {
         Coast.cliff(s, e, d);
       }
       const y = (a.Y + b.Y + d.Y + e.Y) / 4;
-      const tint = Color3.fromRGB(103, 184, 75).Lerp(
-        Color3.fromRGB(181, 224, 86),
+      const tint = Color3.fromRGB(88, 162, 67).Lerp(
+        Color3.fromRGB(153, 199, 80),
         math.clamp(0.32 + y / 37 + 0.06 * math.cos(i + j), 0, 1),
       );
-      const props = ground.props('Meadow', tint);
+      const props = ground.props('Meadow', tint, Enum.Material.Grass);
       props.CanCollide = true;
       props.CanQuery = true;
       LP.slab(s.cf.mul(a), s.cf.mul(b), s.cf.mul(d), 1.2, props);

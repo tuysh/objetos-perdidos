@@ -3,6 +3,7 @@ import * as Items from 'game/shared/appearances/Items';
 import { WorldCopy as Copy } from 'game/shared/story/WorldCopy';
 import * as Gate from './Gate';
 import * as Hills from './Hills';
+import { buildOrchard } from './Orchard';
 import type { Stage } from './Stage';
 
 const wood = Color3.fromRGB(153, 89, 65);
@@ -117,6 +118,7 @@ function tableOfSol(s: Stage) {
 
 export function buildField(s: Stage) {
   Hills.build(s);
+  buildOrchard(s);
   clothesline(s);
   stairwell(s);
   tableOfSol(s);

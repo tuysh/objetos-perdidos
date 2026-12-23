@@ -1,6 +1,6 @@
 // Todas las distancias se validan en las coordenadas de la sala de origen.
 import type { Action, Stage } from 'game/shared/appearances/dream/Stage';
-import { DREAM } from 'game/shared/Config';
+import { DREAM, VIGIL } from 'game/shared/Config';
 import type { Port } from 'game/shared/dream/Map';
 
 export function at(room: Stage, position: Vector3) {
@@ -58,7 +58,7 @@ export function landing(room: Stage, port?: Port) {
 
 export function beyondFence(field: Stage, position: Vector3, open: boolean) {
   const p = field.cf.PointToObjectSpace(position);
-  if (p.X < -111) {
+  if (p.X < VIGIL.west - 1) {
     return true;
   }
   if (p.Z >= -111) {

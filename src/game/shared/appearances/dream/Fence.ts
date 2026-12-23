@@ -1,4 +1,5 @@
 import { Colors as C } from 'common/shared/Theme';
+import { VIGIL } from 'game/shared/Config';
 import type { Stage } from './Stage';
 
 // Malla de alambre en el Campo. Los postes continúan por la ladera lejana.
@@ -25,7 +26,7 @@ function strand(s: Stage, a: Vector3, b: Vector3) {
     const y = up.mul(0.43 + 1.12 * i);
     s.beam('Wire', a.add(y), b.add(y), i === 6 ? 0.09 : 0.045, paint).CastShadow = false;
   }
-  if (a.X >= -150 && a.Z >= -150) {
+  if (a.X >= VIGIL.west && a.Z >= -150) {
     const n = math.ceil(b.sub(a).Magnitude / 1.35);
     for (let i = 1; i <= n - 1; i++) {
       const p = a.Lerp(b, i / n).add(up.mul(3.74));
@@ -36,7 +37,7 @@ function strand(s: Stage, a: Vector3, b: Vector3) {
 
 export function border(s: Stage, xAxis: number[], zAxis: number[], height: (x: number, z: number) => number) {
   function west(z: number) {
-    return new Vector3(-110, height(-110, z), z);
+    return new Vector3(VIGIL.west, height(VIGIL.west, z), z);
   }
   for (let i = 2; i <= zAxis.size(); i++) {
     strand(s, west(zAxis[i - 2]), west(zAxis[i - 1]));

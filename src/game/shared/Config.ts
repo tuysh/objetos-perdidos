@@ -1447,6 +1447,19 @@ export function toolOrder(mode: GameMode = 'normal'): string[] {
 }
 
 // Capítulo 1. Valores de la rama de exploración (c2ae6e7), independientes del reloj de supervivencia.
+// Capítulo 1, anexo de docs/vigilia-decisiones.md.
+export const VIGIL = {
+  west: -260,
+  distance: 92,
+  halfWidth: 9,
+  walk: 3,
+  warning: 1.25,
+  watch: 2,
+  tolerance: 1.1,
+  stepTime: 1.05,
+  melodySize: 4,
+};
+
 export const DREAM = {
   film: 1,
   mapId: undefined as number | undefined, // 0..191 para repetir un plano
