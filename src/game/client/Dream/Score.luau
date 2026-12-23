@@ -75,8 +75,22 @@ local function pause(piece)
 	end)
 end
 
+-- Las pisadas y la pista se quedan en primer plano. Una pista nueva cancela
+-- la recuperación de volumen de la anterior, incluso si se cruza de inmediato.
+local focus = 0
+function Score.focus(seconds)
+	if Score.silent then return end
+	focus += 1
+	local serial = focus
+	fade(bed,0.42,0.18)
+	task.delay(seconds,function()
+		if focus==serial then fade(bed,1,0.96) end
+	end)
+end
+
 function Score.quiet(on)
 	if Score.silent==on then return end
+	focus += 1
 	Score.silent = on
 	fade(bed,if on then 0 else 1)
 	if not on and current and not current.playing then play(current) end
@@ -99,7 +113,12 @@ function Score.enter(name)
 		current = nextPiece
 		if current then play(current) end
 	end
-	Score.quiet(false)
+	if Score.silent then
+		Score.quiet(false)
+	else
+		focus += 1
+		fade(bed,1,0.85)
+	end
 end
 
 return Score

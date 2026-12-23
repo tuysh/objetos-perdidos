@@ -26,7 +26,7 @@ function Dream.start()
 		room,model,home = id,nil,nil
 		album:setRoom(id)
 		director:release(pose)
-		Ambience:enter(id)
+		Ambience:enter(id,pose)
 		Motion.clear()
 		if previous~=id then captions:show(Copy.places[id],true) end
 	end
@@ -81,7 +81,9 @@ function Dream.start()
 		local pos = root.Position
 		if room=="Field" and pos.Y<4 and math.max(pos.X,pos.Z)>83 and pos.Magnitude<180 then director:fall() end
 		Motion.update(now,pos,data.flags,data.count)
-		Ambience:approach(root.Position,Motion.doors,data.count==8)
+		if not director.mode and not album.panel.Visible then
+			Ambience:approach(pos,Motion.doors,data.count==8)
+		end
 		local compass = data.found.Brujula and not director.mode
 		captions:bearing(root.Position,if compass then home else nil)
 	end)

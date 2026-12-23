@@ -108,7 +108,7 @@ end
 function Director:cross(name,ticket,landing)
 	local serial = self:take("cross")
 	fade(self.veil,1,Config.fade)
-	Sfx.play("ui.page",{speed=0.65,volume=0.46})
+	Sfx.play("ui.page",{speed=0.65,volume=0.24})
 	task.spawn(function()
 		-- Una carpeta puede replicarse antes que su contenido. Busca suelo sólido
 		-- bajo la llegada, sin contar personajes, adornos ni otros escenarios.
