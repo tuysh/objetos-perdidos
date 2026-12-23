@@ -40,7 +40,14 @@ end
 
 function Director:release(arrival)
 	self.serial += 1
-	if self.cleanup then self.cleanup() self.cleanup=nil end
+	if self.cleanup then
+		self.cleanup()
+		self.cleanup = nil
+	end
+	for p,before in self.hidden or {} do
+		if p.Parent then p.LocalTransparencyModifier = before end
+	end
+	self.hidden = nil
 	self.mode,self.skip.Visible = nil,false
 	self.album:hide(false)
 	Ui.blockPrompts("Dream",false)
@@ -55,6 +62,17 @@ end
 
 function Director:take(mode)
 	self:release()
+	-- Un encuadre a ras del asiento puede quedar dentro del propio pijama.
+	local avatar = Players.LocalPlayer.Character
+	if avatar and (mode=="view" or mode=="end") then
+		self.hidden = {}
+		for _,p in avatar:GetDescendants() do
+			if p:IsA("BasePart") then
+				self.hidden[p] = p.LocalTransparencyModifier
+				p.LocalTransparencyModifier = 1
+			end
+		end
+	end
 	self.mode = mode
 	self.album:hide(true)
 	Ui.blockPrompts("Dream",true)
