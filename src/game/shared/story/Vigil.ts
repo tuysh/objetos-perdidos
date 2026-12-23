@@ -18,7 +18,7 @@ export const exposures = {
   PrintHall: 'Las sábanas giran solas. En un bolsillo hay una llave de hotel. La mía.',
   PrintPool: 'En la taquilla está la toalla con mi nombre. Aún gotea.',
   PrintSchool: 'Copié el nombre de Sol en la ficha. La tercera vez, el lápiz se movió solo.',
-  PrintPark: 'Todas las flores miraron al objetivo. Una llevaba mi pijama.',
+  PrintPark: 'Al enfocar aparecieron otras seis flores. Parpadeamos a la vez.',
   PrintGallery: 'Al cerrar la tienda contaron una persona de más. La vistieron de blanco.',
   PrintParty: 'Alguien aplaudió desde detrás del escenario. Era mi voz la que cantaba.',
   PrintStation: 'La maleta lleva años dando vueltas. El billete de vuelta es de mañana.',

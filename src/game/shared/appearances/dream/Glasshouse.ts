@@ -1,6 +1,8 @@
 import { dais, garden, steps } from 'game/shared/dream/Vigil';
 import { vigil } from 'game/shared/story/Vigil';
+import { ferns } from './Fern';
 import { chalk, gold, ink, ivory, limb, neon, oval, poppy, shade, turn } from './Porcelain';
+import { camera } from './SideRoom';
 import type { Stage } from './Stage';
 
 const frame = Color3.fromRGB(50, 84, 79);
@@ -137,6 +139,20 @@ export function glasshouse(room: Stage) {
   room.model.SetAttribute('Presence', s.cf.mul(dais));
   shell(s);
   border(s);
+  ferns(s);
+  const tripod = new Vector3(-17.9, 0, -30.32);
+  camera(s, 'Park', tripod, new Vector3(0, 8.47, -56));
+  const proof = s.detail('EvidencePark');
+  for (let j = 0; j < 6; j++) {
+    const angle = (j * turn) / 6;
+    const p = new Vector3(10.64 * math.cos(angle), 8.71 + 6.23 * math.sin(angle), -55.2);
+    const glint = proof.at(CFrame.lookAt(p, tripod).mul(CFrame.Angles(0, math.pi, 0)));
+    for (let i = 0; i < 7; i++) {
+      const pose = CFrame.Angles(0, 0, (i * turn) / 7).mul(new CFrame(0, 0.936, 0));
+      oval(glint, 'Bloom', pose, new Vector3(0.61, 1.84, 0.23), ivory);
+    }
+    seed(glint, new Vector3(0, 0, 0.17), 1.14);
+  }
   for (let i = 0; i < 10; i++) {
     s.box('Stone', 0, 0.043, -1.4 - i * 2.72, 8.4, 0.074, 2.61, path, false, Enum.Material.Slate);
   }
@@ -156,4 +172,16 @@ export function glasshouse(room: Stage) {
   plinth.box('Roots', 0, 2.71, 0, 4.29, 5.33, 4.23, frame, true).Transparency = 1;
   const foot = plinth.box('Footlight', 0, 0.25, 4.8, 1.69, 0.14, 0.68, ivory, false, neon);
   s.lamp(foot, ivory, 21, 1.63);
+  for (const d of [-1, 1]) {
+    for (let j = 0; j < 12; j++) {
+      const sprig = plinth.at(CFrame.Angles(0, d * (0.47 + j * 0.196), 0));
+      oval(
+        sprig,
+        'Moss',
+        new CFrame(0, 0.15, 5.24),
+        new Vector3(1.83, 0.61, 1.27),
+        grass.Lerp(frame, 0.42 + 0.36 * math.cos(j)),
+      );
+    }
+  }
 }
