@@ -1,0 +1,90 @@
+-- Las páginas del álbum son locales. El servidor solo envía conexiones recorridas.
+local Storage = game:GetService("ReplicatedStorage")
+local Ui = require(Storage.Common.Ui)
+local Theme = require(Storage.Common.Theme)
+local Copy = require(Storage.Shared.Story.Dream)
+local C = Theme.color
+local Pages = {}
+
+local function piece(parent,x,y,w,h,color,z)
+	return Ui.new("Frame",{
+		AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(x,y),Size=UDim2.fromScale(w,h),
+		BackgroundColor3=color,BorderSizePixel=0,ZIndex=z or 1,
+	},parent)
+end
+
+-- Es la habitación de esta partida, incluidos el número de camas y los rastros.
+function Pages.photo(parent,album)
+	local picture = Ui.card({Name="Photo",Size=UDim2.new(1,0,0,181),LayoutOrder=2},parent)
+	local paper = piece(picture,0.5,0.5,0.958,0.89,C.lavender)
+	paper.ClipsDescendants = true
+	local world = workspace:FindFirstChild("Dream")
+	local room = world and world:FindFirstChild("Bedroom")
+	if room and (album.flags.HallCorner or album.flags.PoolCorner) then
+		local viewport = Ui.new("ViewportFrame",{
+			Size=UDim2.fromScale(1,1),BackgroundTransparency=1,
+			Ambient=C.paperDim,LightColor=C.butter,LightDirection=Vector3.new(0.4,-1,-0.4),
+		},paper)
+		local camera = Ui.new("Camera",{FieldOfView=50,CFrame=room:GetAttribute("Photo")},viewport)
+		viewport.CurrentCamera = camera
+		local copy = room:Clone()
+		copy.Parent = viewport
+	end
+	if album.found.Foto then
+		for i=1,3 do
+			local x = 0.5+(i-2)*0.16
+			local color = if i==2 then C.paper else C.ink
+			local head = piece(paper,x,if i==2 then 0.72 else 0.58,0.11,0.32,color,2)
+			Ui.new("UICorner",{CornerRadius=UDim.new(0.5,0)},head)
+			head.BackgroundTransparency = if i==2 then 0.61 else 0.13
+			piece(paper,x,if i==2 then 0.99 else 0.92,0.153,0.4,C.plum,2)
+		end
+	end
+	for i=1,14 do
+		local cut = 0.49+0.044*math.sin(2.2*i)
+		local y = (i-0.5)/14
+		if not album.flags.HallCorner then piece(paper,cut/2,y,cut,0.081,C.paperDim,3) end
+		if not album.flags.PoolCorner then piece(paper,(1+cut)/2,y,1-cut,0.081,C.paperDim,3) end
+		piece(paper,cut,y,0.008,0.076,C.paper,4).BackgroundTransparency = 0.33
+	end
+	if not album.flags.HallCorner and not album.flags.PoolCorner then
+		piece(paper,0.5,0.65,0.42,0.051,C.inkSoft,5)
+		piece(paper,0.301,0.55,0.022,0.55,C.inkSoft,5)
+		piece(paper,0.698,0.66,0.022,0.31,C.inkSoft,5)
+		piece(paper,0.52,0.53,0.331,0.15,C.lavender,5)
+		piece(paper,0.374,0.43,0.086,0.11,C.paper,6).Rotation = -8
+	end
+end
+
+-- Dos columnas con el Campo centrado en la cabecera. Los tramos ortogonales
+-- no cambian de ángulo ni se desalinean al girar un teléfono.
+function Pages.chart(parent,album,current)
+	local chart = Ui.new("Frame",{
+		Name="Chart",BackgroundTransparency=1,Size=UDim2.new(1,0,0,311),LayoutOrder=1,
+	},parent)
+	local function coords(id)
+		local pos = album.positions[id]
+		return 0.25+(pos[1]-1)*0.5,0.09+pos[2]*0.202
+	end
+	for _,pair in album.links do
+		local x,y = coords(pair[1])
+		local u,v = coords(pair[2])
+		if y~=v then piece(chart,u,(y+v)/2,0.008,v-y,C.inkSoft) end
+		if x~=u then piece(chart,(x+u)/2,y,math.abs(x-u),0.011,C.inkSoft) end
+	end
+	for id in album.positions do
+		local x,y = coords(id)
+		local node = Ui.card({
+			Position=UDim2.fromScale(x,y),AnchorPoint=Vector2.new(0.5,0.5),
+			Size=UDim2.fromScale(0.425,0.142),ZIndex=2,
+			BackgroundColor3=if id==current then C.butter elseif id=="Field" then C.mint else C.paper,
+		},chart)
+		local name = Ui.label({
+			Size=UDim2.new(1,-14,1,-6),Position=UDim2.fromOffset(7,3),TextWrapped=true,
+			Text=Copy.places[id],FontFace=Theme.font.bodyBold,ZIndex=3,
+		},node)
+		Ui.new("UITextSizeConstraint",{MaxTextSize=18},name)
+	end
+end
+
+return Pages

@@ -104,5 +104,6 @@ return function(s, beds)
 	s.routes = { home = { room="Field" } }
 	Gate.draw(s,"home",CFrame.new(0,0,16.2),"doors",C.inkSoft)
 	s.spawn = s.cf*CFrame.new(0,0,8)
+	s.model:SetAttribute("Photo",s.cf*CFrame.lookAt(v(1,6.7,15),v(0,5,-9)))
 	s:view("Bed",v(12,3.61,-5),v(-11,3,0))
 end
