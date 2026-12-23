@@ -22,7 +22,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Integrar las pruebas, los negativos y la llave en el álbum compartido.
   - El álbum explica las dos rutas, guarda los negativos en Caminos y señala qué falta para la llave. Las dos pruebas tienen pistas visuales y audio. El servidor valida también el billete de la Terminal y las pisadas del faro.
   - Build, ciclos y las pruebas de recorrido, salas, álbum y capítulo en pareja en verde. Las 192 semillas cubren las dos pruebas, las dos series y las combinaciones. Verificar el ritmo de lectura con pantalla pequeña.
-- [ ] Dar una anatomía común a los ojos del capítulo y esculpir las setas en Blender.
+- [x] Dar una anatomía común a los ojos del capítulo y esculpir las setas en Blender.
+  - El ojo de los tres protagonistas comparte la misma bóveda que cubre el blanco al cerrar. El Vigía usa 52 536 triángulos, la Jardinera 46 816 y las Cantoras comparten un juego de 57 184. Las tres animaciones editables de Blender se reproducen a 24 fps.
+  - Build y ciclos en verde. Pasaron en Lune las pruebas de mallas, sala, álbum y óptica. La decoración local admite seis miradas articuladas a la vez y dos en primer plano. Los durmientes mantienen los ojos cerrados.
 - [ ] Revisar el recorrido, las pruebas y la entrega.
 
 ## Cómo retomar

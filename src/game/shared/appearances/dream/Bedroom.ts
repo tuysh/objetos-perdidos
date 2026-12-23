@@ -4,8 +4,10 @@ import * as Items from 'game/shared/appearances/Items';
 import * as Copy from 'game/shared/story/Dream';
 import { darkroom } from './Darkroom';
 import * as Gate from './Gate';
+import { limb, oval } from './Porcelain';
 import { tokens } from './Prints';
 import type { Stage } from './Stage';
+import { witness } from './Witness';
 
 // Vuelve la habitación del vestíbulo. Cada devolución deja algo físico en ella.
 const colors: Record<number, Color3> = { 1: C.pink, 2: C.mint, 4: C.lavender, 6: C.sky };
@@ -116,9 +118,10 @@ export function buildBedroom(s: Stage, beds: number) {
   F.plant(s.cf.mul(new CFrame(-5.4, 0, -14)), C.rose, C.ok, s.parent);
   const cloud = s.box('String', 0, 12.5, 0, 0.06, 3, 0.06, C.ink);
   for (let i = -1; i <= 1; i++) {
-    s.blob(
+    oval(
+      s,
       'Cloud',
-      new Vector3(i * 1.52, 10.76 - i * i * 0.43, 0),
+      new CFrame(i * 1.52, 10.76 - i * i * 0.43, 0),
       new Vector3(3.6, 2.6, 2.5),
       C.paper,
       Enum.Material.Neon,
@@ -126,7 +129,13 @@ export function buildBedroom(s: Stage, beds: number) {
   }
   s.lamp(cloud, C.peach, 24, 0.97);
   for (const dir of [-1, 1]) {
-    s.blob('Eye', new Vector3(0.56 * dir, 10.78, 0.94), new Vector3(0.56, 0.76, 0.56), C.ink);
+    for (let i = 0; i < 6; i++) {
+      const angle = math.pi * (0.12 + i * 0.13);
+      const center = new Vector3(dir * (1.52 + 1.79 * math.sin(angle)), 10.33 + 1.286 * math.cos(angle), 0);
+      const tilt = new Vector3(0.09 * dir, -0.026, 0.166);
+      limb(s, 'Stitch', center.sub(tilt), center.add(tilt), 0.062, C.peach, Enum.Material.Fabric);
+    }
+    witness(s, new CFrame(0.61 * dir, 10.78, 1.232), 0.307, 'Cloud');
     s.box('Fringe', dir * 4.9, 0.09, 0, 0.28, 0.03, 15, C.moon);
     for (let i = 0; i <= 2; i++) {
       const x = (4 + 2.53 * i) * dir;

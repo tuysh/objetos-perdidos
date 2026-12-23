@@ -13,6 +13,7 @@ import { buildSchool } from 'game/shared/appearances/dream/School';
 import { buildSleeper } from 'game/shared/appearances/dream/Sleeper';
 import { Stage } from 'game/shared/appearances/dream/Stage';
 import { buildStation } from 'game/shared/appearances/dream/Station';
+import { witness } from 'game/shared/appearances/dream/Witness';
 import { DREAM } from 'game/shared/Config';
 import { ROOM_IDS, type SceneId } from 'game/shared/dream/Map';
 import type { Journey } from './Journey';
@@ -89,10 +90,14 @@ export function build(run: Journey, beds: number, rng: Random) {
 export function host(field: Stage) {
   const pos = new Vector3(-8, Eco.HIP + Eco.BODY.Y / 2, -2);
   const cf = field.cf.mul(CFrame.lookAt(pos, new Vector3(0, pos.Y, 11)));
-  const { model, root } = Eco.assemble('Eco', cf, false, 0);
+  const { model, root, head } = Eco.assemble('Eco', cf, false, 0);
   root.Anchored = true;
   root.CanCollide = false;
   model.Parent = field.model;
+  const face = field.at(field.cf.ToObjectSpace(head.CFrame));
+  for (const d of [-1, 1]) {
+    witness(face, new CFrame(0.22 * d, 0.1, -0.643).mul(CFrame.Angles(0, math.pi, 0)), 0.115, 'Echo');
+  }
   assert(field.spawn);
   const spawn = new Instance('SpawnLocation');
   spawn.Name = 'Spawn';

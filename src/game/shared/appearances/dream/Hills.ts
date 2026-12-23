@@ -4,7 +4,9 @@ import { VIGIL } from 'game/shared/Config';
 import * as Coast from './Coast';
 import * as Fence from './Fence';
 import { buildHouse as House } from './House';
+import { oval } from './Porcelain';
 import type { Stage } from './Stage';
+import { witness } from './Witness';
 
 // Dos lomas a la vista desde la mesa. La segunda tiene un hueco de 20 x 20
 // para que se pueda bajar al vestuario sin atravesar el terreno.
@@ -118,37 +120,32 @@ function meadow(s: Stage) {
 }
 
 function cloud(s: Stage, pos: Vector3, size: number, watching: boolean) {
-  const center = s.cf.mul(CFrame.lookAt(pos, new Vector3(0, pos.Y * 0.5, 0)));
-  const props = s.props('Cloud', Color3.fromRGB(255, 244, 239));
-  props.CastShadow = false;
-  for (const p of [
-    [-0.29, 0, 0.5],
-    [0, 0.08, 0.72],
-    [0.31, 0.01, 0.47],
-  ]) {
-    LP.blob(
-      center.mul(new CFrame(p[0] * size, p[1] * size, 0)),
-      new Vector3(1, 0.55, 0.57).mul(p[2]).mul(size),
-      props,
-    );
+  const sky = s.at(CFrame.lookAt(pos, new Vector3(0, pos.Y * 0.5, 0)));
+  const lilac = Color3.fromRGB(198, 202, 235);
+  const frost = Color3.fromRGB(255, 250, 235);
+  function puff(x: number, y: number, z: number, w: number, h: number, d: number, t: number) {
+    const position = new CFrame(new Vector3(x, y, z).mul(size));
+    const body = oval(sky, 'Cloud', position, new Vector3(w, h, d).mul(size), lilac.Lerp(frost, t));
+    body.CastShadow = false;
   }
-  if (watching) {
-    const face = s.at(s.cf.ToObjectSpace(center));
-    for (const dir of [-1, 1]) {
-      face.blob(
-        'Eye',
-        new Vector3(0.099 * dir, 0.054, -0.188).mul(size),
-        new Vector3(0.074, 0.115, 0.059).mul(size),
-        C.ink,
-      );
-      face.blob(
-        'Glint',
-        new Vector3(0.099 * dir - 0.009, 0.073, -0.212).mul(size),
-        new Vector3(0.021, 0.027, 0.022).mul(size),
-        C.paper,
-        Enum.Material.Neon,
-      );
+  puff(0, -0.043, 0.015, 1.39, 0.143, 0.491, 0.21);
+  puff(0, 0.059, 0, 0.713, 0.423, 0.445, 0.97);
+  for (const d of [-1, 1]) {
+    puff(0.311 * d, 0.026, -0.005, 0.564, 0.313, 0.401, 0.77);
+    puff(0.438 * d, 0.011, -0.072, 0.331, 0.215, 0.251, 0.94);
+    puff(0.572 * d, -0.048, 0, 0.294, 0.139, 0.286, 0.67);
+    puff(0.614 * d, -0.089, 0.11, 0.578, 0.039, 0.151, 0.53);
+    puff(0.21 * d, -0.073, -0.099, 0.359, 0.141, 0.267, 0.46);
+    if (watching) {
+      const place = new Vector3(0.106 * d, 0.065, -0.222).mul(size);
+      witness(sky, new CFrame(place).mul(CFrame.Angles(0, math.pi, 0)), 0.053 * size, 'Cloud');
     }
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = i * 1.784 + pos.X;
+    const x = 0.45 * math.sin(a);
+    const h = 0.116 * (1 - math.abs(x)) + math.cos(5 * a) * 0.043;
+    puff(x, h + 0.035, 0.057 * math.cos(a), 0.233, 0.169 + 0.104 * math.sin(2.84 * a), 0.241, 0.99);
   }
 }
 

@@ -1,4 +1,5 @@
 import { Colors as C } from 'common/shared/Theme';
+import { limb } from './Porcelain';
 import type { Stage } from './Stage';
 // Miniatura sin rig. Avatar.paint aplica los mismos tonos y el peinado del soñador.
 
@@ -37,7 +38,12 @@ export function buildSleeper(room: Stage, index: number, count: number) {
   );
   for (const dir of [-1, 1]) {
     paint(bed.box('Tail', 0.64 * dir, -0.06, 0.12, 0.37, 0.42, 0.43, C.inkSoft), 'hair', 'pigtails');
-    bed.box('Eye', dir * 0.215, 0.294, -0.066, 0.21, 0.048, 0.056, C.ink);
+    const eye = bed.at(new CFrame(dir * 0.215, 0.289, -0.066));
+    for (let j = -2; j < 2; j++) {
+      const corner = (i: number) => new Vector3(dir * 0.056 * i, 0, 0.012 * i * i - 0.024);
+      limb(eye, 'Rest', corner(j), corner(j + 1), 0.036, C.ink);
+    }
+    limb(eye, 'Lash', new Vector3(dir * 0.094, 0, 0.008), new Vector3(dir * 0.154, 0, -0.039), 0.021, C.ink);
     bed.box('Cheek', dir * 0.354, 0.294, -0.19, 0.137, 0.043, 0.09, C.pink);
     paint(bed.box('Sleeve', dir * 0.67, -0.54, -1.13, 0.32, 0.58, 1.13, C.pink), 'pj');
     paint(bed.box('Hand', dir * 0.67, -0.54, -1.82, 0.3, 0.32, 0.32, C.peach), 'skin');
