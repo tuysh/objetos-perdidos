@@ -4,6 +4,7 @@ import { litSand } from 'game/shared/dream/Search';
 import * as Copy from 'game/shared/story/Dream';
 import * as Gate from './Gate';
 import type { Stage } from './Stage';
+import { tide } from './Tide';
 
 const sand = Color3.fromRGB(249, 212, 152);
 const sea = Color3.fromRGB(48, 158, 186);
@@ -39,7 +40,9 @@ function hangar(s: Stage) {
     }
   }
   for (const dir of [-1, 1]) {
-    s.box('Side', dir * 62.5, 9, 0, 1, 19, 140, C.sky, true);
+    if (dir > 0) {
+      s.box('Side', dir * 62.5, 9, 0, 1, 19, 140, C.sky, true);
+    }
     s.box('Wall', 0, 26, dir * 70.5, 126, 53, 1, C.sky, true);
     for (let z = -45; z <= 45; z += 30) {
       const p = s.box('Glow', dir * 26, 41, z, 4, 0.79, 19, C.moon, false, neon);
@@ -53,7 +56,9 @@ function hangar(s: Stage) {
   for (let i = 1; i <= 14; i++) {
     const wave = s.box('Foam', -24 + math.sin(i), 0.16, 10 * i - 75, 6, 0.18, 10, C.paper);
     wave.SetAttribute('Wave', i);
-    s.box('Pier', -61, 9, 10 * i - 75, 1, 18, 1, C.paper);
+    if (math.abs(math.abs(10 * i - 75) - 30) > 10) {
+      s.box('Pier', -61, 9, 10 * i - 75, 1, 18, 1, C.paper);
+    }
   }
 }
 
@@ -115,6 +120,7 @@ function parasol(s: Stage, x: number, z: number) {
 
 export function buildBeach(s: Stage) {
   hangar(s);
+  tide(s);
   for (const z of [-23, 33]) {
     parasol(s, -11, z);
   }
