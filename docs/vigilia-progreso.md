@@ -10,7 +10,7 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
   - Build y ciclos en verde. `test-album` cubre ida y vuelta, adición tardía, retirada y restauración de transparencia. Probar con streaming y con gráficos al máximo en Studio.
 - [x] Graduar la fotografía del sueño desde el álbum.
   - El cliente monta `Film`, una viñeta suave, color por sala, halo y foco lejano. `Álbum → Ajustes` cambia la intensidad local sin afectar el sonido. La foto recupera la visibilidad de su propia copia del cuarto.
-  - Build, ciclos, Biome, `test-album` y `test-audio` en verde. Probar los tres niveles en pantallas reales con calidad alta y baja.
+  - Build, ciclos, Biome, `test-album` y `test-audio` en verde. Probar las cuatro opciones en pantallas reales con calidad alta y baja.
 - [x] Modelar y animar las dos apariciones.
   - `Presence.ts` monta solo la sala activa y anima los pivotes, la respiración y los párpados. El reloj del servidor determina la apertura del Vigía.
   - `build` y `check` en verde. `test-album` probó las diez salas y retiró las apariciones al salir. `test-chapter 2 0` mantuvo dos finales independientes. Se reabrieron los dos proyectos en Blender 4.3 y se inspeccionaron los nodos GLB.

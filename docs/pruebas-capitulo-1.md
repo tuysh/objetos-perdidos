@@ -2,7 +2,7 @@
 
 Con los archivos del repositorio, ejecuta `npm ci` y `npm run build`. Abre `game.rbxlx` en Studio y pulsa **Play**. Si habías seleccionado supervivencia, antes de Play escribe `workspace:SetAttribute("StudioMode", "dream")` en la barra de comandos. La geometría se crea al arrancar el servidor. El vestíbulo usa otro archivo y los viajes entre ambos places solo funcionan en Roblox publicado.
 
-Para repetir un recorrido, asigna `mapId: 2` y `variant: 0` en el bloque `DREAM` de [Config.ts](../src/game/shared/Config.ts). Compila de nuevo y abre el archivo generado. Con Rojo también puedes sincronizar el place antes de pulsar Play. Para volver al sorteo, restablece las dos líneas originales con `undefined`. El plano que eligió el servidor aparece en **Output**.
+Para repetir un recorrido, asigna `mapId: 2` y `variant: 0` en el bloque `DREAM` de [Config.ts](../src/game/shared/Config.ts). Compila de nuevo y abre el archivo generado. Con Rojo también puedes sincronizar el place antes de pulsar Play. Para volver al sorteo, restablece las dos líneas originales con `undefined`. El plano que eligió el servidor aparece en **Output**. En esta rama, el ejemplo debe mostrar `[Dream] Mapa 002 · Vigilia`.
 
 ## Elección en el vestíbulo
 
@@ -13,27 +13,37 @@ En `game.rbxlx`, el atributo `StudioMode` admite también `normal` y `hard`. Det
 ## Primera vuelta sin soluciones
 
 - Al despertar, comprueba si ves el tendedero, la escalera y la casa. Lee la nota sobre la mesa con E, X en mando o tocando la tarjeta.
+- A la derecha de la mesa, usa la cámara roja de **PRUEBA**. Acércate y sal del visor dos veces. Debes conservar la posición, el control de la cámara y el contador de fotos de las dos series.
 - Elige una entrada. Antes de cruzarla, intenta adivinar qué hay detrás. Regresa por el mismo sitio. Comprueba que el álbum dibuje lo recorrido.
 - Abre el álbum con C, cruceta arriba o el botón Álbum. La pista de la sala cambia a medida que avanza el grupo.
 - Desde el borde de la carretera, salta hacia las nubes. Debes volver a la mesa y conservar los hallazgos.
 - Repite en el mapa 119, variante 1, con el sonido apagado. Comprueba si aún puedes orientarte.
+
+## Comparar el estilo y la visibilidad
+
+1. Desde la mesa, encuadra a Eco a contraluz. En **Álbum → Ajustes → Filtro de sueño**, compara Foto, Suave, VHS 99 y Apagado. Cierra el álbum entre cambios. Comprueba las costuras de Eco, el cielo, los negros y los brillos del visor. Las líneas de la cinta deben quedar detrás del texto.
+2. Repite con gráficos bajos y altos. Al cambiar de sala debe conservarse el filtro elegido. Comprueba los blancos junto a la Piscina y los párpados de las setas en el invernadero. Los avisos y los números deben seguir legibles.
+3. Mira hacia el horizonte desde el acantilado y desde la casa. No deben verse otros escenarios, carteles o luces. Cruza una puerta de ida y vuelta. Las cosas que estaban allí deben seguir en su sitio. En dos clientes, comprobad que uno pueda seguir viendo el Campo mientras el otro mira el Parque.
+4. Si las mallas editables están disponibles, compara la silueta al llegar y tras unos segundos. Las alas, la ropa y las facciones deben mantenerse en su sitio. Si el dispositivo usa la versión de piezas, comprueba que los ojos sigan al visor y que las dos pruebas se puedan terminar.
 
 <details>
 <summary>Ruta de principio a fin para el mapa 002, variante 0. Contiene soluciones.</summary>
 
 1. Cruza las sábanas hasta el Pasillo 204. Abre la puerta que proyecta la sombra de la ropa y despega la esquina de la foto del papel pintado.
 2. Atraviesa el armario de toallas. En la Piscina, mira desde la punta del trampolín, baja al fondo y levanta la otra esquina junto a la almohada.
-3. Abre la pestaña Foto y selecciona **Atravesar la foto**. Sal por la puerta del cuarto. Devuelve la foto en la mesa. Comprueba que haya una segunda almohada en el tendedero.
-4. Vuelve al Pasillo. Pasa el biombo y sigue al Parque. Siéntate en el columpio cuya sombra se mueve. Recoge el reloj junto a la raíz que señala.
+3. Abre la pestaña Foto y selecciona **Atravesar la foto**. Sal por la puerta del cuarto. Devuelve la foto en la mesa. Comprueba que haya una segunda almohada en el tendedero. A la izquierda de la mesa, pasa por el arco de la pradera. Camina cuando el Vigía pliegue las alas y detente en cuanto empiecen a abrirse. Comprueba que al terminar aparezca la pluma en la tira de prueba de la cámara.
+4. Vuelve al Pasillo. Pasa el biombo y sigue al Parque. Siéntate en el columpio cuya sombra se mueve. Recoge el reloj junto a la raíz que señala. Entra en el invernadero, pide la canción en el atril y espera las cuatro notas. Repítelas con las setas numeradas y comprueba que obtienes el pétalo.
 5. Por el refugio de madera se llega a la Galería. En la joyería, quédate quieto sobre las huellas algo más de un segundo. Sigue al reflejo hasta el anillo.
-6. Sigue hacia la Terminal. Examina la sombra junto al autobús y sube por una de sus puertas. Recoge la medalla en el asiento del sobre.
-7. La puerta del fondo del autobús da a la Playa. Acércate al faro, sigue el haz y recoge la brújula en la arena. La aguja señala la salida hacia el Campo.
+6. Cruza los espejos del probador hacia la Terminal. Examina la sombra junto al autobús. Lee el número del billete y abre la maleta con la misma etiqueta en la cinta de equipajes. Sube al autobús y recoge la medalla en el asiento del sobre.
+7. La puerta del fondo del autobús da a la Playa. Activa el faro, pisa las dos manchas de luz por orden y recoge la brújula en la tercera parada. La aguja señala la salida hacia el Campo.
 8. Cruza el cortavientos para llegar al Salón. Siéntate en la silla rosa y recoge la caja de música bajo el mantel.
 9. Pasa bajo la mesa gigante rumbo a la Escuela. Pisa el 3, que las huellas evitan, y mira en el pupitre abierto. En la variante 1 la casilla es el 7.
 10. Regresa por la puerta de la rayuela y la Piscina o usa la foto y sal del dormitorio. Entrega los objetos en el Campo. Debe haber **7 de 8** en la mesa. En Objetos lee las siete notas y la advertencia sobre la novena cosa.
 11. Atraviesa la foto y busca la llave en la cama adicional. Explora la abertura de la pared y mira por el cristal. La ventana es opcional.
 12. Sal por la puerta de siempre, entrega la llave y sigue la pasarela blanca hasta la casa. Comprueba que se apaguen el viento y la música. Escucha los pasos sobre madera, lee la frase de Eco y busca el 204 en la casa.
 13. Abre la puerta. Debes cruzar el umbral, ver luz y luego «Fin del capítulo 1». Elige **Seguir explorando** para volver al Campo con los ocho objetos entregados.
+
+**Ruta con cámara.** En otra partida, omite la pradera y la canción. Visita los ocho desvíos y vuelve a mirar la escena tras cada foto. Repite una cámara para comprobar que el contador solo sube una vez. Las fotos del Pasillo, Escuela, Galería y Terminal dan la pluma. Las de Piscina, Parque, Salón y Playa dan el pétalo. Deja una cámara para después de la séptima entrega. Con una sola señal la cama sigue sin llave y el álbum te orienta hacia lo que falta. Saca la última foto y vuelve al cuarto. Busca la llave y cuenta las copias en el cuarto oscuro. También puedes combinar una serie completa con el encuentro de la otra señal.
 
 El cruce con hilo rosa varía incluso con el mapa fijo. Atraviésalo en ambos sentidos para abrir la pestaña Recuerdo. El desenlace se puede alcanzar sin hacerlo.
 
@@ -49,6 +59,8 @@ Usa el mapa 002 y la variante 0. Haz una pasada con auriculares y otra con el al
 4. Silencia **Efectos y pistas** y activa **Subtítulos de pistas**. Al girar con el marco a un lado, el texto debe cambiar de dirección sin bajar la música. Cambia de sala y comprueba que los ajustes se conserven. Restablece el volumen.
 5. Pide a otra persona que recoja un objeto lejos de ti. La novedad llega al álbum sin que suene una recogida junto a tu oído. Comparad los niveles de ambos clientes después de cambiar solo uno.
 6. En la subida final, vuelve a bajar antes de llegar a la casa. Deben regresar el viento y la música. Sube de nuevo. Escucha los pasos sobre madera, el giro de la puerta y el silencio de los créditos. **Seguir explorando** recupera el ambiente del Campo con tus ajustes.
+
+Haz una pasada por la pradera y el invernadero sin sonido. El aviso de las alas y los cuatro números deben bastar para completar ambas pruebas. Al recuperar el sonido, compara cada número con la nota que suena.
 
 Si falta un sonido, busca `[Dream/Audio]` en **Output**. El aviso indica el nombre, el ID y el estado que devolvió Roblox al precargarlo. Comprueba el permiso del recurso para la experiencia de prueba y repite con buena conexión. El cruce funciona aunque falle la descarga. Los [archivos e IDs del proyecto](../assets/audio/README.md) se conservan.
 
