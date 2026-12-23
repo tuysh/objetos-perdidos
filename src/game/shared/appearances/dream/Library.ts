@@ -108,6 +108,17 @@ export function library(room: Stage) {
       post.box('Shelf', 0, i * 3 + 0.46, 0, 5.34, 0.56, 21.27, back);
       post.box('Files', 0, i * 3 + 1.71, 0, 5.21, 2.12, 20.76, cover[i % 5]);
     }
+    for (const side of [-1, 1]) {
+      const face = post.at(new CFrame(0, 0, 10.64 * side).mul(CFrame.Angles(0, side === 1 ? 0 : math.pi, 0)));
+      const plate = face.box('Index', 0, 6.52, 0.03, 4.45, 1.15, 0.16, ivory);
+      face.sign(plate, wings.card, ink, Enum.NormalId.Back);
+      for (const row of [1, 2, 3, 4]) {
+        for (const k of [-1, 1]) {
+          face.box('Drawer', 1.11 * k, 1.33 * row - 0.02, 0.08, 2.12, 1.24, 0.18, oak);
+          face.box('Notch', 1.11 * k, 1.33 * row - 0.06, 0.29, 0.7, 0.17, 0.28, gold);
+        }
+      }
+    }
     for (let k = -3; k <= 3; k++) {
       post.box('Slat', 0, 8.9, k * 3.39, 5.24, 17.8, 0.19, oak);
     }
@@ -115,6 +126,13 @@ export function library(room: Stage) {
   s.box('Runner', 0, 0.044, -29, 14, 0.071, 54, sage, false, Enum.Material.Fabric);
   for (const d of [-1, 1]) {
     s.box('Edge', 6.51 * d, 0.089, -29, 0.24, 0.031, 54, gold);
+  }
+  for (let i = 0; i < 12; i++) {
+    const sheet = s.at(
+      new CFrame(math.sin(2.2 * i) * 4, 0.142, -8 - 1.87 * i).mul(CFrame.Angles(0, 0.92 * i, 0)),
+    );
+    sheet.box('Page', 0, 0, 0, 1.58, 0.039, 2.45, ivory);
+    sheet.box('Stamp', 0, 0.025, -0.79, 1.23, 0.032, 0.35, i === 11 ? poppy : sage);
   }
   const light = s.box('Light', 0, 8, -55.76, 35, 14, 0.28, C.butter, false, neon);
   s.lamp(light, C.peach, 30, 1.5, Enum.NormalId.Back);

@@ -18,6 +18,15 @@ function cabinet(s: Stage, limit: number, main = false) {
     const x = (i - limit + 0.5) * 4.7;
     const towel = main && i === limit;
     const cell = s.at(new CFrame(x, 0, 2.31));
+    if (!main) {
+      // La otra cara del banco queda de frente al venir de las duchas.
+      s.box('Access', x, 4.82, -2.3, 4.58, 9.11, 0.16, i % 2 === 0 ? glaze : blue, false, nickel);
+      s.box('Handle', x + 1.62, 4.43, -2.43, 0.32, 1.14, 0.19, cobalt);
+      for (const y of [7.8, 8.29]) {
+        s.box('Vent', x, y, -2.412, 2.7, 0.21, 0.09, cobalt);
+      }
+      s.box('Tag', x, 6.39, -2.44, 1.28, 0.53, 0.12, ivory);
+    }
     if (towel) {
       cell.box('Hollow', 0, 4.85, 0, 4.56, 8.96, 0.12, ink);
       const tag = cell.box('Number', 0, 8.23, 0.11, 3.2, 1.32, 0.08, ivory);
