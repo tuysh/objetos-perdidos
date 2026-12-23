@@ -1,0 +1,268 @@
+-- npm run build && lune run tools/test-chapter 2 0
+-- Recorrido en pareja. Se usan el arranque real, los dos remotos y los prompts del servidor.
+local r = require("@lune/roblox")
+local rt = require("./chapter-runtime")
+local game, req, task = rt.game, rt.req, rt.task
+local group
+r.implementMethod("PhysicsService", "RegisterCollisionGroup", function(_, name)
+	group = name
+end)
+r.implementMethod("PhysicsService", "IsCollisionGroupRegistered", function(_, name)
+	return name == group
+end)
+r.implementMethod("PhysicsService", "CollisionGroupSetCollidable", function(_, first, second, collide)
+	assert(first == group and second == group and not collide)
+end)
+local players = game.Players
+local people = {}
+for _, name in { "A", "B" } do
+	local p = r.Instance.new("Player")
+	p.Name = name
+	p.UserId = #people + 1
+	p.Parent = players
+	table.insert(people, p)
+end
+local a, b = table.unpack(people)
+local function part(class, name, parent)
+	local obj = r.Instance.new(class)
+	obj.Name = name
+	obj.Parent = parent
+	return obj
+end
+local status = { [a] = {}, [b] = {} }
+local S = game.ReplicatedStorage.Game
+r.implementMethod("Players", "GetPlayers", function()
+	return people
+end)
+r.implementMethod("Player", "GetJoinData", function(p)
+	return { TeleportData = { mode = "dream", beds = 2 } }
+end)
+r.implementMethod("Player", "LoadCharacterAsync", function(p)
+	local m = part("Model", p.Name, game.Workspace)
+	local hp = part("Humanoid", "Humanoid", m)
+	hp.Health = 100
+	hp.FloorMaterial = r.Enum.Material.Grass
+	local root = part("Part", "HumanoidRootPart", m)
+	m.PrimaryPart = root
+	p.Character = m
+end)
+-- Un RemoteEvent entrega una copia. Sin esto, una mutación local podría ocultar una notificación perdida.
+local function snapshot(value)
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, item in value do
+		copy[key] = snapshot(item)
+	end
+	return copy
+end
+
+local function receive(p, msg)
+	local op = msg.kind
+	local value = msg.id or msg.room or msg.threshold or msg.data or msg.pose
+	local ticket = msg.ticket
+	local info = status[p]
+	info[op] = snapshot(value)
+	if op == "Stay" then
+		info.Stay = true
+	end
+	if op == "Fade" then
+		local remote = game.ReplicatedStorage.Remotes.DreamIntent.OnServerEvent
+		for _, fake in { 0 / 0, -1, math.huge, ticket + 0.5, ticket - 1, false, {}, tostring(ticket) } do
+			remote:Fire(p, "Ready", fake)
+		end
+		if not info.wrong then
+			remote:Fire(p, "Ready", ticket)
+		end
+	end
+end
+r.implementMethod("RemoteEvent", "FireClient", function(remote, p, ...)
+	receive(p, ...)
+end)
+r.implementMethod("RemoteEvent", "FireAllClients", function(remote, ...)
+	for _, p in people do
+		receive(p, ...)
+	end
+end)
+local cfg = req(S.Config)
+local args = require("@lune/process").args
+cfg.DREAM.mapId = tonumber(args[1]) or 2
+cfg.DREAM.variant = tonumber(args[2]) or 0
+local layout = req(S.dream.Map).generateMap(cfg.DREAM.mapId)
+local hall = if layout.routes.Field.line.room == "Hall" then "line" else "stairs"
+local pool = if hall == "line" then "stairs" else "line"
+req(game.ServerScriptService.Game.main)
+assert(game.Workspace:GetAttribute("Mode") == "dream" and not game.Workspace:FindFirstChild("Bundles"))
+assert(status[a].Here == "Field" and status[b].Here == "Field")
+local world = game.Workspace.Dream
+assert(#world.Bedroom.Lookout.Dreamers:GetChildren() == 2)
+local intent = game.ReplicatedStorage.Remotes.DreamIntent.OnServerEvent
+local tick = game:GetService("RunService").Heartbeat
+local function walk(p, cf)
+	p.Character.PrimaryPart.CFrame = cf
+	p.Character.PrimaryPart.Position = cf.Position
+	task.wait(1)
+end
+local function cross(p, port, to)
+	local scene = world[status[p].Here]
+	local gate = scene:FindFirstChild(port, true)
+	assert(gate, port)
+	walk(p, gate.Passage.CFrame * r.CFrame.new(0, -1.5, -1.89))
+	tick:Fire(0.1)
+	assert(status[p].Here == to, p.Name .. " esperaba " .. to .. " en vez de " .. status[p].Here)
+	assert(not p.Character.PrimaryPart.Anchored)
+end
+local function action(p, name, fake)
+	local scene = world[status[p].Here]
+	for _, prompt in scene:GetDescendants() do
+		if prompt:IsA("ProximityPrompt") and prompt.Parent.Name == name then
+			if not fake then
+				walk(p, prompt.Parent.CFrame * r.CFrame.new(0, 1, 2))
+			end
+			prompt.Triggered:Fire(p)
+			return
+		end
+	end
+	error(name .. " sin prompt en " .. scene.Name)
+end
+local function photo(p)
+	task.wait(1)
+	intent:Fire(p, "Photo")
+	assert(status[p].Here == "Bedroom")
+end
+local function back(p)
+	cross(p, "home", "Field")
+end
+intent:Fire(a, "Sync")
+intent:Fire(b, "Sync")
+assert(status[a].Album.count == 0)
+assert(a.Character.PrimaryPart.CollisionGroup == "Dreamers")
+action(a, "EnterHouse", true)
+assert(not status[a].Finale)
+intent:Fire(a, "Photo")
+assert(status[a].Here == "Field")
+walk(b, r.CFrame.new(0, 5, -121))
+tick:Fire(0.12)
+assert(status[b].Line == "Fence")
+status[b].wrong = true
+cross(b, "stairs", "Field")
+assert(status[b].Stay and #status[a].Album.links == 0)
+walk(b, r.CFrame.new(0, 3, 8))
+tick:Fire(0.12)
+status[b].wrong = false
+cross(a, hall, "Hall")
+action(a, "Lift", true)
+assert(not status[b].Album.flags.Lift)
+action(a, "Lift")
+action(a, "HallCorner")
+cross(b, pool, "Pool")
+action(b, "Board")
+action(b, "PoolCorner")
+assert(status[a].Album.flags.PoolCorner and status[b].Album.flags.HallCorner)
+-- La foto se comparte. Cruzarla solo mueve a quien la abre.
+photo(a)
+assert(status[b].Here == "Pool")
+back(a)
+action(a, "Table")
+assert(status[b].Album.count == 1)
+walk(a, r.CFrame.new(3, -28, 126))
+tick:Fire(0.13)
+assert(status[a].Here == "Field" and status[a].Line == "Fell")
+local old = a.Character
+old.Humanoid.Health = 0
+old.Humanoid.Died:Fire()
+task.wait(2.1)
+assert(a.Character ~= old and status[a].Here == "Field")
+assert(status[b].Album.count == 1)
+-- Repartirse las otras seis pistas y volver por una ruta válida de esta semilla.
+local function visit(p, target)
+	local current = status[p].Here
+	local queue = { { current, "" } }
+	local seen = { [current] = true }
+	for _, item in queue do
+		if item[1] == target then
+			for name in item[2]:gmatch("%a+") do
+				cross(p, name, layout.routes[status[p].Here][name].room)
+			end
+			return
+		end
+		for port, step in layout.routes[item[1]] do
+			if not seen[step.room] then
+				seen[step.room] = true
+				table.insert(queue, { step.room, item[2] .. " " .. port })
+			end
+		end
+	end
+	error("Sin ruta a " .. target)
+end
+for i, route in
+	{
+		{ "School", "Skip", "Diario" },
+		{ "Park", "Swing", "Reloj" },
+		{ "Gallery", "Reflection", "Anillo" },
+		{ "Party", "Chair", "Caja" },
+		{ "Station", "Shadow", "Medalla" },
+		{ "Beach", "Beacon", "Brujula" },
+	}
+do
+	local p = if i % 2 == 0 then a else b
+	visit(p, route[1])
+	if route[1] == "School" then
+		for _, piece in world.School:GetDescendants() do
+			if piece.Name == "Square" and not piece:GetAttribute("Hop") then
+				p.Character.Humanoid.FloorMaterial = r.Enum.Material.Wood
+				walk(p, piece.CFrame * r.CFrame.new(0, 2.44, 0))
+				tick:Fire(0.12)
+			end
+		end
+	elseif route[1] == "Gallery" then
+		local sole = world.Gallery:FindFirstChild("Sole", true)
+		p.Character.Humanoid.FloorMaterial = r.Enum.Material.Marble
+		walk(p, sole.CFrame * r.CFrame.new(0, 2.42, 0))
+		tick:Fire(0.12)
+		assert(not status[a].Album.flags.Reflection)
+		walk(p, sole.CFrame * r.CFrame.new(0, 2.42, 2))
+		tick:Fire(0.12)
+		assert(not status[a].Album.flags.Reflection)
+		task.wait(1.5)
+		tick:Fire(0.12)
+		assert(status[a].Album.flags.Reflection)
+	else
+		action(p, route[2])
+	end
+	action(p, route[3])
+	assert(status[a].Album.found[route[3]] and status[b].Album.found[route[3]], route[3])
+end
+-- La última entrega habilita la casa para cada jugador por separado.
+visit(b, "Field")
+action(b, "Table")
+assert(status[a].Album.count == 7)
+photo(a)
+action(a, "Llave")
+action(a, "Window")
+assert(status[b].Here == "Field")
+action(b, "Table")
+assert(status[a].Album.count == 8 and not status[b].Finale)
+assert(status[a].Album.delivered.Foto == 1 and status[b].Album.delivered.Llave == 8)
+back(a)
+action(a, "EnterHouse", true)
+assert(not status[a].Finale)
+walk(a, r.CFrame.new(0, 18, -183))
+tick:Fire(0.1)
+assert(status[a].Line == "House" and status[b].Line ~= "House")
+action(a, "EnterHouse")
+assert(status[a].Finale and not status[b].Finale)
+intent:Fire(a, "Lobby")
+assert(status[a].Line == "Studio" and a.Character.PrimaryPart.Anchored)
+task.wait(2)
+intent:Fire(a, "Stay")
+assert(status[a].Here == "Field" and not a.Character.PrimaryPart.Anchored)
+players.PlayerRemoving:Fire(a)
+table.remove(people, 1)
+assert(#world.Bedroom.Lookout.Dreamers:GetChildren() == 1)
+intent:Fire(b, "Sync")
+assert(status[b].Album.count == 8)
+action(b, "EnterHouse")
+assert(status[b].Finale)
+print("Capítulo en pareja", cfg.DREAM.mapId, cfg.DREAM.variant, "ocho entregas y dos finales independientes.")
