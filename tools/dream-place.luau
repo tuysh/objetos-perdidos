@@ -6,7 +6,7 @@ local r = require("@lune/roblox")
 local place = r.deserializePlace(fs.readFile("game.rbxlx"))
 local loaded = {}
 local overrides = {}
--- Las pruebas solo construyen modelos, sin arrancar los servicios de cuenta.
+-- Se pueden sustituir los servicios que necesitan conexión, tiempo real o una pantalla.
 local services = setmetatable({}, {
 	__index = function(_, key) return place:GetService(key) end,
 })
@@ -40,4 +40,10 @@ function TS.import(_, parent, ...)
 	return loadModule(parent)
 end
 
-return { place = place, load = loadModule, overrides = overrides }
+return {
+	place = place,
+	load = loadModule,
+	overrides = overrides,
+	services = services,
+	provide = function(module, replacement) loaded[module] = replacement end,
+}

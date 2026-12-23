@@ -1,0 +1,274 @@
+-- npm run build && lune run tools/test-album
+-- Se prueba el cliente compilado. Lune sustituye la entrada, el reloj y la reproducción, sin dibujar píxeles.
+local r = require("@lune/roblox")
+local test = require("./dream-place")
+local rt = require("./chapter-runtime")
+local game, req, task = rt.game, rt.req, rt.task
+local common = game.StarterPlayer.StarterPlayerScripts.Common
+local shared = game.ReplicatedStorage.Game
+local client = game.StarterPlayer.StarterPlayerScripts.Game.dream
+local server = game.ServerScriptService.Game.dream
+local function part(class, name, parent)
+	local value = r.Instance.new(class)
+	value.Name = name
+	value.Parent = parent
+	return value
+end
+local player = part("Player", "Test", game.Players)
+local gui = part("PlayerGui", "PlayerGui", player)
+game.Players.LocalPlayer = player
+local avatar = part("Model", "Avatar", game.Workspace)
+local hp = part("Humanoid", "Humanoid", avatar)
+hp.WalkSpeed = 16
+local root = part("Part", "HumanoidRootPart", avatar)
+root.LocalTransparencyModifier = 0
+root.Position = r.Vector3.new(0, 3, 11)
+avatar.PrimaryPart = root
+player.Character = avatar
+local camera = part("Camera", "TestCamera", game.Workspace)
+camera.ViewportSize = r.Vector2.new(1280, 720)
+camera.FieldOfView = 75
+game.Workspace.CurrentCamera = camera
+local keys = r.Enum.KeyCode
+local actions = {}
+test.services.GuiService = { GetPropertyChangedSignal = rt.signal }
+test.services.GamepadService = { GetPropertyChangedSignal = rt.signal }
+test.services.ContextActionService = {
+	BindActionAtPriority = function(_, key, fn)
+		actions[key] = fn
+	end,
+	UnbindAction = function(_, key)
+		actions[key] = nil
+	end,
+}
+test.provide(common.Input, {
+	isTenFoot = function()
+		return false
+	end,
+	isGamepadCursorOn = function()
+		return false
+	end,
+	inputMode = function()
+		return "gamepad"
+	end,
+	glyphFor = function()
+		return { text = "X" }
+	end,
+	InputModeChanged = {
+		connect = function()
+			return { disconnect = function() end }
+		end,
+	},
+	rumble = function() end,
+})
+rt.events("UserInputService", { "InputBegan", "InputEnded", "InputChanged" })
+rt.events("Sound", { "Ended", "Loaded" })
+rt.events("GuiButton", { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Down", "MouseButton1Up" })
+rt.events("GuiObject", { "InputBegan", "InputEnded", "SelectionGained", "SelectionLost" })
+r.implementMethod("Players", "GetPlayers", function()
+	return { player }
+end)
+r.implementMethod("UserInputService", "GetFocusedTextBox", function()
+	return nil
+end)
+r.implementMethod("ContentProvider", "PreloadAsync", function() end)
+r.implementMethod("Debris", "AddItem", function() end)
+for _, method in { "Play", "Pause", "Resume", "Stop" } do
+	r.implementMethod("Sound", method, function() end)
+end
+r.implementMethod("TweenService", "Create", function(_, obj, _, props)
+	return {
+		Play = function()
+			for k, v in props do
+				obj[k] = v
+			end
+		end,
+		Cancel = function() end,
+	}
+end)
+local changed = {}
+r.implementMethod("Instance", "GetPropertyChangedSignal", function(inst, key)
+	changed[inst] = changed[inst] or {}
+	changed[inst][key] = changed[inst][key] or rt.signal()
+	return changed[inst][key]
+end)
+-- Asignar los valores de solo lectura que calcularía el motor al distribuir los controles.
+local ui = req(common.ui)
+local rebuild = ui.rebuildKeepingSelection
+ui.rebuildKeepingSelection = function(frame, build)
+	rebuild(frame, function()
+		-- Roblox quita el foco al destruir la selección anterior.
+		test.services.GuiService.SelectedObject = nil
+		build()
+		for _, item in frame:GetDescendants() do
+			if item:IsA("GuiObject") then
+				item.AbsolutePosition =
+					r.Vector2.new(item.Position.X.Scale * 400, item.LayoutOrder * 100 + item.Position.Y.Offset)
+				item.AbsoluteSize = r.Vector2.new(100, 44)
+			end
+		end
+	end)
+end
+local last, number
+r.implementMethod("RemoteEvent", "FireServer", function(_, op, ticket)
+	last, number = op, ticket
+end)
+local layout = req(shared.dream.Map).generateMap(119)
+local run = req(server.Journey).Journey.new(layout, layout.stitches[1])
+local world = req(server.World).build(run, 2, {
+	NextInteger = function()
+		return 1
+	end,
+})
+world.folder.Parent = game.Workspace
+local rooms = world.rooms
+for _, p in world.folder:GetDescendants() do
+	if p:IsA("BasePart") then
+		p.Position = p.CFrame.Position
+	end
+end
+req(client.DreamClient).startDream()
+assert(last == "Sync")
+local update = game.ReplicatedStorage.Remotes.DreamUpdate.OnClientEvent
+local function album()
+	update:Fire({ kind = "Album", data = run:album() })
+end
+local function arrive(name)
+	root.Position = rooms[name].cf.Position + r.Vector3.new(0, 3, 1)
+	update:Fire({ kind = "Here", room = name, pose = rooms[name].cf })
+	task.wait(0.15)
+	test.services.RunService.Heartbeat:Fire(0.15)
+end
+local function key(code)
+	test.services.UserInputService.InputBegan:Fire({ KeyCode = code }, false)
+end
+local panel = gui.DreamAlbum.Panel
+local function button(name)
+	return assert(panel:FindFirstChild(name, true), name)
+end
+local function click(name)
+	button(name).Activated:Fire()
+end
+album()
+arrive("Field")
+key(keys.DPadUp)
+assert(panel.Visible and not panel:FindFirstChild("Enter", true))
+changed[panel].Visible:Fire()
+assert(not test.services.ProximityPromptService.Enabled)
+assert(not panel:FindFirstChild("tab_memory", true))
+
+-- La mitad que falta oculta la foto hasta unir las dos esquinas.
+run.flags.HallCorner = true
+album()
+assert(panel:FindFirstChildWhichIsA("ViewportFrame", true))
+assert(not panel:FindFirstChild("Enter", true))
+run.flags.PoolCorner = true
+album()
+assert(button("Enter"))
+actions.UiTabs("UiTabs", r.Enum.UserInputState.Begin, { KeyCode = keys.ButtonR1 })
+assert(button("Chart"))
+local function nodes()
+	local count = 0
+	for _, child in button("Chart"):GetChildren() do
+		if child:FindFirstChildOfClass("TextLabel") then
+			count += 1
+		end
+	end
+	return count
+end
+assert(nodes() == 1)
+for i in layout.links do
+	run.crossed[i] = true
+end
+album()
+assert(nodes() == 9)
+
+-- Recuperar las ocho notas de Sol, en orden, y la advertencia de la novena cosa.
+local config = req(shared.Config)
+local story = req(shared.story.Dream)
+for i, item in config.LOST_ITEMS do
+	run.found[item.id] = true
+	run.delivered[item.id] = 9 - i
+end
+run.count = 8
+run.flags.Memory = true
+album()
+click("tab_items")
+local text = {}
+for _, label in panel:GetDescendants() do
+	if label:IsA("TextLabel") and label.TextWrapped and label.Parent.Name:match("^Row_") then
+		text[label.Parent.LayoutOrder] = label.Text
+	end
+end
+for i = 1, 8 do
+	assert(text[2 + i]:find(story.noteFor(i), 1, true), i)
+end
+assert(text[1] == story.lines.Count)
+click("tab_memory")
+local view = panel:FindFirstChildWhichIsA("ViewportFrame", true)
+assert(view and not view.Bedroom:FindFirstChild("Lookout"))
+assert((view.Camera.CFrame.Position - rooms.Bedroom.views.Bed.Position).Magnitude < 0.001)
+click("tab_audio")
+click("ToggleHints")
+assert(button("ToggleHints").Text == story.album.disable)
+for _, channel in { "music", "air", "effects" } do
+	for _ = 1, 6 do
+		click(channel .. "_down")
+	end
+	assert(button("Volume_" .. channel).Level.Text:find(" 0 %%"))
+	click(channel .. "_up")
+	assert(button("Volume_" .. channel).Level.Text:find(" 25 %%"))
+end
+click("ResetSound")
+click("music_down")
+assert(game.SoundService.DreamAmbience.Music.Volume == 0.75)
+actions.UiBack("UiBack", r.Enum.UserInputState.Begin)
+changed[panel].Visible:Fire()
+assert(not panel.Visible and test.services.ProximityPromptService.Enabled)
+key(keys.C)
+click("Enter")
+assert(last == "Photo")
+changed[panel].Visible:Fire()
+
+-- Una pared o una superficie a otra altura no autorizan la llegada.
+local probes = 0
+r.implementMethod("Workspace", "Raycast", function(_, start, direction, filter)
+	assert(filter.FilterType == r.Enum.RaycastFilterType.Include and filter.RespectCanCollide)
+	assert(direction.Y < 0 and filter.FilterDescendantsInstances[1] == rooms.Bedroom.model)
+	probes += 1
+	if probes == 1 then
+		return nil
+	end
+	if probes == 2 then
+		return { Position = start, Normal = r.Vector3.yAxis }
+	end
+	return {
+		Position = start - r.Vector3.yAxis * 2.5,
+		Normal = if probes == 3 then r.Vector3.xAxis else r.Vector3.yAxis,
+	}
+end)
+update:Fire({ kind = "Fade", room = "Bedroom", ticket = 15, position = rooms.Bedroom.spawn.Position })
+assert(last == "Ready" and number == 15 and probes == 4)
+arrive("Bedroom")
+for name, room in rooms do
+	arrive(name)
+	for id, pose in room.views do
+		update:Fire({ kind = "View", id = id, pose = pose })
+		assert(hp.WalkSpeed == 0)
+		key(keys.ButtonB)
+		assert(hp.WalkSpeed == 16 and camera.CameraType == r.Enum.CameraType.Custom)
+	end
+end
+arrive("Field")
+update:Fire({ kind = "Finale", threshold = rooms.Field.threshold })
+assert(game.SoundService.DreamEffects.World.Volume == 0 and root.LocalTransparencyModifier == 1)
+for _ = 1, 24 do
+	task.wait(0.15)
+	test.services.RunService.RenderStepped:Fire(0.15)
+end
+assert(gui.DreamCut.Credits.Visible)
+arrive("Field")
+assert(not gui.DreamCut:FindFirstChild("Credits"))
+assert(camera.FieldOfView == 75 and root.LocalTransparencyModifier == 0)
+assert(game.SoundService.DreamEffects.World.Volume == 1 and game.SoundService.DreamAmbience.Music.Volume == 0.75)
+print("Álbum, fotos, ocho notas, pistas, mando, llegada y regreso desde los créditos.")
