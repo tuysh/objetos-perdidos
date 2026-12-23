@@ -9,12 +9,16 @@ const slice = 0.003;
 interface Replacement {
   mesh: EditableMesh;
   pivot: Stage;
+  repeats: { pivot: Stage; part: MeshPart }[];
   part?: MeshPart;
   offset?: CFrame;
 }
 
 function dispose(parts: Replacement[]) {
   for (const piece of parts) {
+    for (const copy of piece.repeats) {
+      copy.part.Destroy();
+    }
     piece.part?.Destroy();
     piece.mesh.Destroy();
   }
@@ -64,20 +68,32 @@ function draw(shape: Surface, mesh: EditableMesh, alive: () => boolean) {
   return new CFrame(center);
 }
 
+function place(part: MeshPart, pivot: Stage, offset: CFrame) {
+  part.Name = 'Relief';
+  part.Anchored = true;
+  part.CanCollide = false;
+  part.CanQuery = false;
+  part.CanTouch = false;
+  part.Color = Color3.fromRGB(255, 255, 255);
+  part.CFrame = pivot.parent.GetPivot().mul(offset);
+  part.Parent = pivot.parent;
+}
+
 export class Relief {
   private finished: Replacement[] = [];
   private stopped = false;
-  start(fig: Portrait) {
+  start(fig: Portrait, repeats: Portrait[] = []) {
     task.defer(() => {
       const pieces: Replacement[] = [];
-      const alive = () => !this.stopped && fig.base.model.Parent !== undefined;
+      const figures = [fig, ...repeats];
+      const alive = () => !this.stopped && figures.every((f) => f.base.model.Parent !== undefined);
       const [ok] = pcall(() => {
-        for (const pattern of fig.patterns) {
+        fig.patterns.forEach((pattern, index) => {
           for (const create of pattern.shapes) {
             assert(alive());
             const mesh = AssetService.CreateEditableMesh();
             assert(mesh);
-            const item: Replacement = { mesh, pivot: pattern.pivot };
+            const item: Replacement = { mesh, pivot: pattern.pivot, repeats: [] };
             pieces.push(item);
             item.offset = draw(create(), mesh, alive);
             item.part = AssetService.CreateMeshPartAsync(Content.fromObject(mesh), {
@@ -85,28 +101,30 @@ export class Relief {
               RenderFidelity: Enum.RenderFidelity.Precise,
             });
             assert(item.part);
+            // Los tres sombreros tienen pivotes independientes y una sola fuente de vértices.
+            for (const other of repeats) {
+              item.repeats.push({ part: item.part.Clone(), pivot: other.patterns[index].pivot });
+            }
             task.wait();
           }
-        }
+        });
       });
       if (!ok || !alive()) {
         dispose(pieces);
         return;
       }
       // No se mezcla una cara de una versión con los párpados de la otra.
-      for (const { part, pivot, offset } of pieces) {
+      for (const { part, pivot, offset, repeats } of pieces) {
         assert(part && offset);
-        part.Name = 'Relief';
-        part.Anchored = true;
-        part.CanCollide = false;
-        part.CanQuery = false;
-        part.CanTouch = false;
-        part.Color = Color3.fromRGB(255, 255, 255);
-        part.CFrame = pivot.parent.GetPivot().mul(offset);
-        part.Parent = pivot.parent;
+        place(part, pivot, offset);
+        for (const copy of repeats) {
+          place(copy.part, copy.pivot, offset);
+        }
       }
-      for (const { pivot } of fig.patterns) {
-        pivot.parent.FindFirstChild('Paper')?.Destroy();
+      for (const figure of figures) {
+        for (const { pivot } of figure.patterns) {
+          pivot.parent.FindFirstChild('Paper')?.Destroy();
+        }
       }
       this.finished = pieces;
     });

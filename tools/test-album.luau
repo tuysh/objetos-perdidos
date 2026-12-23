@@ -173,17 +173,28 @@ task.wait(3.14)
 test.services.RunService.Heartbeat:Fire(0.16)
 assert(prev ~= hud.Cue.Text)
 arrive("Park")
+local caps = {}
+for _, model in game.Workspace:GetChildren() do
+	if model.Name == "Amanita" then
+		table.insert(caps, model)
+	end
+end
+assert(#caps == 3 and caps[1]:FindFirstChild("Parasol"))
 assert(not hud.Visible)
 update:Fire({ kind = "Song", notes = { 2, 3, 1, 2 }, start = game.Workspace:GetServerTimeNow() })
 task.wait(0.14)
 test.services.RunService.Heartbeat:Fire(0.14)
 assert(hud.Visible and hud.Cue.Text:find("Ojo 2", 1, true))
+local notePupil = caps[2]:FindFirstChild("Pupil", true)
+local quietPupil = caps[1]:FindFirstChild("Pupil", true)
+assert(notePupil.Size.X > quietPupil.Size.X)
 task.wait(1.05)
 test.services.RunService.Heartbeat:Fire(0.14)
 assert(hud.Cue.Text:find("Ojo 3", 1, true))
 update:Fire({ kind = "Line", id = "Wrong" })
 assert(not hud.Visible)
 arrive("Field")
+assert(not game.Workspace:FindFirstChild("Amanita"))
 local streamed = part("Part", "Late", rooms.Hall.model)
 streamed.LocalTransparencyModifier = 0.5
 world.folder.DescendantAdded:Fire(streamed)
@@ -229,8 +240,8 @@ for i in layout.links do
 end
 album()
 assert(nodes() == 9)
-for _,id in {"Hall","Pool","Park","School","Gallery","Party","Station","Beach"} do
-	assert(run:act("Print"..id).changed)
+for _, id in { "Hall", "Pool", "Park", "School", "Gallery", "Party", "Station", "Beach" } do
+	assert(run:act("Print" .. id).changed)
 end
 album()
 assert(button("Row_11"))

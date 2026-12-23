@@ -173,6 +173,9 @@ export class Trials {
     } else {
       this.label.Text = `${vigil.answer}  ${song.index} / ${count}`;
       this.light(now < song.expires ? song.key : undefined);
+      if (song.key && now < song.expires) {
+        return this.eyes.get(song.key)?.Position;
+      }
     }
     return undefined;
   }

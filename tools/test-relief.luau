@@ -88,4 +88,25 @@ for _, case in { "Denied", "LowMemory", "Exit", "Field", "Park" } do
 	assert(active == 0)
 	model:Destroy()
 end
+local amanita = req(game.ReplicatedStorage.Game.appearances.dream.Amanita).amanita
+local choir = {}
+for i = 1, 3 do
+	local mushroom = amanita(r.CFrame.new(20 * i, 0, 0))
+	mushroom.base.model.Parent = game.Workspace
+	table.insert(choir, mushroom)
+end
+made, faces, mode, job = 0, 0, "Choir", Relief.new()
+job:start(choir[1], { choir[2], choir[3] })
+assert(made == 6 and active == 6 and faces > 50000 and faces < 60000)
+for i, mushroom in choir do
+	assert(not mushroom.base.model:FindFirstChild("Paper", true))
+	local part = mushroom.head.parent:FindFirstChild("Relief")
+	assert(part and math.abs(part.CFrame.X - i * 20) < 0.5)
+end
+job:clear()
+for i, mushroom in choir do
+	assert(not mushroom.base.model:FindFirstChild("Relief", true))
+	mushroom.base.model:Destroy()
+end
+assert(active == 0)
 print("Mallas locales, memoria insuficiente, permiso desactivado y salida durante la carga.")

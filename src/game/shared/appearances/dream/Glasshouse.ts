@@ -1,7 +1,7 @@
 import { dais, garden, steps } from 'game/shared/dream/Vigil';
 import { vigil } from 'game/shared/story/Vigil';
 import { ferns } from './Fern';
-import { chalk, gold, ink, ivory, limb, neon, oval, poppy, shade, turn } from './Porcelain';
+import { chalk, gold, ink, ivory, limb, neon, oval, turn } from './Porcelain';
 import { camera } from './SideRoom';
 import type { Stage } from './Stage';
 
@@ -84,29 +84,8 @@ function seed(s: Stage, position: Vector3, scale: number) {
 }
 
 function fruit(s: Stage, id: number) {
-  oval(s, 'Stalk', new CFrame(0, 1.41, 0), new Vector3(1.43, 3.6, 1.31), ivory);
-  oval(s, 'Frill', new CFrame(0, 1.95, 0), new Vector3(2.03, 0.58, 1.83), shade);
-  oval(s, 'Gills', new CFrame(0, 2.74, 0), new Vector3(4.78, 0.86, 4.12), ivory);
-  oval(s, 'Cap', new CFrame(0, 3.22, 0), new Vector3(4.92, 2.62, 4.28), poppy);
-  for (let i = 0; i < 12; i++) {
-    const angle = (i * turn) / 12;
-    const ring = i % 2 === 0 ? 0.74 : 0.47;
-    const dot = new CFrame(
-      2.46 * ring * math.cos(angle),
-      3.22 + 1.31 * math.sqrt(1 - ring ** 2),
-      2.14 * ring * math.sin(angle),
-    );
-    oval(s, 'Scale', dot, new Vector3(0.44, 0.26, 0.48), chalk);
-  }
-  seed(s, new Vector3(0, 3.29, 1.92), 1.68);
-  const halo = oval(
-    s,
-    'Chime',
-    new CFrame(0, id === 2 ? 0.696 : 0.146, 0),
-    new Vector3(6, 0.19, 6),
-    gold,
-    neon,
-  );
+  // La seta articulada se monta en el cliente. La luz, la placa y la acción permanecen aquí.
+  const halo = oval(s, 'Chime', new CFrame(0, 0.146, 0), new Vector3(6, 0.19, 6), gold, neon);
   halo.SetAttribute('Petal', id);
   s.lamp(halo, petals, 10, 0);
   s.box('Pedestal', 0, 1.6, 0, 2.64, 3.24, 2.57, ink, true).Transparency = 1;
@@ -165,7 +144,7 @@ export function glasshouse(room: Stage) {
   book.action('Song', 0, 4, 0.51, 7);
   steps.forEach((p, i) => {
     const singer = s.at(new CFrame(p), 'Singer');
-    fruit(i === 1 ? singer.at(new CFrame(0, -0.55, 0)) : singer, i + 1);
+    fruit(singer, i + 1);
   });
   const plinth = s.at(dais);
   oval(plinth, 'Dais', CFrame.identity, new Vector3(9.51, 0.41, 9.51), ivory);
