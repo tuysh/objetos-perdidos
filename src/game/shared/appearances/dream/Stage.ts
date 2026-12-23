@@ -27,7 +27,7 @@ export class Stage {
   readonly actions: Record<string, Action>;
   readonly details: Record<string, Model>;
   readonly parents: Record<string, Instance>;
-  readonly views: Partial<Record<string, CFrame>>;
+  readonly views: Partial<Record<string, { pose: CFrame; focus: Vector3 }>>;
   spawn?: CFrame;
   threshold?: CFrame;
   square?: CFrame;
@@ -171,6 +171,6 @@ export class Stage {
   }
 
   view(key: string, eye: Vector3, target: Vector3) {
-    this.views[key] = this.cf.mul(CFrame.lookAt(eye, target));
+    this.views[key] = { pose: this.cf.mul(CFrame.lookAt(eye, target)), focus: this.cf.mul(target) };
   }
 }

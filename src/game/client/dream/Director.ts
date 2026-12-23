@@ -217,13 +217,14 @@ export class Director {
     return border;
   }
 
-  view(id: string, pose: CFrame) {
+  view(id: string, pose: CFrame, focus: Vector3) {
     const camera = Workspace.CurrentCamera;
     if (!camera || this.mode === 'end' || this.mode === 'cross') {
       return;
     }
     const active = this.take('view');
     const old = camera.CFrame;
+    const behind = camera.Focus;
     const fov = camera.FieldOfView;
     const body = Players.LocalPlayer.Character?.FindFirstChildOfClass('Humanoid');
     const speed = body?.WalkSpeed;
@@ -232,6 +233,9 @@ export class Director {
     }
     camera.CameraType = Enum.CameraType.Scriptable;
     camera.CFrame = pose;
+    // Con una cámara fija Roblox ya no actualiza Focus. Un visor puede estar
+    // al otro lado del Campo y las luces deben seguir al sujeto de la foto.
+    camera.Focus = new CFrame(focus);
     const print = series(id) || id === 'Ninth' || id === 'Contact' ? this.instant() : undefined;
     const wide = id === 'Board' ? 81 : 70;
     camera.FieldOfView = print ? 54 : wide;
@@ -243,6 +247,7 @@ export class Director {
       print?.Destroy();
       camera.FieldOfView = fov;
       camera.CFrame = old;
+      camera.Focus = behind;
       camera.CameraType = Enum.CameraType.Custom;
     };
     task.delay(id === 'Memory' ? 1.38 : 3.26, () => {

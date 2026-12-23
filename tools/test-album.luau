@@ -27,6 +27,7 @@ avatar.PrimaryPart = root
 player.Character = avatar
 local camera = part("Camera", "TestCamera", game.Workspace)
 camera.ViewportSize = r.Vector2.new(1280, 720)
+camera.Focus = r.CFrame.new(4, 5, 6)
 camera.FieldOfView = 75
 game.Workspace.CurrentCamera = camera
 local keys = r.Enum.KeyCode
@@ -273,7 +274,7 @@ assert(text[1] == story.lines.Count)
 click("tab_memory")
 local view = panel:FindFirstChildWhichIsA("ViewportFrame", true)
 assert(view and not view.Bedroom:FindFirstChild("Lookout") and not view.Bedroom:FindFirstChild("Darkroom"))
-assert((view.Camera.CFrame.Position - rooms.Bedroom.views.Bed.Position).Magnitude < 0.001)
+assert((view.Camera.CFrame.Position - rooms.Bedroom.views.Bed.pose.Position).Magnitude < 0.001)
 assert(view.Bedroom:FindFirstChildWhichIsA("BasePart", true).LocalTransparencyModifier == 0)
 click("tab_audio")
 local film = game.Lighting.DreamFilmColorCorrectionEffect
@@ -344,10 +345,17 @@ for name, room in rooms do
 		local floor = other.model:FindFirstChildWhichIsA("BasePart", true)
 		assert((floor.LocalTransparencyModifier == 1) == (id ~= name))
 	end
-	for id, pose in room.views do
-		update:Fire({ kind = "View", id = id, pose = pose })
+	for id, view in room.views do
+		local prior, fov = camera.Focus, camera.FieldOfView
+		update:Fire({ kind = "View", id = id, pose = view.pose, focus = view.focus })
 		assert(hp.WalkSpeed == 0)
+		assert((camera.Focus.Position - view.focus).Magnitude < 0.001)
+		assert((view.focus - camera.CFrame.Position).Unit:Dot(camera.CFrame.LookVector) > 0.999)
+		if id == "Contact" or id:sub(1, 5) == "Print" then
+			assert(camera.FieldOfView == 54)
+		end
 		key(keys.ButtonB)
+		assert(camera.Focus == prior and camera.FieldOfView == fov)
 		assert(hp.WalkSpeed == 16 and camera.CameraType == r.Enum.CameraType.Custom)
 	end
 end

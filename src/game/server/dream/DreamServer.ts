@@ -88,9 +88,9 @@ class Chapter {
     if (line) {
       update.fireAll({ kind: 'Line', id: line, actor });
     }
-    const pose = this.rooms.Bedroom.views.Bed;
-    if (line === 'Memory' && pose) {
-      update.fireClient(actor, { kind: 'View', id: line, pose });
+    const view = this.rooms.Bedroom.views.Bed;
+    if (line === 'Memory' && view) {
+      update.fireClient(actor, { kind: 'View', id: line, ...view });
     }
   }
 
@@ -135,9 +135,9 @@ class Chapter {
     } else {
       update.fireClient(player, { kind: 'Line', id: line });
     }
-    const pose = room.views[id];
-    if (pose) {
-      update.fireClient(player, { kind: 'View', id, pose });
+    const view = room.views[id];
+    if (view) {
+      update.fireClient(player, { kind: 'View', id, ...view });
     }
   }
 

@@ -193,7 +193,7 @@ export type DreamUpdate =
   | { kind: 'Fade'; room: SceneId; ticket: number; position: Vector3 }
   | { kind: 'Stay' }
   | { kind: 'Line'; id: string; actor?: Player }
-  | { kind: 'View'; id: string; pose: CFrame }
+  | { kind: 'View'; id: string; pose: CFrame; focus: Vector3 }
   | { kind: 'Song'; notes: number[]; start: number }
   | { kind: 'Key'; id: number; index: number }
   | { kind: 'Finale'; threshold: CFrame };

@@ -118,7 +118,7 @@ class DreamClient {
         break;
       case 'View':
         this.motion.show(event.id);
-        this.director.view(event.id, event.pose);
+        this.director.view(event.id, event.pose, event.focus);
         break;
       case 'Finale':
         this.captions.clear();

@@ -157,5 +157,5 @@ export function buildBedroom(s: Stage, beds: number) {
   s.spawn = s.cf.mul(new CFrame(0, 0, 8));
   s.model.SetAttribute('Photo', s.cf.mul(CFrame.lookAt(new Vector3(1, 6.7, 15), new Vector3(0, 5, -9))));
   s.view('Bed', new Vector3(12, 3.61, -5), new Vector3(-11, 3, 0));
-  s.model.SetAttribute('Memory', s.views.Bed);
+  s.model.SetAttribute('Memory', s.views.Bed?.pose);
 }

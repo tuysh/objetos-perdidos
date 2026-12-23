@@ -64,6 +64,10 @@ local function receive(p, msg)
 	local ticket = msg.ticket
 	local info = status[p]
 	info[op] = snapshot(value)
+	if op == "View" then
+		local aim = msg.focus - msg.pose.Position
+		assert(aim.Magnitude > 0.01 and aim.Unit:Dot(msg.pose.LookVector) > 0.999)
+	end
 	if op == "Stay" then
 		info.Stay = true
 	end
