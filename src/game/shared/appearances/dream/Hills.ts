@@ -49,6 +49,9 @@ function height(x: number, z: number) {
   if (x >= 70 || z >= 70) {
     return 8;
   }
+  if (x < VIGIL.west && z >= -90) {
+    return 12 + 4 * math.sin(0.047 * z);
+  }
   if (x <= -70 && x >= VIGIL.west && z >= -90) {
     const side = math.max(0, math.abs(z - 10) - 20);
     const back = math.max(0, -x - 205);
@@ -158,7 +161,7 @@ export function build(s: Stage) {
     new Vector3(97, 46, -155),
     new Vector3(-37, 72, -210),
     new Vector3(18, 64, 148),
-    new Vector3(-164, 43, 42),
+    new Vector3(-179, 56, 68),
     new Vector3(178, 54, 21),
   ];
   for (let i = 1; i <= pList.size(); i++) {

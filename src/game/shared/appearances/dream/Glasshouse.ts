@@ -97,7 +97,14 @@ function fruit(s: Stage, id: number) {
     oval(s, 'Scale', dot, new Vector3(0.44, 0.26, 0.48), chalk);
   }
   seed(s, new Vector3(0, 3.29, 1.92), 1.68);
-  const halo = oval(s, 'Chime', new CFrame(0, 0.146, 0), new Vector3(6, 0.19, 6), gold, neon);
+  const halo = oval(
+    s,
+    'Chime',
+    new CFrame(0, id === 2 ? 0.696 : 0.146, 0),
+    new Vector3(6, 0.19, 6),
+    gold,
+    neon,
+  );
   halo.SetAttribute('Petal', id);
   s.lamp(halo, petals, 10, 0);
   s.box('Pedestal', 0, 1.6, 0, 2.64, 3.24, 2.57, ink, true).Transparency = 1;
@@ -141,7 +148,8 @@ export function glasshouse(room: Stage) {
   }
   book.action('Song', 0, 4, 0.51, 7);
   steps.forEach((p, i) => {
-    fruit(s.at(new CFrame(p), 'Singer'), i + 1);
+    const singer = s.at(new CFrame(p), 'Singer');
+    fruit(i === 1 ? singer.at(new CFrame(0, -0.55, 0)) : singer, i + 1);
   });
   const plinth = s.at(dais);
   oval(plinth, 'Dais', CFrame.identity, new Vector3(9.51, 0.41, 9.51), ivory);

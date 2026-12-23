@@ -10,6 +10,10 @@ import type { Score } from './Score';
 import type { SoundHints } from './SoundHints';
 
 const sounds: Partial<Record<string, string>> = {
+  Caught: 'heartbeat',
+  Wrong: 'glitch',
+  Petal: 'ui.fragment',
+  Feather: 'ui.fragment',
   Eco: 'voice.eco',
   House: 'voice.eco',
   Note: 'ui.page',

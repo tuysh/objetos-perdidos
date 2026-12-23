@@ -19,6 +19,7 @@ import { Presence } from './Presence';
 import { Score } from './Score';
 import { Sight } from './Sight';
 import { SoundHints } from './SoundHints';
+import { Trials } from './Trials';
 
 class DreamClient {
   private readonly sight = new Sight();
@@ -26,6 +27,7 @@ class DreamClient {
   private readonly film = new Film();
   private readonly mix = new Mix();
   private readonly score = new Score(this.mix);
+  private readonly trials = new Trials(this.score);
   private readonly hints = new SoundHints();
   private readonly motion = new Motion(this.score, this.hints);
   private readonly ambience = new Ambience(this.score, this.hints);
@@ -68,6 +70,7 @@ class DreamClient {
     this.film.enter(room);
     this.motion.clear();
     this.presence.clear();
+    this.trials.clear();
     if (previous !== room) {
       this.captions.show(places[room], true);
     }
@@ -91,7 +94,16 @@ class DreamClient {
         this.director.release();
         this.captions.line('Stay');
         break;
+      case 'Song':
+        this.trials.listen(event.notes, event.start);
+        break;
+      case 'Key':
+        this.trials.key(event.id, event.index);
+        break;
       case 'Line':
+        if (event.id === 'Wrong' || event.id === 'Petal') {
+          this.trials.stop();
+        }
         this.motion.show(event.id);
         if (
           !this.album.isOpen() &&
@@ -139,6 +151,7 @@ class DreamClient {
       this.home = typeIs(home, 'Vector3') ? home : undefined;
       this.motion.enter(model);
       this.presence.enter(model);
+      this.trials.enter(model);
     }
     const pos = root.Position;
     if (
@@ -149,7 +162,12 @@ class DreamClient {
     ) {
       this.director.fall();
     }
-    this.presence.update(pos, this.data.flags);
+    const note = this.trials.update(
+      pos,
+      this.data.flags,
+      this.director.mode !== undefined || this.album.isOpen(),
+    );
+    this.presence.update(pos, this.data.flags, note);
     this.motion.update(now, pos, this.data.flags, this.data.count);
     if (!this.director.mode && !this.album.isOpen()) {
       this.ambience.approach(pos, this.motion.doors, this.data.count === DREAM.total);
