@@ -1,9 +1,11 @@
 // Solo se animan piezas marcadas del cuarto actual. Cada salida restaura la pose original.
+import { Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
 import type { Marks } from 'game/shared/dream/Album';
 import { litSand, stop } from 'game/shared/dream/Search';
 import * as Footsteps from './Footsteps';
 import { ObjectCues } from './ObjectCues';
+import { Observer } from './Observer';
 import type { Score } from './Score';
 import type { SoundHints } from './SoundHints';
 
@@ -63,6 +65,8 @@ export class Motion {
   private lastHop?: number;
   private spot?: BasePart;
   private nextWave = 0;
+  private readonly observer = new Observer();
+  private removed?: RBXScriptConnection;
   private added?: RBXScriptConnection;
   private refresh?: Model;
 
@@ -76,6 +80,9 @@ export class Motion {
   clear() {
     this.added?.Disconnect();
     this.added = undefined;
+    this.removed?.Disconnect();
+    this.removed = undefined;
+    this.observer.clear();
     this.refresh = undefined;
     for (const entry of this.parts) {
       if (entry.part.Parent) {
@@ -106,9 +113,11 @@ export class Motion {
   enter(model: Model) {
     this.clear();
     // Un cliente con streaming puede recibir las pistas después del suelo.
+    this.removed = model.DescendantRemoving.Connect((p) => this.observer.remove(p));
     this.added = model.DescendantAdded.Connect((p) => {
       if (p.IsA('BasePart')) {
         this.cues.notice(p);
+        this.observer.notice(p);
       }
       const name = p.Name;
       if (
@@ -137,6 +146,7 @@ export class Motion {
 
   private register(part: BasePart) {
     this.cues.notice(part);
+    this.observer.notice(part);
     if (part.Name === 'Passage') {
       this.doors.push(part);
       return;
@@ -282,10 +292,13 @@ export class Motion {
     mirror.model.PivotTo(mirror.origin.add(new Vector3(0, y, z)));
   }
 
-  update(t: number, pos: Vector3, flags: Marks, count: number) {
+  update(t: number, pos: Vector3, flags: Marks, count: number, camera = false) {
     if (this.refresh) {
       this.enter(this.refresh);
     }
+    const face = pos.add(new Vector3(0, 1.42, 0));
+    const view = Workspace.CurrentCamera?.CFrame.Position ?? face;
+    this.observer.update(t, view, camera ? view : face);
     const painting = this.portrait(t, pos, count);
     const feet = this.hop(t, flags, pos);
     this.cues.listen(t, pos);

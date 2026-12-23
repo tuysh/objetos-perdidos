@@ -168,7 +168,7 @@ class DreamClient {
       this.director.mode !== undefined || this.album.isOpen(),
     );
     this.presence.update(pos, this.data.flags, note);
-    this.motion.update(now, pos, this.data.flags, this.data.count);
+    this.motion.update(now, pos, this.data.flags, this.data.count, this.director.mode === 'view');
     if (!this.director.mode && !this.album.isOpen()) {
       this.ambience.approach(pos, this.motion.doors, this.data.count === DREAM.total);
     }
