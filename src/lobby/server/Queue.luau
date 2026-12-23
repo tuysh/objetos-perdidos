@@ -73,7 +73,7 @@ local function blockedReason(): string?
 	return nil
 end
 
-local function launch(group: { Player })
+local function launch(group: { Player }, beds: number)
 	local reason = blockedReason()
 	if reason then
 		notice(group, reason)
@@ -88,7 +88,7 @@ local function launch(group: { Player })
 	local options = Instance.new("TeleportOptions")
 	options.ShouldReserveServer = true
 	-- La partida lleva los modificadores del primero que entró al cuarto (Run.readMods)
-	options:SetTeleportData({ mods = Boards.mods(group[1]) })
+	options:SetTeleportData({ mods = Boards.mods(group[1]), beds = beds })
 	local ok, err = pcall(function()
 		TeleportService:TeleportAsync(Places.GAME, group, options)
 	end)
@@ -145,7 +145,7 @@ local function tick(q: RoomQueue)
 	end
 	if now >= q.countdownEndsAt :: number then
 		q.countdownEndsAt = nil
-		launch(party(q))
+		launch(party(q), q.room.size)
 		refreshMembers(q) -- los que viajaron salen; los que sobraron vuelven a esperar
 	end
 end
