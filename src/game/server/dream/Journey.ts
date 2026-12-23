@@ -1,7 +1,15 @@
 // Todo el grupo conserva los hallazgos, incluso si se marcha quien los encontró.
 // Las operaciones son síncronas. Dos interacciones simultáneas otorgan un solo hallazgo.
 import { DREAM } from 'game/shared/Config';
-import { type AlbumData, DISCOVERY, hasPhoto, type Marks } from 'game/shared/dream/Album';
+import {
+  type AlbumData,
+  DISCOVERY,
+  developed,
+  hasPhoto,
+  type Marks,
+  remaining,
+  series,
+} from 'game/shared/dream/Album';
 import type { DreamMap, Exit, SceneId } from 'game/shared/dream/Map';
 
 export interface Change {
@@ -54,6 +62,17 @@ export class Journey {
   }
 
   visible(id: string): boolean {
+    if (id === 'Ninth') {
+      return developed(this.flags);
+    }
+    if (id === 'Feather' || id === 'Petal') {
+      return this.flags[id] === true;
+    }
+    for (const prefix of ['Proof', 'Negative', 'Evidence']) {
+      if (id.sub(1, prefix.size()) === prefix) {
+        return this.flags[`Print${id.sub(prefix.size() + 1)}`] === true;
+      }
+    }
     if (id === 'Latch') {
       return this.count < DREAM.total;
     }
@@ -90,7 +109,7 @@ export class Journey {
     if (id === 'Song' || id === 'Petal1' || id === 'Petal2' || id === 'Petal3') {
       return !this.flags.Petal;
     }
-    if (this.needs.has(id) || id === 'Llave' || id === 'Window' || id === 'EnterHouse') {
+    if (this.needs.has(id) || id === 'Ninth' || id === 'Llave' || id === 'Window' || id === 'EnterHouse') {
       return this.visible(id);
     }
     if (id === 'Chair' || id === 'Lift') {
@@ -168,6 +187,18 @@ export class Journey {
   act(id: string): Change {
     if (!this.available(id)) {
       return {};
+    }
+    const sign = series(id);
+    if (sign) {
+      const changed = !this.flags[id];
+      this.flags[id] = true;
+      if (changed && remaining(this.flags, sign).isEmpty()) {
+        this.signal(sign);
+      }
+      return { line: id, changed };
+    }
+    if (id === 'Ninth') {
+      return { line: id };
     }
     if (id === 'Table') {
       return this.offer();

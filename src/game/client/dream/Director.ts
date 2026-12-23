@@ -4,6 +4,7 @@ import * as Ui from 'common/client/ui';
 import * as Sfx from 'common/shared/Sfx';
 import { Colors } from 'common/shared/Theme';
 import { DREAM } from 'game/shared/Config';
+import { series } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { Remotes } from 'game/shared/Remotes';
 import { album as copy } from 'game/shared/story/Dream';
@@ -179,6 +180,43 @@ export class Director {
     });
   }
 
+  private instant() {
+    const border = Ui.make(
+      'Frame',
+      {
+        Name: 'Instant',
+        Size: UDim2.fromScale(1, 1),
+        BackgroundTransparency: 1,
+      },
+      this.gui,
+    );
+    function paper(x: number, y: number, w: number, h: number) {
+      Ui.make(
+        'Frame',
+        {
+          BackgroundColor3: Colors.paper,
+          BorderSizePixel: 0,
+          Position: UDim2.fromScale(x, y),
+          Size: UDim2.fromScale(w, h),
+        },
+        border,
+      );
+    }
+    paper(0, 0, 1, 0.036);
+    paper(0, 0.924, 1, 0.076);
+    for (const x of [0, 0.981]) {
+      paper(x, 0, 0.019, 1);
+    }
+    this.veil.BackgroundColor3 = Colors.night;
+    this.fade(0.94, 0.09);
+    task.delay(0.14, () => {
+      if (border.Parent) {
+        this.fade(0, 0.35);
+      }
+    });
+    return border;
+  }
+
   view(id: string, pose: CFrame) {
     const camera = Workspace.CurrentCamera;
     if (!camera || this.mode === 'end' || this.mode === 'cross') {
@@ -194,12 +232,15 @@ export class Director {
     }
     camera.CameraType = Enum.CameraType.Scriptable;
     camera.CFrame = pose;
-    camera.FieldOfView = id === 'Board' ? 81 : 70;
+    const print = series(id) || id === 'Ninth' ? this.instant() : undefined;
+    const wide = id === 'Board' ? 81 : 70;
+    camera.FieldOfView = print ? 54 : wide;
     this.skip.Visible = id !== 'Memory';
     this.cleanup = () => {
       if (body?.Parent && speed !== undefined) {
         body.WalkSpeed = speed;
       }
+      print?.Destroy();
       camera.FieldOfView = fov;
       camera.CFrame = old;
       camera.CameraType = Enum.CameraType.Custom;

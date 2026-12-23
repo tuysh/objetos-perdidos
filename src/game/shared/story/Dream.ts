@@ -1,10 +1,11 @@
 // Las mismas ocho cosas, las notas de Sol y la voz de Eco que en el refugio.
 import { fragmentById, solNoteFragmentId } from 'common/shared/Fragments';
 import { DREAM } from 'game/shared/Config';
-import { type AlbumData, DISCOVERY, hasPending, hasPhoto } from 'game/shared/dream/Album';
+import { type AlbumData, DISCOVERY, hasPending, hasPhoto, series } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { ECO_HOUSE } from './EcoLines';
 import { COUNT_WARNING } from './SolCopy';
+import { exposures, wings } from './Vigil';
 import { POOL_CLOSED } from './WorldCopy';
 
 export const places: Record<SceneId, string> = {
@@ -97,6 +98,7 @@ export const hints: Record<SceneId, string> = {
 };
 
 export const lines = {
+  ...exposures,
   Repeat: 'Pide la canción en el atril. Las setas se acuerdan de cada nota.',
   Wait: 'Aún está cantando. Espera la última nota.',
   Wrong: 'Ese ojo no se abrió. Vuelve a escuchar la canción en el atril.',
@@ -194,6 +196,12 @@ const nextHint = {
 };
 
 export function prompt(id: string, pending = false): [string, string] {
+  if (series(id)) {
+    return [wings.picture, wings.camera];
+  }
+  if (id === 'Ninth') {
+    return [wings.see, wings.ninth];
+  }
   if (id === 'Table' && pending) {
     id = 'Give';
   }

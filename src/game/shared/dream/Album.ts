@@ -38,3 +38,34 @@ export function hasPending(data: Pick<AlbumData, 'found' | 'delivered'>) {
   }
   return false;
 }
+
+export type SideRoom = keyof Discoveries;
+export type Sign = 'Feather' | 'Petal';
+export const negatives: Record<Sign, SideRoom[]> = {
+  Feather: ['Hall', 'School', 'Gallery', 'Station'],
+  Petal: ['Pool', 'Park', 'Party', 'Beach'],
+};
+export const signs: Sign[] = ['Feather', 'Petal'];
+
+export function remaining(flags: Marks, sign: Sign) {
+  return negatives[sign].filter((id) => !flags[`Print${id}`]);
+}
+
+export function series(id: string) {
+  for (const sign of signs) {
+    for (const name of negatives[sign]) {
+      if (id === `Print${name}`) {
+        return sign;
+      }
+    }
+  }
+  return undefined;
+}
+
+export function developed(flags: Marks) {
+  return remaining(flags, 'Feather').isEmpty() && remaining(flags, 'Petal').isEmpty();
+}
+
+export function complete(flags: Marks) {
+  return flags.Petal === true && flags.Feather === true;
+}
