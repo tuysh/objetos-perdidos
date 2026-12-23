@@ -358,8 +358,11 @@ end)
 update:Fire({ kind = "Fade", room = "Bedroom", ticket = 15, position = rooms.Bedroom.spawn.Position })
 assert(last == "Ready" and number == 15 and probes == 4)
 arrive("Bedroom")
+local tones = {}
 for name, room in rooms do
 	arrive(name)
+	assert(film.Enabled and not scan.Visible and lens.NearIntensity == 0)
+	tones[name] = { tint = film.TintColor, saturation = film.Saturation, focus = lens.FocusDistance }
 	assert((game.Workspace:FindFirstChild("Gardener") ~= nil) == (name == "Park"))
 	assert((game.Workspace:FindFirstChild("Sentinel") ~= nil) == (name == "Field"))
 	for id, other in rooms do
@@ -380,7 +383,33 @@ for name, room in rooms do
 		assert(hp.WalkSpeed == 16 and camera.CameraType == r.Enum.CameraType.Custom)
 	end
 end
+-- Al viajar, Foto toma el color de la sala. El filtro elegido y la mezcla son personales.
+assert(tones.Pool.tint == tones.Beach.tint and tones.Park.tint == tones.Station.tint)
+assert(tones.Pool.tint ~= tones.Park.tint and tones.Field.tint ~= tones.Hall.tint)
+assert(tones.Field.focus > tones.Hall.focus)
+local function switchFilm(label)
+	key(keys.C)
+	changed[panel].Visible:Fire()
+	click("tab_audio")
+	click("Film")
+	assert(button("Film").Text == label)
+	actions.UiBack("UiBack", r.Enum.UserInputState.Begin)
+	changed[panel].Visible:Fire()
+end
+switchFilm(story.album.soft)
+arrive("Pool")
+assert(film.Saturation == tones.Pool.saturation / 2 and not scan.Visible)
+switchFilm(story.album.tape)
+arrive("Park")
+assert(film.TintColor == r.Color3.fromRGB(255, 245, 235) and not glow.Enabled)
+assert(gui.DreamFilm.Scanlines == scan and scan.Visible)
+switchFilm(story.album.off)
 arrive("Field")
+assert(not film.Enabled and not glow.Enabled and not lens.Enabled and not gui.DreamFilm.Enabled)
+assert(game.Lighting.EnvironmentSpecularScale == baseSpecular)
+switchFilm(story.album.rich)
+assert(film.TintColor == tones.Field.tint and not scan.Visible and glow.Enabled)
+assert(game.SoundService.DreamAmbience.Music.Volume == 0.75)
 local house = rooms.Field.model.House
 local shape = house.BehindGlass
 local function silhouette(visible)
@@ -420,4 +449,4 @@ assert(not gui.DreamCut:FindFirstChild("Credits"))
 assert(film.Enabled and gui.DreamFilm.Enabled)
 assert(camera.FieldOfView == 75 and root.LocalTransparencyModifier == 0)
 assert(game.SoundService.DreamEffects.World.Volume == 1 and game.SoundService.DreamAmbience.Music.Volume == 0.75)
-print("Álbum, fotos, ocho notas, pistas, mando, llegada y regreso desde los créditos.")
+print("Álbum, fotos, ocho notas, cuatro filtros entre salas, pistas, mando, llegada y regreso desde los créditos.")
