@@ -1465,5 +1465,6 @@ export const DREAM = {
   actionCooldown: 0.35,
   syncCooldown: 1,
   exitCooldown: 4,
+  houseVoiceRange: 60, // (no está en el anexo) deja leer a Eco antes de alcanzar el pomo
   total: LOST_ITEMS.size(),
 };

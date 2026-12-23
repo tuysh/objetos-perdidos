@@ -1,0 +1,266 @@
+// El jugador confirma que ya ve suelo. El servidor elige la salida y concede el hallazgo al llegar.
+import { PhysicsService, Players, Workspace } from '@rbxts/services';
+import type { Stage } from 'game/shared/appearances/dream/Stage';
+import { DREAM } from 'game/shared/Config';
+import { hasPhoto } from 'game/shared/dream/Album';
+import type { SceneId } from 'game/shared/dream/Map';
+import { Remotes } from 'game/shared/Remotes';
+import type { Journey } from './Journey';
+import * as Passages from './Passages';
+import type { Rooms } from './World';
+
+type Step = ReturnType<typeof Passages.at>;
+interface Traveler extends Passages.Watcher {
+  room: SceneId;
+  character: Model;
+  root: BasePart;
+  body: Humanoid;
+  moving: boolean;
+  after: number;
+  nextAction: number;
+  blocked?: Step;
+  ticket?: number;
+  loaded?: boolean;
+  ending?: boolean;
+  heardHouse?: boolean;
+}
+
+const GROUP = 'Dreamers';
+const update = Remotes.DreamUpdate;
+
+function place(state: Traveler, cf: CFrame) {
+  state.root.AssemblyLinearVelocity = Vector3.zero;
+  state.root.AssemblyAngularVelocity = Vector3.zero;
+  state.character.PivotTo(cf.mul(new CFrame(0, 3.4, 0)));
+}
+
+export class Travel {
+  private readonly people = new Map<Player, Traveler>();
+  private readonly lives = new Map<Player, number>();
+  private serial = 0;
+
+  constructor(
+    private readonly rooms: Rooms,
+    private readonly run: Journey,
+    private readonly onChange: (line: string | undefined, player: Player) => void,
+  ) {}
+
+  start() {
+    if (!PhysicsService.IsCollisionGroupRegistered(GROUP)) {
+      PhysicsService.RegisterCollisionGroup(GROUP);
+    }
+    PhysicsService.CollisionGroupSetCollidable(GROUP, GROUP, false);
+  }
+
+  leave(player: Player) {
+    this.people.delete(player);
+    this.lives.delete(player);
+  }
+
+  spawn(player: Player) {
+    if (player.Parent !== Players) {
+      return;
+    }
+    const life = (this.lives.get(player) ?? 0) + 1;
+    this.lives.set(player, life);
+    this.people.delete(player);
+    const [ok, err] = pcall(() => player.LoadCharacterAsync());
+    if (this.lives.get(player) !== life || player.Parent !== Players) {
+      return;
+    }
+    const retry = () =>
+      task.delay(DREAM.respawn, () => {
+        if (this.lives.get(player) === life) {
+          this.spawn(player);
+        }
+      });
+    const character = player.Character;
+    const body = character?.FindFirstChildOfClass('Humanoid');
+    const root = character?.FindFirstChild('HumanoidRootPart');
+    if (!ok || !character || !body || body.Health <= 0 || !root?.IsA('BasePart')) {
+      if (!ok) {
+        warn('[Dream] LoadCharacterAsync', err);
+      }
+      retry();
+      return;
+    }
+    for (const part of character.GetDescendants()) {
+      if (part.IsA('BasePart')) {
+        part.CollisionGroup = GROUP;
+      }
+    }
+    body.Died.Once(retry);
+    const state: Traveler = { room: 'Field', character, root, body, moving: true, after: 0, nextAction: 0 };
+    this.people.set(player, state);
+    this.reset(player, state);
+  }
+
+  private reset(player: Player, state: Traveler) {
+    state.pause = undefined;
+    state.blocked = undefined;
+    const pose = Passages.landing(this.rooms.Field);
+    place(state, pose);
+    state.root.Anchored = false;
+    state.moving = false;
+    state.room = 'Field';
+    state.after = os.clock() + DREAM.reentry;
+    update.fireClient(player, { kind: 'Here', room: 'Field', pose });
+  }
+
+  ready(player: Player) {
+    const state = this.people.get(player);
+    if (
+      state &&
+      !state.moving &&
+      state.body.Health > 0 &&
+      state.root.Parent === state.character &&
+      player.Character === state.character
+    ) {
+      return state;
+    }
+    return undefined;
+  }
+
+  confirm(player: Player, ticket: unknown) {
+    if (
+      !typeIs(ticket, 'number') ||
+      !(ticket > 0 && ticket <= this.serial) ||
+      ticket !== math.floor(ticket)
+    ) {
+      return;
+    }
+    const state = this.people.get(player);
+    if (state?.ticket === ticket && state.moving) {
+      state.loaded = true;
+    }
+  }
+
+  move(player: Player, step?: Step) {
+    const state = this.ready(player);
+    if (!state || os.clock() < state.after) {
+      return;
+    }
+    if (!step && (state.room === 'Bedroom' || !hasPhoto(this.run.flags))) {
+      return;
+    }
+    if (step && Passages.at(this.rooms[state.room], state.root.Position) !== step) {
+      return;
+    }
+    state.pause = undefined;
+    const origin = state.room;
+    const dest = step?.room ?? 'Bedroom';
+    const arrival = Passages.landing(this.rooms[dest], step?.port);
+    this.serial++;
+    state.ticket = this.serial;
+    state.moving = true;
+    state.loaded = false;
+    state.root.Anchored = true;
+    update.fireClient(player, { kind: 'Fade', room: dest, ticket: state.ticket, position: arrival.Position });
+    const start = os.clock();
+    const [ok] = pcall(() => {
+      if (Workspace.StreamingEnabled) {
+        player.RequestStreamAroundAsync(arrival.Position, DREAM.streamTimeout);
+      }
+    });
+    while (ok && this.people.get(player) === state && os.clock() - start < DREAM.streamTimeout) {
+      if (state.loaded && os.clock() - start >= DREAM.fade) {
+        break;
+      }
+      task.wait();
+    }
+    if (this.people.get(player) !== state || !state.root.Parent) {
+      return;
+    }
+    state.moving = false;
+    state.ticket = undefined;
+    state.after = os.clock() + DREAM.reentry;
+    if (state.body.Health <= 0 || !ok || !state.loaded) {
+      state.blocked = step;
+      state.root.Anchored = false;
+      update.fireClient(player, { kind: 'Stay' });
+      return;
+    }
+    place(state, arrival);
+    state.root.Anchored = false;
+    state.room = dest;
+    update.fireClient(player, { kind: 'Here', room: dest, pose: arrival });
+    const result = this.run.arrive(origin, step?.id !== undefined ? step : undefined);
+    if (result.changed) {
+      this.onChange(result.line, player);
+    }
+  }
+
+  // Cada jugador abre su propia puerta. El resto puede seguir buscando recuerdos.
+  finish(player: Player) {
+    const state = this.ready(player);
+    const field = this.rooms.Field;
+    const threshold = field.threshold;
+    if (!state || !threshold || state.room !== 'Field' || this.run.count !== DREAM.total) {
+      return;
+    }
+    if (!Passages.inReach(field, field.actions.EnterHouse, state.root.Position)) {
+      return;
+    }
+    state.moving = true;
+    state.ending = true;
+    state.root.Anchored = true;
+    place(state, threshold.mul(new CFrame(0, 0, 5.7)));
+    update.fireClient(player, { kind: 'Finale', threshold });
+    task.delay(DREAM.doorTime, () => {
+      if (this.people.get(player) === state && state.ending && state.root.Parent) {
+        place(state, threshold.mul(new CFrame(0, 0, -3)));
+      }
+    });
+  }
+
+  ending(player: Player) {
+    return this.people.get(player)?.ending === true;
+  }
+
+  stay(player: Player) {
+    const state = this.people.get(player);
+    if (state?.ending && state.body.Health > 0) {
+      state.ending = false;
+      this.reset(player, state);
+    }
+  }
+
+  tick(discover: (player: Player, room: Stage, id: string) => void) {
+    for (const [player] of this.people) {
+      const state = this.ready(player);
+      if (!state || os.clock() < state.after) {
+        continue;
+      }
+      const room = this.rooms[state.room];
+      const pos = state.root.Position;
+      const step = Passages.at(room, pos);
+      if (state.blocked && state.blocked === step) {
+        continue;
+      }
+      state.blocked = undefined;
+      const open = this.run.count === DREAM.total;
+      const grounded = state.body.FloorMaterial !== Enum.Material.Air;
+      if (pos.Y < DREAM.rescue || pos.sub(room.cf.Position).Magnitude > DREAM.spacing / 2) {
+        this.reset(player, state);
+        update.fireClient(player, { kind: 'Line', id: 'Fell' });
+      } else if (state.room === 'Field' && Passages.beyondFence(room, pos, open)) {
+        this.reset(player, state);
+        update.fireClient(player, { kind: 'Line', id: 'Fence' });
+      } else if (step) {
+        task.spawn(() => this.move(player, step));
+      } else if (!this.run.flags.Skip && grounded && Passages.onSquare(room, pos)) {
+        discover(player, room, 'Skip');
+      } else if (!this.run.flags.Reflection && Passages.paused(room, state, pos, grounded, os.clock())) {
+        discover(player, room, 'Reflection');
+      } else if (
+        open &&
+        !state.heardHouse &&
+        room.threshold &&
+        pos.sub(room.threshold.Position).Magnitude < DREAM.houseVoiceRange
+      ) {
+        state.heardHouse = true;
+        update.fireClient(player, { kind: 'Line', id: 'House' });
+      }
+    }
+  }
+}

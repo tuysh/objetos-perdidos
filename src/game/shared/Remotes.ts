@@ -4,6 +4,8 @@
 // Lo que manda el cliente llega al servidor como `unknown` (Net): el servidor lo revisa antes de usarlo.
 import { ClientToServer, ServerToClient } from 'common/shared/Net';
 import type { ItemTier } from 'game/shared/Config';
+import type { AlbumData } from 'game/shared/dream/Album';
+import type { SceneId } from 'game/shared/dream/Map';
 import type { HitCause } from 'game/shared/WorldState';
 
 const FOLDER = 'Remotes';
@@ -183,7 +185,20 @@ export type SewerUpdate =
       lines: string[];
     };
 
+// El cliente del capítulo confirma una carga. Los destinos y los hallazgos los calcula el servidor.
+export type DreamIntent = 'Sync' | 'Photo' | 'Ready' | 'Stay' | 'Lobby';
+export type DreamUpdate =
+  | { kind: 'Album'; data: AlbumData }
+  | { kind: 'Here'; room: SceneId; pose: CFrame }
+  | { kind: 'Fade'; room: SceneId; ticket: number; position: Vector3 }
+  | { kind: 'Stay' }
+  | { kind: 'Line'; id: string; actor?: Player }
+  | { kind: 'View'; id: string; pose: CFrame }
+  | { kind: 'Finale'; threshold: CFrame };
+
 export const Remotes = {
+  DreamIntent: new ClientToServer<[operation: DreamIntent, ticket?: number]>(FOLDER, 'DreamIntent'),
+  DreamUpdate: new ServerToClient<[event: DreamUpdate]>(FOLDER, 'DreamUpdate'),
   // Excavación y objetos
   Dig: new ClientToServer(FOLDER, 'Dig'), // golpe de pala donde está el jugador
   // Modo difícil: lo que el jugador quiere (agacharse, correr) y la lámpara. El servidor decide la velocidad.

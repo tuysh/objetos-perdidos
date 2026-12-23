@@ -13,3 +13,4 @@
 - Los nombres y descripciones de objetos, Eco, los pijamas, el mobiliario, los controles y el audio se comparten. Se conservan los identificadores de Roblox, los atlas, los 27 fragmentos y las claves de guardado.
 - Los valores de exploración proceden del capítulo de Luau en `c2ae6e7`. La referencia para las pistas de la casa y las 3:17 es el apartado 16 de [diseño](diseno-loop.md).
 - A confirmar en una prueba de grupo, se propone el capítulo como primera opción del vestíbulo, con normal y difícil accesibles desde el mismo tablero. Un servidor de supervivencia nunca arranca el capítulo por un cambio de modo en caliente.
+- A confirmar en Studio, Eco habla a 60 studs de la puerta para dar tiempo a leer su frase al subir por la pasarela.
