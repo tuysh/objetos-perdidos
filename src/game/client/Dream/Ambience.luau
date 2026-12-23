@@ -47,6 +47,7 @@ local function hint(part,room)
 		local sound = Sfx.make(cue[1],part,options)
 		local start = sound.PlaybackRegion.Min+cue[4]
 		sound.PlaybackRegion = NumberRange.new(start,start+3.25*cue[3])
+		sound.LoopRegion = sound.PlaybackRegion
 		sound.Volume = 0
 		sound:Play()
 		Tween:Create(sound,TweenInfo.new(0.16),{Volume=cue[2]}):Play()

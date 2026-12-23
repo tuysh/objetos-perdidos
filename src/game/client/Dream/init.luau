@@ -68,6 +68,7 @@ function Dream.start()
 		local now = os.clock()
 		if not room or now-last<1/30 then return end
 		last = now
+		Score.update()
 		local character = Players.LocalPlayer.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if director.mode=="end" or not root then

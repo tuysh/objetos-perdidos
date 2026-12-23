@@ -158,7 +158,7 @@ function Motion.update(t,pos,flags,count)
 	local painting = portrait(t,pos,count)
 	local feet,jump = hop(t,flags,pos)
 	listen(t,pos)
-	local crest,distance = nil,36
+	local crest,waveRange = nil,36
 	if Motion.mirror then
 		local initial = math.clamp(pos.Z-Motion.origin.Position.Z,-4,4)
 		local z,y = initial,0
@@ -199,7 +199,7 @@ function Motion.update(t,pos,flags,count)
 			p.CFrame = cf*CFrame.new(2.87*swell,0,0)
 			if t>=Motion.nextWave and swell>0.89 then
 				local d = (cf.Position-pos).Magnitude
-				if d<distance then crest,distance = p,d end
+				if d<waveRange then crest,waveRange = p,d end
 			end
 		elseif k=="Watching" then
 			p.Transparency = if (cf.Position-pos).Magnitude<54 then 1 else 0

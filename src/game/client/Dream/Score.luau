@@ -41,7 +41,7 @@ local function play(piece)
 		sound.Volume = 0
 		sound:Play()
 	end
-	piece.playing,piece.paused = true,false
+	piece.playing,piece.paused,piece.finishing = true,false,false
 	fade(sound,piece.level)
 end
 
@@ -94,6 +94,18 @@ function Score.quiet(on)
 	Score.silent = on
 	fade(bed,if on then 0 else 1)
 	if not on and current and not current.playing then play(current) end
+end
+
+-- El vals y la caja de música se grabaron para enlazar los extremos. Mide
+-- sobre la reproducción real, incluidas las esperas de red y las pausas.
+function Score.update()
+	if not current or not current.playing or current.finishing then return end
+	local sound = current.sound
+	local left = (sound.PlaybackRegion.Max-sound.TimePosition)/sound.PlaybackSpeed
+	if left<2.6 then
+		current.finishing = true
+		fade(sound,0,math.max(0.05,left-0.08))
+	end
 end
 
 function Score.prepare(name)

@@ -16,7 +16,7 @@ local tabs = {
 }
 
 local fullTabs = table.clone(tabs)
-table.insert(fullTabs,#fullTabs,{ id="memory",label=Copy.memoryTab })
+table.insert(fullTabs,{ id="memory",label=Copy.memoryTab })
 
 local function caption(data,room)
 	local flags = data.flags
