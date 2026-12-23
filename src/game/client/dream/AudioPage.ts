@@ -91,6 +91,7 @@ function volume(body: ScrollingFrame, mix: Mix, key: Channel, order: number) {
 export function audio(body: ScrollingFrame, mix: Mix, hints: SoundHints) {
   const refresh = CHANNELS.map((key, i) => volume(body, mix, key, i + 1));
   const toggle = Ui.row(body, {
+    grow: true,
     title: text.visual,
     description: text.direction,
     height: 96,
@@ -110,6 +111,7 @@ export function audio(body: ScrollingFrame, mix: Mix, hints: SoundHints) {
     },
   });
   Ui.row(body, {
+    grow: true,
     title: text.mix,
     description: text.personal,
     height: 80,

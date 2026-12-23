@@ -43,6 +43,7 @@ function objects(body: ScrollingFrame, data: AlbumData, counter: string) {
   const warning = data.count >= DREAM.total - 1;
   const pending = hasPending(data) ? copy.pending : undefined;
   Ui.row(body, {
+    grow: true,
     title: counter,
     description: warning ? lines.Count : pending,
     height: warning ? 105 : 77,
@@ -53,11 +54,12 @@ function objects(body: ScrollingFrame, data: AlbumData, counter: string) {
     const index = data.delivered[item.id];
     const available = held ? copy.held : copy.missing;
     Ui.row(body, {
+      grow: true,
       title: held ? item.name : copy.unknown,
       description: index !== undefined ? `${copy.returned} · ${index}\n${noteFor(index) ?? ''}` : available,
       dim: !held,
       order: 2 + (index ?? DREAM.total + i + 1),
-      height: index !== undefined ? 130 : 62,
+      height: index !== undefined ? 90 : 62,
     });
   });
 }
@@ -192,18 +194,25 @@ export class Album {
           );
         }
         photo(body, data);
-        Ui.row(body, { title: counter, description: caption(data, this.room), height: 85, order: 3 });
+        Ui.row(body, {
+          grow: true,
+          title: counter,
+          description: caption(data, this.room),
+          height: 85,
+          order: 3,
+        });
       } else if (this.tab === 'memory') {
         photo(body, data, true);
-        Ui.row(body, { title: copy.memory, description: lines.Memory, height: 87, order: 3 });
+        Ui.row(body, { grow: true, title: copy.memory, description: lines.Memory, height: 87, order: 3 });
       } else if (this.tab === 'chart') {
         chart(body, data, this.room);
-        Ui.row(body, { title: copy.chart, description: copy.discovered, height: 91, order: 2 });
+        Ui.row(body, { grow: true, title: copy.chart, description: copy.discovered, height: 91, order: 2 });
       } else {
         objects(body, data, counter);
       }
       if (this.tab === 'photo' || data.count < DREAM.total) {
         Ui.row(body, {
+          grow: true,
           title: places[this.room],
           description: hint(this.room, data),
           height: 105,

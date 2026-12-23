@@ -197,6 +197,7 @@ click("tab_items")
 local text = {}
 for _, label in panel:GetDescendants() do
 	if label:IsA("TextLabel") and label.TextWrapped and label.Parent.Name:match("^Row_") then
+		assert(label.AutomaticSize == r.Enum.AutomaticSize.Y and label.Parent.AutomaticSize == r.Enum.AutomaticSize.Y)
 		text[label.Parent.LayoutOrder] = label.Text
 	end
 end

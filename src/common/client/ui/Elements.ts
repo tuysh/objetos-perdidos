@@ -392,6 +392,7 @@ export interface RowOptions {
   description?: string;
   dim?: boolean; // apagada: algo que no tienes o no se puede
   height?: number;
+  grow?: boolean; // La altura es un mínimo. Reserva todas las líneas al estrechar la pantalla.
   order?: number;
   richText?: boolean;
   action?: {
@@ -460,7 +461,7 @@ export function row(parent: Instance, options: RowOptions): GuiObject {
   );
   make('UITextSizeConstraint', { MaxTextSize: 20 }, title);
   if (options.description !== undefined && options.description !== '') {
-    label(
+    const description = label(
       {
         Text: options.description,
         Size: new UDim2(1, textWidth, 1, -33),
@@ -474,6 +475,12 @@ export function row(parent: Instance, options: RowOptions): GuiObject {
       },
       frame,
     );
+    if (options.grow) {
+      frame.AutomaticSize = Enum.AutomaticSize.Y;
+      description.Size = new UDim2(1, textWidth, 0, 0);
+      description.AutomaticSize = Enum.AutomaticSize.Y;
+      padding(description, 0, 0, 0, 7);
+    }
   }
   if (options.action) {
     button(

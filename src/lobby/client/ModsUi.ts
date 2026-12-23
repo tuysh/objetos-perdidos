@@ -101,6 +101,7 @@ class ModsPanel {
     const selected = mode === this.mode;
     const info = Story.modes[mode];
     Ui.row(this.list, {
+      grow: true,
       title: info.title,
       description: info.desc,
       order,
@@ -125,6 +126,7 @@ class ModsPanel {
     const isChosen = this.chosen.has(modifier.id);
     const achievementName = achievementById.get(modifier.unlockedBy)?.name ?? modifier.unlockedBy;
     Ui.row(this.list, {
+      grow: true,
       title: string.format('%s  ×%.2f', modifier.name, modifier.recordMultiplier),
       description: isUnlocked ? modifier.desc : Story.modsLocked(achievementName),
       dim: !isUnlocked,
