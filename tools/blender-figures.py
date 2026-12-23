@@ -19,6 +19,7 @@ BRASS = {"Bangle", "Ring", "Cord", "Button", "Seal", "Gilt", "Ray", "Hour", "Pin
 EYE = {"Caruncle", "TearFilm", "Pupil", "Pigment", "Fiber", "Limbus", "Sclera", "Iris", "Catchlight", "Tear", "InnerRing", "Gem"}
 FEATHER = {"Flight", "Covert", "Mantle", "Petal", "Rachis"}
 SKIN = {"Arm", "Toe", "Ankle", "Finger", "Thumb", "Palm", "Tendon", "Cheek", "Porcelain", "Neck", "Lid"}
+MUSHROOM = {"Pileus", "Crown", "Fleck", "Stipe", "Volva", "Mycelium", "Lamella", "Suture", "Annulus", "Flesh", "Velum", "Canthus"}
 MATERIALS = {}
 BOX = [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]
 FACES = [(0,3,2,1),(4,5,6,7),(0,1,5,4),(2,3,7,6),(0,4,7,3),(1,2,6,5)]
@@ -48,8 +49,8 @@ def weave(nodes, links, bsdf, name):
     tex.location = (-840, 170)
     bump = nodes.new('ShaderNodeBump')
     bump.location = (-257, 170)
-    bump.inputs['Strength'].default_value = 0.24 if name in FABRIC else 0.095
-    bump.inputs['Distance'].default_value = 0.007 if name in FABRIC else 0.003
+    bump.inputs['Strength'].default_value = 0.24 if name in FABRIC | MUSHROOM else 0.095
+    bump.inputs['Distance'].default_value = 0.009 if name in FABRIC | MUSHROOM else 0.003
     links.new(tex.outputs['Object'], noise.inputs['Vector'])
     links.new(noise.outputs['Fac'], bump.inputs['Height'])
     links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
@@ -80,6 +81,14 @@ def material(name, rgb, emission=False, transparency=0):
         values['Coat Weight'].default_value = 0.13
         values['Subsurface Weight'].default_value = 0.097
         values['Subsurface Scale'].default_value = 0.045
+        weave(tree.nodes, tree.links, shader, name)
+    if name in MUSHROOM:
+        wax = name in {'Pileus', 'Canthus', 'Crown'}
+        values['Coat Weight'].default_value = 0.22 if wax else 0.056
+        values['Coat Roughness'].default_value = 0.27
+        values['Subsurface Weight'].default_value = 0.109
+        values['Subsurface Scale'].default_value = 0.033
+        values['Roughness'].default_value = 0.41 if wax else 0.68
         weave(tree.nodes, tree.links, shader, name)
     if name in EYE:
         values['Coat Weight'].default_value = 0.61
@@ -139,11 +148,11 @@ def make_shapes(source, parent, collection):
         mesh.polygons.foreach_set("use_smooth", [True] * len(ids))
         obj = new_object(name, mesh, collection)
         obj.parent = parent
-        if name in FABRIC | SKIN | FEATHER | {"Nail", "Rim", "Seedhead"}:
+        if name in FABRIC | SKIN | FEATHER | MUSHROOM | {"Nail", "Rim", "Seedhead"}:
             smooth = obj.modifiers.new('Suavizado para primer plano', 'SUBSURF')
             smooth.levels = 1
             smooth.render_levels = 2
-        if name in FABRIC | {"Lid", "Rim"}:
+        if name in FABRIC | {"Lid", "Rim", "Annulus", "Lamella", "Volva"}:
             lining = obj.modifiers.new('Forro', 'SOLIDIFY')
             lining.thickness = 0.007
             lining.offset = -1
@@ -179,7 +188,9 @@ def character(data):
     return collection, controls
 
 
-def studio(scene, angel):
+def studio(scene, character_name):
+    angel = character_name == 'Sentinel'
+    amanita = character_name == 'Amanita'
     collection = bpy.data.collections.new("Estudio")
     scene.collection.children.link(collection)
     scene.world = bpy.data.worlds.new("Anochecer")
@@ -188,6 +199,8 @@ def studio(scene, angel):
     bg.inputs['Color'].default_value = (0.14, 0.22, 0.39, 1)
     bg.inputs['Strength'].default_value = 0.32
     target = Vector((0, 0, 10.8 if angel else 7.1))
+    if amanita:
+        target = Vector((0, 0, 2.49))
     for name, pos, energy, size, color in [
         ("Sur", (-7, -11, 23), 3420, 8, (1, 0.865, 0.723)),
         ("Relleno", (8, -7, 10), 1213, 6, (0.637, 0.739, 1)),
@@ -195,14 +208,20 @@ def studio(scene, angel):
         ("Suelo", (-2, -7, 2), 417, 4, (0.96, 0.583, 0.32)),
     ]:
         lamp = new_object(name, bpy.data.lights.new(name, 'AREA'), collection)
+        if amanita:
+            pos = Vector(pos) * 0.41
+            energy *= 0.17
+            size *= 0.42
         lamp.location = pos
         lamp.rotation_euler = (target - lamp.location).to_track_quat('-Z', 'Y').to_euler()
         lamp.data.energy, lamp.data.size, lamp.data.color = energy, size, color
     camera = new_object('Retrato', bpy.data.cameras.new('Retrato'), collection)
     scene.camera = camera
     camera.location = (2.1, -37.2, 9.4) if angel else (-2.32, -21.7, 6.63)
+    if amanita:
+        camera.location = (-2.31, -12.94, 3.03)
     camera.rotation_euler = (target - camera.location).to_track_quat('-Z', 'Y').to_euler()
-    camera.data.lens = 28 if angel else 29
+    camera.data.lens = 37 if amanita else (28 if angel else 29)
     camera.data.sensor_fit = 'VERTICAL'
     camera.data.passepartout_alpha = 0.91
     scene.view_settings.view_transform = 'AgX'
@@ -238,6 +257,35 @@ def save_glb(path, collection):
     bpy.ops.object.select_all(action='DESELECT')
 
 
+def mottling():
+    # Se guarda el color de intercambio en GLB antes de conectar la variación de tono.
+    for key, mat in MATERIALS.items():
+        tag = key[0]
+        if tag not in MUSHROOM | {'Lid', 'Caruncle', 'Rim', 'Sclera', 'Porcelain', 'Cheek'}:
+            continue
+        tree = mat.node_tree
+        target = tree.nodes.get('Principled BSDF').inputs['Base Color']
+        coord = tree.nodes.get('Texture Coordinate') or tree.nodes.new('ShaderNodeTexCoord')
+        coord.location = (-960, 100)
+        dust = tree.nodes.new('ShaderNodeTexNoise')
+        dust.location = (-700, 620)
+        dust.inputs['Scale'].default_value = 5.6 if tag == 'Pileus' else 17.2
+        dust.inputs['Detail'].default_value = 7.4
+        dust.inputs['Roughness'].default_value = 0.78
+        tree.links.new(coord.outputs['Object'], dust.inputs['Vector'])
+        ramp = tree.nodes.new('ShaderNodeValToRGB')
+        ramp.location = (-400, 615)
+        red = tag in {'Lid', 'Caruncle', 'Sclera', 'Pileus', 'Canthus'}
+        base = target.default_value[:]
+        first, last = ramp.color_ramp.elements
+        first.position, last.position = 0.24, 0.76
+        strength = 0.7 if red else 0.82
+        first.color = (base[0]*strength, base[1]*strength**1.8, base[2]*strength**1.5, 1)
+        last.color = (min(1,base[0]*1.25), min(1,base[1]*1.17), min(1,base[2]*1.19), 1)
+        tree.links.new(dust.outputs['Fac'],ramp.inputs['Fac'])
+        tree.links.new(ramp.outputs['Color'],target)
+
+
 def main():
     directory, name = sys.argv[sys.argv.index('--') + 1:][:2]
     folder = Path(directory)
@@ -245,12 +293,13 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version = 0
     scene = bpy.context.scene
-    scene.name = 'El Vigía' if name == 'Sentinel' else 'La Jardinera'
+    scene.name = {'Sentinel':'El Vigía', 'Gardener':'La Jardinera', 'Amanita':'La cantora'}[name]
     collection, controls = character(source)
-    camera = studio(scene, name == 'Sentinel')
+    camera = studio(scene, name)
     controls['Root']['Chapter'] = 'Objetos Perdidos · Vigilia'
     if os.environ.get('GLB', '1') == '1':
         save_glb(folder / (name + '.glb'), collection)
+    mottling()
     scene.render.filepath = '//' + name + '.png'
     bpy.ops.wm.save_as_mainfile(filepath=str(folder / (name + '.blend')), compress=True)
     if os.environ.get('RENDER', '1') == '1':
@@ -258,8 +307,11 @@ def main():
     if os.environ.get('PORTRAIT') == '1':
         y = 14.31 if name == 'Sentinel' else 10.48
         camera.location = (1.76,-8.3, y-0.44)
+        if name == 'Amanita':
+            y = 3.39
+            camera.location = (1.11,-8.14,2.06)
         camera.rotation_euler = (Vector((0,0,y))-camera.location).to_track_quat('-Z','Y').to_euler()
-        camera.data.lens = 33
+        camera.data.lens = 30 if name == "Amanita" else 33
         scene.render.resolution_y = scene.render.resolution_x
         scene.render.filepath = '//' + name + '-face.png'
         bpy.ops.render.render(write_still=True)

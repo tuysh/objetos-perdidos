@@ -1,4 +1,4 @@
--- Después del build, lune run tools/test-figures [directorio] comprueba las dos
+-- Después del build, lune run tools/test-figures [directorio] comprueba las tres
 -- figuras y, si se especifica un destino, prepara los originales de Blender.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -6,6 +6,7 @@ local serde = require("@lune/serde")
 local r = require("@lune/roblox")
 local test = require("./load-place")("game.rbxlx")
 local make = test.load(test.place.ReplicatedStorage.Game.appearances.dream.Portrait).portrait
+local amanita = test.load(test.place.ReplicatedStorage.Game.appearances.dream.Amanita).amanita
 local directory = process.args[1]
 
 local function rgb(color)
@@ -35,8 +36,7 @@ local function sculpt(surface)
 	return data
 end
 
-local function export(isAngel)
-	local fig = make(isAngel, r.CFrame.identity)
+local function export(fig)
 	local model = fig.base.model
 	local data = { name = model.Name, nodes = {}, parts = {} }
 	local nodes = {}
@@ -79,19 +79,16 @@ local function export(isAngel)
 			parent = parent.Parent
 		end
 		local kind = if p:FindFirstChildOfClass("SpecialMesh") then "Sphere" else p.ClassName
-		table.insert(
-			data.parts,
-			{
-				nodes[parent],
-				p.Name,
-				kind,
-				{ p.CFrame:GetComponents() },
-				xyz(p.Size),
-				rgb(p.Color),
-				p.Material.Name,
-				p.Transparency,
-			}
-		)
+		table.insert(data.parts, {
+			nodes[parent],
+			p.Name,
+			kind,
+			{ p.CFrame:GetComponents() },
+			xyz(p.Size),
+			rgb(p.Color),
+			p.Material.Name,
+			p.Transparency,
+		})
 	end
 	assert(count < 850 and triangles < 60000)
 	if directory then
@@ -101,5 +98,6 @@ local function export(isAngel)
 	model:Destroy()
 end
 
-export(true)
-export(false)
+export(make(true, r.CFrame.identity))
+export(make(false, r.CFrame.identity))
+export(amanita(r.CFrame.identity))

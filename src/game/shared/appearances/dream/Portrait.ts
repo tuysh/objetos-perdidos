@@ -1,6 +1,8 @@
 // Los pivotes y la pose son iguales para las dos versiones. La composición inicial
 // también se usa si el dispositivo no permite mallas editables o agota su presupuesto.
+
 import { gardener } from './Gardener';
+import type { GlassEye } from './GlassEye';
 import { sentinel } from './Sentinel';
 import { Stage } from './Stage';
 import { flecks, lid } from './sculpt/Lids';
@@ -11,6 +13,15 @@ import { skirt, torso } from './sculpt/Wardrobe';
 export interface Pattern {
   pivot: Stage;
   shapes: Array<() => Surface>;
+}
+
+export function gazePatterns(gaze: GlassEye, isAngel: boolean) {
+  const patterns: Pattern[] = [];
+  patterns.push({ pivot: gaze.iris, shapes: [() => flecks(gaze.r, isAngel)] });
+  gaze.lids.forEach((pivot, i) => {
+    patterns.push({ pivot, shapes: [() => lid(i === 0 ? -1 : 1, gaze.r, isAngel)] });
+  });
+  return patterns;
 }
 
 export function portrait(isAngel: boolean, cf: CFrame) {
@@ -27,10 +38,9 @@ export function portrait(isAngel: boolean, cf: CFrame) {
   } else {
     patterns.push({ pivot: head, shapes: [corolla] });
   }
-  patterns.push({ pivot: gaze.iris, shapes: [() => flecks(gaze.r, isAngel)] });
-  gaze.lids.forEach((pivot, i) => {
-    patterns.push({ pivot, shapes: [() => lid(i === 0 ? -1 : 1, gaze.r, isAngel)] });
-  });
+  for (const pattern of gazePatterns(gaze, isAngel)) {
+    patterns.push(pattern);
+  }
   return { base, body, head, lens, gaze, wings, patterns, isAngel };
 }
 
