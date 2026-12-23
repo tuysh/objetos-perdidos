@@ -2,6 +2,7 @@
 // Los dos brillos se quedan en la córnea, por delante de la pupila móvil.
 import { chalk, copper, gold, ink, ivory, joint, limb, neon, oval, shade, turn } from './Porcelain';
 import type { Stage } from './Stage';
+import { mantle } from './sculpt/Lids';
 
 const pupil = Color3.fromRGB(6, 5, 12);
 const deep = Color3.fromRGB(19, 46, 55);
@@ -13,25 +14,24 @@ function eyelid(s: Stage, side: number, tint: Color3, r: number) {
   const pivot = joint(s, CFrame.identity, 'Lid');
   const layer = pivot.at(CFrame.identity, 'Paper');
   const n = 14;
-  function lip(t: number) {
-    const arch = math.sqrt(math.max(0, 1 - t * t));
-    return new Vector3(1.405 * t, 0.035 * t + side * (0.065 + 0.72 * arch), 0.24 + 0.51 * arch).mul(r);
-  }
   for (let i = 0; i < n; i++) {
-    const a = lip((2 * i) / n - 1);
-    const b = lip((2 * (i + 1)) / n - 1);
     const t = (2 * i + 1) / n - 1;
-    const v = math.sqrt(1 - t * t);
+    const a = mantle(t - 1 / n, 0, side).mul(r);
+    const b = mantle(t + 1 / n, 0, side).mul(r);
     const edge = a.Lerp(b, 0.5);
-    const fold = edge.add(new Vector3(0, side * v * 0.56, -0.53 * v).mul(r));
-    const cf = CFrame.lookAt(edge.Lerp(fold, 0.5), fold);
-    oval(
-      layer,
-      'LidSkin',
-      cf,
-      new Vector3(0.359, 0.259, 0.86 * v + 0.13).mul(r),
-      tint.Lerp(ink, 0.18 * (1 - v)),
-    );
+    const v = math.sqrt(1 - t * t);
+    for (let fold = 0; fold < 2; fold++) {
+      const root = mantle(t, fold * 0.5, side).mul(r);
+      const tip = mantle(t, (fold + 1) * 0.5, side).mul(r);
+      const cf = CFrame.lookAt(root.Lerp(tip, 0.5), tip);
+      oval(
+        layer,
+        'LidSkin',
+        cf,
+        new Vector3(0.464, 0.285, 0.946 * v + 0.126).mul(r),
+        tint.Lerp(ink, 0.18 * (1 - v)),
+      );
+    }
     limb(layer, 'Liner', a, b, 0.092 * r, ink);
     if (side > 0) {
       limb(

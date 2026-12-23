@@ -9,6 +9,29 @@ local make = test.load(test.place.ReplicatedStorage.Game.appearances.dream.Portr
 local amanita = test.load(test.place.ReplicatedStorage.Game.appearances.dream.Amanita).amanita
 local directory = process.args[1]
 
+-- Vista frontal en el marco de la cuenca. Una rotación del borde anterior
+-- no debe descubrir el iris por detrás del pliegue.
+local eyelid = test.load(test.place.ReplicatedStorage.Game.appearances.dream.sculpt.Lids)
+for j = -20, 20 do
+	local t = j / 20
+	local function closed(side, v)
+		local rot = r.CFrame.Angles(eyelid.shutAngle * side, 0, 0)
+		return rot:VectorToWorldSpace(eyelid.mantle(t, v, side))
+	end
+	local a, b = closed(1, 0), closed(-1, 0)
+	assert(a.Y <= b.Y and b.Y - a.Y < 0.02 and math.abs(a.Z - b.Z) < 0.004)
+	local half = math.sqrt(math.max(0, 1 - (a.X / 1.36) ^ 2)) * 0.885
+	for _, side in { -1, 1 } do
+		local edge = closed(side, 1)
+		assert(side * edge.Y >= half)
+		for i = 0, 16 do
+			local p = closed(side, i / 16)
+			local shell = (p.X / 1.36) ^ 2 + (p.Y / 0.885) ^ 2 + ((p.Z - 0.07) / 0.325) ^ 2
+			assert(shell > 1, "La esclerótica atraviesa el pliegue")
+		end
+	end
+end
+
 local function rgb(color)
 	return { color.R, color.G, color.B }
 end

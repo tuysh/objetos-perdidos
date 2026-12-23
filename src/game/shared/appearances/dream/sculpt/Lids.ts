@@ -4,26 +4,30 @@ import { type Ring, Surface } from './Surface';
 const flesh = Color3.fromRGB(170, 97, 82);
 const fringe = Color3.fromRGB(73, 42, 43);
 
+// La pestaña y el pliegue se apoyan en meridianos de la misma bóveda.
+// Al cerrar, el borde de atrás aún envuelve la esclerótica por ambos lados.
+export const shutAngle = 0.836;
+export function mantle(t: number, v: number, side: number) {
+  const span = math.sqrt(1 - 0.974 * t * t);
+  const theta = 0.077 * t + side * (shutAngle - 0.009 + 1.459 * v);
+  const fold = 0.046 * math.sin(v * math.pi * 5.7) * (1 - v) - 0.105 * v * v;
+  const arc = span * (1.053 + fold);
+  return new Vector3(1.476 * t, arc * math.sin(theta), arc * math.cos(theta));
+}
+
 export function lid(side: number, r: number, porcelain: boolean) {
   const m = new Surface();
   const tint = porcelain ? ivory : flesh;
-  // Almendra abombada, más baja y fina junto al lagrimal.
   function point(t: number, v: number) {
-    const arch = math.max(0.014, 1 - t * t) ** 0.71;
-    const thick = math.sin(math.pi * v);
-    const fold = math.sin(v * math.pi * 3) * 0.056;
-    const x = t * (1.401 + 0.121 * thick);
-    const y = 0.066 * t + side * (0.004 + arch * (0.721 + v * 0.665));
-    const z = 0.186 + arch * (0.627 + 0.11 * thick - 0.626 * v + fold);
-    return new Vector3(x, y, z).mul(r);
+    return mantle(t, v, side).mul(r);
   }
-  m.grid('Lid', 32, 9, tint, (u, v) => point(2 * u - 1, v), false, side < 0);
+  m.grid('Lid', 32, 16, tint, (u, v) => point(2 * u - 1, v), false, side < 0);
   m.grid(
     'Rim',
     32,
     3,
     porcelain ? fringe : ink,
-    (u, v) => point(2 * u - 1, v * 0.09).add(new Vector3(0, 0, (0.025 + 0.027 * math.sin(v * math.pi)) * r)),
+    (u, v) => point(2 * u - 1, v * 0.049).add(new Vector3(0, 0, (0.025 + 0.027 * math.sin(v * math.pi)) * r)),
     false,
     side < 0,
   );
@@ -49,7 +53,7 @@ export function lid(side: number, r: number, porcelain: boolean) {
       2,
       tint.Lerp(fringe, 0.17),
       (u, v) => {
-        const depth = (n === 0 ? 0.345 : 0.667) + 0.022 * v + 0.035 * math.cos(5 * u + n);
+        const depth = (n === 0 ? 0.198 : 0.375) + 0.022 * v + 0.035 * math.cos(5 * u + n);
         return point(1.84 * u - 0.92, depth).add(new Vector3(0, 0, 0.005 * r));
       },
       false,
@@ -59,7 +63,7 @@ export function lid(side: number, r: number, porcelain: boolean) {
   const n = side === 1 ? 37 : 24;
   for (let i = 1; i < n; i++) {
     const t = (2 * (i + 0.237 * math.sin(7.71 * i))) / n - 1;
-    const base = point(t, 0.03);
+    const base = point(t, 0.016).add(new Vector3(0, 0, 0.025 * r));
     const length = r * (side === 1 ? 0.293 : 0.124) * (1 + 0.35 * math.cos(i * 19.83));
     const path: Ring[] = [];
     for (let j = 0; j <= 4; j++) {
