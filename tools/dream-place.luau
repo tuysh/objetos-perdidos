@@ -5,6 +5,10 @@ local luau = require("@lune/luau")
 local r = require("@lune/roblox")
 local place = r.deserializePlace(fs.readFile("game.rbxlx"))
 local loaded = {}
+-- Las pruebas solo construyen modelos, sin arrancar los servicios de cuenta.
+loaded[place.ReplicatedStorage.rbxts_include.node_modules["@rbxts"].services] = {
+	Players=place:GetService("Players"), StarterPlayer=place:GetService("StarterPlayer"),
+}
 local TS = {}
 
 r.implementMethod("Instance", "WaitForChild", function(parent, name)
