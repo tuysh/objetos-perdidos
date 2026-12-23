@@ -4,6 +4,7 @@ import { Colors as C } from 'common/shared/Theme';
 import * as Copy from 'game/shared/story/Dream';
 import * as Gate from './Gate';
 import type { Stage } from './Stage';
+import { theatre } from './Theatre';
 
 const colors = [C.pink, C.mint, C.butter, C.sky, C.rose];
 const neon = Enum.Material.Neon;
@@ -86,10 +87,13 @@ function supper(s: Stage) {
 }
 
 export function buildParty(s: Stage) {
+  theatre(s);
   s.box('Carpet', 0, -0.5, 0, 74, 1, 94, Color3.fromRGB(118, 70, 131), true, Enum.Material.Fabric);
   s.box('Ceiling', 0, 24.5, 0, 74, 1, 94, C.plum, true);
   for (const dir of [-1, 1]) {
-    s.box('Wall', 37.5 * dir, 12, 0, 1, 24, 95, C.lavender, true);
+    if (dir < 0) {
+      s.box('Wall', 37.5 * dir, 12, 0, 1, 24, 95, C.lavender, true);
+    }
     s.box('Wall', 0, 12, 47.5 * dir, 74, 24, 1, C.pink, true);
     for (const z of [-35, -9, 17, 39]) {
       const lamp = s.box('Light', dir * 19, 22, z, 5, 0.53, 5, C.peach, false, neon);
