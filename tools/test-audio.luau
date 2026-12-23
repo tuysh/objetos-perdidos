@@ -77,6 +77,7 @@ local sfx = loadModule(storage.Common.Sfx)
 local mix = loadModule(dream.Mix)
 local score = loadModule(dream.Score)
 local ambience = loadModule(dream.Ambience)
+local subtitles = loadModule(dream.SoundHints)
 local ss = place:GetService("SoundService")
 local count = 0
 for key,entry in loadModule(storage.Common.SoundAtlas) do
@@ -151,6 +152,34 @@ for name in loadModule(storage.Shared.Story.Dream).places do
 	assert(hints==2*expected and mix.bed.Volume<0.5,name)
 end
 
+local v = r.Vector3
+assert(not subtitles.enabled and not subtitles.read(near,-v.zAxis))
+subtitles.enabled = true
+for name in loadModule(storage.Shared.Story.Dream).places do
+	subtitles.show(gate,name)
+	assert(subtitles.read(near,-v.zAxis))
+end
+gate:SetAttribute("Stitch",true)
+subtitles.show(gate,"Hall")
+local function expect(pos,front,word)
+	local line = subtitles.read(pos,front)
+	assert(line:find("Papel") and line:find("vals") and line:find(word),line)
+end
+expect(near,-v.zAxis,"delante")
+expect(near,v.xAxis,"izquierda")
+expect(near,-v.xAxis,"derecha")
+expect(near,v.zAxis,"detrás")
+expect(gate.Position,v.zAxis,"cerca")
+wait(3)
+assert(not subtitles.read(near,-v.zAxis))
+for _,name in {"Reloj","Caja","Diario","Medalla","Reflection"} do
+	subtitles.show(gate,name)
+	assert(subtitles.read(near,-v.zAxis))
+end
+gate.Parent = nil
+assert(not subtitles.read(near,-v.zAxis))
+gate:Destroy()
+
 mix.adjust("music",-25)
 mix.adjust("effects",-125)
 ambience:enter("Field",r.CFrame.identity)
@@ -163,4 +192,4 @@ assert(mix.effects.World.Volume==0 and mix.effects.Volume==1)
 mix.isolate(false)
 score.enter("Field")
 assert(mix.effects.World.Volume==1 and mix.bed.Volume==1 and mix.music.Volume==1)
-print(count,"regiones. Precarga, fundidos, regreso, diez pistas y controles verificados.")
+print(count,"regiones. Precarga, fundidos, regreso, diez pistas, subtítulos y controles verificados.")

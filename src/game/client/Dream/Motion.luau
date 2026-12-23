@@ -3,6 +3,7 @@
 local Storage = game:GetService("ReplicatedStorage")
 local Sfx = require(Storage.Common.Sfx)
 local Score = require(script.Parent.Score)
+local Hints = require(script.Parent.SoundHints)
 local Footsteps = require(Storage.Common.Footsteps)
 local v = Vector3.new
 local Motion = {}
@@ -35,6 +36,7 @@ local function listen(t,pos)
 	elseif d<26 and not Motion.heard then
 		Motion.heard = true
 		local cue = clues[p.Name]
+		Hints.show(p,p.Name)
 		Score.focus(1.86)
 		Sfx.at(p,cue[1],{volume=cue[2],speed=cue[3],min=15,max=52,looped=false})
 		if p.Name=="Reloj" then
@@ -169,6 +171,7 @@ function Motion.update(t,pos,flags,count)
 			y = 0.15*math.abs(math.sin(a*5*math.pi))
 			if step<5 and step~=Motion.step then
 				Motion.step = step
+				if step==0 then Hints.show(Motion.mirror.Head,"Reflection") end
 				Footsteps.at(Motion.mirror.Head,"glass",0.36,10,39)
 			end
 		end

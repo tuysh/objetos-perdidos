@@ -5,6 +5,7 @@ local Theme = require(Storage.Common.Theme)
 local Copy = require(Storage.Shared.Story.Dream)
 local C = Theme.color
 local Mix = require(script.Parent.Mix)
+local Hints = require(script.Parent.SoundHints)
 local Pages = {}
 
 local function piece(parent,x,y,w,h,color,z)
@@ -140,8 +141,22 @@ function Pages.audio(body)
 		end
 		refresh[i]()
 	end
+	local toggle
+	local function switch()
+		Hints.enabled = not Hints.enabled
+		Hints.clear()
+		toggle.Text = if Hints.enabled then text.disable else text.enable
+	end
+	local row = Ui.row(body,{
+		title=text.visual,desc=text.direction,height=81,order=4,
+		button={
+			name="ToggleHints",text=if Hints.enabled then text.disable else text.enable,
+			color=C.sky,onClick=switch,
+		},
+	})
+	toggle = row.ToggleHints
 	Ui.row(body,{
-		title=text.mix,desc=text.personal,height=75,order=4,
+		title=text.mix,desc=text.personal,height=75,order=5,
 		button={name="ResetSound",text=text.reset,color=C.butter,onClick=function()
 			Mix.reset()
 			for _,draw in refresh do draw() end

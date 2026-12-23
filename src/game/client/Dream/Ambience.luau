@@ -6,6 +6,7 @@ local Sfx = require(Storage.Common.Sfx)
 local C = require(Storage.Common.Theme).color
 local rgb = Color3.fromRGB
 local Score = require(script.Parent.Score)
+local Hints = require(script.Parent.SoundHints)
 local Ambience = {}
 
 -- Hora, penumbra y horizonte.
@@ -39,6 +40,7 @@ local cues = {
 
 local function hint(part,room)
 	local cue = cues[room]
+	Hints.show(part,room)
 	local options = {volume=cue[2],speed=cue[3],min=17,max=58,looped=false}
 	Score.focus(if cue[4] then 2.4 else 1.43)
 	if part:GetAttribute("Stitch") then Sfx.at(part,"ui.page",{volume=0.069,speed=0.8,min=12,max=42}) end

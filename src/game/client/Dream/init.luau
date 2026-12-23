@@ -25,6 +25,7 @@ function Dream.start()
 	local function enter(id,pose)
 		local previous = room
 		room,model,home = id,nil,nil
+		captions:clear()
 		album:setRoom(id)
 		director:release(pose)
 		Ambience:enter(id,pose)

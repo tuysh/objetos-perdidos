@@ -8,6 +8,16 @@ Dream.places = {
 	Station = "Terminal sin salidas", Beach = "Playa cubierta", Bedroom = "Tu cuarto",
 }
 
+Dream.sounds = {
+	Field = "Pasos en hierba", Hall = "Un vals", Pool = "Un chapoteo",
+	School = "Dos timbres", Park = "Un chirrido", Gallery = "Un tintineo",
+	Party = "Una nana", Station = "Estática", Beach = "Oleaje", Bedroom = "Una cajita de música",
+	Reloj = "Dos latidos", Diario = "Cruje la madera", Medalla = "Roce de papel",
+	Caja = "Una campanilla", Reflection = "Pasos en el cristal",
+	left = "a la izquierda", right = "a la derecha", front = "delante", back = "detrás", close = "muy cerca",
+	page = "Papel · ",
+}
+
 Dream.sign = {
 	drop = "LÍMITE\nDE CAÍDA\n?????",
 	chalk = "Hoy tampoco viniste.",
@@ -99,6 +109,8 @@ Dream.album = {
 	stay = "Seguir explorando", audio = "Audio",
 	music = "Música", air = "Ambiente", effects = "Efectos y pistas",
 	lower = "Bajar", raise = "Subir", reset = "Restablecer",
+	visual = "Subtítulos de pistas", direction = "Muestra de dónde viene cada pista sonora.",
+	enable = "Activar", disable = "Desactivar",
 	mix = "Volumen", personal = "Solo para ti en esta partida.",
 }
 

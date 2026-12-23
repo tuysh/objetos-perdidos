@@ -6,6 +6,7 @@ local Config = require(Storage.Shared.Config)
 local Story = require(Storage.Shared.Story.Dream)
 local WorldCopy = require(Storage.Shared.Story.WorldCopy)
 local Score = require(script.Parent.Score)
+local Hints = require(script.Parent.SoundHints)
 local C = Theme.color
 local Captions = {}
 Captions.__index = Captions
@@ -42,6 +43,15 @@ function Captions.new()
 	},self.card)
 	Ui.new("UITextSizeConstraint",{MaxTextSize=23},self.label)
 
+	self.cue = Ui.label({
+		Name="SoundHint",Position=UDim2.new(0.5,0,0.148,-5),AnchorPoint=Vector2.new(0.5,1),
+		Size=UDim2.fromScale(0.49,0.12),TextWrapped=true,Visible=false,BackgroundColor3=C.night,
+		BackgroundTransparency=0.12,TextColor3=C.paper,FontFace=Theme.font.bodyBold,
+	},gui)
+	Ui.new("UICorner",{CornerRadius=UDim.new(0,6)},self.cue)
+	Ui.new("UISizeConstraint",{MaxSize=Vector2.new(356,30)},self.cue)
+	Ui.new("UITextSizeConstraint",{MaxTextSize=17},self.cue)
+
 	local dial = Ui.card({
 		Name="Compass",Size=UDim2.fromOffset(55,55),Position=UDim2.new(0.5,0,1,-29),
 		Visible=false,AnchorPoint=Vector2.new(0.5,1),BackgroundColor3=C.paperDim,
@@ -55,7 +65,11 @@ function Captions.new()
 end
 
 function Captions:bearing(pos,home)
-	self.dial.Visible = home~=nil and not Ui.isModalOpen()
+	local available = pos~=nil and not Ui.isModalOpen()
+	local cue = if available and Hints.enabled then Hints.read(pos,workspace.CurrentCamera.CFrame.LookVector) else nil
+	self.cue.Visible = cue~=nil
+	if cue then self.cue.Text = cue end
+	self.dial.Visible = home~=nil and available
 	if not self.dial.Visible then return end
 	local offset = home-pos
 	local front = workspace.CurrentCamera.CFrame.LookVector
@@ -63,19 +77,21 @@ function Captions:bearing(pos,home)
 end
 
 function Captions:clear()
+	Hints.clear()
+	self.cue.Visible = false
 	self.serial += 1
 	self.card.Visible = false
 end
 
 function Captions:show(text,title)
-	self:clear()
+	self.serial += 1
 	local serial = self.serial
 	self.label.FontFace = if title then Theme.font.type else Theme.font.hand
 	self.label.Text = text
 	self.card.Visible = true
 	self.card.Size = if title then UDim2.new(0.54,0,0,44) else UDim2.new(0.76,0,0,72)
 	task.delay(if title then 2.1 else 4.62,function()
-		if self.serial==serial then self:clear() end
+		if self.serial==serial then self.card.Visible = false end
 	end)
 end
 
