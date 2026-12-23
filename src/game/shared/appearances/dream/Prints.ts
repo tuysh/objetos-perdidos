@@ -1,10 +1,12 @@
 // Miniaturas de papel con relieve. Se leen también con el filtro apagado.
+
 import { Colors as C } from 'common/shared/Theme';
 import { negatives, type SideRoom, type Sign } from 'game/shared/dream/Album';
 import { places } from 'game/shared/story/Dream';
 import { wings } from 'game/shared/story/Vigil';
 import { chalk, gold, hoop, ink, ivory, oval, poppy, turn } from './Porcelain';
 import type { Stage } from './Stage';
+import { witness } from './Witness';
 
 const sea = Color3.fromRGB(116, 172, 168);
 
@@ -36,8 +38,7 @@ function miniature(s: Stage, id: SideRoom) {
     }
     case 'Gallery': {
       hoop(s, 1.09, 0.19, gold, 18);
-      oval(s, 'Lid', CFrame.identity, new Vector3(1.71, 0.92, 0.16), ivory);
-      oval(s, 'Pupil', new CFrame(0, 0, 0.12), new Vector3(0.79, 0.84, 0.11), ink);
+      witness(s, new CFrame(0, 0, 0.08), 0.556, 'Portrait');
       break;
     }
     case 'Pool': {
@@ -53,8 +54,7 @@ function miniature(s: Stage, id: SideRoom) {
         const pos = CFrame.Angles(0, 0, (i * turn) / 8).mul(new CFrame(0, 0.87, 0));
         oval(s, 'Flower', pos, new Vector3(0.64, 1.29, 0.13), chalk);
       }
-      oval(s, 'Iris', new CFrame(0, 0, 0.15), new Vector3(1.07, 1.07, 0.18), sea);
-      oval(s, 'Pupil', new CFrame(0, 0, 0.26), new Vector3(0.74, 0.74, 0.09), ink);
+      witness(s, new CFrame(0, 0, 0.148), 0.411, 'Petal');
       break;
     }
     case 'Party': {

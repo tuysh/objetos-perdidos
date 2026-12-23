@@ -1,8 +1,10 @@
 // Al contar los maniquíes desde el trípode hay una persona de más.
+
 import { Colors as C } from 'common/shared/Theme';
 import { chalk, fabric, gold, hoop, ink, ivory, limb, neon, oval, poppy, shade } from './Porcelain';
 import { camera, extend, tubes } from './SideRoom';
 import type { Stage } from './Stage';
+import { witness } from './Witness';
 
 const damask = Color3.fromRGB(156, 86, 104);
 const burgundy = Color3.fromRGB(82, 38, 65);
@@ -40,10 +42,7 @@ function dress(s: Stage, bride: boolean) {
       oval(pleat, 'Hem', new CFrame(0, 0.22, 1.92), new Vector3(0.92, 0.66, 1.22), ivory, fabric);
       oval(pleat, 'Pearl', new CFrame(0, 0.49, 2.39), new Vector3(0.14, 0.18, 0.12), gold);
     }
-    oval(s, 'Eye', new CFrame(0, 7.96, 0.72), new Vector3(1.49, 0.75, 0.66), ivory, neon);
-    oval(s, 'Iris', new CFrame(0, 7.96, 1.02), new Vector3(0.69, 0.7, 0.24), glass);
-    oval(s, 'Pupil', new CFrame(0, 7.96, 1.16), new Vector3(0.47, 0.56, 0.17), ink);
-    oval(s, 'Gleam', new CFrame(0.1, 8.09, 1.25), new Vector3(0.18, 0.18, 0.14), chalk, neon);
+    witness(s, new CFrame(0, 7.96, 0.877), 0.533, 'Mask');
     for (let i = -4; i <= 4; i++) {
       const fold = s.at(new CFrame(0, 7.89, 0).mul(CFrame.Angles(0, 0, i * 0.51)));
       oval(fold, 'Blossom', new CFrame(0, 1.28, 0), new Vector3(0.67, 1.28, 0.94), chalk, fabric);

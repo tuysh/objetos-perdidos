@@ -1,9 +1,11 @@
 // La puerta queda al lado de la salida. El farol se ve al volver a despertar en la cama.
+
 import { Colors as C } from 'common/shared/Theme';
 import { wings } from 'game/shared/story/Vigil';
-import { chalk, gold, hoop, ink, ivory, neon, oval, poppy, shade } from './Porcelain';
+import { gold, hoop, ink, ivory, neon, oval, poppy, shade } from './Porcelain';
 import { rail } from './Prints';
 import type { Stage } from './Stage';
+import { witness } from './Witness';
 
 const ruby = Color3.fromRGB(196, 41, 29);
 const plaster = Color3.fromRGB(84, 48, 53);
@@ -69,10 +71,7 @@ function exposure(s: Stage) {
   photo.box('Finder', 1.21, 1.77, 0.91, 0.98, 0.61, 0.48, ivory, false, neon);
   oval(photo, 'Lens', new CFrame(0, 0.26, 1.67), new Vector3(2.65, 2.65, 1.14), ink);
   hoop(photo.at(new CFrame(0, 0.26, 1.89)), 1.26, 0.087, gold, 28);
-  oval(photo, 'Cornea', new CFrame(0, 0.26, 2.01), new Vector3(2.41, 1.31, 0.71), ivory, neon);
-  oval(photo, 'Iris', new CFrame(0, 0.26, 2.26), new Vector3(1.34, 1.31, 0.32), gold);
-  oval(photo, 'Pupil', new CFrame(0, 0.26, 2.29), new Vector3(0.99, 1.17, 0.39), ink);
-  oval(photo, 'Glint', new CFrame(0.24, 0.5, 2.5), new Vector3(0.21, 0.21, 0.078), chalk, neon);
+  witness(photo, new CFrame(0, 0.26, 2.229), 0.774, 'Portrait');
   photo.action('Ninth', 0, -1.48, 2.61);
   s.view('Ninth', new Vector3(0, 5.79, -20), new Vector3(0, 5.94, -32));
 }

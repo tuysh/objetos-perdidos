@@ -1,9 +1,10 @@
 import { dais, garden, steps } from 'game/shared/dream/Vigil';
 import { vigil } from 'game/shared/story/Vigil';
 import { ferns } from './Fern';
-import { chalk, gold, ink, ivory, limb, neon, oval, turn } from './Porcelain';
+import { gold, ink, ivory, limb, neon, oval, turn } from './Porcelain';
 import { camera } from './SideRoom';
 import type { Stage } from './Stage';
+import { witness } from './Witness';
 
 const frame = Color3.fromRGB(50, 84, 79);
 const path = Color3.fromRGB(157, 156, 147);
@@ -69,18 +70,7 @@ function shell(s: Stage) {
 }
 
 function seed(s: Stage, position: Vector3, scale: number) {
-  const flower = s.at(new CFrame(position));
-  oval(flower, 'Seed', CFrame.identity, new Vector3(1.45, 1.14, 0.81).mul(scale), ink);
-  oval(flower, 'White', new CFrame(0, 0, 0.173 * scale), new Vector3(1.37, 0.96, 0.58).mul(scale), chalk);
-  oval(flower, 'Dark', new CFrame(0, 0, 0.436 * scale), new Vector3(0.73, 0.78, 0.25).mul(scale), ink);
-  oval(
-    flower,
-    'Spark',
-    new CFrame(-0.117 * scale, 0.139 * scale, 0.562 * scale),
-    new Vector3(0.139, 0.139, 0.071).mul(scale),
-    chalk,
-    neon,
-  );
+  witness(s, new CFrame(position.add(new Vector3(0, 0, 0.193 * scale))), 0.489 * scale, 'Petal');
 }
 
 function fruit(s: Stage, id: number) {

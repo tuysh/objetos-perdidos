@@ -1,8 +1,10 @@
 // El paseo queda a la altura del agua. Por encima de la cabeza pasa otra marea.
+
 import { Colors as C } from 'common/shared/Theme';
-import { chalk, gold, ink, ivory, neon, oval, poppy, turn } from './Porcelain';
+import { gold, ink, ivory, neon, oval, poppy, turn } from './Porcelain';
 import { camera, extend } from './SideRoom';
 import type { Stage } from './Stage';
+import { witness } from './Witness';
 
 const deep = Color3.fromRGB(22, 60, 84);
 const teal = Color3.fromRGB(34, 138, 151);
@@ -120,8 +122,7 @@ export function tide(room: Stage) {
     const print = reveal.at(pos);
     print.box('Paper', 0, 0, 0, 2.48, 2.83, 0.09, ivory);
     print.box('Print', 0, 0.19, 0.063, 2.18, 2, 0.069, ink);
-    oval(print, 'Moon', new CFrame(0, 0.19, 0.16), new Vector3(1.44, 1.44, 0.13), chalk, neon);
-    oval(print, 'Pupil', new CFrame(-0.19 * i, 0.2, 0.28), new Vector3(0.99, 0.99, 0.086), ink);
+    witness(print, new CFrame(0, 0.19, 0.232), 0.611, 'Portrait');
   }
   camera(s, 'Beach', new Vector3(2, 0.26, -51), new Vector3(0, 5.21, -72));
 }
