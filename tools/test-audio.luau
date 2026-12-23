@@ -2,7 +2,7 @@
 -- Comprueba las órdenes de reproducción del cliente. La descarga, la respuesta
 -- de los altavoces y la acústica del motor se prueban en Studio.
 local r = require("@lune/roblox")
-local test = require("./dream-place")
+local test = require("./load-place")("game.rbxlx")
 local place, loadModule = test.place, test.load
 local storage = place.ReplicatedStorage
 local dream = place.StarterPlayer.StarterPlayerScripts.Game.dream

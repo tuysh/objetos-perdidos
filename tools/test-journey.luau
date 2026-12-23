@@ -1,5 +1,5 @@
 -- npm run build && lune run tools/test-journey
-local test = require("./dream-place")
+local test = require("./load-place")("game.rbxlx")
 local game = test.place
 local shared = game.ReplicatedStorage.Game
 local Map = test.load(shared.dream.Map)

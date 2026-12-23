@@ -1,7 +1,7 @@
 -- npm run build && lune run tools/test-chapter 2 0
 -- Recorrido en pareja. Se usan el arranque real, los dos remotos y los prompts del servidor.
 local r = require("@lune/roblox")
-local rt = require("./chapter-runtime")
+local rt = require("./chapter-runtime")("game.rbxlx")
 local game, req, task = rt.game, rt.req, rt.task
 local group
 r.implementMethod("PhysicsService", "RegisterCollisionGroup", function(_, name)

@@ -1,6 +1,6 @@
--- Servicios mínimos para recorrer el capítulo compilado en Lune. Solo se simulan las API de Roblox.
+-- Servicios mínimos para probar ambos places compilados en Lune. Solo se simulan las API de Roblox.
 local r = require("@lune/roblox")
-local test = require("./dream-place")
+local loadPlace = require("./load-place")
 
 local function signal()
 	-- El modal debe poder soltar la selección antes de que el álbum retire sus controles.
@@ -59,8 +59,9 @@ events("TeleportService", { "TeleportInitFailed" })
 r.implementMethod("RunService", "IsServer", function()
 	return true
 end)
-r.implementMethod("RunService", "IsStudio", function()
-	return true
+local published = {}
+r.implementMethod("RunService", "IsStudio", function(service)
+	return not published[service]
 end)
 r.implementMethod("Model", "PivotTo", function(model, cf)
 	if model.PrimaryPart then
@@ -76,47 +77,51 @@ r.implementMethod("Model", "GetPivot", function(model)
 end)
 
 -- Se avanza el reloj a mano y se atienden en orden las devoluciones y reapariciones pendientes.
-local now, pending = 10, {}
-local task = {}
-function task.delay(timeout, callback, ...)
-	table.insert(pending, { at = now + timeout, callback = callback, params = table.pack(...) })
-end
-function task.spawn(callback, ...)
-	callback(...)
-end
-task.defer = task.spawn
-function task.wait(dt)
-	local target = now + (dt or 0.04)
-	while true do
-		local nextIndex
-		for i, job in pending do
-			if job.at <= target and (not nextIndex or job.at < pending[nextIndex].at) then
-				nextIndex = i
-			end
-		end
-		if not nextIndex then
-			break
-		end
-		local job = table.remove(pending, nextIndex)
-		now = math.max(now, job.at)
-		job.callback(table.unpack(job.params, 1, job.params.n))
+return function(filename, live)
+	local test = loadPlace(filename)
+	published[test.services.RunService] = live
+	local now, pending = 10, {}
+	local task = {}
+	function task.delay(timeout, callback, ...)
+		table.insert(pending, { at = now + timeout, callback = callback, params = table.pack(...) })
 	end
-	now = math.max(now, target)
+	function task.spawn(callback, ...)
+		callback(...)
+	end
+	task.defer = task.spawn
+	function task.wait(dt)
+		local target = now + (dt or 0.04)
+		while true do
+			local nextIndex
+			for i, job in pending do
+				if job.at <= target and (not nextIndex or job.at < pending[nextIndex].at) then
+					nextIndex = i
+				end
+			end
+			if not nextIndex then
+				break
+			end
+			local job = table.remove(pending, nextIndex)
+			now = math.max(now, job.at)
+			job.callback(table.unpack(job.params, 1, job.params.n))
+		end
+		now = math.max(now, target)
+	end
+	test.overrides.os = setmetatable({
+		clock = function()
+			return now
+		end,
+	}, { __index = os })
+	test.overrides.task = task
+	test.overrides.RaycastParams = {
+		new = function()
+			return {}
+		end,
+	}
+	test.overrides.TweenInfo = {
+		new = function(seconds)
+			return { Time = seconds or 1 }
+		end,
+	}
+	return { test = test, game = test.place, req = test.load, task = task, events = events, signal = signal }
 end
-test.overrides.os = setmetatable({
-	clock = function()
-		return now
-	end,
-}, { __index = os })
-test.overrides.task = task
-test.overrides.RaycastParams = {
-	new = function()
-		return {}
-	end,
-}
-test.overrides.TweenInfo = {
-	new = function(seconds)
-		return { Time = seconds or 1 }
-	end,
-}
-return { game = test.place, req = test.load, task = task, events = events, signal = signal }

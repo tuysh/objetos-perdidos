@@ -1,7 +1,7 @@
 -- npm run build && lune run tools/test-scenes
 -- Usa los constructores del place compilado. No simula la física de Humanoid.
 local r=require("@lune/roblox")
-local test=require("./dream-place")
+local test=require("./load-place")("game.rbxlx")
 local checkLanding=require("./check-landing")
 local place,loadModule=test.place,test.load
 local D = place.ServerScriptService.Game.dream

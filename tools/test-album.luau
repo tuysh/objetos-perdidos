@@ -1,8 +1,8 @@
 -- npm run build && lune run tools/test-album
 -- Se prueba el cliente compilado. Lune sustituye la entrada, el reloj y la reproducción, sin dibujar píxeles.
 local r = require("@lune/roblox")
-local test = require("./dream-place")
-local rt = require("./chapter-runtime")
+local rt = require("./chapter-runtime")("game.rbxlx")
+local test = rt.test
 local game, req, task = rt.game, rt.req, rt.task
 local common = game.StarterPlayer.StarterPlayerScripts.Common
 local shared = game.ReplicatedStorage.Game

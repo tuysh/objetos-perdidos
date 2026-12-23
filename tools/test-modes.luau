@@ -1,5 +1,5 @@
 -- npm run build && lune run tools/test-modes
-local test = require("./dream-place")
+local test = require("./load-place")("game.rbxlx")
 local storage = test.place.ReplicatedStorage
 local modes = test.load(storage.Common.GameMode)
 local rules = test.load(storage.Game.Rules)
