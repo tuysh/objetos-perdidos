@@ -191,7 +191,7 @@ class SharedRun {
         continue;
       }
       const modifier = modifierById.get(id);
-      if (modifier !== undefined && modifier.modes.includes(this.gameMode)) {
+      if (modifier?.modes.includes(this.gameMode)) {
         this.activeMods.add(id);
       }
     }
