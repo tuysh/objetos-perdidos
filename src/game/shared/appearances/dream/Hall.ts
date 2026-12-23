@@ -1,6 +1,8 @@
 import { Colors as C } from 'common/shared/Theme';
 import { WorldCopy as Copy } from 'game/shared/story/WorldCopy';
 import * as Gate from './Gate';
+import { hallGap, hallSpacing, laundry } from './Laundry';
+import { infill } from './SideRoom';
 import type { Stage } from './Stage';
 
 // Una luz bajo una de las puertas proyecta el tendedero del Campo.
@@ -76,23 +78,33 @@ function walker(s: Stage) {
 
 export function buildHall(s: Stage) {
   walker(s);
+  laundry(s, wallpaper);
   s.box('Floor', 0, -0.5, 0, 19, 1, 114, oak, true, Enum.Material.Wood);
   s.box('Runner', 0, 0.015, 0, 11, 0.03, 112, velvet, false, Enum.Material.Fabric).CanQuery = true;
   s.box('Ceiling', 0, 12.53, 0, 19, 1, 114, C.paper, true);
   for (const side of [-1, 1]) {
     s.box('End', 0, 6, 56.5 * side, 19, 12, 1, wallpaper, true);
-    s.box('Paper', 9.5 * side, 6, 0, 1, 12, 112, wallpaper, true);
-    s.box('Dado', 8.89 * side, 1.75, 0, 0.26, 3.5, 112, oak);
-    s.box('Rail', 8.8 * side, 3.51, 0, 0.46, 0.29, 112, walnut);
+    const panel = (z: number, length: number) => {
+      s.box('Dado', 8.89 * side, 1.75, z, 0.26, 3.5, length, oak);
+      s.box('Rail', 8.8 * side, 3.51, z, 0.46, 0.29, length, walnut);
+    };
+    if (side > 0) {
+      s.box('Paper', 9.5 * side, 6, 0, 1, 12, 112, wallpaper, true);
+      panel(0, 112);
+    } else {
+      infill(56, 0, hallSpacing, hallGap, panel);
+    }
     s.box('Moulding', 8.82 * side, 11.67, 0, 0.41, 0.7, 112, C.paper);
     for (let j = 1; j <= 2; j++) {
       s.box('Braid', side * (5.14 - j * 0.31), 0.04, 0, 0.17, 0.024, 112, brass);
     }
     for (let i = -27; i <= 27; i++) {
+      if (side < 0 && math.abs(math.abs(2 * i) - hallSpacing) < 5) { continue; }
       s.box('Stripe', 8.98 * side, 7.5, i * 2, 0.06, 8, 0.38, Color3.fromRGB(233, 179, 136));
     }
     for (let i = 1; i <= 6; i++) {
       const z = 56 - 16 * i;
+      if (side < 0 && math.abs(z) === hallSpacing) { continue; }
       const cf = new CFrame(8.31 * side, 0, z).mul(CFrame.Angles(0, (side * math.pi) / 2, 0));
       if (side === 1 && i === 3) {
         Gate.draw(s, 'cross', cf, 'closet', C.paper);
