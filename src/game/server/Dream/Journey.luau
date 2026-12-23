@@ -54,6 +54,10 @@ function Journey:visible(id)
 		return self.delivered.Foto
 	elseif id:sub(1,6) == "Trace_" then
 		return self.delivered[id:sub(7)]
+	elseif id == "Lid" then
+		return not self.flags.Skip
+	elseif id == "OpenDesk" then
+		return self.flags.Skip
 	elseif id == "Llave" then
 		return self.count == 7 and not self.found.Llave
 	elseif id == "Sealed" then
