@@ -59,6 +59,11 @@ events("TeleportService", { "TeleportInitFailed" })
 r.implementMethod("RunService", "IsServer", function()
 	return true
 end)
+-- Lune registra métodos por clase, incluso cuando se abren varios lugares a la vez.
+local clocks = {}
+r.implementMethod("Workspace", "GetServerTimeNow", function(workspace)
+	return clocks[workspace]()
+end)
 local published = {}
 r.implementMethod("RunService", "IsStudio", function(service)
 	return not published[service]
@@ -112,9 +117,7 @@ return function(filename, live)
 			return now
 		end,
 	}, { __index = os })
-	r.implementMethod("Workspace", "GetServerTimeNow", function()
-		return now
-	end)
+	clocks[test.place.Workspace] = test.overrides.os.clock
 	test.overrides.task = task
 	test.overrides.RaycastParams = {
 		new = function()

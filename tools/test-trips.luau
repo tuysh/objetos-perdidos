@@ -125,6 +125,9 @@ print("Vestíbulo compilado, cuatro aforos, espera, selección del primer jugado
 local function arrive(mode, data, studioMode)
 	local dest = open("game.rbxlx", studioMode == nil)
 	local world = dest.game.Workspace
+	-- La espera del vestíbulo no adelanta las fases del Vigía en destino.
+	assert(game.Workspace:GetServerTimeNow() > world:GetServerTimeNow())
+	assert(world:GetServerTimeNow() == dest.test.overrides.os.clock())
 	joined[player(dest.game, 1)] = data
 	if studioMode and studioMode ~= "default" then
 		world:SetAttribute("StudioMode", studioMode)
