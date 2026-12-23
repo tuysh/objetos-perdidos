@@ -125,8 +125,16 @@ local rooms = world.rooms
 for _, p in world.folder:GetDescendants() do
 	if p:IsA("BasePart") then
 		p.Position = p.CFrame.Position
+		p.LocalTransparencyModifier = 0
 	end
 end
+local fieldPart = rooms.Field.actions.Table.part
+local hallPart = rooms.Hall.actions.Lift.part
+hallPart.LocalTransparencyModifier = 0.25
+local hallLight = assert(rooms.Hall.model:FindFirstChildWhichIsA("Light", true))
+hallLight.Enabled = true
+local plaque = assert(rooms.Hall.model:FindFirstChildWhichIsA("SurfaceGui", true))
+plaque.Enabled = true
 req(client.DreamClient).startDream()
 assert(last == "Sync")
 local update = game.ReplicatedStorage.Remotes.DreamUpdate.OnClientEvent
@@ -151,6 +159,20 @@ local function click(name)
 end
 album()
 arrive("Field")
+assert(fieldPart.LocalTransparencyModifier == 0 and hallPart.LocalTransparencyModifier == 1)
+assert(not hallLight.Enabled and not plaque.Enabled)
+local streamed = part("Part", "Late", rooms.Hall.model)
+streamed.LocalTransparencyModifier = 0.5
+world.folder.DescendantAdded:Fire(streamed)
+assert(streamed.LocalTransparencyModifier == 1)
+world.folder.DescendantRemoving:Fire(streamed)
+assert(streamed.LocalTransparencyModifier == 0.5)
+world.folder.DescendantAdded:Fire(streamed)
+arrive("Hall")
+assert(fieldPart.LocalTransparencyModifier == 1 and hallPart.LocalTransparencyModifier == 0.25)
+assert(streamed.LocalTransparencyModifier == 0.5 and hallLight.Enabled and plaque.Enabled)
+arrive("Field")
+assert(fieldPart.LocalTransparencyModifier == 0 and hallPart.LocalTransparencyModifier == 1)
 key(keys.DPadUp)
 assert(panel.Visible and not panel:FindFirstChild("Enter", true))
 changed[panel].Visible:Fire()

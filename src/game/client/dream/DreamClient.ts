@@ -15,9 +15,11 @@ import { playStep } from './Footsteps';
 import { Mix } from './Mix';
 import { Motion } from './Motion';
 import { Score } from './Score';
+import { Sight } from './Sight';
 import { SoundHints } from './SoundHints';
 
 class DreamClient {
+  private readonly sight = new Sight();
   private readonly mix = new Mix();
   private readonly score = new Score(this.mix);
   private readonly hints = new SoundHints();
@@ -41,6 +43,7 @@ class DreamClient {
 
   start() {
     this.score.start();
+    task.spawn(() => this.sight.bind(Workspace.WaitForChild('Dream')));
     setStepPlayer(playStep);
     Remotes.DreamUpdate.onClient((event) => this.handle(event));
     RunService.Heartbeat.Connect(() => this.tick());
@@ -50,6 +53,7 @@ class DreamClient {
 
   private enter(room: SceneId, pose: CFrame) {
     const previous = this.room;
+    this.sight.enter(room);
     this.room = room;
     this.model = undefined;
     this.home = undefined;

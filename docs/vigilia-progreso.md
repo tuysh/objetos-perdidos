@@ -5,7 +5,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Renovar la dirección de arte y el recorrido.
   - `docs/direccion-arte.md`, `docs/mundo-de-los-suenos.md` y guías de trabajo alineadas en detalle selectivo, dos señales y ruta fotográfica.
   - Base con `npm test` en verde. Tras editar, `npm run build` y `npm run check` sin errores. Comparar siluetas y escala de objetos en Studio.
-- [ ] Corregir la visibilidad entre salas.
+- [x] Corregir la visibilidad entre salas.
+  - `Sight.ts` y `DreamClient.ts` ocultan partes, carteles, luces y efectos de otras salas sin mover el suelo ni tocar a otros jugadores. El cambio espera a `Here`.
+  - Build y ciclos en verde. `test-album` cubre ida y vuelta, adición tardía, retirada y restauración de transparencia. Probar con streaming y con gráficos al máximo en Studio.
 - [ ] Graduar la fotografía del sueño desde el álbum.
 - [ ] Modelar y animar las dos apariciones.
 - [ ] Abrir la pradera, el invernadero y los desvíos.
