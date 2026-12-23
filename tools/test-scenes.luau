@@ -115,6 +115,9 @@ for i,seed in {2,119,32,64,167,16} do
 	assert(run:act("Table")=="Under")
 	World.refresh(rooms,run)
 	local bedroom = rooms.Bedroom
+	local view = bedroom.model:GetAttribute("Memory")
+	assert((view.Position-bedroom.views.Bed.Position).Magnitude<0.001)
+	assert(view.LookVector:Dot(bedroom.views.Bed.LookVector)>0.9999)
 	assert(bedroom.details.ExtraBed.Parent and bedroom.details.Llave.Parent)
 	assert(run:act("Llave"))
 	World.refresh(rooms,run)

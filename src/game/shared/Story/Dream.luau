@@ -92,7 +92,7 @@ Dream.album = {
 	discovered = "Aquí ves los pasos que ya cruzamos. El punto marca dónde recogimos algo.",
 	held = "En el álbum", returned = "En la mesa", missing = "Todavía perdido",
 	counter = "%d de 8 en la mesa", unknown = "Sin encontrar",
-	memory = "Recuerdo de la costura", pillow = "La cama que sobra",
+	memory = "La cama que sobra", memoryTab = "Recuerdo",
 	pending = "Hay algo para devolver en la mesa del Campo.",
 	complete = "La llave ha abierto la valla del Campo. Sigue la pasarela blanca hasta la casa.",
 	stay = "Seguir explorando",

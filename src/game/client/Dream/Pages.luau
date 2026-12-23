@@ -14,22 +14,27 @@ local function piece(parent,x,y,w,h,color,z)
 end
 
 -- Es la habitación de esta partida, incluidos el número de camas y los rastros.
-function Pages.photo(parent,album)
-	local picture = Ui.card({Name="Photo",Size=UDim2.new(1,0,0,181),LayoutOrder=2},parent)
+function Pages.photo(parent,album,fromBed)
+	local height = if fromBed then 256 else 181
+	local picture = Ui.card({Name="Photo",Size=UDim2.new(1,0,0,height),LayoutOrder=2},parent)
 	local paper = piece(picture,0.5,0.5,0.958,0.89,C.lavender)
 	paper.ClipsDescendants = true
 	local world = workspace:FindFirstChild("Dream")
 	local room = world and world:FindFirstChild("Bedroom")
-	if room and (album.flags.HallCorner or album.flags.PoolCorner) then
+	if room and (fromBed or album.flags.HallCorner or album.flags.PoolCorner) then
 		local viewport = Ui.new("ViewportFrame",{
 			Size=UDim2.fromScale(1,1),BackgroundTransparency=1,
 			Ambient=C.paperDim,LightColor=C.butter,LightDirection=Vector3.new(0.4,-1,-0.4),
 		},paper)
-		local camera = Ui.new("Camera",{FieldOfView=50,CFrame=room:GetAttribute("Photo")},viewport)
+		local pose = room:GetAttribute(if fromBed then "Memory" else "Photo")
+		local camera = Ui.new("Camera",{FieldOfView=if fromBed then 70 else 50,CFrame=pose},viewport)
 		viewport.CurrentCamera = camera
 		local copy = room:Clone()
+		local outside = copy:FindFirstChild("Lookout")
+		if outside then outside:Destroy() end
 		copy.Parent = viewport
 	end
+	if fromBed then return end
 	if album.found.Foto then
 		for i=1,3 do
 			local x = 0.5+(i-2)*0.16

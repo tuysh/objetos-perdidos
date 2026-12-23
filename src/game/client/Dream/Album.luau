@@ -14,6 +14,9 @@ local tabs = {
 	{ id="photo",label=Copy.photo }, { id="chart",label=Copy.chart }, { id="items",label=Copy.items },
 }
 
+local fullTabs = table.clone(tabs)
+table.insert(fullTabs,{ id="memory",label=Copy.memoryTab })
+
 local function caption(data,room)
 	local flags = data.flags
 	if not flags.HallCorner and not flags.PoolCorner then return Copy.empty end
@@ -36,7 +39,7 @@ function Album:draw()
 	local counter = string.format(Copy.counter,data.count :: number)
 	Ui.keepSelection(self.panel,function()
 		clear(body)
-		Ui.tabs(body,self.panel,tabs,self.tab,function(id)
+		Ui.tabs(body,self.panel,if data.flags.Memory then fullTabs else tabs,self.tab,function(id)
 			self.tab = id
 			body.CanvasPosition = Vector2.zero
 			self:draw()
@@ -54,9 +57,9 @@ function Album:draw()
 			end
 			Pages.photo(body,data)
 			Ui.row(body,{ title=counter, desc=caption(data,self.room), height=85, order=3 })
-			if data.flags.Memory then
-				Ui.row(body,{title=Copy.memory,desc=Story.lines.Memory,height=80,order=5})
-			end
+		elseif self.tab=="memory" then
+			Pages.photo(body,data,true)
+			Ui.row(body,{title=Copy.memory,desc=Story.lines.Memory,height=80,order=3})
 		elseif self.tab=="chart" then
 			Pages.chart(body,data,self.room)
 			Ui.row(body,{title=Copy.chart,desc=Copy.discovered,height=83,order=2})
