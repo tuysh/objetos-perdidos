@@ -1,6 +1,6 @@
 ---
 name: pantalla-cliente
-description: Agrega una pantalla de interfaz o un módulo de cliente nuevo (panel, menú, tarjeta del HUD, aviso, prompt) siguiendo los patrones del repo roblox-ts de Cazadores de Objetos Perdidos. Úsala cuando pidan "agrega un menú", "crea un panel", "nueva UI", "nueva ventana", "módulo de cliente", "startX en main.client.ts", "botón con soporte de mando", "que B cierre", "agrega un prompt E/R/F" o "icono en la interfaz".
+description: Agrega una pantalla de interfaz o un módulo de cliente nuevo (panel, menú, tarjeta del HUD, aviso, prompt) siguiendo los patrones del repo roblox-ts de Objetos Perdidos. Úsala cuando pidan "agrega un menú", "crea un panel", "nueva UI", "nueva ventana", "módulo de cliente", "startX en main.client.ts", "botón con soporte de mando", "que B cierre", "agrega un prompt E/R/F" o "icono en la interfaz".
 ---
 
 # Pantalla o módulo de cliente

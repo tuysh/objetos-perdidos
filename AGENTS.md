@@ -45,7 +45,7 @@ Reglas:
 
 ## 2. El proyecto
 
-Juego de Roblox "Objetos Perdidos". La fuente de verdad del diseño es **`docs/diseno-loop.md`** (loop, mazo de eventos, piedad, dificultad noche por noche, economía, muerte, finales, coop, métricas y su anexo de valores): léelo antes de tocar cualquier sistema. Los números van en `Config.ts` con los mismos nombres del anexo. `Objeto Perdido.md` es el documento original (ya superado donde choquen).
+Juego de Roblox "Objetos Perdidos". El capítulo 1 se describe en **`docs/mundo-de-los-suenos.md`** y se prueba según `docs/pruebas-capitulo-1.md`. La fuente de verdad del diseño de supervivencia es **`docs/diseno-loop.md`** (loop, mazo de eventos, piedad, dificultad noche por noche, economía, muerte, finales, coop, métricas y su anexo de valores): léelo antes de tocar cualquier sistema. Los números van en `Config.ts` con los mismos nombres del anexo. `Objeto Perdido.md` es el documento original (ya superado donde choquen).
 
 Otros documentos: `docs/direccion-arte.md` (todo lo visual, sonoro y de controles), `docs/lore.md` (la historia), `docs/modo-dificil.md` (el modo difícil; sus decisiones y su avance están en `docs/modo-dificil-decisiones.md` y `docs/modo-dificil-progreso.md`), `docs/arquitectura.md` (dónde vive cada cosa y cómo se conectan los módulos), `assets/audio/README.md` (audio, créditos y moderación de Roblox).
 
@@ -60,6 +60,7 @@ Otros documentos: `docs/direccion-arte.md` (todo lo visual, sonoro y de controle
 Proyecto escrito con [roblox-ts](https://roblox-ts.com/) 3.0.0 (`rbxtsc` compila `src/` hacia `out/`) y empaquetado con [Rojo](https://rojo.space) 7.7.1. La experiencia tiene **dos places** (`lobby.project.json` y `game.project.json`), más `default.project.json` (unión de ambos solo para el compilador `rbxtsc`):
 
 ```bash
+npm test                                       # compila y prueba los recorridos con Lune 0.11.2
 npm run build                                  # rbxtsc + rojo build de game.rbxlx y lobby.rbxlx
 npm run compile                                # solo rbxtsc (src/ → out/)
 npm run watch                                  # rbxtsc en modo watch
@@ -98,7 +99,12 @@ Reglas de la separación y estilo:
 - **Personajes:** `common/server/Avatar.ts` pone un `StarterCharacter` propio (R15 low-poly en pijama, sin apariencia de Roblox; esqueleto y ropa en `common/server/avatar/`) y `common/client/animation/Animator.ts` anima **en el cliente**, con `Motor6D.Transform`, todo modelo con el atributo `Rig` (`son`, `eco`, `npc`, `drowned`; los jugadores se animan aparte); los esqueletos se arman con `common/shared/Rig.ts`. El servidor solo mueve la raíz.
 - `common/server/TemplateCleanup.ts` borra el `Baseplate` y el `SpawnLocation` de la plantilla de Studio (Rojo no los quita): los spawns propios van dentro de carpetas y se llaman `Spawn`.
 
-Sistemas del juego (`docs/diseno-loop.md` → `src/game/`):
+Selección del recorrido y capítulo 1 en `src/game/`
+- El vestíbulo envía `dream`, `normal` o `hard`. El servidor fija `Mode` una vez. En Studio, `StudioMode` selecciona el recorrido y por defecto se abre el capítulo.
+- `shared/dream/` contiene el plano y los datos del álbum. `server/dream/` gestiona el progreso del grupo y los cruces de cada persona. `shared/appearances/dream/` construye los escenarios. `client/dream/` presenta el álbum, las pistas, el audio y el final.
+- Los hallazgos del capítulo duran una partida. El archivo persistente de supervivencia conserva sus reglas.
+
+Sistemas de supervivencia (`docs/diseno-loop.md` → `src/game/`):
 - `server/run/Run.ts` es **la partida compartida** (una por servidor): objetos entregados a Sol, dónde está cada objeto perdido, piedad, medidor Verdad/Víctima (oculto: nunca se publica), modificadores (llegan en TeleportData desde el lobby), semilla del día (`Run.rng(propósito, n)`), bote del refugio y banderas tipadas del día/noche que dejan los eventos (`Run.dayFlags` / `Run.nightFlags`). Lo de cada jugador (dinero, bolsa, mejoras, grietas, racha) está en `server/run/PlayerData.ts`; usa `PlayerData.level(p, id)` (nivel efectivo: una mejora agrietada vale uno menos).
 - `server/cycle/DayNight.ts`: día 1 más largo, atardecer (`duskStarted`), noche N de `Config.nightLength`, reloj 21:00–6:00 con `callTime` a las 3:17; los eventos pueden acelerar el tiempo, adelantar la noche o quitarla.
 - `server/cycle/Deck.ts` roba una carta al amanecer (escuchando `Nights.dawnSettled`, después de pagar bonos) y a veces otra de noche al atardecer; cada carta es `server/cycle/events/<Id>.ts` registrada explícitamente en `server/cycle/events/registry.ts` con `start/stop/dusk/eligible` y sus números en `Config.EVENT[id]`. En Studio: `_G.forceEvent(id)`.

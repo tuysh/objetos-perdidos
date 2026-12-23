@@ -1,6 +1,6 @@
 ---
 name: probar-y-entregar
-description: Verifica y entrega un cambio en este repo roblox-ts (Cazadores de Objetos Perdidos) - corre format, build y check, interpreta los errores típicos de rbxtsc y de check-imports, prueba en Studio con rojo serve y dice qué reportar. Úsala cuando digas "compila", "verifica", "prueba esto", "falla npm run build", "hay un ciclo de imports", "cómo pruebo en Studio", "ya terminé", "entrega" o "commitea".
+description: Verifica y entrega un cambio en este repo roblox-ts (Objetos Perdidos) - corre format, build y check, interpreta los errores típicos de rbxtsc y de check-imports, prueba en Studio con rojo serve y dice qué reportar. Úsala cuando digas "compila", "verifica", "prueba esto", "falla npm run build", "hay un ciclo de imports", "cómo pruebo en Studio", "ya terminé", "entrega" o "commitea".
 ---
 
 # Probar y entregar un cambio
