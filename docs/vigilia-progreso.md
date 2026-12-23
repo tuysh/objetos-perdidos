@@ -30,6 +30,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Revisar los materiales y la escena de entrada con la nueva dirección de arte.
   - Eco usa tela cosida y ojos móviles. En el Campo se renovaron las nubes, el árbol, las margaritas y la mesa. El visor de Sol comparte el cuerpo de las cámaras de los ocho desvíos.
   - Build y ciclos en verde. En Lune se completó el capítulo en pareja por los encuentros y por las ocho cámaras. Comparados tres encuadres de la geometría de la base y de la rama en Blender. Comprobar el alcance de los avisos en la mesa y el color en Studio.
+- [x] Afinar el visor y la llegada a la casa.
+  - La cámara recibe el foco de cada escena. Las apariciones miran al visor y vuelven a mirar al personaje al salir. En la puerta se repiten los emblemas de la foto de prueba y ocho remaches.
+  - Compilación y ciclos en verde. En Lune se comprueban el foco, el giro de la hoja, la entrada en primera persona y la restauración de los reflejos después del blanco. En Studio, probar a acercarse, retroceder y volver a la casa desde los créditos.
 - [ ] Revisar el recorrido, las pruebas y la entrega.
 
 ## Cómo retomar

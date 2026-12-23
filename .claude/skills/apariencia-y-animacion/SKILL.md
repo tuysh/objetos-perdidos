@@ -5,7 +5,7 @@ description: Crear o cambiar un modelo, personaje, criatura, NPC o accesorio hec
 
 # Apariencia y animación (modelos solo con código)
 
-No hay assets ni Studio: todo se construye con `new Instance(...)` vía `src/common/shared/LowPoly.ts`. La apariencia vive en `shared/appearances/`; la animación, en el cliente. Reglas generales y worktree: `AGENTS.md` (§1, §4, §5). Estilo, paleta y tabla de rigs: `docs/direccion-arte.md` (§1, §2, §4, §5). Dónde vive cada cosa: `docs/arquitectura.md`.
+El juego construye su geometría en `shared/appearances/` y la anima en el cliente. Para las formas básicas usa `src/common/shared/LowPoly.ts`. Para las superficies orgánicas de Vigilia y su edición en Blender consulta `docs/figuras-de-vigilia.md`. Reglas generales y worktree: `AGENTS.md` (§1, §4, §5). Estilo, paleta y tabla de rigs: `docs/direccion-arte.md` (§1, §2, §4, §5). Dónde vive cada cosa: `docs/arquitectura.md`.
 
 ## Apariciones fijas del capítulo 1
 

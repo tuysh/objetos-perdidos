@@ -127,6 +127,8 @@ En supervivencia se conserva el filtro VHS (`client/fx/Vhs.ts`). En el capítulo
 
 **VHS 99** comparte contraste, desaturación y tinte con la cinta original de supervivencia. Sus líneas se quedan quietas. La viñeta es más tenue y el desenfoque empieza en el fondo, para poder leer un número en una maleta. Se prescinde de los avisos de criatura, los cortes y la vibración de cámara de supervivencia. La interfaz permanece nítida. El filtro es personal y se puede apagar desde el álbum. Una pista debe poder entenderse sin posprocesado.
 
+En **Foto** y **Suave**, el latón y el vidrio reciben un reflejo ambiental discreto. La intensidad cambia con la luz de la sala. **VHS 99** y **Apagado** devuelven los reflejos al nivel de la experiencia. La cámara fija conserva el foco en el sujeto de la toma y las miradas lo siguen desde el lugar en que está el objetivo. En la puerta 204 el color dura hasta que la pantalla se llena de luz. Así se evita un salto al tocar el pomo.
+
 ---
 
 ## 7. Sonido

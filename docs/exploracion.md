@@ -34,6 +34,14 @@ La partida fija las rutas al comenzar. Las pistas anticipan el destino y cada en
 
 En solitario puedes buscar ambas esquinas en cualquier orden. En grupo todos comparten las rutas y la foto. Cuando alguien encuentra una pieza, aparece en la foto de todos y permanece si esa persona se desconecta. Cada jugador decide cuándo cruzar la foto completa.
 
+## Las dos señales
+
+En el Campo, la cámara roja de prueba muestra al Vigía y una tira para dos señales. Puedes volver a mirar cada vez que algo cambie. Al oeste, el ritmo de las alas marca cuándo cruzar la pradera. En el invernadero del Parque puedes responder a la canción de las setas. Las dos pruebas tienen indicaciones visuales.
+
+En los [ocho desvíos](medidas-vigilia.md) hay otra forma de conseguir las señales. Cada cámara roja lleva el nombre de su serie. El álbum cuenta las fotos del grupo y conserva una frase de cada lugar. Vuelve al cuarto oscuro con una serie completa y fíjate en qué cuelga sobre las cubetas.
+
+Tras las siete primeras entregas, las dos señales hacen aparecer la llave en la cama extra. Si te falta una, en el álbum puedes revisar qué cámaras quedan o ir al encuentro correspondiente.
+
 ## La casa del fondo
 
 La valla continúa por las colinas y la carretera bordea un mar de nubes. La casa se ve desde que despiertas. Al devolver la llave se abre el tramo de valla frente a la mesa. Las barandillas blancas señalan el camino hasta la puerta. El capítulo 1 termina al abrirla.

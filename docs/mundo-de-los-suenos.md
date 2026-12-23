@@ -88,7 +88,7 @@ En **Álbum → Objetos** cada entrega deja una copia de una de las [ocho notas 
 
 Al norte y al oeste, la malla y los postes blancos continúan hasta perderse de vista. Al este y al sur, la carretera se curva sobre un acantilado. Un cartel pregunta por el límite de caída. Si pasas del borde, las nubes tapan la vista y despiertas junto a la mesa con el progreso intacto.
 
-La casa está en el mismo lugar desde el comienzo. Se distingue una silueta en la ventana de arriba. La octava entrega, la llave, retira el candado y deja a la vista la pasarela de madera entre barandillas blancas. Al subir, el viento y la música se apagan hasta dejar los pasos sobre la madera. La silueta desaparece al acercarte. Sobre el dintel lees el mismo 204 del Pasillo. Eco vuelve a decir «No vayas a la casa. Ya estás en la casa».
+La casa está en el mismo lugar desde el comienzo. Se distingue una silueta en la ventana de arriba. La octava entrega, la llave, retira el candado y deja a la vista la pasarela de madera entre barandillas blancas. Al subir, el viento y la música se apagan hasta dejar los pasos sobre la madera. La silueta desaparece al acercarte. Sobre el dintel lees el mismo 204 del Pasillo. La pluma y la flor de la tira de Sol están incrustadas en la madera. Debajo hay ocho remaches. Eco vuelve a decir «No vayas a la casa. Ya estás en la casa».
 
 **Abrir la puerta de la casa termina el capítulo 1.** La puerta gira hacia dentro. Entras, la luz llena la pantalla y el plano corta a negro. Aparece «Fin del capítulo 1». Cada persona decide cuándo entrar y puede seguir explorando después. En el juego publicado también puede volver al vestíbulo.
 
