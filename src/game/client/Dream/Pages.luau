@@ -79,8 +79,15 @@ function Pages.chart(parent,album,current)
 			Size=UDim2.fromScale(0.425,0.142),ZIndex=2,
 			BackgroundColor3=if id==current then C.butter elseif id=="Field" then C.mint else C.paper,
 		},chart)
+		local found = Copy.discovered(id,album)
+		if found then
+			local dot = Ui.icon("dot",13,C.plum,node)
+			dot.Position = UDim2.new(0,12,0.5,0)
+			dot.ZIndex = 3
+		end
+		local inset = if found then 21 else 7
 		local name = Ui.label({
-			Size=UDim2.new(1,-14,1,-6),Position=UDim2.fromOffset(7,3),TextWrapped=true,
+			Size=UDim2.new(1,-inset-7,1,-6),Position=UDim2.fromOffset(inset,3),TextWrapped=true,
 			Text=Copy.places[id],FontFace=Theme.font.bodyBold,ZIndex=3,
 		},node)
 		Ui.new("UITextSizeConstraint",{MaxTextSize=18},name)

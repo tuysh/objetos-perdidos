@@ -38,7 +38,7 @@ function Dream.prompt(id, pending)
 end
 
 Dream.hints = {
-	Field = "Donde aparece una raya blanca puedes pasar al otro lado.",
+	Field = "Prueba el tendedero o la escalera. Una raya blanca en el suelo marca cada paso.",
 	Hall = "El pasillo está cerrado. De una habitación sale aire de la colina.",
 	Pool = "Alguien se secó los pies en la pared. ¿Qué se ve desde el trampolín?",
 	School = "Una sombra juega sola. Hay un número que nunca pisa.",
@@ -78,7 +78,7 @@ Dream.lines = {
 	Memory = "Un instante, tu cuarto. La vista desde la cama que no era tuya.",
 	Stay = "El otro lado todavía no aparece. Aléjate un paso y vuelve a intentarlo.",
 	Studio = "El viaje al vestíbulo solo funciona en Roblox publicado.",
-	Failed = "El vestíbulo no respondió. Puedes volver a intentarlo desde el álbum.",
+	Failed = "El vestíbulo no respondió. Puedes intentarlo de nuevo o seguir explorando.",
 }
 
 Dream.album = {
@@ -89,7 +89,7 @@ Dream.album = {
 	whole = "Hay una habitación al otro lado del papel.",
 	copy = "Esta copia conserva el camino a tu cuarto.",
 	home = "Ya estás en el cuarto. Cruza la puerta para volver al Campo.",
-	discovered = "Solo aparecen los caminos que el grupo ha cruzado.",
+	discovered = "Aquí ves los pasos que ya cruzamos. El punto marca dónde recogimos algo.",
 	held = "En el álbum", returned = "En la mesa", missing = "Todavía perdido",
 	counter = "%d de 8 en la mesa", unknown = "Sin encontrar",
 	memory = "Recuerdo de la costura", pillow = "La cama que sobra",
@@ -97,5 +97,52 @@ Dream.album = {
 	complete = "La llave ha abierto la valla del Campo. Sigue la pasarela blanca hasta la casa.",
 	stay = "Seguir explorando",
 }
+
+-- El mismo plano sirve para quien abrió la pista y para quien llegó después.
+local discoveries = {
+	Hall = { "Lift", "HallCorner", "Junto a la puerta iluminada se ha despegado un trozo de papel." },
+	Pool = { "Board", "PoolCorner", "Baja al fondo de la piscina. Asoma una esquina bajo la almohada de azulejos." },
+	School = { "Skip", "Diario", "Entre los pupitres hay uno abierto. Mira dentro." },
+	Park = { "Swing", "Reloj", "Sigue la sombra larga del columpio hasta las raíces del árbol." },
+	Gallery = { "Reflection", "Anillo", "Busca el cojín de la vitrina donde se detuvo el reflejo." },
+	Party = { "Chair", "Caja", "Asómate bajo el mantel, junto a la silla rosa." },
+	Station = { "Shadow", "Medalla", "Sube al autobús. En uno de los asientos hay un sobre blanco." },
+	Beach = { "Beacon", "Brujula", "Una mancha de luz se ha quedado quieta en la arena." },
+}
+
+function Dream.discovered(room, data)
+	local clue = discoveries[room]
+	if not clue then return false end
+	local id = clue[2]
+	return data.flags[id] or data.found[id] or false
+end
+
+function Dream.hint(room, data)
+	local flags = data.flags
+	if data.count==8 then return Dream.album.complete end
+	if data.found.Llave then
+		if room=="Bedroom" then return "Hay un hueco nuevo en la pared. La puerta de siempre te lleva a la mesa." end
+		return "Lleva la llave a la mesa de Sol, en el Campo."
+	end
+	if data.count==7 then
+		return if room=="Bedroom" then Dream.lines.Under else "Atraviesa la foto otra vez. Sol ha dejado algo en la cama que sobra."
+	end
+	if room=="Field" then
+		for item in data.found do
+			if not data.delivered[item] then return Dream.album.pending end
+		end
+	end
+	local clue = discoveries[room]
+	if clue and flags[clue[1]] and not Dream.discovered(room,data) then return clue[3] end
+	if flags.HallCorner and flags.PoolCorner and not data.found.Foto and (not clue or Dream.discovered(room,data)) then
+		return if room=="Bedroom" then "Cruza la puerta para llevar la foto al Campo." else Dream.lines.Together
+	end
+	if Dream.discovered(room,data) then
+		if room=="Hall" and not flags.PoolCorner then return "Falta la otra esquina. Un armario de toallas comunica con la piscina." end
+		if room=="Pool" and not flags.HallCorner then return "Falta la otra esquina. Busca el paso del vestuario al Pasillo 204." end
+		return "Ya recogimos lo que había aquí. Las rayas blancas llevan a otros lugares."
+	end
+	return Dream.hints[room]
+end
 
 return Dream

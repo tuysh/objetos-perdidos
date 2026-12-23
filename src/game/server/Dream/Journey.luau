@@ -104,7 +104,12 @@ function Journey:act(id)
 				self.count += 1
 			end
 		end
-		if before == self.count then return "Note" end
+		if before == self.count then
+			if self.count==8 then return "Path" end
+			if self.count==7 then return "Under" end
+			if self:photo() and not self.found.Foto then return "Together" end
+			return "Note"
+		end
 		if self.count == 8 then return "Path", true end
 		if self.count == 7 then return "Under", true end
 		if self.delivered.Foto and not self.flags.Pillow then

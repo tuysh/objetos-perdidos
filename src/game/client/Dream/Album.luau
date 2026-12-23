@@ -18,8 +18,8 @@ local function caption(data,room)
 	local flags = data.flags
 	if not flags.HallCorner and not flags.PoolCorner then return Copy.empty end
 	if not flags.HallCorner or not flags.PoolCorner then return Copy.half end
-	if data.count==8 then return Copy.complete end
-	if data.count==7 and not data.found.Llave then return Story.lines.Under end
+	if data.count==8 then return Copy.copy end
+	if data.count==7 and not data.found.Llave and room~="Bedroom" then return Story.lines.Under end
 	if room=="Bedroom" then return Copy.home end
 	if data.found.Foto then return Copy.copy end
 	return Copy.whole
@@ -55,11 +55,11 @@ function Album:draw()
 			Pages.photo(body,data)
 			Ui.row(body,{ title=counter, desc=caption(data,self.room), height=85, order=3 })
 			if data.flags.Memory then
-				Ui.row(body,{title=Copy.memory,desc=Story.lines.Memory,height=80,order=4})
+				Ui.row(body,{title=Copy.memory,desc=Story.lines.Memory,height=80,order=5})
 			end
 		elseif self.tab=="chart" then
 			Pages.chart(body,data,self.room)
-			Ui.row(body,{title=Story.places[self.room],desc=Copy.discovered,height=83,order=2})
+			Ui.row(body,{title=Copy.chart,desc=Copy.discovered,height=83,order=2})
 		else
 			local pending = false
 			for i,item in Config.LOST_ITEMS do
@@ -73,10 +73,12 @@ function Album:draw()
 			end
 			Ui.row(body,{title=counter,desc=if pending then Copy.pending else nil,height=65,order=1})
 		end
-		Ui.row(body,{
-			title=Story.places[self.room],order=20,height=90,
-			desc=if data.count==8 then Copy.complete else Story.hints[self.room],
-		})
+		if self.tab=="photo" or data.count<8 then
+			Ui.row(body,{
+				title=Story.places[self.room],order=if self.tab=="photo" then 4 else 20,height=90,
+				desc=Story.hint(self.room,data),
+			})
+		end
 	end)
 end
 

@@ -1,6 +1,7 @@
 -- lune run tools/test-journey
 local Map = require("../src/game/shared/DreamMap")
 local Journey = require("../src/game/server/Dream/Journey")
+local Story = require("../src/game/shared/Story/Dream")
 local pairsOfClues = {
 	{ "Skip", "Diario" }, { "Swing", "Reloj" }, { "Reflection", "Anillo" },
 	{ "Chair", "Caja" }, { "Shadow", "Medalla" }, { "Beacon", "Brujula" },
@@ -27,9 +28,13 @@ for seed=0,Map.count-1 do
 		local y = if first=="Lift" then "PoolCorner" else "HallCorner"
 		run:act(first)
 		assert(run:act(x)==x and not run:photo())
+		local room = if first=="Lift" then "Hall" else "Pool"
+		assert(Story.discovered(room,run:album()) and Story.hint(room,run:album())~=Story.hints[room])
 		run:act(if first=="Lift" then "Board" else "Lift")
 		assert(run:act(y)=="Together" and run:photo())
 		assert(not run:act(x) and not run:act(y))
+		if seed%7==0 then assert(run:act("Table")=="Together") end
+		assert(Story.hint(room,run:album())==Story.lines.Together)
 		assert(run:arrive("Bedroom")=="Foto" and not run:arrive("Bedroom"))
 		run:act("Table")
 		assert(run:photo() and run:visible("ExtraBed") and run:visible("ExtraPillow"))
@@ -48,14 +53,16 @@ for seed=0,Map.count-1 do
 	if at==6 then photo() end
 	run:act("Table")
 	assert(run.count==7 and run:visible("Llave"))
+	assert(run:act("Table")=="Under" and Story.hint("Bedroom",run:album())==Story.lines.Under)
 	for _,pair in pairsOfClues do assert(run:visible("Trace_"..pair[2])) end
 	assert(run:act("Llave")=="Llave" and not run:act("Llave"))
 	assert(run:act("Window")=="Window" and not run:visible("Sealed"))
 	assert(not run:act("EnterHouse"))
 	assert(run:act("Table")=="Path" and run.count==8)
 	assert(not run:visible("Latch") and run:visible("LastPath"))
+	for _,room in Map.rooms do assert(Story.hint(room,run:album())==Story.album.complete) end
 	local playerA,playerB = run:act("EnterHouse"),run:act("EnterHouse")
 	assert(playerA=="End" and playerB=="End")
-	assert(run:act("Table")=="Note" and run.count==8)
+	assert(run:act("Table")=="Path" and run.count==8)
 end
 print("192 recorridos compartidos, foto antes, entre o después de los otros seis hallazgos.")
