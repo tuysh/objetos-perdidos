@@ -1,5 +1,6 @@
 import { Colors as C } from 'common/shared/Theme';
 import * as Gate from './Gate';
+import { glasshouse } from './Glasshouse';
 import type { Stage } from './Stage';
 
 const rubber = Color3.fromRGB(65, 131, 124);
@@ -54,17 +55,25 @@ function perimeter(s: Stage) {
   s.box('Town', 0, -1.72, 0, 480, 2, 480, C.inkSoft);
   for (let i = 1; i <= 4; i++) {
     const face = s.at(CFrame.Angles(0, (math.pi / 2) * i, 0));
-    face.box('Fence', 0, 6, 47.69, 96, 12, 0.51, C.moon, true).Transparency = 1;
-    for (const y of [0.85, 4.25]) {
-      face.box('Fence', 0, y, 47.75, 96, 0.2, 0.3, C.ink);
+    const spans = i === 1 ? [-32, 32] : [0];
+    for (const x of spans) {
+      const width = i === 1 ? 32 : 96;
+      face.box('Fence', x, 6, 47.69, width, 12, 0.51, C.moon, true).Transparency = 1;
+      for (const y of [0.85, 4.25]) {
+        face.box('Fence', x, y, 47.75, width, 0.2, 0.3, C.ink);
+      }
     }
     for (let k = -12; k <= 12; k++) {
+      if (i === 1 && math.abs(k) < 4) {
+        continue;
+      }
       face.box('Post', k * 4, 2.45, 47.7, 0.21, 4.9, 0.26, C.ink);
     }
     for (let j = -2; j <= 2; j++) {
       const h = 32 + ((i + j) % 3) * 12;
       const x = j * 36;
-      face.box('Block', x, h / 2, 99, 32, h, 38, C.inkSoft);
+      const distance = i === 1 ? 179 : 99;
+      face.box('Block', x, h / 2, distance, 32, h, 38, C.inkSoft);
       for (let k = 0; k <= 2; k++) {
         for (let row = 1; row <= 4; row++) {
           const lit = (row * k + i + j) % 5 === 0;
@@ -72,7 +81,7 @@ function perimeter(s: Stage) {
             'Window',
             x + (k - 1) * 8,
             h - 6 * row,
-            79.9,
+            distance - 19.1,
             4,
             3.7,
             0.28,
@@ -88,6 +97,7 @@ function perimeter(s: Stage) {
 
 export function buildPark(s: Stage) {
   perimeter(s);
+  glasshouse(s);
   swings(s);
   for (const dir of [-1, 1]) {
     const x = dir * 27;
