@@ -99,12 +99,16 @@ export function buildHall(s: Stage) {
       s.box('Braid', side * (5.14 - j * 0.31), 0.04, 0, 0.17, 0.024, 112, brass);
     }
     for (let i = -27; i <= 27; i++) {
-      if (side < 0 && math.abs(math.abs(2 * i) - hallSpacing) < 5) { continue; }
+      if (side < 0 && math.abs(math.abs(2 * i) - hallSpacing) < 5) {
+        continue;
+      }
       s.box('Stripe', 8.98 * side, 7.5, i * 2, 0.06, 8, 0.38, Color3.fromRGB(233, 179, 136));
     }
     for (let i = 1; i <= 6; i++) {
       const z = 56 - 16 * i;
-      if (side < 0 && math.abs(z) === hallSpacing) { continue; }
+      if (side < 0 && math.abs(z) === hallSpacing) {
+        continue;
+      }
       const cf = new CFrame(8.31 * side, 0, z).mul(CFrame.Angles(0, (side * math.pi) / 2, 0));
       if (side === 1 && i === 3) {
         Gate.draw(s, 'cross', cf, 'closet', C.paper);

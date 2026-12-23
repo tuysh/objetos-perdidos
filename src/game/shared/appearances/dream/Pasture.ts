@@ -23,7 +23,9 @@ function daisy(s: Stage, seed: number, tall: boolean) {
   const height = (tall ? 0.68 : 0.322) + 0.193 * math.cos(seed);
   const head = new Vector3(0.128 * math.sin(seed), height, 0.12 * math.cos(seed));
   limb(s, 'Stem', new Vector3(0, -0.073, 0), head, 0.035, stem);
-  const pose = new CFrame(head).mul(CFrame.Angles(0, seed * 1.27, 0)).mul(CFrame.Angles(-0.434, 0, 0.231));
+  const pose = new CFrame(head)
+    .mul(CFrame.Angles(0, seed * 1.27, 0))
+    .mul(CFrame.Angles(math.rad(-25), 0, math.rad(13)));
   for (let i = 0; i < 4; i++) {
     const petal = pose.mul(CFrame.Angles(0, (turn * i) / 8, 0));
     oval(s, 'Floret', petal, new Vector3(0.165, 0.091, 0.593 + 0.066 * math.sin(i + seed)), chalk);
@@ -50,7 +52,7 @@ export function pasture(s: Stage) {
       daisy(patch, i, i % 2 === 0);
     }
     if (i % 4 !== 0) {
-      tuft(patch, 0.434 + 0.312 * math.sin(2 * i) ** 2, i, 5);
+      tuft(patch, 0.43 + 0.312 * math.sin(2 * i) ** 2, i, 5);
     }
   }
   for (const d of [-1, 1]) {

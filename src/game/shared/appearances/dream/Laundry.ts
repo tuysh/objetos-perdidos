@@ -38,11 +38,15 @@ function wash(s: Stage, center: boolean) {
   for (const dir of [-1, 1]) {
     s.box('Pin', dir * 2.78, 3.59, 0, 0.27, 0.97, 0.53, gold);
   }
-  if (!center) { return; }
+  if (!center) {
+    return;
+  }
   const key = s.detail('EvidenceHall', new CFrame(0, 0.62, 0.36).mul(CFrame.Angles(0, 0, -0.27)));
   hoop(key, 0.76, 0.22, gold, 14);
   key.box('Key', 0, -1.76, 0, 0.26, 2.2, 0.28, gold);
-  for (const y of [-2.7, -2.17]) { key.box('Tooth', 0.35, y, 0, 0.79, 0.28, 0.28, gold); }
+  for (const y of [-2.7, -2.17]) {
+    key.box('Tooth', 0.35, y, 0, 0.79, 0.28, 0.28, gold);
+  }
   const card = key.box('Tag', 1.46, -0.61, 0, 2.26, 1.14, 0.18, poppy);
   key.sign(card, wings.trunk, ivory, Enum.NormalId.Back);
 }
@@ -69,7 +73,9 @@ export function laundry(room: Stage, paint: Color3) {
   for (let x = -6; x <= 6; x++) {
     s.box('Lino', 6 * x, 0.02, -27, 0.09, 0.03, 54, enamel);
   }
-  for (let j = 1; j <= 8; j++) { s.box('Lino', 0, 0.02, -6 * j, 76, 0.03, 0.09, enamel); }
+  for (let j = 1; j <= 8; j++) {
+    s.box('Lino', 0, 0.02, -6 * j, 76, 0.03, 0.09, enamel);
+  }
   for (const d of [-1, 1]) {
     for (let i = -2; i <= 2; i++) {
       washer(
@@ -79,7 +85,9 @@ export function laundry(room: Stage, paint: Color3) {
     }
     const bench = s.at(new CFrame(d * 14, 0, -19));
     bench.box('Bench', 0, 1.92, 0, 3.6, 0.46, 14, gold, true, Enum.Material.Wood);
-    for (const z of [-5.72, 5.72]) { bench.box('Legs', 0, 0.88, z, 3, 1.76, 0.28, pool, true); }
+    for (const z of [-5.72, 5.72]) {
+      bench.box('Legs', 0, 0.88, z, 3, 1.76, 0.28, pool, true);
+    }
     for (let i = 0; i < 3; i++) {
       bench.box(
         'Fold',
@@ -99,7 +107,9 @@ export function laundry(room: Stage, paint: Color3) {
     s.box('Line', 0, 9, z, 76, 0.085, 0.09, ink);
     for (let i = -2; i <= 2; i++) {
       const center = i === 0 && z === -48;
-      if (i === 0 && !center) { continue; }
+      if (i === 0 && !center) {
+        continue;
+      }
       wash(s.at(new CFrame(12 * i, 5.51, z).mul(CFrame.Angles(0, 0.088 * (i % 2), 0)), 'Sheet'), center);
     }
   }
