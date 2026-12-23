@@ -49,8 +49,15 @@ local function hopscotch(s)
 			p:SetAttribute("Hop",i)
 		end
 	end
-	local shade = s:box("HopShadow",7,0.17,16,2.45,0.08,3.85,C.ink)
-	shade.Transparency = 0.15
+	-- Dos pisadas sin nadie encima. Dejan ver el número al pasar.
+	for _,side in { -1,1 } do
+		for _,shape in { {-0.79,1.08,1.28}, {0.06,0.73,0.55}, {0.77,0.89,0.74} } do
+			local offset = CFrame.new(0.84*side,0,side*0.24)*CFrame.Angles(0,-0.12*side,0)*CFrame.new(0,0,shape[1])
+			local p = s:part("HopShadow",CFrame.new(7,0.17,16)*offset,v(shape[2],0.04,shape[3]),C.night)
+			p.Transparency,p.CastShadow = 0.09,false
+			p:SetAttribute("Foot",offset)
+		end
+	end
 end
 
 return function(s)

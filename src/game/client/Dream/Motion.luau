@@ -6,7 +6,7 @@ local v = Vector3.new
 local Motion = {}
 local marked = {
 	Sheet="Flutter", Fold="Flutter", Laundry="Draft", SwingShade="Sway", Watching="Watching",
-	MilkGlass="Fault", Ripple="Ripple", Foam="Wave", Beam="Sweep",
+	MilkGlass="Fault", Ripple="Ripple", Foam="Wave", Beam="Sweep", HopShadow="Foot",
 }
 
 function Motion.clear()
@@ -19,7 +19,7 @@ function Motion.clear()
 	end
 	if Motion.mirror and Motion.mirror.Parent then Motion.mirror:PivotTo(Motion.origin) end
 	Motion.parts,Motion.doors,Motion.hops,Motion.times = {},{},{},{}
-	Motion.mirror,Motion.shadow,Motion.spot,Motion.lastHop = nil,nil,nil,nil
+	Motion.mirror,Motion.spot,Motion.lastHop = nil,nil,nil
 	Motion.startZ,Motion.step = nil,nil
 end
 
@@ -30,8 +30,6 @@ function Motion.enter(model)
 			table.insert(Motion.doors,p)
 		elseif p.Name=="Square" and p:GetAttribute("Hop") then
 			table.insert(Motion.hops,p)
-		elseif p.Name=="HopShadow" then
-			Motion.shadow = p
 		elseif p.Name=="Reflection" and p:IsA("Model") then
 			Motion.mirror,Motion.origin,Motion.dir = p,p:GetPivot(),p:GetAttribute("Reflection")
 		elseif p.Name=="SweepSpot" then
@@ -63,23 +61,25 @@ local function progress(id,t)
 end
 
 local function hop(t,flags)
-	if not Motion.shadow or #Motion.hops<2 then return end
-	Motion.shadow.Transparency = if flags.Skip then 1 else 0.15
-	if flags.Skip then return end
+	local n = #Motion.hops
+	if flags.Skip or n<2 then return nil end
 	local cycle = t/0.78
-	local index = 1+math.floor(cycle)%#Motion.hops
-	local from,to = Motion.hops[index],Motion.hops[1+index%#Motion.hops]
+	-- Ida y vuelta. Así la última pisada no cruza de golpe toda la rayuela.
+	local step = math.floor(cycle)%(2*n-2)
+	local returning = step>=n-1
+	local index = if returning then 2*n-1-step else step+1
+	local from,to = Motion.hops[index],Motion.hops[index+(if returning then -1 else 1)]
 	if Motion.lastHop~=index then
 		Motion.lastHop = index
 		Sfx.at(from,"step.wood",{volume=0.3,max=39})
 	end
 	local a = math.clamp((cycle%1-0.64)/0.36,0,1)
-	Motion.shadow.Position = from.Position:Lerp(to.Position,a)+v(0,0.1,0)
-	Motion.shadow.Size = v(2.42,0.05,3.82)*(1-0.33*math.sin(math.pi*a))
+	local center = from.Position:Lerp(to.Position,a)+v(0,0.1,0)
+	return CFrame.new(center)*CFrame.Angles(0,if returning then math.pi else 0,0),math.sin(math.pi*a)
 end
 
 function Motion.update(t,pos,flags)
-	hop(t,flags)
+	local feet,jump = hop(t,flags)
 	if Motion.mirror then
 		local initial = math.clamp(pos.Z-Motion.origin.Position.Z,-4,4)
 		local z,y = initial,0
@@ -98,7 +98,10 @@ function Motion.update(t,pos,flags)
 	for _,entry in Motion.parts do
 		local p,k,n,cf = entry.part,entry.kind,entry.n,entry.cf
 		if not p.Parent then continue end
-		if k=="Flutter" then
+		if k=="Foot" then
+			p.Transparency = if feet then entry.transparency+0.43*jump else 1
+			if feet then p.CFrame = feet*n end
+		elseif k=="Flutter" then
 			p.CFrame = cf*CFrame.new(0,0,0.14*math.sin(1.7*t+0.64*n))
 		elseif k=="Draft" then
 			p.CFrame = cf*CFrame.new(0.13*math.sin(1.7*t+n),0,0.18*math.sin(2.3*t+n))
@@ -114,7 +117,8 @@ function Motion.update(t,pos,flags)
 			local distance = if flags.Swing then -14*progress("Swing",t) else math.sin(t*1.77)*3.5
 			p.CFrame = cf*CFrame.new(0,0,distance)
 		elseif k=="Sweep" then
-			local dx = if flags.Beacon then 0 else 19*math.sin(t*0.81)
+			local amplitude = if flags.Beacon then 1-progress("Beacon",t) else 1
+			local dx = amplitude*19*math.sin(t*0.81)
 			local target = entry.target+v(dx,0,0)
 			p.Size = v(2.57,2.57,(target-n).Magnitude)
 			p.CFrame = CFrame.lookAt((target+n)/2,target)
