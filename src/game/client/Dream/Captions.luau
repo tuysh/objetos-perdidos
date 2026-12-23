@@ -5,21 +5,32 @@ local Theme = require(Storage.Common.Theme)
 local Config = require(Storage.Shared.Config)
 local Story = require(Storage.Shared.Story.Dream)
 local WorldCopy = require(Storage.Shared.Story.WorldCopy)
+local Score = require(script.Parent.Score)
 local C = Theme.color
 local Captions = {}
 Captions.__index = Captions
 
 local sounds = {
-	Eco="voice.eco", Note="ui.page", Under="heartbeat", Given="ui.deliver", Pillow="ui.deliver",
+	Eco="voice.eco", Note="ui.page", Under="heartbeat", Given="ui.deliver", Pillow="ui.deliver", Lock="hammer",
 	Lift="door.open", Board="splash", Together="ui.fragment", Window="whisper",
 	Skip="step.wood", Swing="door.open", Chair="ui.tick", Reflection="glitch",
 	Shadow="step.tile", Beacon="splash", Fell="teleport", Memory="ui.page", Path="door.open",
 }
 
+-- Los avisos musicales tienen cola larga. El chasquido del reflejo es muy
+-- breve, pero suena mucho más fuerte que las demás grabaciones.
+local levels = {
+	["glitch"]=0.10, ["voice.eco"]=0.29, ["door.open"]=0.32, ["heartbeat"]=0.41,
+	["ui.deliver"]=0.19, ["ui.lost"]=0.20, ["ui.fragment"]=0.18, ["whisper"]=0.18,
+}
+local cooldown = {
+	["door.open"]=1.9, ["whisper"]=5, ["heartbeat"]=2, ["ui.fragment"]=6.64, ["ui.lost"]=3,
+}
+
 function Captions.new()
 	local gui = Ui.screen("DreamWords")
 	gui.DisplayOrder = 57
-	local self = setmetatable({serial=0},Captions)
+	local self = setmetatable({serial=0,nextSound={}},Captions)
 	self.card = Ui.card({
 		Size=UDim2.new(0.66,0,0,72),Position=UDim2.fromScale(0.5,0.148),
 		AnchorPoint=Vector2.new(0.5,0),Visible=false,
@@ -68,7 +79,7 @@ function Captions:show(text,title)
 	end)
 end
 
-function Captions:line(id)
+function Captions:line(id,quiet,model)
 	local item = Config.getLostItem(id)
 	local text = Story.lines[id]
 	if id:match("^Door") then
@@ -81,8 +92,19 @@ function Captions:line(id)
 	end
 	if not text then return end
 	self:show(text,false)
+	if quiet or Score.silent then return end
 	local sound = sounds[id] or (if item then "ui.lost" else "ui.page")
-	Sfx.play(sound,{volume=0.41,looped=false})
+	if id:match("^Door") then sound = "switch" end
+	local now = os.clock()
+	if now<(self.nextSound[sound] or 0) then return end
+	self.nextSound[sound] = now+(cooldown[sound] or 0.73)
+	if id=="Lock" and model and model:FindFirstChild("Drawer") then
+		Score.focus(0.8)
+		Sfx.at(model.Drawer,"hammer",{min=70,max=210,volume=0.52,speed=0.66})
+		return
+	end
+	if id=="Under" or id=="Window" then Score.focus(2.4) end
+	Sfx.play(sound,{volume=levels[sound] or 0.23,looped=false})
 end
 
 return Captions

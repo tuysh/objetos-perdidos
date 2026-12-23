@@ -51,7 +51,8 @@ function Dream.start()
 		elseif op=="Line" then
 			Motion.show(a)
 			if not album.panel.Visible and (director.mode~="end" or a=="Failed" or a=="Studio") then
-				captions:line(a)
+				-- Todos leen lo ocurrido. El sonido de la acción se queda con quien la hizo.
+				captions:line(a,b~=nil and b~=Players.LocalPlayer,model)
 			end
 		elseif op=="View" then
 			Motion.show(a)

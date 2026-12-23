@@ -50,7 +50,7 @@ function Dream.start()
 		end
 		rooms.Field.actions.Table.prompt.ActionText = Copy.prompt("Table",pending)[1]
 		Events.Update:FireAllClients("Album",run:album())
-		if line then Events.Update:FireAllClients("Line",line) end
+		if line then Events.Update:FireAllClients("Line",line,player) end
 		if line=="Memory" then Events.Update:FireClient(player,"View",line,rooms.Bedroom.views.Bed) end
 	end
 	local travel = Travel.new(rooms,run,changed)
