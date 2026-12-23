@@ -172,7 +172,15 @@ const OCTAHEDRON_FACES: Array<[number, number, number]> = [
   [3, 0, 5],
 ];
 
+// El mar de nubes oculta las caras inferiores. El resto de formas siguen cerradas.
+function upperFaces(vertices: Vector3[], faces: Array<[number, number, number]>) {
+  return faces.filter(([i, j, k]) => math.max(vertices[i].Y, vertices[j].Y, vertices[k].Y) > 0);
+}
+const ICO_UPPER = upperFaces(ICOSAHEDRON_VERTICES, ICOSAHEDRON_FACES);
+const OCTA_UPPER = upperFaces(OCTAHEDRON_VERTICES, OCTAHEDRON_FACES);
+
 export interface BlobOptions {
+  openBottom?: boolean;
   detail?: 'octa' | 'ico'; // 8 caras (piezas chicas) o 20 (por defecto)
   jitter?: number; // deformación de cada vértice, 0..1 (0 = sólido perfecto)
   seed?: number; // misma semilla = misma forma
@@ -182,7 +190,10 @@ export interface BlobOptions {
 export function blob(cf: CFrame, size: Vector3, props: PartProps, options: BlobOptions = {}) {
   const octahedron = options.detail === 'octa';
   const base = octahedron ? OCTAHEDRON_VERTICES : ICOSAHEDRON_VERTICES;
-  const faces = octahedron ? OCTAHEDRON_FACES : ICOSAHEDRON_FACES;
+  let faces = octahedron ? OCTAHEDRON_FACES : ICOSAHEDRON_FACES;
+  if (options.openBottom) {
+    faces = octahedron ? OCTA_UPPER : ICO_UPPER;
+  }
   const random = new Random(options.seed ?? 1);
   const jitter = options.jitter ?? 0;
   const vertices = base.map((v) => v.mul(size.div(2)).mul(1 + (random.NextNumber() * 2 - 1) * jitter));

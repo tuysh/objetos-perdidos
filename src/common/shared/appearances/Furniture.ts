@@ -1,4 +1,4 @@
-// Muebles low-poly del lobby. Cada función recibe un CFrame en el SUELO cuyo LookVector es
+// Muebles low-poly del vestíbulo y el dormitorio. Cada función recibe un CFrame en el SUELO cuyo LookVector es
 // el "frente" del mueble, y el padre donde dejar las piezas.
 import * as LowPoly from 'common/shared/LowPoly';
 

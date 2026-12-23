@@ -11,10 +11,11 @@
 //   y = altura sobre la alfombra
 // La puerta está en u = -half.X, v ≈ 0 y las camas en u > 2.5: los temas decoran el resto
 // (o se apoyan en ctx.beds), así funcionan aunque cambie el número de camas.
+
+import * as Furniture from 'common/shared/appearances/Furniture';
 import * as LowPoly from 'common/shared/LowPoly';
 import type { RoomThemeId } from 'lobby/shared/Config';
 import { Story } from 'lobby/shared/Story';
-import * as Furniture from './Furniture';
 
 export interface RoomContext {
   parent: Instance;

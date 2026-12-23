@@ -10,7 +10,7 @@
 //   │  4   │    │  6   │
 //   └──────┴────┴──────┘ z = 30   (spawn y la falsa salida)
 import { Workspace } from '@rbxts/services';
-import * as Furniture from 'lobby/shared/appearances/Furniture';
+import * as Furniture from 'common/shared/appearances/Furniture';
 import * as Themes from 'lobby/shared/appearances/Themes';
 import * as Config from 'lobby/shared/Config';
 import { Story } from 'lobby/shared/Story';
