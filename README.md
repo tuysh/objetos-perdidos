@@ -38,9 +38,10 @@ lune run tools/test-dreams
 lune run tools/test-journey
 rojo build game.project.json -o game.rbxlx
 lune run tools/test-scenes
+lune run tools/test-audio
 ```
 
-Las pruebas cubren el grafo, la progresión y la construcción del escenario. El movimiento de Humanoid, el audio y la red se comprueban en Studio.
+Las pruebas cubren el mapa, el progreso, la construcción y las órdenes de audio del cliente. Comprueba en Studio el movimiento de Humanoid, la red, los permisos de audio y la mezcla en los altavoces.
 
 ## Supervivencia
 
