@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector
 CONVERT = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
 FABRIC = {"Linen", "Bodice", "Collar", "Lace", "Cuff", "Lining", "Sleeve", "Sash", "Braid"}
 BRASS = {"Bangle", "Ring", "Cord", "Button", "Seal", "Gilt", "Ray", "Hour", "Pin", "QuillSeal"}
-EYE = {"Pupil", "Pigment", "Fiber", "Limbus", "Sclera", "Iris", "Catchlight", "Tear", "InnerRing", "Gem"}
+EYE = {"Caruncle", "TearFilm", "Pupil", "Pigment", "Fiber", "Limbus", "Sclera", "Iris", "Catchlight", "Tear", "InnerRing", "Gem"}
 FEATHER = {"Flight", "Covert", "Mantle", "Petal", "Rachis"}
 SKIN = {"Arm", "Toe", "Ankle", "Finger", "Thumb", "Palm", "Tendon", "Cheek", "Porcelain", "Neck", "Lid"}
 MATERIALS = {}
@@ -85,6 +85,15 @@ def material(name, rgb, emission=False, transparency=0):
         values['Coat Weight'].default_value = 0.61
         values['Coat Roughness'].default_value = 0.115
         values['Roughness'].default_value = 0.195
+    if name == 'Cornea':
+        values['Alpha'].default_value = 0.49
+        values['Roughness'].default_value = 0.044
+        values['IOR'].default_value = 1.336
+        values['Transmission Weight'].default_value = 1
+        values['Base Color'].default_value = (1, 1, 1, 1)
+    if name in {'Sclera', 'Caruncle'}:
+        values['Subsurface Weight'].default_value = 0.13
+        values['Subsurface Scale'].default_value = 0.041
     if emission:
         values['Emission Color'].default_value = color
         values['Emission Strength'].default_value = 1.2 if name == 'Catchlight' else 0.63

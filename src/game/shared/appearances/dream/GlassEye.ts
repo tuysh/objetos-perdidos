@@ -6,7 +6,7 @@ import type { Stage } from './Stage';
 const pupil = Color3.fromRGB(6, 5, 12);
 const deep = Color3.fromRGB(19, 46, 55);
 const pale = Color3.fromRGB(106, 151, 144);
-const vein = Color3.fromRGB(183, 86, 81);
+const vein = Color3.fromRGB(156, 62, 72);
 const wet = Color3.fromRGB(230, 154, 139);
 
 function eyelid(s: Stage, side: number, tint: Color3, r: number) {
@@ -47,6 +47,44 @@ function eyelid(s: Stage, side: number, tint: Color3, r: number) {
   return pivot;
 }
 
+// Las ramas siguen la curvatura de la esclerótica y se afinan cerca del limbo.
+function vessels(s: Stage, r: number) {
+  function point(x: number, y: number) {
+    const h = math.max(0.002, 1 - (x / 1.36) ** 2 - (y / 0.885) ** 2);
+    return new Vector3(x, y, 0.073 + 0.325 * math.sqrt(h)).mul(r);
+  }
+  for (const d of [-1, 1]) {
+    for (let i = -1; i <= 1; i++) {
+      const phase = i + 2.21 * d;
+      let previous = point(1.324 * d, 0.117 * i);
+      for (let j = 1; j <= 7; j++) {
+        const v = j / 7;
+        const x = d * (1.324 - 0.51 * v);
+        const y =
+          i * (0.112 + 0.18 * v) + 0.027 * math.sin(7.2 * v + phase) + 0.012 * math.cos(3.1 * i + 19 * v);
+        const endPoint = point(x, y);
+        const tint = vein.Lerp(ivory, 0.27 + v * 0.39);
+        s.beam('Vein', previous, endPoint, r * (0.012 - 0.008 * v), tint).CastShadow = false;
+        if (j === 4 || j === 2) {
+          const side = j === 4 ? 1 : -1;
+          const fork = point(x - 0.064 * d, y + 0.032 * side);
+          const tip = point(x - 0.128 * d, y + 0.099 * side);
+          s.beam('Capillary', endPoint, fork, 0.006 * r, tint).CastShadow = false;
+          s.beam('Capillary', fork, tip, 0.004 * r, tint.Lerp(ivory, 0.31)).CastShadow = false;
+        }
+        previous = endPoint;
+      }
+    }
+    oval(
+      s,
+      'Caruncle',
+      new CFrame(new Vector3(1.289 * d, -0.037, 0.213).mul(r)),
+      new Vector3(0.223, 0.149, 0.165).mul(r),
+      wet,
+    );
+  }
+}
+
 export function eye(s: Stage, r: number, lid: Color3, amber: boolean) {
   function disc(
     parent: Stage,
@@ -64,15 +102,7 @@ export function eye(s: Stage, r: number, lid: Color3, amber: boolean) {
   disc(s, 'Orbit', 0, 0, -0.12, 3.02, 2.12, 0.71, ink);
   disc(s, 'TearDuct', 0, -0.035, -0.025, 2.91, 1.96, 0.69, wet);
   disc(s, 'Sclera', 0, 0, 0.07, 2.72, 1.77, 0.65, ivory);
-  for (const dir of [-1, 1]) {
-    for (let i = -1; i <= 1; i++) {
-      const a = new Vector3(1.26 * dir, 0.19 * i, 0.191).mul(r);
-      const b = new Vector3(1.12 * dir, 0.22 * i - 0.035, 0.26).mul(r);
-      const c = new Vector3(0.94 * dir, 0.31 * i + 0.022, 0.316).mul(r);
-      s.beam('Vein', a, b, 0.015 * r, vein);
-      s.beam('Capillary', b, c, 0.012 * r, vein);
-    }
-  }
+  vessels(s, r);
   const iris = joint(s, new CFrame(0, 0, 0.38 * r), 'Iris');
   const paper = iris.at(CFrame.identity, 'Paper');
   disc(paper, 'Limbus', 0, 0, 0, 1.63, 1.63, 0.18, ink);
@@ -92,12 +122,16 @@ export function eye(s: Stage, r: number, lid: Color3, amber: boolean) {
   }
   disc(paper, 'InnerRing', 0, 0, 0.077, 1.07, 1.07, 0.091, amber ? gold : shade);
   const aperture = disc(iris, 'Pupil', 0, 0, 0.17, 0.93, 0.93, 0.16, pupil);
+  const coat = disc(s, 'Cornea', 0, 0, 0.433, 1.97, 1.68, 0.56, chalk);
+  coat.Transparency = 0.953;
+  coat.Reflectance = 0.078;
+  coat.CastShadow = false;
   for (const [x, y, w] of [
-    [-0.27, 0.336, 0.186],
-    [-0.095, 0.43, 0.073],
+    [-0.27, 0.336, 0.128],
+    [-0.095, 0.43, 0.049],
     [0.48, -0.3, 0.046],
   ]) {
-    oval(s, 'Catchlight', new CFrame(x * r, y * r, 0.669 * r), new Vector3(w, w, 0.048).mul(r), chalk, neon);
+    oval(s, 'Catchlight', new CFrame(x * r, y * r, 0.713 * r), new Vector3(w, w, 0.048).mul(r), chalk, neon);
   }
   const lids = [-1, 1].map((side) => eyelid(s, side, lid, r));
   return { iris, aperture, lids, r };

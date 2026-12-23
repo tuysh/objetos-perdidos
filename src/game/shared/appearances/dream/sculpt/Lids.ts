@@ -27,16 +27,49 @@ export function lid(side: number, r: number, porcelain: boolean) {
     false,
     side < 0,
   );
-  const n = side === 1 ? 27 : 16;
+  // Dos pliegues comparten una fina línea de humedad con el blanco.
+  m.grid(
+    'TearFilm',
+    42,
+    3,
+    Color3.fromRGB(211, 152, 136),
+    (u, v) => {
+      const arc = point(2 * u - 1, 0);
+      return arc.add(
+        new Vector3(0, -side * (0.007 + v * 0.034), 0.016 + 0.019 * math.sin(math.pi * v)).mul(r),
+      );
+    },
+    false,
+    side > 0,
+  );
+  for (let n = 0; n < 2; n++) {
+    m.grid(
+      'Crease',
+      40,
+      2,
+      tint.Lerp(fringe, 0.17),
+      (u, v) => {
+        const depth = (n === 0 ? 0.345 : 0.667) + 0.022 * v + 0.035 * math.cos(5 * u + n);
+        return point(1.84 * u - 0.92, depth).add(new Vector3(0, 0, 0.005 * r));
+      },
+      false,
+      side < 0,
+    );
+  }
+  const n = side === 1 ? 37 : 24;
   for (let i = 1; i < n; i++) {
-    const t = (2 * i) / n - 1;
+    const t = (2 * (i + 0.237 * math.sin(7.71 * i))) / n - 1;
     const base = point(t, 0.03);
-    const length = r * (side === 1 ? 0.39 : 0.186) * (1 + 0.19 * math.cos(i * 19.83));
+    const length = r * (side === 1 ? 0.293 : 0.124) * (1 + 0.35 * math.cos(i * 19.83));
     const path: Ring[] = [];
     for (let j = 0; j <= 4; j++) {
       const v = j / 4;
-      const offset = new Vector3(t * v * 0.56, side * v * v * 0.59, v * 0.893);
-      path.push([base.add(offset.mul(length)), (0.023 - 0.021 * v) * r]);
+      const offset = new Vector3(
+        (t * 0.58 + math.sin(i * 8.63) * 0.17) * v,
+        side * (v * v * 0.72 - 0.126 * v),
+        v * (0.914 - 0.21 * v * v),
+      );
+      path.push([base.add(offset.mul(length)), (0.014 - 0.012 * v) * r]);
     }
     m.tube('Lash', path, 5, ink);
   }
@@ -47,26 +80,33 @@ export function lid(side: number, r: number, porcelain: boolean) {
 // La pupila permanece separada para contraerse cuando el jugador se acerca.
 export function flecks(r: number, amber: boolean) {
   const m = new Surface();
-  const count = 176;
-  const bands = 10;
+  const count = 242;
+  const bands = 16;
   const dark = amber ? Color3.fromRGB(54, 22, 22) : Color3.fromRGB(16, 32, 44);
   const bright = amber ? Color3.fromRGB(238, 187, 83) : Color3.fromRGB(134, 182, 169);
   m.grid('Pigment', count, bands, ink, (u, v) => {
     const phase = u * math.pi * 2;
-    const a = phase + 0.057 * math.sin(4.17 * v + 1.91) + 0.0037 * math.cos(71 * phase + 9 * v);
+    const a = phase + 0.057 * math.sin(4.17 * v + 1.91) + 0.0026 * math.cos(71 * phase + 9 * v);
     const ring = 0.28 + 0.549 * v + 0.027 * math.sin(math.pi * v) * math.sin(phase * 28);
-    return new Vector3(math.sin(a) * ring, math.cos(a) * ring, 0.166 - 0.12 * v * v).mul(r);
+    return new Vector3(
+      math.sin(a) * ring,
+      math.cos(a) * ring,
+      0.17 - 0.104 * v * v + 0.013 * math.sin(v * 16 + phase * 41),
+    ).mul(r);
   });
   for (let i = 0; i <= 15; i++) {
     m.colors.push(dark.Lerp(bright, i / 15));
   }
+  const honey = m.colors.push(Color3.fromRGB(192, 126, 57)) - 1;
   for (let i = 0; i < count; i++) {
     const base = 0.39 + 0.19 * math.sin(i * 11.251) + 0.163 * math.sin(23 * i) + 0.091 * math.sin(i * 1.173);
-    const start = math.round(3 + 0.93 * math.sin(i * 1.27));
+    const start = math.round(5.4 + 1.26 * math.sin(i * 1.27) + 0.61 * math.cos(i * 0.214));
     for (let j = 0; j < bands; j++) {
-      const light = j === start ? 0.213 : 0.051 * math.cos(j * 1.35 + i * 9.3);
-      const k = math.clamp(base + light - 0.159 * math.max(j - 6, 0), 0, 1);
-      m.paint[j * count + i] = j === bands - 1 ? 0 : 1 + math.round(k * 15);
+      const light = j === start ? 0.269 : 0.117 * math.cos(j * 1.35 + i * 9.3);
+      const k = math.clamp(base + light - 0.16 * math.max(j - 11, 0), 0, 1);
+      const fleck = j === start && math.cos(7.3 * i) > 0.46;
+      const tint = fleck ? honey : 1 + math.round(k * 15);
+      m.paint[j * count + i] = j === bands - 1 ? 0 : tint;
     }
   }
   return m;
