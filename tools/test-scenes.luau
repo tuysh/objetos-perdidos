@@ -1,6 +1,7 @@
 -- rojo build game.project.json -o game.rbxlx && lune run tools/test-scenes
 -- Ejecuta el código de geometría del place compilado. No simula la física de Humanoid.
 local fs = require("@lune/fs")
+local checkLanding = require("./check-landing")
 local luau = require("@lune/luau")
 local r = require("@lune/roblox")
 local place = r.deserializePlace(fs.readFile("game.rbxlx"))
@@ -41,6 +42,7 @@ local function checkRoom(rooms,room)
 		assert(not Passages.at(room,gate*r.Vector3.new(4,2.5,0)),name)
 		local dst = rooms[to.room]
 		local point = Passages.landing(dst,to.port)
+		checkLanding(dst,point)
 		assert(not Passages.at(dst,point*r.Vector3.new(0,2.5,0)),name.." rebota")
 		if to.port then
 			assert(dst.routes[to.port].room==room.name)
@@ -77,6 +79,7 @@ for i,seed in {2,119,32,64,167,16} do
 			assert((group.Parent~=nil)==(run:visible(key)==true),key)
 		end
 	end
+	checkLanding(rooms.Bedroom,rooms.Bedroom.spawn)
 	local square = rooms.School.square
 	assert(Passages.onSquare(rooms.School,square*r.Vector3.new(0,2.5,0)))
 	assert(not Passages.onSquare(rooms.School,square*r.Vector3.new(0,5,0)))

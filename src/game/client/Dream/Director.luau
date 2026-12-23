@@ -105,14 +105,31 @@ function Director:fall()
 	end)
 end
 
-function Director:cross(name,ticket)
+function Director:cross(name,ticket,landing)
 	local serial = self:take("cross")
 	fade(self.veil,1,Config.fade)
 	Sfx.play("ui.page",{speed=0.65,volume=0.46})
 	task.spawn(function()
-		local folder = workspace:WaitForChild("Dream",Config.streamTimeout)
-		local room = folder and folder:WaitForChild(name,Config.streamTimeout)
-		if room and self.serial==serial then Events.Intent:FireServer("Ready",ticket) end
+		-- Una carpeta puede replicarse antes que su contenido. Busca suelo sólido
+		-- bajo la llegada, sin contar personajes, adornos ni otros escenarios.
+		local untilTime = os.clock()+Config.streamTimeout
+		local filter = RaycastParams.new()
+		filter.FilterType = Enum.RaycastFilterType.Include
+		filter.RespectCanCollide = true
+		local down = Vector3.new(0,-5,0)
+		while self.serial==serial and os.clock()<untilTime do
+			local folder = workspace:FindFirstChild("Dream")
+			local room = folder and folder:FindFirstChild(name)
+			if room then
+				filter.FilterDescendantsInstances = {room}
+				local hit = workspace:Raycast(landing+Vector3.yAxis*2.5,down,filter)
+				if hit and math.abs(hit.Position.Y-landing.Y)<1 and hit.Normal.Y>0.5 then
+					Events.Intent:FireServer("Ready",ticket)
+					return
+				end
+			end
+			task.wait(0.05)
+		end
 	end)
 end
 

@@ -86,7 +86,7 @@ function Travel:move(player, step)
 	self.serial += 1
 	state.ticket,state.moving,state.loaded = self.serial,true,false
 	root.Anchored = true
-	Events.Update:FireClient(player,"Fade",dest,state.ticket)
+	Events.Update:FireClient(player,"Fade",dest,state.ticket,arrival.Position)
 	local start = os.clock()
 	local ok = pcall(function()
 		if workspace.StreamingEnabled then

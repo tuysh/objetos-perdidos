@@ -33,7 +33,7 @@ function Dream.start()
 		if album.panel.Visible then captions:clear() end
 	end)
 
-	Events.Update.OnClientEvent:Connect(function(op,a,b)
+	Events.Update.OnClientEvent:Connect(function(op,a,b,c)
 		if op=="Album" then
 			data = a
 			album:setData(a)
@@ -41,7 +41,7 @@ function Dream.start()
 			enter(a,b)
 		elseif op=="Fade" then
 			captions:clear()
-			director:cross(a,b)
+			director:cross(a,b,c)
 		elseif op=="Stay" then
 			director:release()
 			captions:line("Stay")

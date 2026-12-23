@@ -10,6 +10,8 @@ local marked = {
 }
 
 function Motion.clear()
+	if Motion.added then Motion.added:Disconnect() end
+	Motion.added,Motion.refresh = nil,nil
 	for _,entry in Motion.parts or {} do
 		local p = entry.part
 		if p.Parent then
@@ -26,6 +28,13 @@ end
 
 function Motion.enter(model)
 	Motion.clear()
+	-- Al cargar por partes pueden llegar primero el suelo y después las señales.
+	Motion.added = model.DescendantAdded:Connect(function(p)
+		local name = p.Name
+		if marked[name] or name=="Square" or name=="Sky" or name=="Reflection" or name=="Passage" or name=="SweepSpot" then
+			Motion.refresh = model
+		end
+	end)
 	for _,p in model:GetDescendants() do
 		if p.Name=="Passage" then
 			table.insert(Motion.doors,p)
@@ -99,6 +108,7 @@ local function portrait(t,pos,count)
 end
 
 function Motion.update(t,pos,flags,count)
+	if Motion.refresh then Motion.enter(Motion.refresh) end
 	local painting = portrait(t,pos,count)
 	local feet,jump = hop(t,flags)
 	if Motion.mirror then
