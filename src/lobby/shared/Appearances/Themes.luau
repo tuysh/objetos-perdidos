@@ -15,7 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Story = require(ReplicatedStorage.Shared.Story)
 local LowPoly = require(ReplicatedStorage.Common.LowPoly)
-local Furniture = require(script.Parent.Furniture)
+local Furniture = require(ReplicatedStorage.Common.Furniture)
 
 local Themes = {}
 

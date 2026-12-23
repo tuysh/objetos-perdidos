@@ -6,11 +6,11 @@
 -- con las primitivas de Common.LowPoly (src/common/shared/LowPoly.luau), que comparte el juego.
 --
 -- Dónde editar:
---   Furniture.luau  muebles comunes: cama, mesita, lámpara, ventana, silla, planta, carteles
+--   Common.Furniture  muebles comunes: cama, mesita, lámpara, ventana, silla, planta, carteles
 --   Themes.luau     la decoración de cada cuarto (Config.BEDROOMS[i].theme) y del pasillo
 
 local Appearances = {
-	Furniture = require(script.Furniture),
+	Furniture = require(game:GetService("ReplicatedStorage").Common.Furniture),
 	Themes = require(script.Themes),
 }
 

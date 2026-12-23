@@ -13,7 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Story = require(ReplicatedStorage.Shared.Story)
-local Furniture = require(ReplicatedStorage.Shared.Appearances.Furniture)
+local Furniture = require(ReplicatedStorage.Common.Furniture)
 local Themes = require(ReplicatedStorage.Shared.Appearances.Themes)
 
 local Room = {}
