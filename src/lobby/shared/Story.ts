@@ -3,7 +3,7 @@
 export const Story = {
   welcomeTitle: 'BIENVENIDO A CASA',
   welcomeBody:
-    'Sol te estaba esperando.\nTu cuarto ya está listo.\n\nElige un cuarto y acuéstate.\nSi vienes con alguien, entren al mismo cuarto.',
+    'Sol te estaba esperando.\nEn el tablero junto a la entrada puedes cambiar de sueño.\n\nElige un cuarto y acuéstate.\nSi vienes con alguien, entren al mismo cuarto.',
 
   // Cartel sobre la puerta de cada cuarto (por tamaño de grupo)
   roomSigns: {
@@ -33,21 +33,27 @@ export const Story = {
   recordsEmpty: 'Nadie sobrevivió hoy todavía.',
   recordsRow: (rank: number, name: string, nights: number) => `${rank}. ${name} — Noche ${nights}`,
   recordsSeed: 'Hoy todos juegan el mismo campo.',
-  modsTitle: 'MODIFICADORES',
-  modsBody: 'Para quien quiere que duela más.\nEl récord se multiplica.',
+  dreamTitle: 'ANTES DE DORMIR',
+  dreamBody: 'Cuenta las camas de tu cuarto.\nCuando vuelvas, cuéntalas\notra vez.',
+  dreamNote: 'En el Campo hay una mesa. Deja allí las ocho cosas y te devolveré el camino a casa.',
+  modsTitle: 'ELIGE TU SUEÑO',
+  modsBody: 'Capítulo 1\nSupervivencia normal o difícil',
   modsAction: 'Elegir',
-  modsPanel: 'Modificadores',
+  modsPanel: 'Elige tu sueño',
   modsNone: 'Sin modificadores',
   modsMult: (multiplier: number) => string.format('Récord ×%.2f', multiplier),
   modsLocked: (unlockName: string) => `Se desbloquea con: ${unlockName}`,
-  modsHint: 'Los lleva el primero que entra al cuarto.',
+  modsHint: 'Quien entra primero al cuarto elige por todo el grupo.',
   modsTake: 'Llevar',
   modsRemove: 'Quitar',
-  modeTitle: 'Modo difícil',
-  modeDesc: 'Para quien ya conoce el campo. Cambia las reglas y los modificadores que puedes llevar.',
-  modeOn: 'Activar',
-  modeOff: 'Quitar',
-  modeQueueTag: 'Modo difícil',
+  modes: {
+    dream: { title: 'Capítulo 1', desc: 'Explora el sueño y encuentra el camino a casa.' },
+    normal: { title: 'Normal', desc: 'Devuelve los objetos a Sol y sobrevive a la noche.' },
+    hard: { title: 'Difícil', desc: 'El hijo aprende tus hábitos. Sobrevive todo lo que puedas.' },
+  },
+  selected: 'Elegido',
+  change: 'Elegir',
+  modifiers: 'Modificadores',
 
   // Tablero y panel de las tablas del modo difícil (server/Boards.ts, client/HardBoardUi.ts)
   hardBoardTitle: 'MODO DIFÍCIL',

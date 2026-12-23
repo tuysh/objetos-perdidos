@@ -18,7 +18,7 @@ function countdownText(state: QueueState): string | undefined {
   }
   if (state.inQueue && state.secondsLeft !== undefined) {
     const text = Story.queueCountdown(state.secondsLeft, state.count, state.max);
-    return state.mode === 'hard' ? `${text}  ·  ${Story.modeQueueTag}` : text;
+    return `${Story.modes[state.mode].title}  ·  ${text}`;
   }
   return undefined;
 }
@@ -65,9 +65,16 @@ function buildTravelScreen(): ScreenGui {
 function playLobbyMusicForever() {
   const keepPlaying = () => true;
   for (;;) {
-    const playedMusicBox = Sfx.piece('mus.musicbox', 0.35, keepPlaying, undefined, 88);
-    const playedLullaby = Sfx.piece('mus.lobby', 0.3, keepPlaying, undefined, 70);
-    task.wait(playedMusicBox || playedLullaby ? math.random(8, 16) : 30);
+    const playedMusicBox = Sfx.piece('mus.musicbox', 0.24, keepPlaying);
+    if (playedMusicBox) {
+      task.wait(math.random(8, 16));
+    }
+    const playedLullaby = Sfx.piece('mus.lobby', 0.18, keepPlaying);
+    if (playedLullaby) {
+      task.wait(math.random(8, 16));
+    } else if (!playedMusicBox) {
+      task.wait(30);
+    }
   }
 }
 

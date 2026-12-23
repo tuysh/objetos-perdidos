@@ -2,6 +2,7 @@
 // el primero empieza la cuenta atrás del cuarto (más corta si el cuarto se llena); al terminar,
 // el grupo (hasta `size` jugadores) viaja junto a un servidor RESERVADO del juego.
 import { Players, RunService, TeleportService } from '@rbxts/services';
+import { tripFor } from 'common/shared/GameMode';
 import { Places } from 'common/shared/Places';
 import * as Config from 'lobby/shared/Config';
 import { type QueueState, Remotes } from 'lobby/shared/Remotes';
@@ -104,7 +105,7 @@ class LobbyQueue {
     queue.members = stillHere;
   }
 
-  private launch(group: Player[]) {
+  private launch(group: Player[], beds: number) {
     if (group.size() === 0) {
       return;
     }
@@ -121,8 +122,8 @@ class LobbyQueue {
 
     const options = new Instance('TeleportOptions');
     options.ShouldReserveServer = true;
-    // La partida lleva el modo y los modificadores del primero que entró al cuarto (Run.readJoinData)
-    options.SetTeleportData({ mode: Boards.mode(group[0]), mods: Boards.mods(group[0]) });
+    // Se recuerdan todas las camas del cuarto aunque el grupo salga sin llenarlo.
+    options.SetTeleportData(tripFor(Boards.mode(group[0]), beds, Boards.mods(group[0])));
     const [ok, err] = pcall(() => TeleportService.TeleportAsync(Places.GAME, group, options));
     if (!ok) {
       warn('[Queue] TeleportAsync falló:', err);
@@ -158,7 +159,7 @@ class LobbyQueue {
       waiting: false,
       count: 0,
       max: 0,
-      mode: 'normal',
+      mode: Boards.mode(player),
     };
   }
 
@@ -189,7 +190,7 @@ class LobbyQueue {
     }
     if (now >= queue.countdownEndsAt) {
       queue.countdownEndsAt = undefined;
-      this.launch(partyOf(queue));
+      this.launch(partyOf(queue), queue.room.size);
       this.refreshMembers(queue); // los que viajaron salen; los que sobraron vuelven a esperar
     }
   }

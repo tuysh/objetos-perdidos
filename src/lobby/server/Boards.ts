@@ -1,16 +1,16 @@
-// Los dos tableros del pasillo del lobby (docs/diseno-loop.md, sección 11):
+// Los tableros del pasillo del lobby (docs/diseno-loop.md, sección 11):
 //   · Récords de hoy: la tabla diaria (common/server/Records). Con la semilla del día todos juegan
 //     el mismo campo, así que se pueden comparar. Se actualiza cada minuto.
 //   · Modificadores: un atril que abre el panel (client/ModsUi). Cada jugador elige entre los que
 //     tiene desbloqueados; al viajar, el grupo lleva los del primero que entró al cuarto (Queue).
-//     En el mismo atril se elige el modo (normal o difícil): el difícil solo admite los
+//     En el mismo atril se elige el capítulo o la supervivencia (normal o difícil): el difícil solo admite los
 //     modificadores que dicen `modes: ['hard']`, y al cambiar de modo se quitan los que no valen.
 import { Players, Workspace } from '@rbxts/services';
 import { Collection } from 'common/server/Collection';
 import { HARD_TABLE_KINDS, type HardRow, type HardTableKind, HardTables } from 'common/server/HardTables';
 import { Records } from 'common/server/Records';
 import { modifierById } from 'common/shared/Catalog';
-import { type GameMode, parseMode } from 'common/shared/GameMode';
+import { DEFAULT_DESTINATION, type Destination, isDestination } from 'common/shared/GameMode';
 import * as LowPoly from 'common/shared/LowPoly';
 import { readTitle } from 'common/shared/PlayerTitle';
 import { Colors, Fonts } from 'common/shared/Theme';
@@ -78,7 +78,7 @@ function titled(text: string, title: string | undefined): string {
 
 class LobbyBoards {
   private readonly chosen = new Map<Player, string[]>();
-  private readonly chosenMode = new Map<Player, GameMode>();
+  private readonly chosenMode = new Map<Player, Destination>();
   private readonly hardBusy = new Set<Player>(); // jugadores con una tabla dura en camino
   private readonly hardPending = new Map<Player, HardTableKind>(); // el último pedido que llegó mientras tanto
 
@@ -89,10 +89,12 @@ class LobbyBoards {
     this.buildRecords(folder);
     this.buildMods(folder);
     this.buildHardBoard(folder);
+    this.buildDreamNote(folder);
 
     Remotes.AskHardTable.onServer((player, kind) => this.onAskHardTable(player, kind));
     Remotes.SetMods.onServer((player, ids) => {
-      if (!typeIs(ids, 'table')) {
+      const mode = this.mode(player);
+      if (mode === 'dream' || !typeIs(ids, 'table')) {
         return;
       }
       const out: string[] = [];
@@ -100,14 +102,7 @@ class LobbyBoards {
         if (!typeIs(id, 'string') || out.includes(id)) {
           continue;
         }
-        const modifier = modifierById.get(id);
-        if (!modifier || !modifier.modes.includes(this.mode(player))) {
-          continue;
-        }
-        // En duro los modificadores se eligen libres, sin logro de desbloqueo.
-        const isUnlocked =
-          this.mode(player) === 'hard' || Collection.has(player, 'achievements', modifier.unlockedBy);
-        if (isUnlocked) {
+        if (this.canUse(player, mode, id)) {
           out.push(id);
         }
       }
@@ -116,10 +111,10 @@ class LobbyBoards {
     });
 
     Remotes.SetMode.onServer((player, mode) => {
-      if (!typeIs(mode, 'string')) {
+      if (!isDestination(mode)) {
         return;
       }
-      this.setMode(player, parseMode(mode));
+      this.setMode(player, mode);
     });
 
     Players.PlayerRemoving.Connect((player) => {
@@ -130,15 +125,24 @@ class LobbyBoards {
     });
   }
 
-  // Modo elegido por este jugador (normal si no eligió).
-  mode(player: Player): GameMode {
-    return this.chosenMode.get(player) ?? 'normal';
+  // Modo elegido por este jugador (capítulo si no eligió).
+  mode(player: Player): Destination {
+    return this.chosenMode.get(player) ?? DEFAULT_DESTINATION;
+  }
+
+  // Un modificador libre en difícil puede seguir bloqueado al volver a normal.
+  private canUse(player: Player, mode: Destination, id: string) {
+    const modifier = modifierById.get(id);
+    if (mode === 'dream' || !modifier?.modes.includes(mode)) {
+      return false;
+    }
+    return mode === 'hard' || Collection.has(player, 'achievements', modifier.unlockedBy);
   }
 
   // Cambia el modo y quita los modificadores que no valen en el modo nuevo.
-  private setMode(player: Player, mode: GameMode) {
+  private setMode(player: Player, mode: Destination) {
     this.chosenMode.set(player, mode);
-    const kept = this.mods(player).filter((id) => modifierById.get(id)?.modes.includes(mode) === true);
+    const kept = this.mods(player).filter((id) => this.canUse(player, mode, id));
     this.chosen.set(player, kept);
     Remotes.Mode.fireClient(player, mode);
     Remotes.Mods.fireClient(player, kept);
@@ -298,6 +302,29 @@ class LobbyBoards {
         title: connected !== undefined ? readTitle(connected) : undefined,
       };
     });
+  }
+
+  // En la pared libre, frente a los récords de difícil.
+  private buildDreamNote(parent: Instance) {
+    const hall = Config.HALL_WIDTH / 2 - 0.7;
+    const cf = CFrame.lookAt(new Vector3(hall, 4.2, -22), new Vector3(0, 4.2, -22));
+    const [, gui] = buildBoard(cf, parent, Colors.sky);
+    textLabel(
+      gui,
+      Story.dreamTitle,
+      UDim2.fromScale(0.05, 0.09),
+      UDim2.fromScale(0.9, 0.17),
+      Colors.plum,
+      Fonts.typewriter,
+    );
+    textLabel(
+      gui,
+      Story.dreamBody,
+      UDim2.fromScale(0.08, 0.34),
+      UDim2.fromScale(0.84, 0.54),
+      Colors.ink,
+      Fonts.hand,
+    );
   }
 
   private buildMods(parent: Instance) {

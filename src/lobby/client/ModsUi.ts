@@ -1,12 +1,12 @@
 // Panel de modificadores (atril del pasillo, server/Boards.ts): marca los que quieres llevar.
 // Solo se pueden elegir los desbloqueados (los logros vienen de la colección) y el récord se
 // multiplica (Catalog.recordMultiplierOf). Los lleva el primero que entra al cuarto.
-// Arriba está la fila del modo difícil: al cambiarlo, la lista muestra solo los modificadores
+// Las primeras filas eligen el recorrido. La lista muestra solo los modificadores
 // que valen en ese modo (Catalog.modifiersFor).
 import * as Ui from 'common/client/ui';
 import { achievementById, type Modifier, modifiersFor, recordMultiplierOf } from 'common/shared/Catalog';
 import { CollectionRemotes } from 'common/shared/CollectionRemotes';
-import { type GameMode, parseMode } from 'common/shared/GameMode';
+import { DEFAULT_DESTINATION, DESTINATIONS, type Destination } from 'common/shared/GameMode';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { Remotes } from 'lobby/shared/Remotes';
 import { Story } from 'lobby/shared/Story';
@@ -15,7 +15,7 @@ class ModsPanel {
   private readonly panel: Frame;
   private readonly list: ScrollingFrame;
   private readonly chosen = new Set<string>();
-  private mode: GameMode = 'normal';
+  private mode: Destination = DEFAULT_DESTINATION;
   // Los logros del jugador (de la colección): desbloquean modificadores
   private achievements: Record<string, true> = {};
 
@@ -29,7 +29,7 @@ class ModsPanel {
   start() {
     // El servidor confirma la selección (o la cambia si otro del cuarto eligió antes)
     Remotes.Mode.onClient((mode) => {
-      this.mode = parseMode(mode);
+      this.mode = mode;
       this.refreshIfOpen();
     });
     Remotes.Mods.onClient((ids) => {
@@ -56,43 +56,64 @@ class ModsPanel {
     }
   }
 
-  // El multiplicador total arriba, una pista y una fila por modificador.
   private refresh() {
     Ui.rebuildKeepingSelection(this.panel, () => {
       Ui.clearList(this.list);
       Ui.label(
+        { Text: Story.modsHint, Size: new UDim2(1, 0, 0, 24), LayoutOrder: 0, TextColor3: Colors.inkSoft },
+        this.list,
+      );
+      DESTINATIONS.forEach((mode, i) => {
+        this.addModeRow(mode, i + 1);
+      });
+      const section = DESTINATIONS.size() + 1;
+      if (this.mode === 'dream') {
+        Ui.label(
+          {
+            Text: Story.dreamNote,
+            Size: new UDim2(1, 0, 0, 57),
+            LayoutOrder: section,
+            TextWrapped: true,
+            FontFace: Fonts.hand,
+            TextColor3: Colors.plum,
+          },
+          this.list,
+        );
+        return;
+      }
+      Ui.label(
         {
-          Text: Story.modsMult(recordMultiplierOf(this.chosen)),
+          Text: `${Story.modifiers}  ·  ${Story.modsMult(recordMultiplierOf(this.chosen))}`,
           Size: new UDim2(1, 0, 0, 28),
-          LayoutOrder: 0,
+          LayoutOrder: section,
           FontFace: Fonts.title,
           TextColor3: Colors.rose,
         },
         this.list,
       );
-      Ui.label(
-        { Text: Story.modsHint, Size: new UDim2(1, 0, 0, 18), LayoutOrder: 1, TextColor3: Colors.inkSoft },
-        this.list,
-      );
-      this.addModeRow(2);
       modifiersFor(this.mode).forEach((modifier, index) => {
-        this.addModifierRow(modifier, index + 3);
+        this.addModifierRow(modifier, section + 1 + index);
       });
     });
   }
 
-  // La fila del modo: un botón que lo activa o lo quita (el servidor recorta los modificadores).
-  private addModeRow(order: number) {
-    const isHard = this.mode === 'hard';
+  private addModeRow(mode: Destination, order: number) {
+    const selected = mode === this.mode;
+    const info = Story.modes[mode];
     Ui.row(this.list, {
-      title: Story.modeTitle,
-      description: Story.modeDesc,
+      title: info.title,
+      description: info.desc,
       order,
+      height: 70,
       action: {
-        text: isHard ? Story.modeOff : Story.modeOn,
-        color: isHard ? Colors.pink : Colors.mint,
-        name: 'mode_hard',
-        onClick: () => Remotes.SetMode.fireServer(isHard ? 'normal' : 'hard'),
+        text: selected ? Story.selected : Story.change,
+        color: selected ? Colors.mint : Colors.pink,
+        name: `mode_${mode}`,
+        onClick: () => {
+          if (!selected) {
+            Remotes.SetMode.fireServer(mode);
+          }
+        },
       },
     });
   }
