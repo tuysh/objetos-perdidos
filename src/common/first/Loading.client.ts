@@ -9,14 +9,19 @@ const ReplicatedFirst = game.GetService('ReplicatedFirst');
 const RunService = game.GetService('RunService');
 const TweenService = game.GetService('TweenService');
 
-const LINES = [
-  'Sol perdió ocho cosas.',
-  'No mires la Luna.',
-  'Tres golpes de pala.',
-  'Eco ya viene.',
-  'La casa sigue igual de lejos.',
-  'Cierra los ojos.',
-];
+// ReplicatedFirst aún no tiene los módulos comunes. El dato local solo elige las frases de espera.
+function loadingLines() {
+  const [ok, data] = pcall(() => game.GetService('TeleportService').GetLocalPlayerTeleportData());
+  const mode = ok && typeIs(data, 'table') ? (data as { mode?: unknown }).mode : undefined;
+  const lines = ['Sol perdió ocho cosas.', 'Eco ya viene.', 'Cierra los ojos.'];
+  if (mode === 'normal' || mode === 'hard') {
+    lines.push('No mires la Luna.', 'Tres golpes de pala.', 'La casa sigue igual de lejos.');
+  } else {
+    lines.push('Cuenta las camas.', 'Una foto rota en dos.', '¿Dejaste la luz encendida?');
+  }
+  return lines;
+}
+const LINES = loadingLines();
 const INK = Color3.fromRGB(60, 44, 56);
 const MIN_SECONDS = 2.5;
 const MAX_WAIT_FOR_CHARACTER = 8;

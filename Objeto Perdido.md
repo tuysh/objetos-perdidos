@@ -1,4 +1,4 @@
-# **Cazadores de Objetos Perdidos**
+# **Objetos Perdidos**
 
 ## 1. Concepto Central
 
