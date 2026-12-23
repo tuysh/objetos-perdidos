@@ -87,6 +87,9 @@ export class Journey {
 
   // Cuando el papel se levanta, queda solo la acción de la esquina.
   available(id: string): boolean {
+    if (id === 'Song' || id === 'Petal1' || id === 'Petal2' || id === 'Petal3') {
+      return !this.flags.Petal;
+    }
     if (this.needs.has(id) || id === 'Llave' || id === 'Window' || id === 'EnterHouse') {
       return this.visible(id);
     }
@@ -152,6 +155,14 @@ export class Journey {
       return { line: 'Pillow', changed };
     }
     return { line: 'Given', changed };
+  }
+
+  signal(id: 'Petal' | 'Feather'): Change {
+    if (this.flags[id]) {
+      return {};
+    }
+    this.flags[id] = true;
+    return { line: id, changed: true };
   }
 
   act(id: string): Change {

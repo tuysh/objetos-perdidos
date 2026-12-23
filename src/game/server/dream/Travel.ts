@@ -7,10 +7,11 @@ import type { SceneId } from 'game/shared/dream/Map';
 import { Remotes } from 'game/shared/Remotes';
 import type { Journey } from './Journey';
 import * as Passages from './Passages';
+import * as Trials from './Trials';
 import type { Rooms } from './World';
 
 type Step = ReturnType<typeof Passages.at>;
-interface Traveler extends Passages.Watcher {
+interface Traveler extends Passages.Watcher, Trials.Attempts {
   room: SceneId;
   character: Model;
   root: BasePart;
@@ -96,6 +97,7 @@ export class Travel {
   }
 
   private reset(player: Player, state: Traveler) {
+    Trials.clear(state);
     state.pause = undefined;
     state.blocked = undefined;
     const pose = Passages.landing(this.rooms.Field);
@@ -182,11 +184,58 @@ export class Travel {
     }
     place(state, arrival);
     state.root.Anchored = false;
+    Trials.clear(state);
     state.room = dest;
     update.fireClient(player, { kind: 'Here', room: dest, pose: arrival });
     const result = this.run.arrive(origin, step?.id !== undefined ? step : undefined);
     if (result.changed) {
       this.onChange(result.line, player);
+    }
+  }
+
+  private reward(player: Player, id: 'Feather' | 'Petal') {
+    const change = this.run.signal(id);
+    if (change.changed) {
+      this.onChange(change.line, player);
+    }
+  }
+
+  // La única entrada es un prompt de la sala actual, ya validado por Chapter.
+  play(player: Player, id: string) {
+    const visitor = this.ready(player);
+    if (visitor?.room !== 'Park' || this.run.flags.Petal) {
+      return false;
+    }
+    const now = Workspace.GetServerTimeNow();
+    if (id === 'Song') {
+      const song = Trials.listen(visitor, this.run.map.seed, this.rooms.Park.variant, now);
+      update.fireClient(player, { kind: 'Song', ...song });
+      return true;
+    }
+    if (id !== 'Petal1' && id !== 'Petal2' && id !== 'Petal3') {
+      return false;
+    }
+    const key = tonumber(id.sub(6)) ?? 0;
+    const result = Trials.answer(visitor, key, now);
+    if (result === 'Petal') {
+      this.reward(player, 'Petal');
+    } else if (result === 'Next') {
+      update.fireClient(player, { kind: 'Key', id: key, index: visitor.echo?.index ?? 0 });
+    } else {
+      update.fireClient(player, { kind: 'Line', id: result });
+    }
+    return true;
+  }
+
+  private watch(player: Player, state: Traveler, field: Stage, grounded: boolean) {
+    const p = field.cf.PointToObjectSpace(state.root.Position);
+    const change = Trials.cross(state, p, grounded, Workspace.GetServerTimeNow());
+    if (change?.reset) {
+      place(state, field.cf.mul(change.reset));
+      state.after = os.clock() + DREAM.reentry;
+      update.fireClient(player, { kind: 'Line', id: 'Caught' });
+    } else if (change?.won) {
+      this.reward(player, 'Feather');
     }
   }
 
@@ -248,6 +297,8 @@ export class Travel {
         update.fireClient(player, { kind: 'Line', id: 'Fence' });
       } else if (step) {
         task.spawn(() => this.move(player, step));
+      } else if (state.room === 'Field' && !this.run.flags.Feather && pos.X < -59) {
+        this.watch(player, state, room, grounded);
       } else if (!this.run.flags.Skip && grounded && Passages.onSquare(room, pos)) {
         discover(player, room, 'Skip');
       } else if (!this.run.flags.Reflection && Passages.paused(room, state, pos, grounded, os.clock())) {

@@ -194,6 +194,8 @@ export type DreamUpdate =
   | { kind: 'Stay' }
   | { kind: 'Line'; id: string; actor?: Player }
   | { kind: 'View'; id: string; pose: CFrame }
+  | { kind: 'Song'; notes: number[]; start: number }
+  | { kind: 'Key'; id: number; index: number }
   | { kind: 'Finale'; threshold: CFrame };
 
 export const Remotes = {

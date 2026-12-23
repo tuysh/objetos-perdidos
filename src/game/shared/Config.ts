@@ -1458,6 +1458,9 @@ export const VIGIL = {
   tolerance: 1.1,
   stepTime: 1.05,
   melodySize: 4,
+  lead: 0.52, // (no está en el anexo) plazo de entrega de la primera nota
+  pace: 28, // (no está en el anexo) máximo sostenido al cruzar la senda
+  slack: 4, // (no está en el anexo) corrección entre paquetes de movimiento
 };
 
 export const DREAM = {

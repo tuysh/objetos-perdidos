@@ -60,7 +60,7 @@ end
 
 local function receive(p, msg)
 	local op = msg.kind
-	local value = msg.id or msg.room or msg.threshold or msg.data or msg.pose
+	local value = msg.notes or msg.id or msg.room or msg.threshold or msg.data or msg.pose
 	local ticket = msg.ticket
 	local info = status[p]
 	info[op] = snapshot(value)
@@ -142,6 +142,49 @@ action(a, "EnterHouse", true)
 assert(not status[a].Finale)
 intent:Fire(a, "Photo")
 assert(status[a].Here == "Field")
+-- El servidor no acepta un premio, una nota ni un destino enviados por el cliente.
+local timing = req(S.dream.Vigil)
+local v = cfg.VIGIL
+for _, op in { "Feather", "Song", "Petal", "Key" } do
+	intent:Fire(b, op, 1)
+end
+local function march(d)
+	local root = b.Character.PrimaryPart
+	root.CFrame = timing.lane * r.CFrame.new(0, 2.5, -d)
+	root.Position = root.CFrame.Position
+	task.wait(0.125)
+	tick:Fire(0.125)
+end
+task.wait(1)
+march(v.distance)
+assert(not status[b].Album.flags.Feather)
+local function waitFor(wanted, d)
+	for _ = 1, 58 do
+		march(d)
+		if timing.phase(game.Workspace:GetServerTimeNow()) == wanted then
+			return
+		end
+	end
+	error("El Vigía no cambia de fase")
+end
+waitFor("Watch", 0)
+march(1)
+march(3)
+assert(status[b].Line == "Caught" and status[a].Line ~= "Caught")
+assert((timing.lane:PointToObjectSpace(b.Character.PrimaryPart.Position)).Z == 0)
+task.wait(1)
+waitFor("Walk", 0)
+local dist = 0
+for _ = 1, 160 do
+	if timing.phase(game.Workspace:GetServerTimeNow() + 0.125) == "Walk" then
+		dist += 2
+	end
+	march(dist)
+	if status[a].Album.flags.Feather then
+		break
+	end
+end
+assert(status[a].Album.flags.Feather and status[b].Album.flags.Feather)
 walk(b, r.CFrame.new(0, 5, -121))
 tick:Fire(0.12)
 assert(status[b].Line == "Fence")
@@ -208,6 +251,30 @@ for i, route in
 do
 	local p = if i % 2 == 0 then a else b
 	visit(p, route[1])
+	if route[1] == "Park" then
+		action(p, "Song", true)
+		assert(not status[p].Song)
+		action(p, "Petal2")
+		assert(status[p].Line == "Repeat")
+		action(p, "Song")
+		local melody = assert(status[p].Song)
+		assert(not status[b].Song and #melody == v.melodySize)
+		action(p, "Petal" .. melody[1])
+		assert(status[p].Line == "Wait")
+		task.wait(5)
+		action(p, "Petal" .. (1 + melody[1] % 3))
+		assert(status[p].Line == "Wrong" and not status[b].Album.flags.Petal)
+		action(p, "Song")
+		task.wait(5)
+		for i, n in melody do
+			assert(n == status[p].Song[i])
+			action(p, "Petal" .. n)
+			if i < #melody then
+				assert(status[p].Key == n and not status[b].Album.flags.Petal)
+			end
+		end
+		assert(status[b].Album.flags.Petal and status[p].Album.flags.Petal)
+	end
 	if route[1] == "School" then
 		for _, piece in world.School:GetDescendants() do
 			if piece.Name == "Square" and not piece:GetAttribute("Hop") then

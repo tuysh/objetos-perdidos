@@ -20,4 +20,6 @@ El alcance es el capítulo de sueños en la rama de prueba. Se conserva la ident
 | melodySize | 4 | Notas a repetir, entre tres setas numeradas |
 | film | 1 | Filtro completo de inicio, con opciones suave y apagado |
 
+Ajustes técnicos a confirmar. `lead` de 0,52 s antes de empezar a cantar para que el cliente reciba el mensaje, `pace` de 28 studs por segundo y `slack` de 4 studs por muestra para tolerar paquetes irregulares al caminar.
+
 El descanso de la senda está a mitad del trayecto. Se puede volver a intentar enseguida. Validar los tiempos con mando, teléfono y latencia real antes de publicar.

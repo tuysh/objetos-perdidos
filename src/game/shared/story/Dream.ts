@@ -62,6 +62,10 @@ export const sign = {
 };
 
 const prompts: Partial<Record<string, [string, string]>> = {
+  Song: ['Escuchar la canción', 'Atril de la Jardinera'],
+  Petal1: ['Tocar', 'Ojo 1'],
+  Petal2: ['Tocar', 'Ojo 2'],
+  Petal3: ['Tocar', 'Ojo 3'],
   EnterHouse: ['Abrir', 'La casa'],
   Lock: ['Tirar', 'Candado'],
   Table: ['Mirar la nota', 'Mesa de Sol'],
@@ -93,6 +97,12 @@ export const hints: Record<SceneId, string> = {
 };
 
 export const lines = {
+  Repeat: 'Pide la canción en el atril. Las setas se acuerdan de cada nota.',
+  Wait: 'Aún está cantando. Espera la última nota.',
+  Wrong: 'Ese ojo no se abrió. Vuelve a escuchar la canción en el atril.',
+  Caught: 'Te ha visto. Vuelve a caminar cuando pliegue las alas.',
+  Feather: 'El Vigía cerró el ojo. En la almohada de tu cuarto hay una pluma.',
+  Petal: 'La Jardinera se ha dormido. Un pétalo ha caído en tu almohada.',
   Lock: 'Al tirar del candado oyes un golpe bajo la mesa de Sol.',
   Fence: 'Al otro lado de la valla está la misma mesa. La vela sigue encendida.',
   Fell: 'La hierba te roza la cara. Tienes los bolsillos llenos de nubes.',

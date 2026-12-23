@@ -119,6 +119,9 @@ class Chapter {
   }
 
   private interact(player: Player, room: Stage, id: string) {
+    if (room.name === 'Park' && this.travel.play(player, id)) {
+      return;
+    }
     const { line, changed } = this.run.act(id);
     if (!line) {
       return;
