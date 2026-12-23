@@ -19,6 +19,12 @@ local Atlas = require(script.Parent.SoundAtlas)
 local Ids = require(script.Parent.Sounds)
 
 local Sfx = {}
+local defaultGroup: SoundGroup? = nil
+
+-- El cliente puede regular pasos e interfaz juntos. Un grupo explícito tiene prioridad.
+function Sfx.setDefaultGroup(group: SoundGroup?)
+	defaultGroup = group
+end
 
 export type Options = {
 	volume: number?,
@@ -148,8 +154,9 @@ function Sfx.make(name: string, parent: Instance?, opts: Options?): (Sound, numb
 		sound.RollOffMinDistance = o.min or 8
 		sound.RollOffMaxDistance = o.max or 120
 	end
-	if o.group then
-		sound.SoundGroup = o.group
+	local group = o.group or defaultGroup
+	if group then
+		sound.SoundGroup = group
 	end
 	sound.Parent = parent
 	return sound, if length then length / math.max(speed, 0.05) else nil

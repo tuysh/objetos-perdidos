@@ -6,6 +6,7 @@ local Tween = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local Sfx = require(Storage.Common.Sfx)
 local prepare = require(script.Parent.AudioCache)
+local Mix = require(script.Parent.Mix)
 local Score = {}
 
 local R = Enum.ReverbType
@@ -23,9 +24,7 @@ local rooms = {
 	Bedroom = {R.LivingRoom,     "amb.day",   0.045, "mus.musicbox",   0.21},
 }
 local FADE = 1.65
-local bed = Instance.new("SoundGroup")
-bed.Name = "DreamAmbience"
-bed.Parent = SoundService
+local bed = Mix.bed
 local air, current
 local pieces = {}
 
@@ -49,7 +48,7 @@ end
 local function pieceFor(name,level)
 	if not name then return nil end
 	if pieces[name] then return pieces[name] end
-	local sound = Sfx.make(name,SoundService,{volume=0,looped=false,group=bed})
+	local sound = Sfx.make(name,SoundService,{volume=0,looped=false,group=Mix.music})
 	local piece = {sound=sound,level=level}
 	pieces[name] = piece
 	sound.Ended:Connect(function()
@@ -120,7 +119,7 @@ function Score.enter(name)
 			fade(air,0)
 			Debris:AddItem(air,FADE+0.2)
 		end
-		air = Sfx.loop(mix[2],SoundService,{volume=0,group=bed})
+		air = Sfx.loop(mix[2],SoundService,{volume=0,group=Mix.air})
 	end
 	fade(air,mix[3])
 	local nextPiece = pieceFor(mix[4],mix[5])

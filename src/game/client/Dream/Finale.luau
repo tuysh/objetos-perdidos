@@ -9,6 +9,7 @@ local Copy = require(Storage.Shared.Story.Dream)
 local Theme = require(Storage.Common.Theme)
 local Ui = require(Storage.Common.Ui)
 local Sfx = require(Storage.Common.Sfx)
+local Mix = require(script.Parent.Mix)
 local C = Theme.color
 
 local function credits(gui)
@@ -57,14 +58,18 @@ return function(director,threshold)
 	local relative = hinge:ToObjectSpace(original)
 	local start = os.clock()
 	local connection
+	Mix.isolate(true)
+	local creak = Sfx.make("door.open",game:GetService("SoundService"),{volume=0.42,speed=0.82,group=Mix.effects})
 	director.cleanup = function()
 		if connection then connection:Disconnect() end
 		if door.Parent then door:PivotTo(original) end
+		creak:Destroy()
+		Mix.isolate(false)
 		panel:Destroy()
 		camera.FieldOfView = fov
 		camera.CameraType = Enum.CameraType.Custom
 	end
-	Sfx.play("door.open",{volume=0.63,speed=0.74})
+	creak:Play()
 	connection = RunService.RenderStepped:Connect(function()
 		if director.serial~=serial then return end
 		local t = os.clock()-start
@@ -75,6 +80,7 @@ return function(director,threshold)
 		veil.BackgroundTransparency = 1-smooth((t-1.34)/0.85)
 		if t<2.35 then return end
 		connection:Disconnect()
+		creak:Stop()
 		veil.BackgroundColor3 = C.night
 		task.delay(0.57,function()
 			if director.serial~=serial then return end
