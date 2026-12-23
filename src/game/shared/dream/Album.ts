@@ -23,6 +23,9 @@ export const DISCOVERY = {
   Beach: ['Beacon', 'Brujula'],
 } as const;
 
+type Discoveries = typeof DISCOVERY;
+export type PlacedItem = Exclude<Discoveries[keyof Discoveries][1], 'HallCorner' | 'PoolCorner'> | 'Llave';
+
 export function hasPhoto(flags: Marks) {
   return flags.HallCorner === true && flags.PoolCorner === true;
 }

@@ -2,6 +2,7 @@
 import * as LP from 'common/shared/LowPoly';
 import { Colors, Fonts } from 'common/shared/Theme';
 import * as Items from 'game/shared/appearances/Items';
+import type { PlacedItem } from 'game/shared/dream/Album';
 import type { Port, Routes, SceneId } from 'game/shared/dream/Map';
 
 export type Door = Port | 'home';
@@ -126,7 +127,13 @@ export class Stage {
     return light;
   }
 
-  sign(part: BasePart, caption: string, ink: Color3, face = Enum.NormalId.Front, font = Fonts.typewriter) {
+  sign(
+    part: BasePart,
+    caption: string,
+    ink: Color3,
+    face: Enum.NormalId = Enum.NormalId.Front,
+    font = Fonts.typewriter,
+  ) {
     const gui = new Instance('SurfaceGui');
     gui.Name = 'Sign';
     gui.Face = face;
@@ -156,7 +163,7 @@ export class Stage {
     return point;
   }
 
-  object(id: string, cf: CFrame, scale: number) {
+  object(id: PlacedItem, cf: CFrame, scale: number) {
     const group = this.detail(id, cf);
     Items.build(id, group.cf, scale, group.parent);
     group.action(id, 0, 0.65, 0).SetAttribute('LostItem', id);
