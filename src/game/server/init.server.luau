@@ -4,6 +4,12 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Boot = require(ReplicatedStorage.Common.Boot)
 
+if require(ReplicatedStorage.Shared.Config).DREAM.enabled then
+	Boot.inOrder(ServerScriptService.Common, { "Avatar", "TemplateCleanup" })
+	Boot.inOrder(script, { "Dream" })
+	return
+end
+
 require(ReplicatedStorage.Shared.Remotes)
 
 -- Sistemas comunes a ambos places (src/common/server)

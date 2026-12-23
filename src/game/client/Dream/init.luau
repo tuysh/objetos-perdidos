@@ -1,0 +1,90 @@
+local Players = game:GetService("Players")
+local Storage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Ui = require(Storage.Common.Ui)
+local Copy = require(Storage.Shared.Story.Dream)
+local Events = require(Storage.Shared.DreamRemotes)
+local Album = require(script.Album)
+local Ambience = require(script.Ambience)
+local Captions = require(script.Captions)
+local Director = require(script.Director)
+local Finale = require(script.Finale)
+local Motion = require(script.Motion)
+local Dream = {}
+
+function Dream.start()
+	local gui = Ui.screen("DreamAlbum")
+	gui.DisplayOrder = 12
+	local album = Album.new(gui)
+	local director = Director.new(album)
+	local captions = Captions.new()
+	local room,model,home
+	local data = {flags={},found={},count=0}
+	local function enter(id,pose)
+		local previous = room
+		room,model,home = id,nil,nil
+		album:setRoom(id)
+		director:release(pose)
+		Ambience:enter(id)
+		Motion.clear()
+		if previous~=id then captions:show(Copy.places[id],true) end
+	end
+	album.panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if album.panel.Visible then captions:clear() end
+	end)
+
+	Events.Update.OnClientEvent:Connect(function(op,a,b)
+		if op=="Album" then
+			data = a
+			album:setData(a)
+		elseif op=="Here" then
+			enter(a,b)
+		elseif op=="Fade" then
+			captions:clear()
+			director:cross(a,b)
+		elseif op=="Stay" then
+			director:release()
+			captions:line("Stay")
+		elseif op=="Line" then
+			Motion.show(a)
+			if not album.panel.Visible and (director.mode~="end" or a=="Failed" or a=="Studio") then
+				captions:line(a)
+			end
+		elseif op=="View" then
+			Motion.show(a)
+			director:view(a,b)
+		elseif op=="Finale" then
+			captions:clear()
+			Ambience:quiet(true)
+			Finale(director,a)
+		end
+	end)
+	local last = 0
+	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		if not room or now-last<1/30 then return end
+		last = now
+		local character = Players.LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if director.mode=="end" or not root then
+			captions:bearing(nil,nil)
+			return
+		end
+		if not model or not model.Parent then
+			local world = workspace:FindFirstChild("Dream")
+			model = world and world:FindFirstChild(room)
+			if not model then return end
+			home = model:GetAttribute("WayBack")
+			Motion.enter(model)
+		end
+		Motion.update(now,root.Position,data.flags)
+		Ambience:approach(root.Position,Motion.doors,data.count==8)
+		local compass = data.found.Brujula and not director.mode
+		captions:bearing(root.Position,if compass then home else nil)
+	end)
+	-- El servidor puede estar construyendo las salas o el cliente haber llegado tarde.
+	if not Events.Intent:GetAttribute("Open") then Events.Intent:GetAttributeChangedSignal("Open"):Wait() end
+	Events.Intent:FireServer("Sync")
+end
+
+return Dream

@@ -4,6 +4,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Common = ReplicatedStorage:WaitForChild("Common")
 local Boot = require(Common:WaitForChild("Boot"))
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+if require(Shared:WaitForChild("Config")).DREAM.enabled then
+	Boot.independent(Common, { "Shell", "PromptUi", "NameTags", "Animator" })
+	Boot.independent(script, { "Dream" })
+	return
+end
+
 -- Módulos comunes a ambos places (src/common/shared)
 Boot.independent(Common, { "Shell", "PromptUi", "NameTags", "Animator", "CollectionUi" })
 
