@@ -19,6 +19,7 @@ Dream.sign = {
 }
 
 local prompts = {
+	Lock = { "Tirar", "Candado" },
 	Table = { "Mirar la nota", "Mesa de Sol" }, Give = { "Devolver objetos", "Mesa de Sol" },
 	Eco = { "Escuchar", "Eco" }, Door = { "Llamar", "Habitación 204" },
 	Lift = { "Abrir", "Habitación 204" }, Board = { "Mirar abajo", "Trampolín" },
@@ -49,6 +50,7 @@ Dream.hints = {
 }
 
 Dream.lines = {
+	Lock = "Al tirar del candado oyes un golpe bajo la mesa de Sol.",
 	Fell = "La hierba te roza la cara. Tienes los bolsillos llenos de nubes.",
 	Note = "Sol perdió ocho cosas. Si las encuentras, déjalas aquí. La foto se rompió en dos.",
 	Eco = "La ropa se seca aquí, pero su sombra está dentro. Y alguien durmió donde ya no queda agua.",

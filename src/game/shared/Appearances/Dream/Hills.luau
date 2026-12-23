@@ -8,6 +8,7 @@ local v = Vector3.new
 local rgb = Color3.fromRGB
 local Hills = {}
 local Coast = require(script.Parent.Coast)
+local Fence = require(script.Parent.Fence)
 local xAxis = { -380,-260,-205,-150,-110,-90,-70,-50,-30,-10,10,30,50,70,90,110 }
 local zAxis = { -380,-270,-230,-210,-190,-170,-150,-130,-110,-90,-70,-50,-30,-10,10,30,50,70,90,110 }
 local path = { [-270]=27, [-230]=27, [-210]=22, [-190]=11, [-170]=3, [-150]=0, [-130]=0, [-110]=2 }
@@ -49,10 +50,8 @@ local function meadow(s)
 			LP.slab(s.cf*a,s.cf*d,s.cf*e,1.2,props)
 		end
 	end
-	for _, dir in { -1 } do
-		s:box("Edge", 109*dir,29,0, 2,72,220, C.moon,true).Transparency = 1
-		s:box("Edge", 0,29,109*dir, 220,72,2, C.moon,true).Transparency = 1
-	end
+	Fence.border(s,xAxis,zAxis,height)
+	Fence.path(s,height)
 end
 
 local function cloud(s, pos, size, watching)

@@ -50,7 +50,11 @@ end
 
 -- Sirve para los grupos de geometría y para las acciones que contienen.
 function Journey:visible(id)
-	if id == "ExtraPillow" or id == "ExtraBed" then
+	if id == "Latch" then
+		return self.count<8
+	elseif id == "LastPath" then
+		return self.count==8
+	elseif id == "ExtraPillow" or id == "ExtraBed" then
 		return self.delivered.Foto
 	elseif id:sub(1,6) == "Trace_" then
 		return self.delivered[id:sub(7)]
@@ -107,7 +111,7 @@ function Journey:act(id)
 			return "Pillow", true
 		end
 		return "Given", true
-	elseif id == "Eco" or id:match("^Rest%d$") or id:match("^Door%d+$") then
+	elseif id == "Lock" or id == "Eco" or id:match("^Rest%d$") or id:match("^Door%d+$") then
 		return id
 	elseif clues[id] then
 		local first = not self.flags[id]
