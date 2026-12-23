@@ -2,7 +2,7 @@
 -- Usa los constructores del place compilado. No simula la física de Humanoid.
 local r=require("@lune/roblox")
 local test=require("./load-place")("game.rbxlx")
-local checkLanding=require("./check-landing")
+local check=require("./check-landing")
 local place,loadModule=test.place,test.load
 local D = place.ServerScriptService.Game.dream
 local Map = loadModule(place.ReplicatedStorage.Game.dream.Map)
@@ -27,7 +27,7 @@ local function checkRoom(rooms,room)
 		assert(not Passages.at(room,gate*r.Vector3.new(4,2.5,0)),name)
 		local dst = rooms[to.room]
 		local point = Passages.landing(dst,to.port)
-		checkLanding(dst,point)
+		check.landing(dst,point)
 		assert(not Passages.at(dst,point*r.Vector3.new(0,2.5,0)),name.." rebota")
 		if to.port then
 			assert(dst.routes[to.port].room==room.name)
@@ -59,7 +59,7 @@ for i,seed in {2,119,32,64,167,16} do
 	assert(#rooms.Bedroom.figures:GetChildren()==1)
 	world.Parent = place.Workspace
 	assert(rooms.Field.model.Spawn and rooms.Field.model.Eco)
-	assert(rooms.Field.model.House.Number.Sign.TextLabel.Text=="204")
+	check.plaque(rooms.Field)
 	assert(rooms.Pool.model.ClosedGate.Closed.Sign.TextLabel.Text=="CERRADO DESDE 1996")
 	for _,room in rooms do
 		checkRoom(rooms,room)
@@ -67,7 +67,7 @@ for i,seed in {2,119,32,64,167,16} do
 			assert((group.Parent~=nil)==(run:visible(key)==true),key)
 		end
 	end
-	checkLanding(rooms.Bedroom,rooms.Bedroom.spawn)
+	check.landing(rooms.Bedroom,rooms.Bedroom.spawn)
 	local square = rooms.School.square
 	assert(Passages.onSquare(rooms.School,square*r.Vector3.new(0,2.5,0)))
 	assert(not Passages.onSquare(rooms.School,square*r.Vector3.new(0,5,0)))

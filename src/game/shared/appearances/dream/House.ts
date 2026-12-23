@@ -57,8 +57,8 @@ function door(house: Stage) {
   for (const x of [-3.78, 3.78]) {
     house.box('Jamb', x, 5, 0, 0.42, 10, 1.29, cream, true);
   }
-  // El número se queda en el dintel al abrir la puerta.
-  const plaque = house.box('Number', 0, 11.35, 0.15, 3.45, 1.38, 0.28, edge);
+  // En el frente del dintel para que el alero no tape el número al subir la pasarela.
+  const plaque = house.box('Number', 0, 10.55, 1.34, 3.45, 1.2, 0.28, edge);
   house.sign(plaque, WorldCopy.hallDoorNumber, C.paper, Enum.NormalId.Back);
   house.box('Hood', 0, 10.26, 0, 8.26, 0.51, 2.43, cream);
   house.box('Sill', 0, 0, -3.8, 7.24, 0.31, 8.44, C.paper, true);
