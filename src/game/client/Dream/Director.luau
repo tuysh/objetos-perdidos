@@ -1,0 +1,98 @@
+-- Las cámaras de pista son breves y solo se aplican a quien interactúa.
+local Players = game:GetService("Players")
+local Storage = game:GetService("ReplicatedStorage")
+local Tween = game:GetService("TweenService")
+local Input = game:GetService("UserInputService")
+local Ui = require(Storage.Common.Ui)
+local Sfx = require(Storage.Common.Sfx)
+local C = require(Storage.Common.Theme).color
+local Config = require(Storage.Shared.Config).DREAM
+local Copy = require(Storage.Shared.Story.Dream)
+local Events = require(Storage.Shared.DreamRemotes)
+local Director = {}
+Director.__index = Director
+
+local function fade(veil,opacity,time)
+	Tween:Create(veil,TweenInfo.new(time),{BackgroundTransparency=1-opacity}):Play()
+end
+
+function Director.new(album)
+	local gui = Ui.screen("DreamCut",true)
+	gui.DisplayOrder = 50
+	local self = setmetatable({gui=gui,album=album,serial=0},Director)
+	self.veil = Ui.new("Frame",{
+		Name="Blink",Size=UDim2.fromScale(1,1),BackgroundColor3=C.night,BorderSizePixel=0,BackgroundTransparency=1,
+	},gui)
+	local function back()
+		if self.mode=="view" then self:release() end
+	end
+	self.skip = Ui.button(Copy.album.go,{
+		Name="Back",Position=UDim2.fromScale(0.5,0.86),AnchorPoint=Vector2.new(0.5,0.5),
+		Size=UDim2.fromOffset(122,40),Visible=false,BackgroundColor3=C.paper,
+	},gui,back)
+	Ui.hint(self.skip,Enum.KeyCode.Space,Enum.KeyCode.ButtonB)
+	Input.InputBegan:Connect(function(key)
+		if Input:GetFocusedTextBox() then return end
+		if key.KeyCode==Enum.KeyCode.Space or key.KeyCode==Enum.KeyCode.ButtonB then back() end
+	end)
+	return self
+end
+
+function Director:release(arrival)
+	self.serial += 1
+	if self.cleanup then self.cleanup() self.cleanup=nil end
+	self.mode,self.skip.Visible = nil,false
+	self.album:hide(false)
+	Ui.blockPrompts("Dream",false)
+	if arrival then
+		local camera = workspace.CurrentCamera
+		camera.CameraType = Enum.CameraType.Custom
+		camera.CFrame = CFrame.lookAt(arrival*Vector3.new(0,6.5,5),arrival*Vector3.new(0,3.5,-14))
+	end
+	self.veil.BackgroundColor3 = C.night
+	fade(self.veil,0,0.34)
+end
+
+function Director:take(mode)
+	self:release()
+	self.mode = mode
+	self.album:hide(true)
+	Ui.blockPrompts("Dream",true)
+	return self.serial
+end
+
+function Director:cross(name,ticket)
+	local serial = self:take("cross")
+	fade(self.veil,1,Config.fade)
+	Sfx.play("ui.page",{speed=0.65,volume=0.46})
+	task.spawn(function()
+		local folder = workspace:WaitForChild("Dream",Config.streamTimeout)
+		local room = folder and folder:WaitForChild(name,Config.streamTimeout)
+		if room and self.serial==serial then Events.Intent:FireServer("Ready",ticket) end
+	end)
+end
+
+function Director:view(id,pose)
+	if self.mode=="end" or self.mode=="cross" then return end
+	local serial = self:take("view")
+	local camera = workspace.CurrentCamera
+	local old,fov = camera.CFrame,camera.FieldOfView
+	local player = Players.LocalPlayer
+	local body = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local speed = body and body.WalkSpeed
+	if body then body.WalkSpeed=0 end
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = pose
+	camera.FieldOfView = if id=="Board" then 81 else 70
+	self.skip.Visible = id~="Memory"
+	self.cleanup = function()
+		if body and body.Parent then body.WalkSpeed=speed end
+		camera.FieldOfView,camera.CFrame = fov,old
+		camera.CameraType = Enum.CameraType.Custom
+	end
+	task.delay(if id=="Memory" then 1.38 else 3.26,function()
+		if self.serial==serial then self:release() end
+	end)
+end
+
+return Director
