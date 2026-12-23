@@ -50,6 +50,7 @@ local function lighthouse(s)
 	t:box("Roof",0,35.93,0,12,1.2,12,coral)
 	for _,x in { -5,5 } do t:box("Rail",x,33,5,0.35,5,0.35,C.ink) end
 	local target = v(if s.variant==0 then -12 else 34,0.16,7)
+	s:box("SweepSpot",target.X,0.06,target.Z,6.3,0.08,6.3,C.butter,false,neon).Transparency = 0.43
 	local beam = s:beam("Beam",v(12,33,-53),target,2.57,C.butter,neon)
 	beam.Transparency = 0.74
 	beam:SetAttribute("Sweep",s.cf*v(12,33,-53))
