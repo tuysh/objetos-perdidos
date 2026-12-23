@@ -87,8 +87,8 @@ local function launch(group: { Player }, beds: number)
 
 	local options = Instance.new("TeleportOptions")
 	options.ShouldReserveServer = true
-	-- La partida lleva los modificadores del primero que entró al cuarto (Run.readMods)
-	options:SetTeleportData({ mods = Boards.mods(group[1]), beds = beds })
+	-- El cuarto del sueño conserva sus camas, incluso si el grupo no lo llenó.
+	options:SetTeleportData({ beds = beds, mods = if Places.DREAM then nil else Boards.mods(group[1]) })
 	local ok, err = pcall(function()
 		TeleportService:TeleportAsync(Places.GAME, group, options)
 	end)

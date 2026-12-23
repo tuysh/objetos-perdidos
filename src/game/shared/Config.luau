@@ -5,7 +5,7 @@ local Config = {}
 
 -- Recorrido de exploración (docs/mundo-de-los-suenos.md). Se decide al arrancar el place.
 Config.DREAM = {
-	enabled = true, -- false conserva la partida de supervivencia
+	enabled = require(game:GetService("ReplicatedStorage").Common.Places).DREAM,
 	mapId = nil, -- de 0 a 191 para fijar el plano en una prueba
 	variant = nil, -- 0 o 1 para fijar todas las pistas
 	spacing = 1100, -- separación entre escenarios

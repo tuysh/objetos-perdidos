@@ -10,10 +10,10 @@ local TweenService = game:GetService("TweenService")
 
 local LINES = {
 	"Sol perdió ocho cosas.",
-	"No mires la Luna.",
+	"Cuenta las camas.",
 	"Una foto rota en dos.",
 	"Eco ya viene.",
-	"La casa sigue igual de lejos.",
+	"¿Dejaste la luz encendida?",
 	"Cierra los ojos.",
 }
 local INK = Color3.fromRGB(60, 44, 56)

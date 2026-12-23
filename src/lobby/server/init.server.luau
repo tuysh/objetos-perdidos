@@ -8,7 +8,10 @@ require(ReplicatedStorage.Shared.Remotes)
 
 -- Sistemas comunes a ambos places (src/common/server)
 -- Avatar primero: el soñador tiene que estar en StarterPlayer antes de que aparezca nadie
-Boot.inOrder(ServerScriptService.Common, { "Avatar", "TemplateCleanup", "Collection", "Records" })
+Boot.inOrder(ServerScriptService.Common, { "Avatar", "TemplateCleanup" })
+if not require(ReplicatedStorage.Common.Places).DREAM then
+	Boot.inOrder(ServerScriptService.Common, { "Collection", "Records" })
+end
 
 -- Sistemas del lobby. El orden importa: la cola usa la sala.
 local ORDER = {

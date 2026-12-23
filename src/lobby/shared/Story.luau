@@ -27,6 +27,10 @@ Story.queueCountdown = "Te quedas dormido en %d… (%d/%d)"
 Story.queueFull = "No quedan camas. Espera al siguiente sueño."
 
 -- Tableros del pasillo (server/Boards.luau, client/ModsUi.luau)
+Story.dreamNotes = {
+	{ "OBJETOS PERDIDOS", "En el Campo hay una mesa.\nDeja allí las ocho cosas\ny te devolveré el camino a casa." },
+	{ "ANTES DE DORMIR", "Cuenta las camas de tu cuarto.\nCuando vuelvas, cuéntalas\notra vez." },
+}
 Story.recordsTitle = "LAS NOCHES DE HOY"
 Story.recordsEmpty = "Nadie sobrevivió hoy todavía."
 Story.recordsRow = "%d. %s — Noche %d"
