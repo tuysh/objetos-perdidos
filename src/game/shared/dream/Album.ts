@@ -8,7 +8,7 @@ export interface AlbumData {
   count: number;
   flags: Marks;
   found: Marks;
-  delivered: Marks;
+  delivered: Partial<Record<string, number>>; // Índice de la nota de Sol, según el orden de recogida.
 }
 
 // La pista y su hallazgo comparten contrato en la escena, el servidor y la página de pistas.

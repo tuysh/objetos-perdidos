@@ -1,0 +1,36 @@
+-- Lee el place compilado. Se resuelven las rutas reales que generó roblox-ts.
+-- Las pruebas de lógica no necesitan Studio ni una sesión de Roblox.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local r = require("@lune/roblox")
+local place = r.deserializePlace(fs.readFile("game.rbxlx"))
+local loaded = {}
+local TS = {}
+
+r.implementMethod("Instance", "WaitForChild", function(parent, name)
+	return assert(parent:FindFirstChild(name), parent:GetFullName() .. "." .. name)
+end)
+
+local function loadModule(module)
+	if module == place.ReplicatedStorage.rbxts_include.RuntimeLib then return TS end
+	if loaded[module] then return loaded[module] end
+	local env = table.clone(r)
+	env.game, env.workspace, env.script, env.require = place, place.Workspace, module, loadModule
+	-- El ruido de LowPoly no debe cambiar las dimensiones de los pasos.
+	env.Random = { new = function()
+		return {
+			NextInteger = function(_, a) return a end,
+			NextNumber = function(_, a, b) return if a then (a + b) / 2 else 0.5 end,
+		}
+	end }
+	local chunk = luau.load(module.Source, { debugName = module:GetFullName(), environment = env })
+	loaded[module] = chunk()
+	return loaded[module]
+end
+
+function TS.import(_, parent, ...)
+	for _, name in {...} do parent = parent:WaitForChild(name) end
+	return loadModule(parent)
+end
+
+return { place = place, load = loadModule }
