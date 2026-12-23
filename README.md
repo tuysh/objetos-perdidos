@@ -1,12 +1,31 @@
 # Objetos Perdidos
 
-Juego de Roblox de exploración y supervivencia ambientado en un **espacio liminal / dreamcore**: un campo de pasto demasiado verde, una casa que siempre está lejos y algo que camina de noche.
+Una casa de tejado rojo se ve desde el Campo. Delante de ti, en la mesa de Sol, hay una nota. Faltan ocho cosas.
 
-Sol (una cosa, nunca "él" ni "ella") perdió 8 objetos y te deja notas pidiéndote que los encuentres. La meta es **sobrevivir noches**: cada una es peor que la anterior, y el récord se guarda. Los 8 objetos son el gran premio, no la única forma de ganar.
+**Objetos Perdidos** es un juego de Roblox para 1 a 6 personas. En el vestíbulo, el tablero **Elige tu sueño** permite escoger un recorrido. Quien entra primero al cuarto elige por todo el grupo.
 
-El diseño completo (loop, eventos, dificultad y finales) está en [`docs/diseno-loop.md`](docs/diseno-loop.md). La historia, en [`docs/lore.md`](docs/lore.md).
+| Recorrido | Qué haces |
+| --- | --- |
+| [Capítulo 1](docs/exploracion.md) | Exploras diez espacios liminales, reconstruyes una foto y devuelves los objetos a Sol para entrar en la casa. |
+| [Supervivencia normal](docs/diseno-loop.md) | Cavas de día, mejoras el refugio y sobrevives a la noche. Hay 27 fragmentos de historia y tres finales. |
+| [Supervivencia difícil](docs/modo-dificil.md) | El hijo aprende de tus hábitos. Puedes elegir modificadores, reintentar la partida y competir en las tablas de récords. |
 
-## Cómo se juega
+## Capítulo 1
+
+Lee la nota en el Campo. Prueba el tendedero o la escalera. Busca una raya blanca y escucha lo que hay detrás. El [atlas](docs/mundo-de-los-suenos.md) describe los 192 planos y las pistas de cada sala. Puedes explorar sin conocer las soluciones y volver por el mismo paso.
+
+El grupo comparte la foto, el mapa recorrido, las entregas y las notas de Sol. Cada persona puede atravesar la foto y decidir cuándo abrir la puerta de la casa. Quien abre la puerta ve el final del capítulo y puede seguir explorando mientras los demás completan el recorrido.
+
+| Acción | Teclado | Mando | Táctil |
+| --- | --- | --- | --- |
+| Interactuar | E | X | Tocar la tarjeta |
+| Abrir el álbum | C | Cruceta arriba | Álbum |
+| Cambiar de página | Clic | LB o RB | Tocar la pestaña |
+| Salir de un primer plano | Espacio | B | Volver |
+
+En **Álbum → Audio** ajusta música, ambiente y efectos por separado. Los subtítulos opcionales indican de dónde viene cada pista. La mezcla es personal y dura hasta salir de la partida.
+
+## Supervivencia normal
 
 **El ciclo** (~9.5 min): día de 6 min (el primero de 8), 45 s de atardecer, noche de 2 a 4 min y un resumen al amanecer.
 - **Día:** cava (tres golpes = algo), recoge, vende en la caja amarilla, compra mejoras y partes del refugio, resuelve el evento del día.
@@ -26,7 +45,7 @@ El diseño completo (loop, eventos, dificultad y finales) está en [`docs/diseno
 
 **Coop de 1 a 6:** una partida por servidor, refugio y objetos compartidos, bote en la mesa para pagar partes entre todos, más hijos con más jugadores y votos para las decisiones de historia.
 
-### Controles
+### Controles de supervivencia
 
 | Acción                                | PC                            | Mando (Xbox)                            | Móvil            |
 | ------------------------------------- | ----------------------------- | --------------------------------------- | ---------------- |
@@ -45,14 +64,14 @@ Con mando nada necesita cursor: los paneles eligen solo su primer botón y B sie
 
 ## Desarrollo
 
-Proyecto escrito en **TypeScript con [roblox-ts](https://roblox-ts.com/) 3.0.0** y empaquetado con [Rojo](https://rojo.space) 7.7.1. Casi todo es código: el terreno, los modelos, la UI y los efectos se crean desde scripts con `new Instance(...)`, sin modelos importados. El estilo (low-poly + dreamcore, paleta, fuentes, animación, sonido, mando) está en [`docs/direccion-arte.md`](docs/direccion-arte.md).
+Proyecto escrito en **TypeScript con [roblox-ts](https://roblox-ts.com/) 3.0.0** y empaquetado con [Rojo](https://rojo.space) 7.7.1. El código genera el terreno, los modelos, la interfaz y los efectos, sin modelos importados. El estilo (low-poly + dreamcore, paleta, fuentes, animación, sonido, mando) está en [`docs/direccion-arte.md`](docs/direccion-arte.md).
 
-La experiencia tiene **dos places**, cada uno con su archivo de proyecto:
+La experiencia se divide en dos lugares de Roblox.
 
-| Place | Proyecto             | Qué es                                                                                                                                                                                                                                                                           |
-| ----- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lobby | `lobby.project.json` | Una casa con cuatro cuartos: para 1, 2, 4 y 6 jugadores (una cama por jugador). Quien entra en un cuarto se une a su grupo y, tras una cuenta atrás (2 s el de 1; más corta si el cuarto se llena), viajan juntos a un servidor reservado del juego. También se ve la colección. |
-| Juego | `game.project.json`  | El juego completo.                                                                                                                                                                                                                                                               |
+| Lugar | Proyecto | Contenido |
+| --- | --- | --- |
+| Vestíbulo | `lobby.project.json` | Tableros y dormitorios para grupos de 1, 2, 4 o 6 personas. |
+| Juego | `game.project.json` | Un servidor reservado ejecuta el recorrido que eligió el grupo. |
 
 ```bash
 npm ci                                         # instala roblox-ts y dependencias
@@ -64,9 +83,23 @@ rojo serve lobby.project.json                  # sincroniza el lobby con Studio 
 rojo serve game.project.json --port 34873      # sincroniza el juego a la vez, en otro puerto
 ```
 
-Abre el `.rbxlx` en Roblox Studio, conecta el plugin de Rojo (con el puerto que corresponda) y pulsa Play.
+### Probar en Studio
 
-**Para que los cuartos del lobby funcionen** hay que publicar los dos places dentro de la **misma experiencia** y pegar sus IDs en `src/common/shared/Places.ts`. El viaje entre places no funciona en Studio; ahí los cuartos solo muestran un aviso.
+Abre **`game.rbxlx`** y pulsa Play para entrar en el capítulo 1. Los escenarios se construyen al arrancar. Para probar otro recorrido, detén Play y escribe una de estas órdenes en la barra de comandos de Studio, en modo edición.
+
+```lua
+workspace:SetAttribute("StudioMode", "normal")
+workspace:SetAttribute("StudioMode", "hard")
+workspace:SetAttribute("StudioMode", "dream")
+```
+
+Abre **`lobby.rbxlx`** para probar los cuatro cuartos y el selector. Rojo permite sincronizar cambios durante el desarrollo. El viaje entre lugares requiere que ambos estén publicados en la misma experiencia. Los identificadores se encuentran en [Places.ts](src/common/shared/Places.ts).
+
+Con [Lune](https://lune-org.github.io/docs) 0.11.2 en el PATH, **`npm test`** compila ambos lugares, revisa los ciclos de imports y ejecuta las pruebas de mapas, modos, cooperación, álbum y audio. La [guía de pruebas](docs/pruebas-capitulo-1.md) incluye recorridos de referencia y una prueba de escucha en Roblox.
+
+### Historial
+
+El código original en Luau queda en [v1.0.0](https://github.com/tuysh/objetos-perdidos/tree/v1.0.0). La base TypeScript de GitLab queda en [v2.0.0](https://github.com/tuysh/objetos-perdidos/tree/v2.0.0). El capítulo procede de [mundo de sueños](https://github.com/tuysh/objetos-perdidos/tree/feat/mundo-de-suenos). Consulta las [decisiones de integración](docs/integracion-decisiones.md) para conocer el origen de cada sistema.
 
 ### Estructura
 
@@ -75,7 +108,7 @@ src/
   common/        código que usan los dos places
     shared/      → ReplicatedStorage.Common       Catalog, Fragments (los 27), Daily (semilla del día), Places, Net,
                                                   CollectionRemotes, Theme (colores y fuentes), Sfx + Sounds +
-                                                  SoundAtlas (audio), LowPoly, Rig (esqueletos), Signal
+                                                  SoundAtlas (audio), LowPoly, Rig (esqueletos), Signal, GameMode, appearances/Furniture
     client/      → StarterPlayerScripts.Common    ui/ (paneles, botones, mando), CollectionUi (álbum y colección),
                                                   Input (glifos), PromptUi, Shell (quita la UI de Roblox), NameTags, Animator
     server/      → ServerScriptService.Common     Avatar (el personaje propio), Collection (lo que se guarda),
@@ -83,6 +116,8 @@ src/
     first/       → ReplicatedFirst                Loading: la pantalla de carga
     character/   → anulan Animate y los sonidos de personaje de Roblox
   game/          el juego
+    shared/dream, server/dream y client/dream      plano, álbum, viajes, música y presentación del capítulo
+    shared/appearances/dream                      los diez escenarios y la casa
     shared/      → ReplicatedStorage.Game         Config, Remotes, WorldState (atributos replicados), Ground (alturas del
                                                   terreno), MapIcons, story/ (textos), appearances/ (modelos low-poly)
     server/      → ServerScriptService.Game       main.server.ts; run/ (Run, PlayerData, Death, Bundle, Endings, Vote, Metrics);
@@ -97,8 +132,8 @@ src/
                                                   NightSky, FarRing, Scenery, DistantHouse, Border, Beacons, Runner, Ambience);
                                                   fx/ (Eye, EyeTransition, Hallucination, Vhs, Glitches, SewerFx, CreatureFx)
   lobby/         la casa de los cuartos
-    shared/      → ReplicatedStorage.Lobby        Config, Remotes, Story, appearances/ (Furniture y Themes low-poly)
-    server/      → ServerScriptService.Lobby      main.server.ts, Room (la casa), Boards (récords y modificadores), Queue
+    shared/      → ReplicatedStorage.Lobby        Config, Remotes, Story, appearances/ (Themes low-poly)
+    server/      → ServerScriptService.Lobby      main.server.ts, Room (la casa), Boards (recorrido, récords y modificadores), Queue
     client/      → StarterPlayerScripts.Lobby     main.client.ts, QueueUi, ModsUi
 tools/           gen_audio.py (genera los sonidos y SoundAtlas.ts), check-imports.mjs (detector de ciclos de imports)
 assets/audio/    los 7 atlas de sonido y las 6 piezas de música (.ogg), listos para subir a Roblox
@@ -110,16 +145,12 @@ Cada place mapea su propia carpeta (`Game` o `Lobby`) en `ReplicatedStorage`, `S
 
 ### Audio
 
-Los efectos (voces de cada personaje, llantos, risas, pasos, interfaz y ambientes) se generan por código con `python3 tools/gen_audio.py` en **7 atlas**. La música son 5 grabaciones en dominio público o CC0 (Satie, Chopin, una cajita de música y gramófonos de 1913–1915) que el mismo generador descarga de Wikimedia Commons y vuelve dreamcore, más la _Gymnopédie_ tocada aquí en caja de música desde su partitura. Roblox no carga archivos locales, así que hay que:
-1. Subir los 13 `.ogg` de `assets/audio/` en el Creator Hub de Roblox.
-2. Pegar el número de cada uno en `src/common/shared/Sounds.ts`.
-
-Mientras un archivo no tenga ID, sus sonidos no suenan (los ambientes de siempre usan la biblioteca con licencia de Roblox). Los detalles y los créditos de la música están en [`assets/audio/README.md`](assets/audio/README.md).
+Los dos lugares comparten siete atlas de efectos y seis archivos de música. Los 13 identificadores ya están configurados en [Sounds.ts](src/common/shared/Sounds.ts). La experiencia necesita permiso para reproducirlos. Consulta los [créditos y la guía de audio](assets/audio/README.md) antes de regenerarlos.
 
 ### Guardado
 
-La partida no se guarda. Entre partidas se guardan récords, logros, coleccionables, fragmentos, cosméticos, las peticiones del visitante y algunos contadores, en el DataStore `Catalog.COLLECTION_DATASTORE` (`src/common/server/Collection.ts`; al guardar se une con lo que había, nunca se pierde nada). La tabla diaria usa un OrderedDataStore por fecha (`src/common/server/Records.ts`). Los dos places lo comparten porque están en la misma experiencia. Para probarlo en Studio activa _Game Settings → Security → Enable Studio Access to API Services_.
+El álbum del capítulo dura lo que dura el servidor. Las copias de las notas se leen sin alterar la colección permanente. En supervivencia se guardan récords, logros, coleccionables, fragmentos, cosméticos, las peticiones del visitante y algunos contadores, en el DataStore `Catalog.COLLECTION_DATASTORE` (`src/common/server/Collection.ts`; al guardar se une con lo que había, nunca se pierde nada). La tabla diaria usa un OrderedDataStore por fecha (`src/common/server/Records.ts`). Los dos places lo comparten porque están en la misma experiencia. Para probarlo en Studio activa _Game Settings → Security → Enable Studio Access to API Services_.
 
-### Probar eventos en Studio
+### Probar eventos de supervivencia en Studio
 
 En la consola del servidor (Studio → _View → Command Bar_, modo servidor): `_G.forceEvent("Nido")` fuerza una carta del mazo ahora mismo (cualquier id de `Config.CARDS`).
