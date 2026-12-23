@@ -71,7 +71,7 @@ end
 local cloudScale = new("UIScale", { Scale = 0.6 }, cloud)
 
 local title = new("TextLabel", {
-	Text = "Cazadores de Objetos Perdidos",
+	Text = "Objetos Perdidos",
 	Size = UDim2.new(0.9, 0, 0, 44),
 	Position = UDim2.fromScale(0.5, 0.64),
 	AnchorPoint = Vector2.new(0.5, 0.5),

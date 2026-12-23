@@ -1,6 +1,6 @@
 # Dirección de arte: que no parezca Roblox
 
-Cómo se ve, cómo se mueve, cómo suena y cómo se controla *Cazadores de Objetos Perdidos*. Es el plan de diseño de todo lo visual y sonoro, y la regla para lo que se agregue después. La historia está en `docs/lore.md`; el loop, en `docs/diseno-loop.md`.
+Cómo se ve, cómo se mueve, cómo suena y cómo se controla *Objetos Perdidos*. Es el plan de diseño de todo lo visual y sonoro, y la regla para lo que se agregue después. La historia está en `docs/lore.md`; el loop, en `docs/diseno-loop.md`.
 
 **La idea en una frase:** un sueño de un cuarto de niño en 1999 que se pudrió un poco. Cosas tiernas, pastel y facetadas que están mal puestas, se mueven mal o suenan desafinadas.
 
