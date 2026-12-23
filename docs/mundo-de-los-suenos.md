@@ -1,14 +1,14 @@
 # Objetos Perdidos · El mundo de los sueños
 
-Propuesta de diseño para la exploración. Amplía [el primer sueño](exploracion.md) y conserva los objetos y personajes del [lore](lore.md). La versión jugable todavía usa el [ciclo de supervivencia](diseno-loop.md).
+El capítulo 1 amplía [el primer sueño](exploracion.md) con diez escenarios y conserva los objetos y personajes del [relato](lore.md). Puedes seguir la [ruta de prueba](pruebas-capitulo-1.md) o recorrerlo a tu aire.
 
 > Cuando me acosté había una cama. Cuando volví, alguien había hecho la otra.
 
 ## La casa que se va armando
 
-Al principio reconoces la almohada del vestíbulo, colgada en el Campo. Después encuentras tu cama dibujada en una piscina. Más tarde, en la terminal, anuncian una salida a la dirección de tu casa. Cada objeto que devuelves a Sol deja en tu cuarto una prueba de que ya estuviste en esos lugares. **La pregunta que sostiene la exploración es quién ocupa la cama de más.**
+Al principio reconoces la almohada del vestíbulo, colgada en el Campo. Después encuentras tu cama dibujada en una piscina. Más tarde, en la terminal, todos los relojes marcan las 3:17. Cada objeto que devuelves a Sol deja en tu cuarto una prueba de que ya estuviste en esos lugares. **La pregunta que sostiene la exploración es quién ocupa la cama de más.**
 
-El Campo conserva sus colinas verdes, la mesa de Sol, a Eco y la casa que nunca se acerca. Desde la mesa se ven dos lomas. En una se levantan las sábanas del tendedero. En la otra asoman las barandillas de una escalera de piscina. Puedes ir a cualquiera desde el primer minuto. Al subir por una loma, la otra desaparece de la vista, pero la ventana de la casa sigue en el horizonte.
+El Campo conserva sus colinas verdes, la mesa de Sol, a Eco y una casa blanca de tejado rojo. Desde la mesa se ven dos lomas. En una se levantan las sábanas del tendedero. En la otra asoman las barandillas de una escalera de piscina. Puedes ir a cualquiera desde el primer minuto. La ventana iluminada de la casa sigue en el horizonte.
 
 ## Cómo reconocer un paso
 
@@ -16,7 +16,7 @@ Una línea blanca atraviesa el límite entre dos sitios. No hay una línea conti
 
 **Ejemplo al salir de la Piscina.** En el mapa 002, las líneas de un carril trepan por una pared, se vuelven tiza y dibujan una rayuela. Tras la cortina de las duchas pisas madera y escuchas un timbre. Ya estás en la Escuela. En el mapa 119, del mismo carril cuelgan banderines y suena una nana entrecortada. La cortina es ahora el mantel de una mesa enorme en el Salón. Al volver a pasar por debajo del mantel ves azulejos y regresas al mismo punto.
 
-La transición ocurre al cruzar una superficie que tapa la vista durante un instante. Se conserva la dirección de marcha. Al salir, el paso queda a tu espalda, con las señales del origen. Si retrocedes, vuelves. En un cruce, el material del próximo espacio permite elegir antes de entrar. Eco puede mirar hacia un paso sin visitar si te quedas quieto. Todas las pistas se pueden leer también sin Eco.
+La transición ocurre al cruzar una superficie que tapa la vista durante un instante. Se conserva la dirección de marcha. Al salir, el paso queda a tu espalda, con las señales del origen. Si retrocedes, vuelves. En un cruce, el material del próximo espacio permite elegir antes de entrar. En el Campo, Eco da una pista sobre las dos entradas.
 
 ## Los diez lugares
 
@@ -29,15 +29,23 @@ El nombre corto de cada fila es el del mapa. Cada sitio conserva su personalidad
 | Piscina vacía | Azulejos, reflejos ondulantes y chapoteos | Las huellas húmedas suben por la pared. Desde el trampolín los carriles forman una cama. Bajo la almohada de azulejos está la otra esquina. |
 | Escuela de domingo | Tiza y timbre doble | La sombra del patio sigue jugando a la rayuela. Pisar el cuadro que la sombra evita abre un pupitre con el Diario de la Niña. |
 | Parque de las tres | Suelo de goma y cadena de columpio | La sombra de un columpio es la única que se mueve. Al sentarte en él, la sombra señala la raíz bajo la que late el Reloj del Abuelo, parado a las 3:17. |
-| Galería cerrada | Persiana metálica y música de tiendas | En la joyería, tu reflejo sigue caminando cuando tú paras. Al seguirlo hasta la vitrina contigua encuentras el Anillo de Compromiso. Dentro se lee «Siempre vuelvo». |
-| Salón de cumpleaños | Banderines y una nana a la que falta una nota | Hay un sitio puesto de más. Desde esa silla se ve el mecanismo bajo la mesa. La Caja de Música toca la nota que faltaba. |
+| Galería cerrada | Persiana metálica y campanilla | En la joyería, quédate quieto ante el cristal. Tu reflejo sigue andando. Al seguirlo hasta la vitrina contigua encuentras el Anillo de Compromiso. |
+| Salón de cumpleaños | Banderines y una nana a la que falta una nota | Hay un sitio puesto de más. Desde esa silla se ve el mecanismo bajo la mesa. Junto a ella se recoge la Caja de Música. |
 | Terminal sin salidas | Boletos en el suelo y siseo de frenos | Un autobús vacío proyecta la sombra de un pasajero. En el asiento correspondiente hay un sobre sin entregar con la Medalla del Soldado. |
 | Playa cubierta | Arena, techo curvo y ruido de olas | El faro barre la arena en lugar del mar. Siguiendo el haz hasta donde se detiene encuentras la Brújula Rota. Siempre señala el paso más corto al Campo. |
 | Tu cuarto | La foto completa deja ver la pared junto a tu cama | Una copia del cuarto donde te dormiste. La cama que sobra aparece al entregar la foto. La Llave Perdida duerme debajo de su almohada cuando has devuelto los otros siete objetos. |
 
 La Fotografía Desvanecida cuenta como **un** objeto. Con las dos esquinas reunidas, cualquiera puede abrir la foto del álbum y atravesarla. Desde el cuarto, una puerta devuelve al Campo. La primera vez que la abres aparece en la foto la familia del relato, con una cara que ya no se distingue. La copia del álbum conserva el acceso después de entregar el original. El cuarto no teletransporta a otros jugadores.
 
-Los seis objetos de los otros lugares se pueden encontrar antes de recomponer la foto. Cada uno deja un rastro en el cuarto al entregarlo, incluso si llegas allí por primera vez después. Aparecen una frase de tiza, dos marcas de cadena, un círculo en el cristal, una vela, un boleto y un poco de arena. Cuando los siete están en la mesa, la foto muestra una llave bajo la almohada de la cama nueva. La llave abre una puerta que antes era pared. Desde el otro lado ves el Campo por la ventana de la casa lejana y, abajo, a tu grupo aún dormido en la hierba. Vuelves a la mesa con la llave para completar la entrega. La escena deja abierta la identidad de quien observa desde la ventana.
+Los seis objetos de los otros lugares se pueden encontrar antes de recomponer la foto. Cada uno deja un rastro en el cuarto al entregarlo, incluso si llegas allí por primera vez después. Aparecen una frase de tiza, dos marcas de cadena, un círculo en el cristal, una vela, un boleto y un poco de arena. Al devolver el séptimo objeto, aparece la Llave Perdida en la cama extra. Al recogerla se abre un pasillo donde antes había una pared. Desde la ventana se ve al grupo todavía dormido en la hierba con los mismos pijamas y peinados. Puedes mirar o salir por la puerta de siempre.
+
+## Los límites del Campo y el final del capítulo 1
+
+Al norte y al oeste, la malla y los postes blancos continúan hasta perderse de vista. Al este y al sur, la carretera se curva sobre un acantilado. Un cartel pregunta por el límite de caída. Si pasas del borde, las nubes tapan la vista y despiertas junto a la mesa con el progreso intacto.
+
+La casa está en el mismo lugar desde el comienzo. Se distingue una silueta en la ventana de arriba. La octava entrega, la llave, retira el candado y deja a la vista la pasarela de madera entre barandillas blancas. Al subir, el viento y la música se apagan hasta dejar los pasos sobre la madera. La silueta desaparece al acercarte.
+
+**Abrir la puerta de la casa termina el capítulo 1.** La puerta gira hacia dentro. Entras, la luz llena la pantalla y el plano corta a negro. Aparece «Fin del capítulo 1». Cada persona decide cuándo entrar y puede seguir explorando después. En el juego publicado también puede volver al vestíbulo.
 
 ## Cómo se conecta una partida
 
@@ -51,9 +59,9 @@ El servidor elige un mapa para el grupo al empezar. La semilla queda fija durant
 
 | Pareja | Si hay paso entre ambos | Si no lo hay |
 | --- | --- | --- |
-| Escuela y Parque | La verja del recreo abre hacia ambos lados. | Desde el aula se ve un columpio ocupado. Desde el Parque se ve un aula vacía. |
-| Galería y Salón | La cortina de una cabina de fotos sale detrás del telón de cumpleaños. | La cabina imprime una tira con la fiesta de mañana. |
-| Terminal y Playa | Por la puerta trasera del autobús entra arena. La cabina del salvavidas da al mismo autobús. | En la arena aparece un boleto mojado con tu nombre. |
+| Escuela y Parque | La verja del recreo abre hacia ambos lados. | Desde el aula se ve un columpio ocupado. Desde el Parque se ve el tendedero. |
+| Galería y Salón | La cortina de una cabina de fotos sale detrás del telón de cumpleaños. | En la cabina queda una tira de fotos con velas. |
+| Terminal y Playa | Por la puerta trasera del autobús entra arena. La cabina del salvavidas da al mismo autobús. | Hay una ventana con ropa tendida al fondo de la cabina. |
 
 ### Dos mapas que se pueden reconstruir
 
@@ -77,7 +85,7 @@ Usar un entero de 0 a 191. Dividir entre 32 y tomar la parte entera para elegir 
 
 Leer los cinco bits bajos del entero. De menor a mayor, los cuatro primeros intercambian izquierda y derecha en las filas 1, 2, 3 y 4 si valen uno. El quinto sitúa el atajo en la fila 2 si vale cero y en la 3 si vale uno. El plano cambia por partida, sin depender del orden en el que alguien abra puertas.
 
-Hay 6 órdenes, 16 combinaciones de lados y 2 posiciones del atajo. Resultan **192 configuraciones con entradas diferenciadas y 96 redes de vecinos** si se ignora cuál de las dos entradas del Campo lleva a cada sitio. En cada mapa, nueve lugares forman un circuito con once conexiones, incluido el armario y el atajo. Cualquier lugar queda como máximo a cuatro pasos del Campo. Si falla un único paso, aún hay camino a todos los lugares. Esto describe el plano, no garantiza que la geometría de Roblox esté libre de obstáculos.
+Hay 6 órdenes, 16 combinaciones de lados y 2 posiciones del atajo. Resultan **192 configuraciones con entradas diferenciadas y 96 redes de vecinos** si se ignora cuál de las dos entradas del Campo lleva a cada sitio. En cada mapa, nueve lugares forman un circuito con once conexiones, incluido el armario y el atajo. Cualquier lugar queda como máximo a cuatro pasos del Campo. Si falla un único paso, aún hay camino a todos los lugares. Estas propiedades se comprueban en [test-dreams](../tools/test-dreams.luau). Las colisiones físicas se revisan en Studio.
 
 ### Por dónde se cruza físicamente
 
@@ -94,26 +102,26 @@ Cada lugar tiene hasta tres pasos preparados a mano. La salida de una fila se un
 | Terminal | Puertas de cristal esmerilado | Torniquete del andén sin número | Puerta trasera del autobús |
 | Playa | Cortavientos de tela junto al agua | Base hueca del faro | Cabina del salvavidas |
 
-Ejemplo completo en 119. Entras por las sábanas y sales por la escalerilla de la Piscina. Pasas la cortina y sales bajo el mantel del Salón. Cruzas el arco de globos y una ráfaga levanta el cortavientos de la Playa. Allí puedes buscar la Brújula, investigar el faro que comunica con la Escuela o cruzar la cabina del salvavidas para alcanzar la Terminal. Si tu grupo viene por la otra columna, verás sus pisadas mojadas en el autobús.
+Ejemplo completo en 119. Entras por las sábanas y sales por la escalerilla de la Piscina. Pasas la cortina y sales bajo el mantel del Salón. Cruzas el arco de globos y una ráfaga levanta el cortavientos de la Playa. Allí puedes buscar la Brújula, investigar el faro que comunica con la Escuela o cruzar la cabina del salvavidas para alcanzar la Terminal.
 
 Cada extremo aporta su suelo, su sonido y su breve ocultación. En el límite se intercambian las señales. Así se pueden combinar treinta parejas de vecinos posibles sin diseñar treinta niveles intermedios.
 
 ## Qué puede cambiar sin romper la orientación
 
 - Al empezar se elige una de dos posiciones preparadas para cada hallazgo del circuito. La pista se mueve con él. En el Pasillo cambia la puerta con sombra y en la Piscina se invierte la orientación de la cama, incluida la almohada. La Llave conserva su lugar en el cuarto.
-- Una escena tranquila al principio y otra inquietante tras la primera entrega bastan para la primera prueba. Puede secarse un pijama con tu nombre. Más tarde el hijo cruza el fondo de un cuadro, siguiendo el último camino que tomaste. Nunca se cambia una conexión durante la partida.
-- En grupo se comparten las esquinas, las entregas, los pasos descubiertos y el estado de las puertas. El servidor registra cada hallazgo una vez. Quien se desconecta deja lo encontrado en el álbum común. Una imagen o una frase privada de Eco puede variar entre jugadores. Toda pista imprescindible aparece para todos.
+- Después de la primera entrega, una silueta cruza los cuadros del Pasillo. Empieza en el que tienes más cerca. La variante de sala determina en qué pared se ve.
+- El grupo comparte las esquinas, los objetos, las entregas y el plano. El servidor registra cada hallazgo una vez. Quien se desconecta deja lo encontrado en el álbum común.
 - El destino se carga antes de abandonar el origen. Si falla la carga te quedas donde estabas y el paso vuelve a estar disponible. Un punto de llegada separado del disparador evita rebotes. Al reaparecer vuelves a la mesa con el progreso del grupo.
 
 ### Por qué desviarse del camino más corto
 
-Al sortear la partida, elegir uno de los tres cruces activos y asociarle un sonido que pertenece al cuarto, como el muelle de la cama. Ese mismo sonido se oye al tocar la foto rota y lo acompaña una costura de la almohada que se repite en el marco del cruce. Quien lo atraviese en ambos sentidos verá durante la vuelta un instante del dormitorio antes de despertar, desde el punto de vista de la cama extra. La imagen queda en el álbum común, aunque el resto del grupo siga explorando.
+Al empezar, el servidor elige uno de los tres cruces activos. En el marco hay una costura de hilo rosa y se oye pasar una página. Si el grupo recorre ese cruce en ambos sentidos, quien completa la vuelta ve un instante del dormitorio desde la cama que sobra. La pestaña Recuerdo permite a cualquiera del grupo volver a mirar, aunque estuviera en otra sala.
 
 Es un secreto opcional que invita a probar un camino conocido al revés. La primera vez orienta al jugador. La segunda le permite averiguar quién pudo verlo dormir. La puerta conserva siempre su destino y ninguno de los ocho objetos depende del secreto.
 
 ## Primera prueba en Roblox
 
-Probar primero el Campo, el Pasillo, la Piscina y el cuarto. Añadir una salida corta de la Piscina hacia una rayuela o hacia un mantel para comprobar que el siguiente destino se puede adivinar. Conservar la mesa, las notas, las puertas y los objetos ya modelados. Durante esta prueba la compra de mejoras, la excavación aleatoria y la noche no condicionan la entrada al sueño.
+Para reproducir las rutas en Studio, usa [la guía de prueba](pruebas-capitulo-1.md). La exploración puede empezar por cualquiera de las dos entradas al sueño.
 
 1. Dar a una persona el mapa 002, sin flechas ni explicación. Observar qué le llama la atención, si atraviesa el primer paso y si sabe volver.
 2. Repetir con 119 y el audio apagado. Antes de cruzar, pedirle que diga qué espera encontrar. Si solo puede acertar de memoria, mejorar las señales materiales.
@@ -128,4 +136,4 @@ Probar primero el Campo, el Pasillo, la Piscina y el cuarto. Añadir una salida 
 - [Dream Pools, Jared Pike](https://www.jaredpike.art/projects/dream-pools/) es una obra digital en 3D. En [Northeastern Global News](https://news.northeastern.edu/2025/06/17/dream-pools-viral-jared-pike/) el artista explica cómo usa la luz y la sombra. Para la Piscina se propone un vaso seco con reflejos de agua.
 - [Sixth Tone](https://www.sixthtone.com/news/1018582) documenta cómo los recuerdos cotidianos varían entre culturas. Los detalles del vestíbulo que el grupo acaba de visitar permiten construir un recuerdo propio durante la partida.
 
-Referencias visuales en Wikimedia Commons. La [colina de Crafts97](https://commons.wikimedia.org/wiki/File:Dreamcore_Example.jpg) es una composición. Entre las fotografías están el [tendedero de Ciscofriend](https://commons.wikimedia.org/wiki/File:Washing-line.jpg), el [pasillo de O T](https://commons.wikimedia.org/wiki/File:Liminal_space_hotel.jpg), la [piscina de Cjp24](https://commons.wikimedia.org/wiki/File:Mussidan-empty_swimming_pool.jpg), la [escuela de Kanko*](https://commons.wikimedia.org/wiki/File:Corridor_in_a_Japanese_elementary_school.jpg) y la [playa cubierta de Max Smith](https://commons.wikimedia.org/wiki/File:SeaGaia_-_Miyazaki_Ocean_Dome_-_inside.jpg). Sirven para estudiar encuadre, escala y luz. Los escenarios del juego se crearían con geometría propia.
+Referencias visuales en Wikimedia Commons. La [colina de Crafts97](https://commons.wikimedia.org/wiki/File:Dreamcore_Example.jpg) es una composición. Entre las fotografías están el [tendedero de Ciscofriend](https://commons.wikimedia.org/wiki/File:Washing-line.jpg), el [pasillo de O T](https://commons.wikimedia.org/wiki/File:Liminal_space_hotel.jpg), la [piscina de Cjp24](https://commons.wikimedia.org/wiki/File:Mussidan-empty_swimming_pool.jpg), la [escuela de Kanko*](https://commons.wikimedia.org/wiki/File:Corridor_in_a_Japanese_elementary_school.jpg) y la [playa cubierta de Max Smith](https://commons.wikimedia.org/wiki/File:SeaGaia_-_Miyazaki_Ocean_Dome_-_inside.jpg). Sirven para estudiar encuadre, escala y luz. Los escenarios del juego usan geometría propia generada con Luau.

@@ -4,13 +4,13 @@
 
 Al dormirte, dejas atrás un cuarto que conoces. Al despertar en el campo, ves tu almohada secándose en un tendedero. El viento mueve las sábanas. Por un instante, entre dos de ellas, ves un techo donde debería estar el cielo.
 
-La dirección elegida para el rediseño es combinar **lugares diseñados a mano con conexiones, sucesos y anomalías que varían entre partidas**. La [versión jugable actual](diseno-loop.md) conserva el ciclo de supervivencia. El primer sueño que sigue es una propuesta para probar la exploración.
+La dirección elegida para el rediseño es combinar **lugares diseñados a mano con conexiones, sucesos y anomalías que varían entre partidas**. El capítulo 1 se puede recorrer en el proyecto de juego. El [ciclo anterior](diseno-loop.md) sigue disponible desde la configuración compartida.
 
 El [atlas del mundo de los sueños](mundo-de-los-suenos.md) desarrolla las rutas, los ocho objetos y las pistas de cada paso. Las partidas A y B de este ejemplo corresponden a los mapas 002 y 119 del atlas.
 
 ## Primer sueño · La Fotografía Desvanecida
 
-Sobre la mesa de Sol hay una foto del cuarto donde te dormiste. Apenas se distingue tu cama. Alguien arrancó dos esquinas de la foto. Al levantarla, reconoces el estampado de tu almohada en el tendedero. Del otro lado del campo, los azulejos de una piscina vacía reflejan la luz del atardecer. Puedes empezar por cualquiera.
+Sobre la mesa de Sol hay una foto del cuarto donde te dormiste. Apenas se distingue tu cama. Alguien arrancó dos esquinas de la foto. En el tendedero reconoces tu almohada. Del otro lado del campo, asoma la barandilla de una escalera de piscina. Puedes empezar por cualquiera.
 
 Cada lugar tiene una pista que se percibe desde la entrada y una pequeña regla que puedes descubrir al recorrerlo.
 
@@ -18,21 +18,25 @@ Cada lugar tiene una pista que se percibe desde la entrada y una pequeña regla 
 | --- | --- | --- |
 | Pasillo 204 | Todas las puertas dicen 204. Bajo una se mueve la sombra del tendedero. | Al abrirla, la corriente levanta el papel tapiz. Detrás encuentras una esquina de la foto con la ventana de tu cuarto. |
 | Piscina vacía | Unas huellas mojadas suben por la pared hasta el trampolín. | Desde el trampolín ves que las líneas del fondo dibujan una cama. Bajo la almohada de azulejos puedes levantar la otra esquina. |
-| Cuarto del lobby | Al unir las esquinas, la foto revela una puerta en la pared junto a tu cama. | Atraviesa la foto para regresar al cuarto. Abre la puerta y sal al campo con la Fotografía Desvanecida completa. |
+| Cuarto del lobby | Al unir las esquinas, la foto muestra el cuarto y permite entrar. | Atraviesa la foto para regresar al cuarto. Abre la puerta y sal al campo con la Fotografía Desvanecida completa. |
 
-Al entregar la fotografía a Sol, aparece una cama más en la imagen. En el tendedero hay otra almohada, todavía goteando.
+Al entregar la fotografía a Sol, aparece una cama más en la imagen. En el tendedero hay otra almohada.
 
 ## Dos partidas posibles
 
 | Entrada desde el campo | Partida A | Partida B |
 | --- | --- | --- |
-| Entre las sábanas | Se ve la sombra de una puerta con el número 204. Al cruzar entras al pasillo. | La tela se pega al cuerpo como una cortina de ducha. Al cruzar sales al trampolín. |
-| Escalera de la piscina | Se oye un chapoteo. Al bajar llegas al fondo de la piscina. | Los peldaños se cubren de alfombra y se oye el vals del pasillo. Al bajar apareces frente a la primera puerta 204. |
-| Suceso opcional | En el tendedero se seca un pijama con tu nombre. | A mitad del vals, los cuadros del pasillo muestran la piscina desde debajo del agua. |
+| Entre las sábanas | Asoma una alfombra. Al cruzar entras al pasillo. | Se ven azulejos antes de cruzar hasta el borde de la piscina. |
+| Escalera de la piscina | Se oye un chapoteo. Al bajar llegas a la piscina. | Los peldaños se cubren de alfombra y se oye el vals del pasillo. Al bajar apareces frente a la primera puerta 204. |
+| Suceso opcional | Al volver al Pasillo tras una entrega, una figura se pasea por los cuadros. | Tras la primera entrega, esa misma figura puede aparecer en la pared contraria. |
 
 La partida fija las rutas al comenzar. Las pistas anticipan el destino y cada entrada permite volver por el mismo camino. Así puedes aprender a orientarte, separarte del grupo y explicar cómo llegar. Los sucesos opcionales dejan tiempo para explorar en silencio.
 
 En solitario puedes buscar ambas esquinas en cualquier orden. En grupo todos comparten las rutas y la foto. Cuando alguien encuentra una pieza, aparece en la foto de todos y permanece si esa persona se desconecta. Cada jugador decide cuándo cruzar la foto completa.
+
+## La casa del fondo
+
+La valla continúa por las colinas y la carretera bordea un mar de nubes. La casa se ve desde que despiertas. Al devolver la llave se abre el tramo de valla frente a la mesa. Las barandillas blancas señalan el camino hasta la puerta. El capítulo 1 termina al abrirla.
 
 ## Qué observar en la primera prueba
 
