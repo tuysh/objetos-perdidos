@@ -199,7 +199,13 @@ function dress(model: Model, torso: BasePart, head: BasePart, hollow: boolean) {
 
 // Arma a Eco en `cf` y lo deja en Workspace (las partes de la deformidad se sueldan dentro).
 // hollow = Eco después de mirar la Luna: oscuro, anclado y sin colisión.
-export function assemble(name: string, cf: CFrame, hollow: boolean, deformLevel: number): EcoBody {
+export function assemble(
+  name: string,
+  cf: CFrame,
+  hollow: boolean,
+  deformLevel: number,
+  costume: typeof dress = dress,
+): EcoBody {
   const model = new Instance('Model');
   model.Name = name;
   model.SetAttribute('Rig', 'eco');
@@ -236,7 +242,7 @@ export function assemble(name: string, cf: CFrame, hollow: boolean, deformLevel:
 
   model.Parent = Workspace; // antes de deformar: las partes nuevas se sueldan dentro del modelo
   const neckBase = applyDeform(torso, head, neck, deformLevel);
-  dress(model, torso, head, hollow);
+  costume(model, torso, head, hollow);
   return {
     model,
     root,
