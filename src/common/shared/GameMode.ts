@@ -19,3 +19,40 @@ export function parseMode(value: unknown): GameMode {
   }
   return 'normal';
 }
+
+// La exploración usa su propio álbum y su propio final. GameMode solo rige la supervivencia.
+export type Destination = 'dream' | GameMode;
+export const DEFAULT_DESTINATION: Destination = 'dream';
+export const DESTINATIONS: Destination[] = ['dream', ...GAME_MODES];
+
+export type Trip = { mode: 'dream'; beds: number } | { mode: GameMode; mods: string[] };
+
+export function isDestination(value: unknown): value is Destination {
+  return typeIs(value, 'string') && (DESTINATIONS as string[]).includes(value);
+}
+
+export function tripFor(mode: Destination, beds: number, mods: string[]): Trip {
+  if (mode === 'dream') {
+    return { mode, beds: beds === 2 || beds === 4 || beds === 6 ? beds : 1 };
+  }
+  return { mode, mods };
+}
+
+// Los viajes antiguos de supervivencia siguen siendo válidos. Solo el vestíbulo o Studio
+// pueden elegir el capítulo. El servidor de la partida filtra los modificadores por catálogo.
+export function readTrip(data: unknown, studio?: unknown): Trip {
+  if (!typeIs(data, 'table')) {
+    return tripFor(isDestination(studio) ? studio : 'normal', 1, []);
+  }
+  const { mode, beds, mods } = data as { mode?: unknown; beds?: unknown; mods?: unknown };
+  const chosen = mode === 'dream' ? mode : parseMode(mode);
+  const ids: string[] = [];
+  if (chosen !== 'dream' && typeIs(mods, 'table')) {
+    for (const [, id] of pairs(mods as Record<string, unknown>)) {
+      if (typeIs(id, 'string') && !ids.includes(id)) {
+        ids.push(id);
+      }
+    }
+  }
+  return tripFor(chosen, typeIs(beds, 'number') ? beds : 1, ids);
+}
