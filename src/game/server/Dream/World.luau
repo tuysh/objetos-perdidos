@@ -5,7 +5,20 @@ local Stage = require(Scenes.Stage)
 local Map = require(Shared.DreamMap)
 local Look = require(Shared.Appearances.Companion)
 local Config = require(Shared.Config).DREAM
+local Avatar = require(game:GetService("ServerScriptService").Common.Avatar)
+local Sleeper = require(Scenes.Sleeper)
 local World = {}
+
+-- El cuarto recuerda las camas elegidas en el vestíbulo. En la hierba, en cambio,
+-- se ve a los jugadores que entraron, incluso si había camas vacías.
+function World.sleepers(bedroom, players)
+	if bedroom.figures then bedroom.figures:Destroy() end
+	local room = bedroom.lookout:at(CFrame.identity,"Dreamers")
+	bedroom.figures = room.parent
+	for i,player in players do
+		Avatar.paint(Sleeper(room,i,#players),player.UserId)
+	end
+end
 
 -- Las mismas referencias se conservan al retirar las pistas, incluso si son hijas
 -- de un mueble. No se destruyen prompts ni se duplican conexiones al cambiar de estado.

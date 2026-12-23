@@ -31,7 +31,7 @@ local function traces(s)
 end
 
 -- Tras la pared se puede entrar hasta el cristal. El paisaje al otro lado es una maqueta.
-local function lookout(s, beds, wallpaper)
+local function lookout(s, wallpaper)
 	s:box("Wall",14.5,7,-7.5,1,14,19,wallpaper,true)
 	s:box("Wall",14.5,7,13.5,1,14,7,wallpaper,true)
 	s:box("Arch",14.5,11.5,6,1,5,8,wallpaper,true)
@@ -55,20 +55,7 @@ local function lookout(s, beds, wallpaper)
 	room:box("Cloth",0,0.64,-24.4,1.86,0.06,1.94,C.butter)
 	for _,x in { -1.75,1.75 } do room:box("Leg",x,-0.18,-24.4,0.21,1.47,0.7,C.inkSoft) end
 	Items.build("Vela",room.cf*CFrame.new(1.53,0.65,-24.4),0.87,room.parent)
-	for i=1,beds do
-		local x = (i-(beds+1)/2)*1.81
-		local bed = room:at(CFrame.new(x,0,-17.44)*CFrame.Angles(0,if beds==1 then 0.83 else 0.12,0))
-		bed:box("Pillow",0,-0.71,0,1.57,0.32,1.13,C.paper)
-		bed:box("Hair",0,-0.25,0,1.01,0.73,0.89,C.inkSoft)
-		bed:box("Face",0,0.03,-0.083,0.92,0.45,0.81,C.peach)
-		bed:box("Pajamas",0,-0.48,-1.21,1.01,0.84,1.44,wallpaper)
-		for _,dir in { -1,1 } do
-			bed:box("Sleeve",dir*0.67,-0.54,-1.13,0.32,0.58,1.13,wallpaper)
-			bed:box("Eye",dir*0.215,0.28,-0.04,0.2,0.055,0.087,C.ink)
-			bed:box("Leg",dir*0.265,-0.55,-2.51,0.47,0.66,1.26,wallpaper)
-			bed:box("Slipper",dir*0.265,-0.39,-3.14,0.52,0.94,0.45,C.rose)
-		end
-	end
+	s.lookout = room
 	room:action("Window",0,4,-9.5)
 	room:view("Window",v(1.41,7.38,-9.37),v(0,0.29,-19.3))
 end
@@ -84,7 +71,7 @@ return function(s, beds)
 			s:box("Stripe",i*2,7,z*0.97,0.43,14,0.07,colors[beds])
 		end
 	end
-	lookout(s,beds,wallpaper)
+	lookout(s,wallpaper)
 	local window = s.cf*CFrame.new(0,6.45,-16.83)*CFrame.Angles(0,math.pi,0)
 	local glass = F.window(window,Vector2.new(8,5.5),C.paper,s.parent)
 	glass.Color,glass.Material = C.sky,Enum.Material.Neon

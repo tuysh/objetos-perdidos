@@ -11,7 +11,7 @@ local function loadModule(m)
 	env.game,env.workspace,env.script,env.require = place,place.Workspace,m,loadModule
 	-- Sin ruido en los vértices de LowPoly. Las variantes de la partida se fuerzan debajo.
 	env.Random = {new=function()
-		return {NextNumber=function(_,a,b) return if a then (a+b)/2 else 0.5 end}
+		return {NextInteger=function(_,a) return a end,NextNumber=function(_,a,b) return if a then (a+b)/2 else 0.5 end}
 	end}
 	local chunk = luau.load(m.Source,{debugName=m:GetFullName(),environment=env})
 	modules[m] = chunk()
@@ -62,6 +62,13 @@ for i,seed in {2,119,32,64,167,16} do
 	local run = Journey.new(Map.generate(seed),9+i%3)
 	local rooms,world = World.build(run,beds,{NextInteger=function() return variant end})
 	World.host(rooms.Field)
+	local players = {}
+	for j=1,beds do table.insert(players,{UserId=j}) end
+	World.sleepers(rooms.Bedroom,players)
+	local figures = rooms.Bedroom.figures
+	assert(#figures:GetChildren()==beds and figures.Sleeper:GetAttribute("Tint")==figures.Sleeper.Pajamas.Color)
+	World.sleepers(rooms.Bedroom,{players[1]})
+	assert(#rooms.Bedroom.figures:GetChildren()==1)
 	world.Parent = place.Workspace
 	assert(rooms.Field.model.Spawn and rooms.Field.model.Eco)
 	for _,room in rooms do

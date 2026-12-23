@@ -114,11 +114,19 @@ function Dream.start()
 	Teleport.TeleportInitFailed:Connect(function(player)
 		Events.Update:FireClient(player,"Line","Failed")
 	end)
+	local dreamers = {}
 	Players.PlayerRemoving:Connect(function(player)
 		travel.people[player],nextSync[player],nextExit[player] = nil,nil,nil
+		local index = table.find(dreamers,player)
+		if index then
+			table.remove(dreamers,index)
+			World.sleepers(rooms.Bedroom,dreamers)
+		end
 	end)
 	local function join(player)
-		if travel.people[player] then return end
+		if table.find(dreamers,player) then return end
+		table.insert(dreamers,player)
+		World.sleepers(rooms.Bedroom,dreamers)
 		task.spawn(function() travel:spawn(player) end)
 	end
 	Players.PlayerAdded:Connect(join)
