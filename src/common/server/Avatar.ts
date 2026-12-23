@@ -67,7 +67,7 @@ function buildDreamer(): Model {
 }
 
 // Colores y peinado de cada quien, siempre los mismos para el mismo UserId.
-function paintDreamer(character: Model, userId: number) {
+export function paintDreamer(character: Model, userId: number) {
   const random = new Random(math.abs(userId) * 7 + 13);
   const pick = <T>(list: T[]) => list[random.NextInteger(0, list.size() - 1)];
   const pajamas = pick(PAJAMAS);
