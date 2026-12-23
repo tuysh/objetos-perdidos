@@ -1,6 +1,8 @@
 import { Colors as C, Fonts } from 'common/shared/Theme';
 import * as Copy from 'game/shared/story/Dream';
 import * as Gate from './Gate';
+import { library, shelfGap, shelfSpacing } from './Library';
+import { infill } from './SideRoom';
 import type { Stage } from './Stage';
 
 const green = Color3.fromRGB(41, 96, 83);
@@ -94,15 +96,25 @@ function hopscotch(s: Stage) {
 }
 
 export function buildSchool(s: Stage) {
+  library(s);
   s.box('Planks', 0, -0.5, 0, 74, 1, 92, wood, true, Enum.Material.WoodPlanks);
   s.box('Ceiling', 0, 21.5, 0, 74, 1, 92, C.paper, true);
   for (const dir of [-1, 1]) {
-    s.box('Wall', 37.5 * dir, 10, 0, 1, 22, 92, C.paper, true);
+    if (dir > 0) {
+      s.box('Wall', 37.5 * dir, 10, 0, 1, 22, 92, C.paper, true);
+    }
     s.box('Wall', 0, 10, 46.5 * dir, 75, 22, 1, C.mint, true);
-    s.box('Dado', 36.94 * dir, 2, 0, 0.15, 4, 92, green);
+    const dado = (z: number, length: number) => {
+      s.box('Dado', 36.94 * dir, 2, z, 0.15, 4, length, green);
+    };
+    if (dir < 0) {
+      infill(46, 0, shelfSpacing, shelfGap, dado);
+    } else {
+      dado(0, 92);
+    }
     for (let i = -3; i <= 3; i++) {
       const z = 12 * i;
-      if (dir < 0 || i !== 0) {
+      if (dir < 0 ? math.abs(i) !== 2 : i !== 0) {
         s.box('Glass', 36.81 * dir, 11, z, 0.41, 13, 10, C.sky, false, chalk);
         s.box('Cross', 36.47 * dir, 10, z, 0.42, 0.43, 10, C.paper);
         s.box('Sill', 36.12 * dir, 4.47, z, 2, 0.48, 11, C.paper);

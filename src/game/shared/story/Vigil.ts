@@ -17,7 +17,7 @@ export const vigil = {
 export const exposures = {
   PrintHall: 'Las sábanas giran solas. En un bolsillo hay una llave de hotel. La mía.',
   PrintPool: 'En la taquilla está la toalla con mi nombre. Aún gotea.',
-  PrintSchool: 'En la última ficha de préstamo, alguien aprendió a escribir mi firma.',
+  PrintSchool: 'Copié el nombre de Sol en la ficha. La tercera vez, el lápiz se movió solo.',
   PrintPark: 'Todas las flores miraron al objetivo. Una llevaba mi pijama.',
   PrintGallery: 'Al cerrar la tienda contaron una persona de más. La vistieron de blanco.',
   PrintParty: 'Alguien aplaudió desde detrás del escenario. Era mi voz la que cantaba.',
@@ -36,6 +36,7 @@ export const wings = {
   Station: 'EQUIPAJES',
   Beach: 'MAREA BAJA',
   Bedroom: 'CUARTO OSCURO',
+  name: 'Sol',
   card: 'PRÉSTAMO 204',
   song: 'UNA VEZ MÁS',
   tag: 'DESTINO · CASA',
