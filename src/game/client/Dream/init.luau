@@ -10,6 +10,7 @@ local Captions = require(script.Captions)
 local Director = require(script.Director)
 local Finale = require(script.Finale)
 local Motion = require(script.Motion)
+local Score = require(script.Score)
 local Dream = {}
 
 function Dream.start()
@@ -55,7 +56,7 @@ function Dream.start()
 			director:view(a,b)
 		elseif op=="Finale" then
 			captions:clear()
-			Ambience:quiet(true)
+			Score.quiet(true)
 			Finale(director,a)
 		end
 	end)
