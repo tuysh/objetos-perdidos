@@ -51,7 +51,23 @@ local function door(s, number, chosen)
 	end
 end
 
+-- Una sola silueta pasa entre las láminas de una misma pared.
+local function walker(s)
+	local function cut(x,y,w,h,stride)
+		local piece = s:box("Walker",0,6,0,w,h,0.038,C.plum)
+		piece.Transparency,piece.CastShadow = 1,false
+		piece:SetAttribute("Print",v(x,y,stride or 0))
+	end
+	cut(0,0.38,0.41,0.41)
+	cut(0,-0.062,0.37,0.56)
+	for _,d in { -1,1 } do
+		cut(d*0.238,0,0.09,0.38,-d)
+		cut(d*0.095,-0.49,0.14,0.38,d)
+	end
+end
+
 return function(s)
+	walker(s)
 	s:box("Floor",0,-0.5,0,19,1,114,oak,true)
 	s:box("Runner",0,0.015,0,11,0.03,112,velvet,false,Enum.Material.Fabric).CanQuery = true
 	s:box("Ceiling",0,12.53,0,19,1,114,C.paper,true)
@@ -87,7 +103,8 @@ return function(s)
 		for _, side in { -1,1 } do
 			local art = s:at(CFrame.new(8.8*side,6.8,z)*CFrame.Angles(0,side*math.pi/2,0))
 			art:box("Frame",0,0,0,3.6,3.1,0.3,walnut)
-			art:box("Sky",0,0,-0.16,3.12,2.6,0.06,C.sky)
+			local canvas = art:box("Sky",0,0,-0.16,3.12,2.6,0.06,C.sky)
+			if side==(if s.variant==0 then -1 else 1) then canvas:SetAttribute("Canvas",i+4) end
 			art:box("Field",0,-0.82,-0.2,3.12,0.96,0.04,C.ok)
 			art:box("Sun",0.73,0.53,-0.22,0.59,0.59,0.04,C.butter)
 		end

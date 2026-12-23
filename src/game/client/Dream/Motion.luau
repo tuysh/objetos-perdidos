@@ -6,7 +6,7 @@ local v = Vector3.new
 local Motion = {}
 local marked = {
 	Sheet="Flutter", Fold="Flutter", Laundry="Draft", SwingShade="Sway", Watching="Watching",
-	MilkGlass="Fault", Ripple="Ripple", Foam="Wave", Beam="Sweep", HopShadow="Foot",
+	MilkGlass="Fault", Ripple="Ripple", Foam="Wave", Beam="Sweep", HopShadow="Foot", Walker="Print",
 }
 
 function Motion.clear()
@@ -21,6 +21,7 @@ function Motion.clear()
 	Motion.parts,Motion.doors,Motion.hops,Motion.times = {},{},{},{}
 	Motion.mirror,Motion.spot,Motion.lastHop = nil,nil,nil
 	Motion.startZ,Motion.step = nil,nil
+	Motion.canvas,Motion.firstFrame = {},nil
 end
 
 function Motion.enter(model)
@@ -32,6 +33,8 @@ function Motion.enter(model)
 			table.insert(Motion.hops,p)
 		elseif p.Name=="Reflection" and p:IsA("Model") then
 			Motion.mirror,Motion.origin,Motion.dir = p,p:GetPivot(),p:GetAttribute("Reflection")
+		elseif p.Name=="Sky" and p:GetAttribute("Canvas") then
+			Motion.canvas[p:GetAttribute("Canvas")] = p.CFrame
 		elseif p.Name=="SweepSpot" then
 			Motion.spot = p
 		elseif marked[p.Name] then
@@ -78,7 +81,25 @@ local function hop(t,flags)
 	return CFrame.new(center)*CFrame.Angles(0,if returning then math.pi else 0,0),math.sin(math.pi*a)
 end
 
-function Motion.update(t,pos,flags)
+-- Empieza en el cuadro más cercano. La figura avanza por las siete láminas.
+local function portrait(t,pos,count)
+	local frames = Motion.canvas
+	if count==0 or #frames~=7 then return nil end
+	if not Motion.firstFrame then
+		Motion.firstFrame = math.clamp(math.round((pos.Z-frames[1].Position.Z)/16)+1,1,7)
+		Motion.started = t
+	end
+	local age = (t-Motion.started)/2.55
+	local dir = if Motion.firstFrame>4 then -1 else 1
+	local frame = frames[1+(Motion.firstFrame-1+dir*math.floor(age))%7]
+	local f = age%1
+	if f>0.89 then return nil end
+	local x = dir*frame.RightVector.Z*(f/0.89-0.5)*2.33
+	return frame*CFrame.new(x,-0.06,-0.14)
+end
+
+function Motion.update(t,pos,flags,count)
+	local painting = portrait(t,pos,count)
 	local feet,jump = hop(t,flags)
 	if Motion.mirror then
 		local initial = math.clamp(pos.Z-Motion.origin.Position.Z,-4,4)
@@ -98,7 +119,13 @@ function Motion.update(t,pos,flags)
 	for _,entry in Motion.parts do
 		local p,k,n,cf = entry.part,entry.kind,entry.n,entry.cf
 		if not p.Parent then continue end
-		if k=="Foot" then
+		if k=="Print" then
+			p.Transparency = if painting then 0 else 1
+			if painting then
+				local swing = 0.34*n.Z*math.sin(6*t)
+				p.CFrame = painting*CFrame.new(n.X,n.Y,0)*CFrame.Angles(0,0,swing)
+			end
+		elseif k=="Foot" then
 			p.Transparency = if feet then entry.transparency+0.43*jump else 1
 			if feet then p.CFrame = feet*n end
 		elseif k=="Flutter" then
