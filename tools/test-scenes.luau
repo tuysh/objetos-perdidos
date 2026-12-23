@@ -121,9 +121,25 @@ for i,seed in {2,119,32,64,167,16} do
 		check(room,id,false)
 	end
 	assert(run:arrive("Bedroom").line=="Foto")
+	assert(run:act("Table").line=="MissingBoth")
+	local bedroom=rooms.Bedroom
+	assert(not bedroom.details.Ninth.Parent)
+	for n,name in {"Pool","Hall","Party","Station","Park","Gallery","Beach","School"} do
+		local room=rooms[name]
+		assert(room.views["Print"..name] and room.actions["Print"..name],name)
+		assert(not room.details["Proof"..name].Parent and not bedroom.details["Negative"..name].Parent)
+		assert(not room.details["Evidence"..name].Parent)
+		assert(run:act("Print"..name).changed)
+		World.refresh(rooms,run)
+		assert(room.details["Proof"..name].Parent and bedroom.details["Negative"..name].Parent)
+		assert(room.details["Evidence"..name].Parent)
+		assert((bedroom.details.Ninth.Parent~=nil)==(n==8))
+		assert((bedroom.details.Llave.Parent~=nil)==(n==8))
+		if n==7 then assert(run:act("Table").line=="MissingFeather") end
+	end
+	assert(bedroom.details.Feather.Parent and bedroom.details.Petal.Parent)
 	assert(run:act("Table").line=="Under")
 	World.refresh(rooms,run)
-	local bedroom = rooms.Bedroom
 	local view = bedroom.model:GetAttribute("Memory")
 	assert((view.Position-bedroom.views.Bed.Position).Magnitude<0.001)
 	assert(view.LookVector:Dot(bedroom.views.Bed.LookVector)>0.9999)

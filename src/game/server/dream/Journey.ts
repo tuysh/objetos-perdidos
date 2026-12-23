@@ -3,10 +3,12 @@
 import { DREAM, VIGIL } from 'game/shared/Config';
 import {
   type AlbumData,
+  complete,
   DISCOVERY,
   developed,
   hasPhoto,
   type Marks,
+  missingSignal,
   remaining,
   series,
 } from 'game/shared/dream/Album';
@@ -100,7 +102,7 @@ export class Journey {
       return this.flags.Skip === true;
     }
     if (id === 'Llave') {
-      return this.count === DREAM.total - 1 && !this.found.Llave;
+      return this.count === DREAM.total - 1 && complete(this.flags) && !this.found.Llave;
     }
     if (id === 'Sealed') {
       return !this.found.Llave;
@@ -184,7 +186,7 @@ export class Journey {
       return { line: 'Path', changed };
     }
     if (this.count === DREAM.total - 1) {
-      return { line: 'Under', changed };
+      return { line: missingSignal(this.flags) ?? 'Under', changed };
     }
     if (!changed) {
       return { line: hasPhoto(this.flags) && !this.found.Foto ? 'Together' : 'Note' };
@@ -247,7 +249,13 @@ export class Journey {
       const changed = !this.flags[id];
       this.flags[id] = true;
       if (changed && remaining(this.flags, sign).isEmpty()) {
-        this.signal(sign);
+        const awarded = this.signal(sign).changed;
+        if (developed(this.flags)) {
+          return { line: 'Developed', changed };
+        }
+        if (awarded) {
+          return { line: sign === 'Feather' ? 'Silver' : 'Gold', changed };
+        }
       }
       return { line: id, changed };
     }

@@ -67,5 +67,18 @@ export function developed(flags: Marks) {
 }
 
 export function complete(flags: Marks) {
-  return flags.Petal === true && flags.Feather === true;
+  return missingSignal(flags) === undefined;
+}
+
+export function missingSignal(flags: Marks) {
+  if (!flags.Feather && !flags.Petal) {
+    return 'MissingBoth';
+  }
+  if (!flags.Feather) {
+    return 'MissingFeather';
+  }
+  if (!flags.Petal) {
+    return 'MissingPetal';
+  }
+  return undefined;
 }

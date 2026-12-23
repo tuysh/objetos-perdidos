@@ -77,7 +77,30 @@ for seed=0,Map.MAP_COUNT-1 do
 	end
 	if at==6 then photo() end
 	run:act("Table")
-	assert(run.count==7 and run:visible("Llave"))
+	assert(run.count==7 and not run:visible("Llave") and not run:act("Llave").line)
+	assert(run:act("Table").line=="MissingBoth")
+	assert(not run:act("Ninth").line and not run:act("PrintField").line)
+	for n,sign in {"Feather","Petal"} do
+		if bit32.btest(seed,n) then
+			assert(run:signal(sign).changed and not run:signal(sign).changed)
+		else
+			for j,id in Album.negatives[sign] do
+				assert(not run.flags[sign] and not run:visible("Ninth"))
+				local shot = "Print"..id
+				assert(run:act(shot).changed and not run:act(shot).changed)
+				assert(run:visible("Evidence"..id) and run:visible("Negative"..id))
+				assert(#Album.remaining(run.flags,sign)==4-j)
+			end
+		end
+		assert(run.flags[sign])
+		if n==1 then
+			assert(run:act("Table").line=="MissingPetal" and not run:act("Llave").line)
+			assert(Story.hint("Bedroom",run:album())==Story.lines.MissingPetal)
+		end
+	end
+	assert(run:visible("Llave"))
+	assert(run:available("Ninth")==(seed%4==0))
+	if seed%4==0 then assert(run:act("Ninth").line=="Ninth") end
 	assert(run:act("Table").line=="Under" and Story.hint("Bedroom",run:album())==Story.lines.Under)
 	for _,pair in pairsOfClues do assert(run:visible("Trace_"..pair[2])) end
 	assert(run:act("Llave").line=="Llave" and not run:act("Llave").line)

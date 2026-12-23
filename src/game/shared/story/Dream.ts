@@ -1,7 +1,14 @@
 // Las mismas ocho cosas, las notas de Sol y la voz de Eco que en el refugio.
 import { fragmentById, solNoteFragmentId } from 'common/shared/Fragments';
 import { DREAM } from 'game/shared/Config';
-import { type AlbumData, DISCOVERY, hasPending, hasPhoto, series } from 'game/shared/dream/Album';
+import {
+  type AlbumData,
+  DISCOVERY,
+  hasPending,
+  hasPhoto,
+  missingSignal,
+  series,
+} from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { ticket } from 'game/shared/dream/Search';
 import { ECO_HOUSE } from './EcoLines';
@@ -127,6 +134,12 @@ export const lines = {
   Foto: 'En la foto ya se ve a la familia. Falta una cara. Devuélvela a la mesa.',
   Given: 'Sol se lo lleva. Algo ha cambiado en tu cuarto.',
   Pillow: 'Había una almohada en el tendedero. Ahora hay dos.',
+  MissingBoth: 'Siete cosas y una cama vacía. Faltan la pluma y el pétalo. Mira las dos series del álbum.',
+  MissingFeather: 'Falta una pluma. Cruza la senda del Vigía o reúne las cuatro fotos de su serie.',
+  MissingPetal: 'Falta un pétalo. Repite la canción de las setas o reúne las cuatro fotos de su serie.',
+  Silver: 'Al revelar la cuarta foto, apareció una pluma en la almohada.',
+  Gold: 'Al revelar la cuarta foto, apareció un pétalo en la almohada.',
+  Developed: 'Las dos señales están en la almohada. Hay nueve fotos en el cuarto oscuro. Solo hicimos ocho.',
   Under: 'Siete cosas. Sol ha puesto la última bajo la almohada que sobra.',
   Llave: 'Una llave. Donde había una pared acaba de aparecer un pasillo.',
   Window: 'Esa es la mesa de Sol. Abajo, en la hierba, sigues durmiendo.',
@@ -244,6 +257,10 @@ export function hint(room: SceneId, data: AlbumData): string {
     return 'Lleva la llave a la mesa de Sol, en el Campo.';
   }
   if (data.count === DREAM.total - 1) {
+    const missing = missingSignal(data.flags);
+    if (missing) {
+      return lines[missing];
+    }
     return room === 'Bedroom'
       ? lines.Under
       : 'Atraviesa la foto otra vez. Sol ha dejado algo en la cama que sobra.';
@@ -270,7 +287,10 @@ export function hint(room: SceneId, data: AlbumData): string {
       return 'Falta la otra esquina. Un armario de toallas comunica con la piscina.';
     }
     if (room === 'Pool' && !data.flags.HallCorner) {
-      return 'Falta la otra esquina. Busca el paso del vestuario al Pasillo 204.';
+      return 'Falta la otra esquina. Busca el paso junto a las toallas para volver al Pasillo 204.';
+    }
+    if (room !== 'Field' && room !== 'Bedroom' && !data.flags[`Print${room}`]) {
+      return `Busca la cámara roja bajo el letrero de ${wings[room]}.`;
     }
     return 'Ya recogimos lo que había aquí. Las rayas blancas llevan a otros lugares.';
   }
