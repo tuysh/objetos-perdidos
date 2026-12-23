@@ -286,6 +286,66 @@ def mottling():
         tree.links.new(ramp.outputs['Color'],target)
 
 
+def animate(scene, controls, name):
+    """Seis segundos. El primer fotograma y el 145 dejan la misma pose."""
+    scene.render.fps = 24
+    scene.frame_start, scene.frame_end = 1, 144
+    eye = bpy.data.objects['Pupil']
+    pupil = eye.scale.copy()
+    rest = {k: v.matrix_basis.copy() for k, v in controls.items()}
+    radius = {"Amanita":0.738, "Sentinel":0.624, "Gardener":1}[name]
+    angel = name == 'Sentinel'
+    plant = name == 'Amanita'
+
+    def pose(key, delta, frame, shift=None):
+        obj = controls[key]
+        obj.rotation_mode = 'QUATERNION'
+        obj.matrix_basis = rest[key] @ delta
+        if shift is not None:
+            obj.location += shift
+        obj.keyframe_insert(data_path="location", frame=frame)
+        obj.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+
+    def smooth(t):
+        t = max(0, min(t, 1))
+        return t*t*(3-2*t)
+
+    def pulse(t, attack, top, sustain, end):
+        return smooth((t-attack)/(top-attack)) * (1-smooth((t-sustain)/(end-sustain)))
+
+    for f in range(1, 146):
+        t = (f-1) / 24
+        phase = 2*math.pi*t / 6
+        shut = pulse(t,1.625,1.713,1.783,1.947) + pulse(t,4.23,4.34,4.51,4.8)
+        if angel:
+            shut = pulse(t,0.74,1.67,3.65,4.9)
+        note = pulse(t,2.35,2.63,2.88,3.63)
+        dx = 0.231*pulse(t,0.38,0.48,1.68,1.84)-0.197*pulse(t,3.52,3.65,4.88,5.28)
+        dz = -0.067*pulse(t,0.51,0.69,1.67,1.78)+0.052*pulse(t,2.58,2.73,3.48,3.57)
+        for sign, key in [(-1,'Lower'), (1,'Upper')]:
+            pose(key, Matrix.Rotation(sign*shut*0.836, 4, 'X'), f)
+        pose('Iris', Matrix.Translation((radius*dx*(1-shut),0.082*radius*shut,radius*dz*(1-shut))), f)
+        dilation = 1 + 0.067*math.sin(phase*2) + 0.22*note
+        eye.scale = (pupil.x*dilation, pupil.y, pupil.z*dilation)
+        eye.keyframe_insert(data_path='scale', frame=f)
+        roll = (0.171 if not plant else 0.072)*math.sin(phase)
+        yaw = (0.34 if not angel else 0.17)*math.sin(phase*2)
+        pitch = -0.04*math.sin(phase*2) + 0.15*shut if angel else -0.107*note
+        lift = 0.18*math.sin(phase*2) if angel else (0.162*note if plant else 0)
+        nod = Matrix.Rotation(pitch,4,'X') @ Matrix.Rotation(yaw,4,'Z') @ Matrix.Rotation(-roll,4,'Y')
+        pose('Head', nod, f, Vector((0,0,lift)))
+        if angel:
+            for direction, key in [(-1,'Wing.L'),(1,'Wing.R')]:
+                fold = Matrix.Rotation(0.78*shut*direction,4,'Z') @ Matrix.Rotation(-0.47*shut*direction,4,'Y')
+                pose(key, fold, f)
+            pose('Body', Matrix.Translation((0,0,lift)), f)
+
+    for frame, label in [(1,'Vigilia'),(42,'Parpadeo'),(65,'Canto'),(105,'Recuerdo')]:
+        scene.timeline_markers.new(label, frame=frame)
+    scene.frame_set(1)
+
+
+
 def main():
     directory, name = sys.argv[sys.argv.index('--') + 1:][:2]
     folder = Path(directory)
@@ -300,6 +360,7 @@ def main():
     if os.environ.get('GLB', '1') == '1':
         save_glb(folder / (name + '.glb'), collection)
     mottling()
+    animate(scene, controls, name)
     scene.render.filepath = '//' + name + '.png'
     bpy.ops.wm.save_as_mainfile(filepath=str(folder / (name + '.blend')), compress=True)
     if os.environ.get('RENDER', '1') == '1':
