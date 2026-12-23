@@ -104,6 +104,12 @@ function Gate.draw(stage, port, cf, style, trim)
 		end
 	end
 	hint(s, exit.room)
+	if stage.stitch and stage.stitch == exit.id then
+		veil:SetAttribute("Stitch",true)
+		for i=-3,3 do
+			s:part("Thread",CFrame.new(i*0.7,8.59,-0.4)*CFrame.Angles(0,0,0.66),v(0.1,0.36,0.12),C.pink,false,neon)
+		end
+	end
 	s:lamp(veil, floors[exit.room]:Lerp(C.paper,0.5), 11, 1.45, Enum.NormalId.Front)
 	return s
 end

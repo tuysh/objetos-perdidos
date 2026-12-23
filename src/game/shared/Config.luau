@@ -3,6 +3,22 @@
 -- Los textos (nombres de eventos, notas, diálogos) viven en shared/Story, no aquí.
 local Config = {}
 
+-- Recorrido de exploración (docs/mundo-de-los-suenos.md). Se decide al arrancar el place.
+Config.DREAM = {
+	enabled = true, -- false conserva la partida de supervivencia
+	mapId = nil, -- de 0 a 191 para fijar el plano en una prueba
+	variant = nil, -- 0 o 1 para fijar todas las pistas
+	spacing = 1100, -- separación entre escenarios
+	landing = 6.5, -- distancia al marco al salir
+	trigger = 1.95, -- distancia al marco para cruzar
+	tick = 0.06,
+	reentry = 0.72,
+	rescue = -20,
+	streamTimeout = 6,
+	fade = 0.23,
+	respawn = 2,
+}
+
 -- Sin guardado de la partida: cada partida empieza de cero (a propósito). Lo único que persiste
 -- (logros, coleccionables, fragmentos, récords) está en Common.Catalog / Common.Collection.
 
