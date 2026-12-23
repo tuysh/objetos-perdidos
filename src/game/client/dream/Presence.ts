@@ -3,10 +3,10 @@
 import { Workspace } from '@rbxts/services';
 import { amanita } from 'game/shared/appearances/dream/Amanita';
 import { type Portrait, portrait } from 'game/shared/appearances/dream/Portrait';
-import { shutAngle } from 'game/shared/appearances/dream/sculpt/Lids';
 import { VIGIL } from 'game/shared/Config';
 import type { Marks } from 'game/shared/dream/Album';
 import { dais, phase, steps } from 'game/shared/dream/Vigil';
+import { follow } from './Gaze';
 import { Relief } from './Relief';
 
 function ease(t: number) {
@@ -30,20 +30,7 @@ function blink(time: number) {
 function gazeAt(f: Portrait, pose: CFrame, target: Vector3, shut: number, dilation: number) {
   const { head, lens, gaze } = f;
   const eye = pose.mul(head.cf.ToObjectSpace(lens.cf));
-  const ray = eye.PointToObjectSpace(target);
-  const aim = ray.Magnitude > 0.001 ? ray.Unit : Vector3.zAxis;
-  const radius = gaze.r;
-  const x = math.clamp(aim.X * 0.59, -0.364, 0.364) * radius;
-  const y = math.clamp(aim.Y * 0.41, -0.103, 0.103) * radius;
-  gaze.iris.parent.PivotTo(
-    eye.mul(new CFrame(x * (1 - shut), y * (1 - shut), (0.38 - 0.082 * shut) * radius)),
-  );
-  const size = radius * (0.76 + dilation * 0.369);
-  gaze.aperture.Size = new Vector3(size, size, 0.16 * radius);
-  gaze.lids.forEach(({ parent }, i) => {
-    const side = i === 0 ? -1 : 1;
-    parent.PivotTo(eye.mul(CFrame.Angles(side * shut * shutAngle, 0, 0)));
-  });
+  follow(gaze, eye, target, shut, dilation);
 }
 
 function pose(f: Portrait, time: number, target: Vector3, calm: boolean, active: boolean) {
