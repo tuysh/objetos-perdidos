@@ -118,7 +118,22 @@ local OCTA_FACES = {
 	{ 4, 5, 1 }, { 4, 2, 5 }, { 4, 6, 2 }, { 4, 1, 6 },
 }
 
+-- Para formas que asoman de un plano opaco como el mar de nubes, solo hacen falta
+-- las caras con al menos un vértice por encima del ecuador local.
+local function upper(verts,faces)
+	local result = {}
+	for _,face in faces do
+		if math.max(verts[face[1]].Y,verts[face[2]].Y,verts[face[3]].Y)>0 then
+			table.insert(result,face)
+		end
+	end
+	return result
+end
+local ICO_UPPER = upper(ICO_VERTS,ICO_FACES)
+local OCTA_UPPER = upper(OCTA_VERTS,OCTA_FACES)
+
 export type BlobOptions = {
+	openBottom: boolean?,
 	detail: ("octa" | "ico")?, -- 8 caras (piezas chicas) o 20 (por defecto)
 	jitter: number?, -- deformación de cada vértice, 0..1 (0 = sólido perfecto)
 	seed: number?, -- misma semilla = misma forma
@@ -129,6 +144,7 @@ function LowPoly.blob(cf: CFrame, size: Vector3, props: Props, opts: BlobOptions
 	local o = opts or {}
 	local octa = o.detail == "octa"
 	local base, faces = if octa then OCTA_VERTS else ICO_VERTS, if octa then OCTA_FACES else ICO_FACES
+	if o.openBottom then faces = if octa then OCTA_UPPER else ICO_UPPER end
 	local rng = Random.new(o.seed or 1)
 	local jitter = o.jitter or 0
 	local verts = table.create(#base)

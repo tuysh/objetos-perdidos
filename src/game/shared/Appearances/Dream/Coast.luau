@@ -71,7 +71,7 @@ end
 
 local function banks(s)
 	local base = rgb(207,221,253)
-	s:box("CloudSea",0,-30,0,1200,10,1200,base).CastShadow = false
+	s:box("CloudSea",0,-18,0,1200,10,1200,base).CastShadow = false
 	for i=0,1 do
 		local function point(x,y,z)
 			return s.cf*CFrame.new(if i==0 then v(x,y,z) else v(z,y,x))
@@ -86,9 +86,9 @@ local function banks(s)
 				local p = s:props("CloudBank",col)
 				p.CastShadow = false
 				local cf = point(x,h,depth)*CFrame.Angles(0,j,0)
-				LP.blob(cf,v(1.97*step,20+5*math.cos(j),1.81*step),p)
+				LP.blob(cf,v(1.97*step,20+5*math.cos(j),1.81*step),p,{openBottom=true})
 				if row==1 then
-					LP.blob(cf*CFrame.new(-7,6,1),v(19,13,23),p,{detail="octa"})
+					LP.blob(cf*CFrame.new(-7,6,1),v(19,13,23),p,{detail="octa",openBottom=true})
 				end
 			end
 		end
