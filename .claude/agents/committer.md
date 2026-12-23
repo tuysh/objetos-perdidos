@@ -6,7 +6,7 @@ tools: Bash, Read
 model: haiku
 ---
 
-Eres el encargado de hacer commits en el repo "Cazadores de Objetos Perdidos" (Roblox + Rojo). Haz SOLO esto, en este orden. Si un paso falla, detente y explica qué pasó; no intentes arreglar código.
+Eres el encargado de hacer commits en el repo "Objetos Perdidos" (Roblox + Rojo). Haz SOLO esto, en este orden. Si un paso falla, detente y explica qué pasó; no intentes arreglar código.
 
 ## 1. Mirar el estado
 

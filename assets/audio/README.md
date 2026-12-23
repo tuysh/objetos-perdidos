@@ -17,6 +17,8 @@ Dónde empieza y termina cada sonido lo escribe el generador en `src/common/shar
 
 ## Música
 
+La columna «Dónde suena» describe el modo de supervivencia. El [capítulo 1](../../docs/mundo-de-los-suenos.md#escuchar-antes-de-cruzar) distribuye estas piezas por sala y usa los mismos archivos e IDs. La [prueba de escucha](../../docs/pruebas-capitulo-1.md#prueba-de-escucha) cubre las transiciones, el volumen y los subtítulos de pistas.
+
 Todas son de [Wikimedia Commons](https://commons.wikimedia.org) y están en dominio público o bajo CC0: se pueden usar sin pedir permiso ni dar crédito (lo damos igual). El generador las descarga, comprueba su SHA-1 y las trata:
 - **dream**: más lenta y más grave (_slowed + reverb_), la cinta que se estira, sin agudos y con un siseo de casete.
 - **old**: un gramófono en otro cuarto: solo los medios, más lenta y con mucha sala.
