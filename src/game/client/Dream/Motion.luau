@@ -2,12 +2,42 @@
 -- no dependen del tiempo acumulado ni de cuántas veces se atraviese una puerta.
 local Storage = game:GetService("ReplicatedStorage")
 local Sfx = require(Storage.Common.Sfx)
+local Score = require(script.Parent.Score)
 local v = Vector3.new
 local Motion = {}
 local marked = {
 	Sheet="Flutter", Fold="Flutter", Laundry="Draft", SwingShade="Sway", Watching="Watching",
 	MilkGlass="Fault", Ripple="Ripple", Foam="Wave", Beam="Sweep", HopShadow="Foot", Walker="Print",
 }
+
+-- La pista nace en el objeto que acaba de aparecer. Al recogerlo se retira
+-- el modelo completo, incluida la fuente, también para los demás jugadores.
+local clues = {
+	Reloj = {"heartbeat",0.47,0.99},
+	Diario = {"door.open",0.27,1.23},
+	Medalla = {"ui.page",0.26,0.83},
+	Caja = {"shop.bell",0.14,0.45},
+}
+
+local function notice(p)
+	if clues[p.Name] and p:GetAttribute("LostItem")==p.Name then
+		Motion.source,Motion.heard,Motion.at = p,false,os.clock()+1.02
+	end
+end
+
+local function listen(t,pos)
+	local p = Motion.source
+	if not p or not p:IsDescendantOf(workspace) or t<Motion.at then return end
+	local d = (p.Position-pos).Magnitude
+	if d>33 then
+		Motion.heard = false
+	elseif d<26 and not Motion.heard then
+		Motion.heard = true
+		local cue = clues[p.Name]
+		Score.focus(1.86)
+		Sfx.at(p,cue[1],{volume=cue[2],speed=cue[3],min=15,max=52,looped=false})
+	end
+end
 
 function Motion.clear()
 	if Motion.added then Motion.added:Disconnect() end
@@ -22,6 +52,7 @@ function Motion.clear()
 	if Motion.mirror and Motion.mirror.Parent then Motion.mirror:PivotTo(Motion.origin) end
 	Motion.parts,Motion.doors,Motion.hops,Motion.times = {},{},{},{}
 	Motion.mirror,Motion.spot,Motion.lastHop = nil,nil,nil
+	Motion.source,Motion.nextWave = nil,0
 	Motion.startZ,Motion.step = nil,nil
 	Motion.canvas,Motion.firstFrame = {},nil
 end
@@ -30,12 +61,14 @@ function Motion.enter(model)
 	Motion.clear()
 	-- Al cargar por partes pueden llegar primero el suelo y después las señales.
 	Motion.added = model.DescendantAdded:Connect(function(p)
+		notice(p)
 		local name = p.Name
 		if marked[name] or name=="Square" or name=="Sky" or name=="Reflection" or name=="Passage" or name=="SweepSpot" then
 			Motion.refresh = model
 		end
 	end)
 	for _,p in model:GetDescendants() do
+		notice(p)
 		if p.Name=="Passage" then
 			table.insert(Motion.doors,p)
 		elseif p.Name=="Square" and p:GetAttribute("Hop") then
@@ -72,7 +105,7 @@ local function progress(id,t)
 	return math.clamp((t-Motion.times[id])/2,0,1)
 end
 
-local function hop(t,flags)
+local function hop(t,flags,pos)
 	local n = #Motion.hops
 	if flags.Skip or n<2 then return nil end
 	local cycle = t/0.78
@@ -83,7 +116,9 @@ local function hop(t,flags)
 	local from,to = Motion.hops[index],Motion.hops[index+(if returning then -1 else 1)]
 	if Motion.lastHop~=index then
 		Motion.lastHop = index
-		Sfx.at(from,"step.wood",{volume=0.3,max=39})
+		if (from.Position-pos).Magnitude<37 then
+			Sfx.at(from,"step.wood",{volume=0.26,max=45})
+		end
 	end
 	local a = math.clamp((cycle%1-0.64)/0.36,0,1)
 	local center = from.Position:Lerp(to.Position,a)+v(0,0.1,0)
@@ -110,7 +145,9 @@ end
 function Motion.update(t,pos,flags,count)
 	if Motion.refresh then Motion.enter(Motion.refresh) end
 	local painting = portrait(t,pos,count)
-	local feet,jump = hop(t,flags)
+	local feet,jump = hop(t,flags,pos)
+	listen(t,pos)
+	local crest,distance = nil,36
 	if Motion.mirror then
 		local initial = math.clamp(pos.Z-Motion.origin.Position.Z,-4,4)
 		local z,y = initial,0
@@ -147,7 +184,12 @@ function Motion.update(t,pos,flags,count)
 		elseif k=="Ripple" then
 			p.CFrame = cf*CFrame.new(0,0.43*math.sin(1.61*t+0.64*n),0)
 		elseif k=="Wave" then
-			p.CFrame = cf*CFrame.new(2.87*math.sin(0.87*t+0.21*n),0,0)
+			local swell = math.sin(0.87*t+0.21*n)
+			p.CFrame = cf*CFrame.new(2.87*swell,0,0)
+			if t>=Motion.nextWave and swell>0.89 then
+				local d = (cf.Position-pos).Magnitude
+				if d<distance then crest,distance = p,d end
+			end
 		elseif k=="Watching" then
 			p.Transparency = if (cf.Position-pos).Magnitude<54 then 1 else 0
 		elseif k=="Sway" then
@@ -161,6 +203,11 @@ function Motion.update(t,pos,flags,count)
 			p.CFrame = CFrame.lookAt((target+n)/2,target)
 			if Motion.spot then Motion.spot.Position = target-v(0,0.1,0) end
 		end
+	end
+	-- Una sola cresta próxima al oyente aunque avance toda la orilla.
+	if crest then
+		Motion.nextWave = t+4.6
+		Sfx.at(crest,"splash",{volume=0.16,speed=0.36,vary=0.12,min=13,max=56})
 	end
 end
 

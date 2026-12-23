@@ -105,7 +105,7 @@ end
 function Stage:object(id, cf, scale)
 	local group = self:detail(id, cf)
 	Items.build(id, group.cf, scale, group.parent)
-	group:action(id, 0,0.65,0)
+	group:action(id, 0,0.65,0):SetAttribute("LostItem",id)
 end
 
 -- Posición opcional para mirar una pista en perspectiva.
