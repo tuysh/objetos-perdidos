@@ -64,7 +64,7 @@ Con mando nada necesita cursor: los paneles eligen solo su primer botón y B sie
 
 ## Desarrollo
 
-Proyecto escrito en **TypeScript con [roblox-ts](https://roblox-ts.com/) 3.0.0** y empaquetado con [Rojo](https://rojo.space) 7.7.1. El código genera el terreno, los modelos, la interfaz y los efectos, sin modelos importados. El estilo (low-poly + dreamcore, paleta, fuentes, animación, sonido, mando) está en [`docs/direccion-arte.md`](docs/direccion-arte.md).
+Proyecto escrito en **TypeScript con [roblox-ts](https://roblox-ts.com/) 3.0.0** y empaquetado con [Rojo](https://rojo.space) 7.7.1. El código genera el terreno, los modelos, la interfaz y los efectos, sin modelos importados. El estilo (dreamcore con escenarios low-poly y apariciones de detalle selectivo, paleta, fuentes, animación, sonido, mando) está en [`docs/direccion-arte.md`](docs/direccion-arte.md).
 
 La experiencia se divide en dos lugares de Roblox.
 

@@ -2,13 +2,13 @@
 
 Cómo se ve, cómo se mueve, cómo suena y cómo se controla _Objetos Perdidos_. Es el plan de diseño de todo lo visual y sonoro, y la regla para lo que se agregue después. La historia está en `docs/lore.md`; el loop, en `docs/diseno-loop.md`.
 
-**La idea en una frase:** un sueño de un cuarto de niño en 1999 que se pudrió un poco. Cosas tiernas, pastel y facetadas que están mal puestas, se mueven mal o suenan desafinadas.
+**Una foto de infancia de 1999.** Recuerdas el cuarto en bloques de color. Al ampliar la foto descubres que la margarita tiene párpados y te mira. Ese cambio de precisión entre el lugar y lo que vive en él es la identidad de _Objetos Perdidos_.
 
 ---
 
 ## 1. Pilares
 
-1. **Low-poly de verdad.** Todo son caras planas: triángulos, prismas de pocos lados, sólidos facetados (`common/shared/LowPoly`). Nada de esferas lisas, cilindros lisos, texturas ni el pasto de vóxeles.
+1. **Detalle selectivo.** Conserva las siluetas low-poly en terreno, arquitectura, juguetes y avatares. En el centro de la escena combina facetas con curvas, capas y materiales que reaccionen a la luz. Una forma demasiado real dentro de un recuerdo sencillo es inquietante.
 2. **Dreamcore.** Pastel sobresaturado de día, azul casi negro de noche. Objetos fuera de lugar, letreros que casi tienen sentido, luz demasiado blanda.
 3. **Lo tierno rebota, lo raro tiembla, lo malo se mueve mal.** Así se anima todo (ver §5).
 4. **Todo suena.** Cada acción tiene su sonido; nada usa sonidos de Roblox cuando hay uno propio.
@@ -59,14 +59,27 @@ Tamaños mínimos: 16 px en pantalla de PC; en consola todo sube ×1.25 (`GuiSer
 ## 4. Formas y materiales
 
 - **Siluetas exageradas.** Lo tierno es chibi (cabeza grande, extremidades cortas). Lo inquietante es demasiado alto, demasiado flaco o con algo de más.
-- **Pocos lados:** 4–8 para cilindros, 8 o 20 caras para "esferas" (`LowPoly.blob`), cajas con bisel (`LowPoly.bevelBox`).
+- **Para el fondo y los objetos pequeños** usa pocos lados. Como orientación, 4–8 para cilindros, 8 o 20 caras para "esferas" (`LowPoly.blob`), cajas con bisel (`LowPoly.bevelBox`).
 - **Materiales:** `SmoothPlastic` (base), `Fabric` (telas, ropa), `Wood` (madera clara), `Neon` solo para luces y ojos, `Glass` para vidrio. Nada de `Metal` brillante salvo detalles chicos.
 - **Color por cara:** variaciones de ±4 % de brillo entre triángulos vecinos para que se note el facetado.
+
+### Cómo componer el capítulo 1
+
+- **Desde la entrada.** Se tiene que poder dibujar la escena de memoria. Una silueta dominante, una segunda ruta visible y aire entre ambas. El Campo se reconoce por el tejado rojo y la línea de la valla. Una abertura con luz lateral invita a entrar. La costura blanca sigue reservada para los cambios de lugar.
+- **A media distancia.** Usa un objeto cotidiano en serie y rompe una regla. Una fila de taquillas idénticas deja escapar hierba por una rendija. Los fluorescentes continúan donde se acaba el techo. Deja espacio para que dos personas pasen a la vez. Amplía lo que se puede pisar sin estirar los muebles ni el alcance de las manos.
+- **De cerca.** Gasta detalle donde se detiene la mirada. Porcelana fría, tela mate, pliegues superpuestos, costuras, fibras, el brillo húmedo de una córnea. Se admiten elipsoides y cilindros lisos para volumen orgánico, óptica y piezas torneadas. Alterna bordes duros y blandos. Guarda las imperfecciones para la parte que cuenta algo.
+- **Color y luz.** El cielo azul intenso y el verde fresco deben seguir pareciendo amables. Repite el marfil de la casa en ambas apariciones. Reserva el rojo de amapola para algo que devuelve la mirada o captura la tuya. Mantén el texto, los objetos de misión y los umbrales legibles con gráficos bajos.
+- **Movimiento.** El detalle anticipa la regla. Las alas se tensan antes de que la mirada detecte pasos. La pupila busca la seta que va a cantar. Combina reposo prolongado con movimientos pequeños que llegan a destiempo. Evita sobresaltos de pantalla, destellos rápidos y ruido permanente.
+- **Coste.** Las figuras fijas se montan en el cliente de la sala activa. Articula conjuntos anclados por pivotes locales, sin colisiones, consultas ni toques. Reduce la frecuencia a distancia y destruye el conjunto al salir. La geometría de juego, el reloj y las recompensas permanecen en el servidor.
+
+Revisa la escena desde la entrada, a la altura de los ojos y junto al detalle. Repite la lectura con sonido y filtro apagados, en móvil y con mando. Comprueba que las alas se distinguen contra el cielo y que los párpados no tapan la pista. Una captura bonita que esconde la salida requiere otra composición.
 
 ### Personajes
 
 | Quién                        | Silueta                                  | Detalles que lo cuentan                                                                                                                                     |
 | :--------------------------- | :--------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **El Vigía** | silueta marfil suspendida ante una estrella oscura | plumas escalonadas, costuras doradas, dedos largos y una abertura donde debería haber una cara |
+| **La Jardinera** | falda de campana y margarita de dos coronas | manos juntas, puños de encaje, ojo húmedo y setas que repiten su mirada |
 | **El soñador** (jugador)     | chibi en pijama, 5 studs                 | pijama pastel con estrellas, pantuflas de conejo, cabello y color propios por jugador (`common/server/Avatar`)                                              |
 | **El hijo de Sol y la Luna** | 11 studs, jorobado, brazos que arrastran | máscara de porcelana con rayos de sol demasiado chica, mandíbula colgando con dientes de leche, babero rosa roto, medialunas en la espalda, lágrimas negras |
 | **Eco**                      | bajito, pálido, cabeza grande            | sin boca, rubor, una costura en el cuello ("le prestaron la forma"); las deformidades de la alcantarilla                                                    |
@@ -110,7 +123,7 @@ Reglas: los pasos suenan cuando el pie toca el suelo (el sonido depende del suel
 | Noche     | azul casi negro, solo la Luna, la fogata y los fluorescentes   | desenfoque más fuerte de lejos                  |
 | Luna roja | tinte rojo, la Luna gotea                                      | —                                               |
 
-Siempre encima: el filtro VHS (`client/fx/Vhs.ts`).
+En supervivencia se conserva el filtro VHS (`client/fx/Vhs.ts`). En el capítulo 1 el tratamiento imita una foto impresa. Hay un poco más de color, halo en altas luces, esquinas oscurecidas y suavidad en el fondo. La interfaz permanece nítida. La intensidad es personal y se puede apagar desde el álbum. Una pista debe poder entenderse sin posprocesado.
 
 ---
 
@@ -221,5 +234,6 @@ Queda de Roblox, a propósito: el botón del menú (no se puede quitar) y el cur
 - **Una lista con mando:** las filas de `Ui.row` sin botón se eligen con la cruceta (así se recorre y se desplaza) y el stick derecho desplaza la lista de cualquier panel abierto.
 - **Texto que crece solo** (AutomaticSize) en algo que aparece de golpe: llama `Ui.waitForFonts()` antes de mostrarlo, o se mide con la fuente de respaldo y se sale.
 - **Un sonido nuevo:** agrégalo a `tools/gen_audio.py` (en su atlas), corre el generador y vuelve a subir ese atlas.
-- **Un personaje nuevo:** su apariencia en `shared/appearances`, con un esqueleto de `common/shared/Rig` y el atributo `Rig`; su animación, en `common/client/animation`.
+- **Una figura fija del capítulo** se compone en `shared/appearances/dream` y se anima localmente en `client/dream`.
+- **Un personaje móvil nuevo:** su apariencia en `shared/appearances`, con un esqueleto de `common/shared/Rig` y el atributo `Rig`; su animación, en `common/client/animation`.
 - **Un prompt:** `KeyboardKeyCode` E, R o F; el botón del mando se pone solo (X, Y, B).

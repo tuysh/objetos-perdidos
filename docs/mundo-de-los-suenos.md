@@ -62,7 +62,17 @@ El nombre corto de cada fila es el del mapa. Cada sitio conserva su personalidad
 
 La Fotografía Desvanecida cuenta como **un** objeto. Con las dos esquinas reunidas, cualquiera puede abrir la foto del álbum y atravesarla. Desde el cuarto, una puerta devuelve al Campo. La primera vez que la abres aparece en la foto la familia del relato, con una cara que ya no se distingue. La copia del álbum conserva el acceso después de entregar el original. El cuarto no teletransporta a otros jugadores.
 
-Los seis objetos de los otros lugares se pueden encontrar antes de recomponer la foto. Cada uno deja un rastro en el cuarto al entregarlo, incluso si llegas allí por primera vez después. Aparecen una frase de tiza, dos marcas de cadena, un círculo en el cristal, una vela, un boleto y un poco de arena. Al devolver el séptimo objeto, aparece la Llave Perdida en la cama extra. Al recogerla se abre un pasillo donde antes había una pared. Desde la ventana se ve al grupo todavía dormido en la hierba con los mismos pijamas y peinados. Puedes mirar o salir por la puerta de siempre.
+Los seis objetos de los otros lugares se pueden encontrar antes de recomponer la foto. Cada uno deja un rastro en el cuarto al entregarlo, incluso si llegas allí por primera vez después. Aparecen una frase de tiza, dos marcas de cadena, un círculo en el cristal, una vela, un boleto y un poco de arena. Tras devolver el séptimo objeto, la Llave Perdida aparece en la cama extra cuando el grupo ha reunido las dos señales de la vigilia. Al recogerla se abre un pasillo donde antes había una pared. Desde la ventana se ve al grupo todavía dormido en la hierba con los mismos pijamas y peinados. Puedes mirar o salir por la puerta de siempre.
+
+### Las dos señales de la vigilia
+
+Dos formas han quedado impresas en la almohada. Se pueden conseguir en cualquier orden, incluso antes de encontrar la foto. Todo el grupo conserva las señales. Cada persona tiene sus propios intentos. Un fallo deja intactos los objetos, los negativos y lo que hayan hecho los demás.
+
+- **La pluma.** A la izquierda de la mesa se abre la pradera del Vigía. Entra por el arco de madera. Camina hacia la figura suspendida mientras las alas estén plegadas. En cuanto empiecen a abrirse, detente hasta que vuelva a bajar la mirada. Si te ve en movimiento te devuelve a la última marca que cruzaste.
+- **El pétalo.** En el Parque, entra en el invernadero. Pide a la Jardinera que cante y repite la secuencia tocando los ojos numerados de las setas. Puedes volver a escucharla. Cada nota también se ve. No hay límite de tiempo para responder.
+- **Los negativos.** Busca las cámaras rojas de los ocho desvíos. Cada una deja en el álbum un recuerdo de lo que había detrás de la foto. Los cuatro negativos de pluma (Pasillo, Escuela, Galería y Terminal) dan esa señal por otra vía. Los de pétalo (Piscina, Parque, Salón y Playa) dan la otra. Es posible combinar una prueba con cuatro negativos. La serie completa revela una escena en el cuarto.
+
+El álbum señala qué hay pendiente. Las cámaras y los encuentros usan las mismas interacciones que el resto del capítulo. Los ocho objetos de Sol, sus notas, la llave y el final individual en la casa conservan su orden.
 
 ### Las notas de Sol
 

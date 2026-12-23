@@ -1,11 +1,15 @@
 ---
 name: apariencia-y-animacion
-description: Crear o cambiar un modelo, personaje, criatura, NPC o accesorio low-poly hecho solo con código (LowPoly, Rig, Animator), y agregar un rig o una animación nueva. Úsalo cuando pidan "crea un modelo", "cambia cómo se ve Eco / el hijo / el Cartero", "agrega un personaje", "nuevo NPC", "nueva animación", "esqueleto", "Motor6D", "atributo Rig", "WedgeParts" o "low-poly".
+description: Crear o cambiar un modelo, personaje, criatura, NPC o accesorio hecho solo con código (LowPoly, Rig, Animator), y agregar un rig o una animación nueva. Úsalo cuando pidan "crea un modelo", "cambia cómo se ve Eco / el hijo / el Cartero", "agrega un personaje", "nuevo NPC", "nueva animación", "esqueleto", "Motor6D", "atributo Rig", "WedgeParts" o "low-poly".
 ---
 
 # Apariencia y animación (modelos solo con código)
 
 No hay assets ni Studio: todo se construye con `new Instance(...)` vía `src/common/shared/LowPoly.ts`. La apariencia vive en `shared/appearances/`; la animación, en el cliente. Reglas generales y worktree: `AGENTS.md` (§1, §4, §5). Estilo, paleta y tabla de rigs: `docs/direccion-arte.md` (§1, §2, §4, §5). Dónde vive cada cosa: `docs/arquitectura.md`.
+
+## Apariciones fijas del capítulo 1
+
+Aplica el detalle selectivo de `docs/direccion-arte.md` `4. Usa `Stage` y las formas lisas de Part allí donde ayuden a la anatomía, la óptica o la tela. Modela en `shared/appearances/dream`. Para una figura que solo ve el cliente local, agrupa las partes ancladas por pivotes, sin física ni consultas. Anima en `client/dream`, reduce las actualizaciones a distancia y destruye la figura al salir. El servidor conserva el control de la prueba y sus recompensas. El flujo de Rig que sigue es para personajes móviles replicados.
 
 ## Modelo mental
 

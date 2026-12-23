@@ -83,7 +83,7 @@ src/game/
       Visions.ts             # textos de visiones (luna roja, cartas, finales)
       WorldCopy.ts           # letreros del borde, Nivel 0, televisión, pasillo, refugio
       SystemLines.ts         # pantalla de muerte, alcantarilla, condiciones de noche, notificaciones
-    appearances/             # ★ fábricas low-poly de modelos 3D (sin lógica de IA)
+    appearances/             # ★ fábricas de modelos 3D y apariciones locales (sin lógica de IA)
       Creature.ts            # el hijo (con rig "son")
       Companion.ts           # Eco y sus deformaciones por etapa (con rig "eco")
       NpcFigure.ts           # maniquí base de NPC y niño del Nido (con rig "npc")
