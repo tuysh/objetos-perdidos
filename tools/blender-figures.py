@@ -244,14 +244,20 @@ def studio(scene, character_name):
     return camera
 
 
-def save_glb(path, collection):
+def save_glb(path, collection, animated=False):
     # El GLB conserva la topología de juego. Los modificadores del .blend
     # permanecen editables y solo se subdividen en el render de detalle.
     for obj in collection.objects:
         obj.select_set(True)
+    # En una sola pista los dos párpados y las alas comparten el mismo reloj.
+    animation = dict(
+        export_animation_mode='SCENE', export_frame_range=True,
+        export_anim_scene_split_object=False, export_anim_slide_to_zero=True,
+        export_force_sampling=True,
+    ) if animated else {}
     result = bpy.ops.export_scene.gltf(
         filepath=str(path), export_format='GLB', use_selection=True,
-        export_apply=False, export_animations=False, export_extras=True,
+        export_apply=False, export_animations=animated, export_extras=True, **animation,
     )
     assert 'FINISHED' in result
     bpy.ops.object.select_all(action='DESELECT')
@@ -357,10 +363,18 @@ def main():
     collection, controls = character(source)
     camera = studio(scene, name)
     controls['Root']['Chapter'] = 'Objetos Perdidos · Vigilia'
-    if os.environ.get('GLB', '1') == '1':
+    export = os.environ.get('GLB', '1') == '1'
+    if export:
         save_glb(folder / (name + '.glb'), collection)
-    mottling()
     animate(scene, controls, name)
+    if export:
+        # El GLB necesita la última clave igual a la primera a los 6 s.
+        # En Blender el visor vuelve directamente del fotograma 144 al 1.
+        scene.frame_end = 145
+        save_glb(folder / (name + '-ciclo.glb'), collection, animated=True)
+        scene.frame_end = 144
+        scene.frame_set(1)
+    mottling()
     scene.render.filepath = '//' + name + '.png'
     bpy.ops.wm.save_as_mainfile(filepath=str(folder / (name + '.blend')), compress=True)
     if os.environ.get('RENDER', '1') == '1':
