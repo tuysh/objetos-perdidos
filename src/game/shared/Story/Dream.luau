@@ -9,6 +9,7 @@ Dream.places = {
 }
 
 Dream.sign = {
+	drop = "LÍMITE\nDE CAÍDA\n?????",
 	chalk = "Hoy tampoco viniste.",
 	lesson = "DOMINGO\nMañana es domingo.",
 	shop = "ALIANZAS", hours = "VOLVEMOS AYER", photo = "FOTOS",
@@ -48,6 +49,7 @@ Dream.hints = {
 }
 
 Dream.lines = {
+	Fell = "La hierba te roza la cara. Tienes los bolsillos llenos de nubes.",
 	Note = "Sol perdió ocho cosas. Si las encuentras, déjalas aquí. La foto se rompió en dos.",
 	Eco = "La ropa se seca aquí, pero su sombra está dentro. Y alguien durmió donde ya no queda agua.",
 	Lift = "Entra una ráfaga. Algo asoma por debajo del papel.",

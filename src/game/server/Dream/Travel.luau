@@ -110,6 +110,7 @@ function Travel:tick(onSquare)
 		state.blocked = nil
 		if p.Y<Config.rescue or (p-room.cf.Position).Magnitude>Config.spacing/2 then
 			self:reset(player,state)
+			Events.Update:FireClient(player,"Line","Fell")
 		elseif step then
 			task.spawn(function() self:move(player,step) end)
 		elseif not self.run.flags.Skip and Passages.onSquare(room,p)

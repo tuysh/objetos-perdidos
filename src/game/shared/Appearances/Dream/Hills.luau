@@ -7,17 +7,20 @@ local C = require(ReplicatedStorage.Common.Theme).color
 local v = Vector3.new
 local rgb = Color3.fromRGB
 local Hills = {}
+local Coast = require(script.Parent.Coast)
+local xAxis = { -380,-260,-205,-150,-110,-90,-70,-50,-30,-10,10,30,50,70,90,110 }
+local zAxis = { -380,-270,-230,-210,-190,-170,-150,-130,-110,-90,-70,-50,-30,-10,10,30,50,70,90,110 }
+local path = { [-270]=27, [-230]=27, [-210]=22, [-190]=11, [-170]=3, [-150]=0, [-130]=0, [-110]=2 }
 
 local function height(x, z)
 	local dx, dz = math.abs(x), math.abs(z)
+	if x>=70 or z>=70 then return 8 end
+	if dx<=50 and path[z] then return path[z] end
 	if dx <= 70 and z >= -90 and z <= -30 then
 		return if dx < 20 then 2 else if z == -30 then 4 else 8
 	end
 	if dx <= 30 and dz <= 30 then
 		return 0
-	end
-	if dx <= 50 and z == -205 then
-		return 23
 	end
 	local d = math.max(dx, dz)
 	return 4 + 3*math.sin(0.07*x+1) + 5*math.cos(0.049*z+x*0.024)
@@ -25,27 +28,28 @@ local function height(x, z)
 end
 
 local function meadow(s)
-	local axis = { -380,-260,-205,-150,-110,-90,-70,-50,-30,-10,10,30,50,70,90,110,150,205,260,380 }
 	local function point(i, j)
-		local x, z = axis[i], axis[j]
-		return s.cf*v(x,height(x,z),z)
+		local x, z = xAxis[i], zAxis[j]
+		return Coast.round(v(x,height(x,z),z))
 	end
-	for i = 1, #axis-1 do
-		for j = 1, #axis-1 do
-			if axis[i] == 30 and axis[j] == -70 then
+	for i = 1, #xAxis-1 do
+		for j = 1, #zAxis-1 do
+			if xAxis[i] == 30 and zAxis[j] == -70 then
 				continue
 			end
 			local a,b,d,e = point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1)
-			local y = (a.Y+b.Y+d.Y+e.Y)/4 - s.cf.Y
+			if i==#xAxis-1 then Coast.cliff(s,b,d) end
+			if j==#zAxis-1 then Coast.cliff(s,e,d) end
+			local y = (a.Y+b.Y+d.Y+e.Y)/4
 			local tint = rgb(103,184,75):Lerp(rgb(181,224,86), math.clamp(0.32+y/37+0.06*math.cos(i+j),0,1))
 			local props = s:props("Meadow",tint)
 			props.CanCollide, props.CanQuery = true, true
-			LP.slab(a,b,d,1.2,props)
+			LP.slab(s.cf*a,s.cf*b,s.cf*d,1.2,props)
 			props.Color = tint:Lerp(C.mint,0.06)
-			LP.slab(a,d,e,1.2,props)
+			LP.slab(s.cf*a,s.cf*d,s.cf*e,1.2,props)
 		end
 	end
-	for _, dir in { -1,1 } do
+	for _, dir in { -1 } do
 		s:box("Edge", 109*dir,29,0, 2,72,220, C.moon,true).Transparency = 1
 		s:box("Edge", 0,29,109*dir, 220,72,2, C.moon,true).Transparency = 1
 	end
@@ -69,6 +73,7 @@ end
 
 function Hills.build(s)
 	meadow(s)
+	Coast.draw(s)
 	local house, refs = House.build(1.34)
 	local pose = s.cf*CFrame.new(0,22.8,-205)*CFrame.Angles(0,math.pi,0)
 	for _, p in house:GetChildren() do
