@@ -25,14 +25,14 @@ local rooms = {
 -- El indicio pertenece al otro lado del marco, también al recorrerlo al revés.
 -- Sonido, volumen, velocidad y, para la música, inicio del fragmento en segundos.
 local cues = {
-	Field   = {"step.grass",0.65,0.85},
+	Field   = {"step.grass",0.25,0.52},
 	Hall    = {"mus.waltz",0.45,0.91,0},
 	Pool    = {"splash",0.32,0.91},
 	School  = {"shop.bell",0.15,0.79},
 	Park    = {"door.open",0.33,1.32},
-	Gallery = {"beacon",0.18,0.58},
+	Gallery = {"beacon",0.13,0.58},
 	Party   = {"mus.cradle",0.44,0.94,2.1},
-	Station = {"static",0.14,0.48},
+	Station = {"static",0.096,0.45},
 	Beach   = {"splash",0.28,0.45},
 	Bedroom = {"mus.musicbox",0.36,0.97,0},
 }
@@ -41,7 +41,7 @@ local function hint(part,room)
 	local cue = cues[room]
 	local options = {volume=cue[2],speed=cue[3],min=17,max=58,looped=false}
 	Score.focus(if cue[4] then 2.4 else 1.43)
-	if part:GetAttribute("Stitch") then Sfx.at(part,"ui.page",{volume=0.20,min=12,max=42}) end
+	if part:GetAttribute("Stitch") then Sfx.at(part,"ui.page",{volume=0.069,speed=0.8,min=12,max=42}) end
 	if cue[4] then
 		-- La nana tarda dos segundos en arrancar. Adelanta solo el anticipo.
 		local sound = Sfx.make(cue[1],part,options)

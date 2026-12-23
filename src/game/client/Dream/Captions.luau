@@ -13,15 +13,15 @@ Captions.__index = Captions
 local sounds = {
 	Eco="voice.eco", Note="ui.page", Under="heartbeat", Given="ui.deliver", Pillow="ui.deliver", Lock="hammer",
 	Lift="door.open", Board="splash", Together="ui.fragment", Window="whisper",
-	Skip="step.wood", Swing="door.open", Chair="ui.tick", Reflection="glitch",
-	Shadow="step.tile", Beacon="splash", Fell="teleport", Memory="ui.page", Path="door.open",
+	Skip="switch", Swing="door.open", Chair="ui.tick", Reflection="glitch",
+	Shadow="switch", Beacon="splash", Fell="teleport", Memory="ui.page", Path="door.open",
 }
 
 -- Los avisos musicales tienen cola larga. El chasquido del reflejo es muy
 -- breve, pero suena mucho más fuerte que las demás grabaciones.
 local levels = {
-	["glitch"]=0.10, ["voice.eco"]=0.29, ["door.open"]=0.32, ["heartbeat"]=0.41,
-	["ui.deliver"]=0.19, ["ui.lost"]=0.20, ["ui.fragment"]=0.18, ["whisper"]=0.18,
+	["glitch"]=0.069, ["voice.eco"]=0.29, ["door.open"]=0.32, ["heartbeat"]=0.41,
+	["ui.page"]=0.105, ["switch"]=0.15, ["ui.deliver"]=0.19, ["ui.lost"]=0.20, ["ui.fragment"]=0.18, ["whisper"]=0.18,
 }
 local cooldown = {
 	["door.open"]=1.9, ["whisper"]=5, ["heartbeat"]=2, ["ui.fragment"]=6.64, ["ui.lost"]=3,
