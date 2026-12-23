@@ -101,8 +101,8 @@ function Travel:move(player, step)
 	root.Anchored = false
 	state.room = dest
 	Events.Update:FireClient(player,"Here",dest,arrival)
-	local story = self.run:arrive(origin,step)
-	if step then self.onChange(story,player) end
+	local story,changed = self.run:arrive(origin,step)
+	if changed then self.onChange(story,player) end
 end
 
 -- Cada jugador abre la puerta en su momento. No hay una pantalla final global.

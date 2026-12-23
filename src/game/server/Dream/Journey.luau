@@ -74,24 +74,36 @@ function Journey:visible(id)
 	return false
 end
 
+-- No dejar dos interacciones en la misma tecla al levantar el papel o
+-- descubrir la caja bajo la mesa. Las otras vistas se repiten hasta recoger la pista.
+function Journey:available(id)
+	if id=="Window" or id=="EnterHouse" then return self:visible(id)==true end
+	if id=="Chair" or id=="Lift" then return not self.flags[id] end
+	if id:match("^Door%d+$") then return not self.flags.Lift end
+	if id:match("^Rest%d$") then return not self.flags.Swing end
+	local target = clues[id]
+	return not target or not (self.flags[target] or self.found[target])
+end
+
 -- Se llama DESPUÉS de confirmar la llegada. La foto no añade un atajo ficticio al plano.
 function Journey:arrive(origin, step)
 	if origin == "Bedroom" then
 		if not self:photo() or self.found.Foto then return end
 		self.found.Foto = true
-		return "Foto"
+		return "Foto",true
 	end
 	if not step then return end
+	local fresh = not self.crossed[step.id]
 	self.crossed[step.id] = true
 	if step.id == self.stitch then
 		if not self.first then
 			self.first = origin
 		elseif self.first ~= origin and not self.flags.Memory then
 			self.flags.Memory = true
-			return "Memory"
+			return "Memory",true
 		end
 	end
-	return nil
+	return nil,fresh
 end
 
 -- Devuelve el relato que se debe mostrar y si hay que replicar un cambio al grupo.

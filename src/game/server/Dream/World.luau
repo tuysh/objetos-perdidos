@@ -30,9 +30,7 @@ function World.refresh(rooms, run)
 		end
 		for key, action in room.actions do
 			if action.prompt then
-				action.prompt.Enabled = (key ~= "Window" or run:visible(key) == true)
-					and (key ~= "EnterHouse" or run:visible(key))
-					and (key ~= "Lift" or not run.flags.Lift)
+				action.prompt.Enabled = run:available(key)
 			end
 		end
 	end
