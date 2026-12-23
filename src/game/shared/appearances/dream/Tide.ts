@@ -114,7 +114,7 @@ export function tide(room: Stage) {
   frame.lamp(sun, C.peach, 21, 2.7);
   const reveal = frame.detail('EvidenceBeach');
   for (let i = -1; i <= 1; i++) {
-    const pos = new CFrame(1.74 + i * 0.61, 5.17 - i * 2.51, 0.94 + i * 0.84).mul(
+    const pos = new CFrame(1.33 + i * 0.47, 5.17 - i * 2.91, 2.15 + i * 0.73).mul(
       CFrame.Angles(-0.32 * i, i * 0.69, 0.32 * i - 0.17),
     );
     const print = reveal.at(pos);

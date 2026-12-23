@@ -140,7 +140,7 @@ export function glasshouse(room: Stage) {
   shell(s);
   border(s);
   ferns(s);
-  const tripod = new Vector3(-17.9, 0, -30.32);
+  const tripod = new Vector3(-6.75, 0, -31.65);
   camera(s, 'Park', tripod, new Vector3(0, 8.47, -56));
   const proof = s.detail('EvidencePark');
   for (let j = 0; j < 6; j++) {
@@ -156,7 +156,7 @@ export function glasshouse(room: Stage) {
   for (let i = 0; i < 10; i++) {
     s.box('Stone', 0, 0.043, -1.4 - i * 2.72, 8.4, 0.074, 2.61, path, false, Enum.Material.Slate);
   }
-  const book = s.at(new CFrame(0, 0, -27), 'Lectern');
+  const book = s.at(new CFrame(3.46, 0, -27), 'Lectern');
   book.box('Stand', 0, 1.73, 0, 0.57, 3.45, 0.49, frame, true, metal);
   book.box('Music', 0, 3.58, 0, 3.61, 0.4, 2.23, ivory, true);
   for (let i = -3; i <= 3; i++) {
