@@ -62,7 +62,7 @@ function smooth(x: number) {
   return a * a * (3 - 2 * a);
 }
 
-export function finale(director: Director, threshold: CFrame, mix: Mix) {
+export function finale(director: Director, threshold: CFrame, mix: Mix, onWhite: () => void) {
   const active = director.take('end');
   const camera = Workspace.CurrentCamera;
   const fov = camera?.FieldOfView;
@@ -119,6 +119,9 @@ export function finale(director: Director, threshold: CFrame, mix: Mix) {
     }
     connection.Disconnect();
     creak.Stop();
+    // Cambiar la fotografía cuando el blanco ya tapa la escena evita un salto
+    // de contraste al tocar el pomo.
+    onWhite();
     veil.BackgroundColor3 = Colors.night;
     task.delay(0.57, () => {
       if (!active()) {

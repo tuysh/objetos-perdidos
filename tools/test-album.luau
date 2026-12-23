@@ -136,6 +136,7 @@ local hallLight = assert(rooms.Hall.model:FindFirstChildWhichIsA("Light", true))
 hallLight.Enabled = true
 local plaque = assert(rooms.Hall.model:FindFirstChildWhichIsA("SurfaceGui", true))
 plaque.Enabled = true
+local baseSpecular = game.Lighting.EnvironmentSpecularScale
 req(client.DreamClient).startDream()
 assert(last == "Sync")
 local update = game.ReplicatedStorage.Remotes.DreamUpdate.OnClientEvent
@@ -295,17 +296,23 @@ local film = game.Lighting.DreamFilmColorCorrectionEffect
 local glow = game.Lighting.DreamFilmBloomEffect
 local lens = game.Lighting.DreamFilmDepthOfFieldEffect
 local full = film.Saturation
+local glint = game.Lighting.EnvironmentSpecularScale
+assert(glint > baseSpecular)
 assert(film.Enabled and glow.Enabled and lens.Enabled and gui.DreamFilm.Enabled)
 assert(lens.NearIntensity == 0 and full > 0)
 click("Film")
 assert(button("Film").Text == story.album.soft and film.Saturation == full / 2)
+assert(math.abs(game.Lighting.EnvironmentSpecularScale - (baseSpecular + glint) / 2) < 0.001)
 click("Film")
 assert(button("Film").Text == story.album.tape and film.Saturation < 0 and not glow.Enabled)
+assert(game.Lighting.EnvironmentSpecularScale == baseSpecular)
+assert(math.abs(film.Contrast - 0.1) < 0.001 and math.abs(film.Saturation + 0.1) < 0.001)
+assert(film.TintColor == r.Color3.fromRGB(255, 245, 235))
 local scan = assert(gui.DreamFilm:FindFirstChild("Scanlines"))
 assert(scan.Visible and #scan:GetChildren() <= 43 and not scan.Active and not scan.Interactable)
 assert(lens.Enabled and lens.NearIntensity == 0 and not game.Lighting:FindFirstChild("VhsBlur"))
 click("Film")
-assert(not scan.Visible)
+assert(not scan.Visible and game.Lighting.EnvironmentSpecularScale == baseSpecular)
 assert(not film.Enabled and not glow.Enabled and not lens.Enabled and not gui.DreamFilm.Enabled)
 assert(button("Film").Text == story.album.off)
 click("Film")
@@ -397,13 +404,14 @@ for _, p in door:GetDescendants() do
 end
 update:Fire({ kind = "Finale", threshold = rooms.Field.threshold })
 assert(camera.Focus ~= focus)
-assert(not film.Enabled and not gui.DreamFilm.Enabled)
+assert(film.Enabled and gui.DreamFilm.Enabled)
 assert(game.SoundService.DreamEffects.World.Volume == 0 and root.LocalTransparencyModifier == 1)
 for _ = 1, 24 do
 	task.wait(0.15)
 	test.services.RunService.RenderStepped:Fire(0.15)
 end
 assert(gui.DreamCut.Credits.Visible)
+assert(not film.Enabled and not gui.DreamFilm.Enabled and game.Lighting.EnvironmentSpecularScale == baseSpecular)
 assert(math.abs(door:GetPivot().LookVector:Dot(closedDoor.LookVector)) < 0.15)
 assert(rooms.Field.threshold:PointToObjectSpace(camera.CFrame.Position).Z < 0)
 arrive("Field")

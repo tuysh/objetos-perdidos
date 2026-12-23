@@ -24,15 +24,31 @@ const daylight = {
   color: 0.146,
   lift: 0.018,
   glow: 0.227,
+  specular: 0.23,
 };
-const shore = { tint: Color3.fromRGB(242, 252, 255), contrast: 0.082, color: 0.18, lift: 0.008, glow: 0.222 };
-const dusk = { tint: Color3.fromRGB(255, 243, 252), contrast: 0.016, color: 0.089, lift: 0.052, glow: 0.186 };
+const shore = {
+  tint: Color3.fromRGB(242, 252, 255),
+  contrast: 0.082,
+  color: 0.18,
+  lift: 0.008,
+  glow: 0.222,
+  specular: 0.36,
+};
+const dusk = {
+  tint: Color3.fromRGB(255, 243, 252),
+  contrast: 0.016,
+  color: 0.089,
+  lift: 0.052,
+  glow: 0.186,
+  specular: 0.28,
+};
 const paper = {
   tint: Color3.fromRGB(255, 247, 233),
   contrast: 0.061,
   color: 0.064,
   lift: 0.021,
   glow: 0.233,
+  specular: 0.16,
 };
 const roomTone: Record<SceneId, typeof paper> = {
   Field: daylight,
@@ -125,6 +141,7 @@ function edge(gui: ScreenGui, degrees: number) {
 }
 
 export class Film {
+  private readonly originalSpecular = Lighting.EnvironmentSpecularScale;
   private readonly grade = new Instance('ColorCorrectionEffect');
   private readonly glow = new Instance('BloomEffect');
   private readonly lens = new Instance('DepthOfFieldEffect');
@@ -191,6 +208,10 @@ export class Film {
     this.grade.Saturation = tape ? -0.1 : tone.color * k;
     this.grade.Brightness = tape ? 0 : tone.lift * k;
     this.glow.Intensity = tone.glow * k;
+    // La base del juego deja a cero los reflejos ambientales. Reservar un
+    // brillo corto para el latón y el vidrio sin teñir los paneles del álbum.
+    const base = this.originalSpecular;
+    Lighting.EnvironmentSpecularScale = on && !tape ? base + (tone.specular - base) * k : base;
     // El frente se mantiene nítido, también con la cinta. La casa sigue legible desde la mesa.
     this.lens.FocusDistance = this.room === 'Field' ? 67 : 34;
     this.lens.InFocusRadius = this.lens.FocusDistance + 10;

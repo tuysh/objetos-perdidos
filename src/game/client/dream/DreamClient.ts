@@ -122,9 +122,8 @@ class DreamClient {
         break;
       case 'Finale':
         this.captions.clear();
-        this.film.pause();
         this.score.quiet(true);
-        finale(this.director, event.threshold, this.mix);
+        finale(this.director, event.threshold, this.mix, () => this.film.pause());
         break;
     }
   }
