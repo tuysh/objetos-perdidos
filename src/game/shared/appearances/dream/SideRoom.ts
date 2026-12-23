@@ -97,11 +97,7 @@ export function tubes(s: Stage, y: number, z: number[], x: number, shade: Color3
   }
 }
 
-export function camera(room: Stage, name: SideRoom, at: Vector3, target: Vector3) {
-  const frame = CFrame.lookAt(at, new Vector3(target.X, at.Y, target.Z));
-  const s = room.at(frame, 'Instant');
-  const id = `Print${name}`;
-  const half = negatives.Feather.includes(name) ? wings.feather : wings.petal;
+export function tripod(s: Stage, half: string) {
   for (let i = 0; i < 3; i++) {
     const leg = s.at(CFrame.Angles(0, (i * 2 * math.pi) / 3, 0));
     leg.beam('Leg', new Vector3(0, 0, 1.52), new Vector3(0, 3.71, 0), 0.13, ink, Enum.Material.Metal);
@@ -113,10 +109,35 @@ export function camera(room: Stage, name: SideRoom, at: Vector3, target: Vector3
   s.box('Shutter', -0.72, 5, 0, 0.43, 0.19, 0.47, gold);
   oval(s, 'Lens', new CFrame(0, 4, -0.89), new Vector3(1.61, 1.61, 1.15), ink);
   oval(s, 'Glass', new CFrame(0, 4, -1.29), new Vector3(1.21, 1.21, 0.53), C.inkSoft);
+  for (const d of [-1, 1]) {
+    s.box('Chrome', 1.362 * d, 3.93, 0.796, 0.062, 1.67, 0.059, ivory, false, Enum.Material.Metal);
+    for (let i = 0; i < 4; i++) {
+      s.box('Vent', (0.57 + i * 0.15) * d, 3.979, 0.812, 0.081, 0.241, 0.059, ink);
+    }
+    oval(
+      s,
+      'Screw',
+      new CFrame(1.184 * d, 4.723, 0.817),
+      new Vector3(0.112, 0.113, 0.032),
+      gold,
+      Enum.Material.Metal,
+    );
+  }
+  s.box('Slot', 0, 3.38, 0.836, 1.641, 0.117, 0.108, ink);
+  s.box('Glass', -0.79, 4.54, 0.951, 0.483, 0.257, 0.039, C.inkSoft, false, Enum.Material.Glass);
+  s.box('Reflex', -0.97, 4.586, 0.978, 0.087, 0.107, 0.019, chalk, false, neon);
   const tag = s.box('Tag', 0, 3.07, 0.86, 2.65, 0.74, 0.14, ink);
   s.sign(tag, half, chalk, Enum.NormalId.Back);
   const bead = s.box('Bulb', 0.881, 4.57, 0.836, 0.29, 0.29, 0.18, gold, false, neon);
   s.lamp(bead, C.peach, 9, 0.94);
+}
+
+export function camera(room: Stage, name: SideRoom, at: Vector3, target: Vector3) {
+  const frame = CFrame.lookAt(at, new Vector3(target.X, at.Y, target.Z));
+  const s = room.at(frame, 'Instant');
+  const id = `Print${name}`;
+  const half = negatives.Feather.includes(name) ? wings.feather : wings.petal;
+  tripod(s, half);
   s.action(id, 0, 4, 1.34);
   const print = s.detail(`Proof${name}`);
   print.box('Print', 0, 2.18, 0.9, 1.42, 1.29, 0.074, ivory);
