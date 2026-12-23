@@ -112,6 +112,9 @@ return function(filename, live)
 			return now
 		end,
 	}, { __index = os })
+	r.implementMethod("Workspace", "GetServerTimeNow", function()
+		return now
+	end)
 	test.overrides.task = task
 	test.overrides.RaycastParams = {
 		new = function()

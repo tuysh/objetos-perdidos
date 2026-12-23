@@ -15,12 +15,14 @@ import { finale } from './Finale';
 import { playStep } from './Footsteps';
 import { Mix } from './Mix';
 import { Motion } from './Motion';
+import { Presence } from './Presence';
 import { Score } from './Score';
 import { Sight } from './Sight';
 import { SoundHints } from './SoundHints';
 
 class DreamClient {
   private readonly sight = new Sight();
+  private readonly presence = new Presence();
   private readonly film = new Film();
   private readonly mix = new Mix();
   private readonly score = new Score(this.mix);
@@ -65,6 +67,7 @@ class DreamClient {
     this.ambience.enter(room, pose);
     this.film.enter(room);
     this.motion.clear();
+    this.presence.clear();
     if (previous !== room) {
       this.captions.show(places[room], true);
     }
@@ -135,11 +138,18 @@ class DreamClient {
       const home = model.GetAttribute('WayBack');
       this.home = typeIs(home, 'Vector3') ? home : undefined;
       this.motion.enter(model);
+      this.presence.enter(model);
     }
     const pos = root.Position;
-    if (this.room === 'Field' && pos.Y < 4 && math.max(pos.X, pos.Z) > 83 && pos.Magnitude < 180) {
+    if (
+      this.room === 'Field' &&
+      pos.Y < 4 &&
+      math.max(pos.X, pos.Z) > 83 &&
+      pos.Magnitude < DREAM.spacing / 2
+    ) {
       this.director.fall();
     }
+    this.presence.update(pos, this.data.flags);
     this.motion.update(now, pos, this.data.flags, this.data.count);
     if (!this.director.mode && !this.album.isOpen()) {
       this.ambience.approach(pos, this.motion.doors, this.data.count === DREAM.total);
