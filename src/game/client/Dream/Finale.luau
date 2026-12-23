@@ -54,7 +54,8 @@ return function(director,threshold)
 	local field = workspace.Dream.Field
 	local door = field.House.ChapterDoor
 	local original = door:GetPivot()
-	local hinge = threshold*CFrame.new(-3.58,0,0)
+	-- El eje pasa por la esquina interior para que la hoja libre la jamba.
+	local hinge = threshold*CFrame.new(-3.54,0,-0.27)
 	local relative = hinge:ToObjectSpace(original)
 	local start = os.clock()
 	local connection
@@ -75,7 +76,7 @@ return function(director,threshold)
 		local t = os.clock()-start
 		local a = smooth((t-0.18)/(Config.doorTime-0.18))
 		local step = smooth((t-0.72)/1.58)
-		door:PivotTo(hinge*CFrame.Angles(0,a*math.rad(97),0)*relative)
+		door:PivotTo(hinge*CFrame.Angles(0,a*math.rad(86),0)*relative)
 		camera.CFrame = threshold*CFrame.new(0,4.61+0.045*math.sin(step*10),4.35-step*6.1)
 		veil.BackgroundTransparency = 1-smooth((t-1.34)/0.85)
 		if t<2.35 then return end

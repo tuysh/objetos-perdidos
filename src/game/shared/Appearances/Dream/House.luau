@@ -43,7 +43,7 @@ end
 
 local function door(house)
 	local door = house:at(CFrame.identity,"ChapterDoor")
-	door:box("Door",0,4.97,0,7.16,9.8,0.54,rgb(51,43,53),true,Enum.Material.Wood)
+	door:box("Door",0,5.04,0,7.08,9.72,0.54,rgb(51,43,53),true,Enum.Material.Wood)
 	for _,x in { -1.66,1.66 } do
 		door:box("Panel",x,5,0.3,2.8,8.76,0.19,edge)
 		door:box("Inset",x,5,0.42,2.5,8.44,0.11,C.plum)
