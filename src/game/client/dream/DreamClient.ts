@@ -167,8 +167,13 @@ class DreamClient {
       this.data.flags,
       this.director.mode !== undefined || this.album.isOpen(),
     );
-    this.presence.update(pos, this.data.flags, note);
-    this.motion.update(now, pos, this.data.flags, this.data.count, this.director.mode === 'view');
+    // Al mirar por un visor las apariciones miran al objetivo de la cámara,
+    // aunque el avatar se haya quedado al otro lado de la sala.
+    const face = pos.add(new Vector3(0, 1.42, 0));
+    const view = Workspace.CurrentCamera?.CFrame.Position ?? face;
+    const target = this.director.mode === 'view' ? view : face;
+    this.presence.update(target, this.data.flags, note);
+    this.motion.update(now, pos, this.data.flags, this.data.count, view, target);
     if (!this.director.mode && !this.album.isOpen()) {
       this.ambience.approach(pos, this.motion.doors, this.data.count === DREAM.total);
     }

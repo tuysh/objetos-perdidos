@@ -163,6 +163,20 @@ arrive("Field")
 assert(game.Workspace:FindFirstChild("Sentinel"))
 assert(fieldPart.LocalTransparencyModifier == 0 and hallPart.LocalTransparencyModifier == 1)
 assert(not hallLight.Enabled and not plaque.Enabled)
+-- En el visor de la mesa el Vigía mira al objetivo. Al salir vuelve a mirar al avatar.
+local contact = rooms.Field.views.Contact
+local mask = game.Workspace.Sentinel.Mask
+local function angle(dt)
+	task.wait(dt)
+	test.services.RunService.Heartbeat:Fire(dt)
+	return math.abs(mask:GetPivot().LookVector.Z)
+end
+root.Position = rooms.Field.cf * r.Vector3.new(4, 3, -72)
+assert(angle(0.21) > 0.2)
+update:Fire({ kind = "View", id = "Contact", pose = contact.pose, focus = contact.focus })
+assert(angle(0.08) < 0.01)
+key(keys.ButtonB)
+assert(angle(0.21) > 0.2)
 local lane = req(shared.dream.Vigil).lane
 local hud = gui.DreamTrials.Signal
 root.Position = lane * r.Vector3.new(0, 3, -12)

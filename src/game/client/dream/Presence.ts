@@ -125,12 +125,12 @@ export class Presence {
     this.last = 0;
   }
 
-  update(pos: Vector3, flags: Marks, note?: Vector3) {
+  update(target: Vector3, flags: Marks, note?: Vector3) {
     const actor = this.actor;
     if (!actor) {
       return;
     }
-    const d = actor.base.cf.Position.sub(pos).Magnitude;
+    const d = actor.base.cf.Position.sub(target).Magnitude;
     const time = Workspace.GetServerTimeNow();
     if (time - this.last < (d > 155 ? 0.18 : 1 / 32)) {
       return;
@@ -138,10 +138,9 @@ export class Presence {
     this.last = time;
     const calm = (actor.isAngel ? flags.Feather : flags.Petal) === true;
     const active = actor.isAngel ? phase(time) === 'Watch' : note !== undefined;
-    const here = pos.add(new Vector3(0, 1.42, 0));
-    pose(actor, time, note ?? here, calm, active);
+    pose(actor, time, note ?? target, calm, active);
     this.choir.forEach((f, i) => {
-      sing(f, i, time, here, calm, note);
+      sing(f, i, time, target, calm, note);
     });
   }
 }

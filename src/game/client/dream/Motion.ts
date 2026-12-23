@@ -1,5 +1,4 @@
 // Solo se animan piezas marcadas del cuarto actual. Cada salida restaura la pose original.
-import { Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
 import type { Marks } from 'game/shared/dream/Album';
 import { litSand, stop } from 'game/shared/dream/Search';
@@ -292,13 +291,11 @@ export class Motion {
     mirror.model.PivotTo(mirror.origin.add(new Vector3(0, y, z)));
   }
 
-  update(t: number, pos: Vector3, flags: Marks, count: number, camera = false) {
+  update(t: number, pos: Vector3, flags: Marks, count: number, view: Vector3, target: Vector3) {
     if (this.refresh) {
       this.enter(this.refresh);
     }
-    const face = pos.add(new Vector3(0, 1.42, 0));
-    const view = Workspace.CurrentCamera?.CFrame.Position ?? face;
-    this.observer.update(t, view, camera ? view : face);
+    this.observer.update(t, view, target);
     const painting = this.portrait(t, pos, count);
     const feet = this.hop(t, flags, pos);
     this.cues.listen(t, pos);
