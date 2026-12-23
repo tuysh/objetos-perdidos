@@ -3,14 +3,18 @@ local r = require("@lune/roblox")
 local test = require("./dream-place")
 
 local function signal()
+	-- El modal debe poder soltar la selección antes de que el álbum retire sus controles.
 	local listeners = {}
 	local self = {}
 	function self:Connect(callback)
-		local link = { Connected = true }
-		listeners[link] = callback
+		local link = { Connected = true, callback = callback }
+		table.insert(listeners, link)
 		function link:Disconnect()
 			self.Connected = false
-			listeners[self] = nil
+			local index = table.find(listeners, self)
+			if index then
+				table.remove(listeners, index)
+			end
 		end
 		return link
 	end
@@ -23,9 +27,9 @@ local function signal()
 		return connection
 	end
 	function self:Fire(...)
-		for link, callback in table.clone(listeners) do
+		for _, link in table.clone(listeners) do
 			if link.Connected then
-				callback(...)
+				link.callback(...)
 			end
 		end
 	end
