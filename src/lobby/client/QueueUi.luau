@@ -112,9 +112,11 @@ function QueueUi.start()
 			return true
 		end
 		while true do
-			local a = Sfx.piece("mus.musicbox", 0.35, always, nil, 88)
-			local b = Sfx.piece("mus.lobby", 0.3, always, nil, 70)
-			task.wait(if a or b then math.random(8, 16) else 30)
+			local box = Sfx.piece("mus.musicbox", 0.24, always)
+			if box then task.wait(math.random(8, 16)) end
+			local lullaby = Sfx.piece("mus.lobby", 0.18, always)
+			if lullaby then task.wait(math.random(8, 16)) end
+			if not box and not lullaby then task.wait(30) end
 		end
 	end)
 end
