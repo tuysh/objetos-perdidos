@@ -10,6 +10,8 @@ import type { Score } from './Score';
 import type { SoundHints } from './SoundHints';
 
 const sounds: Partial<Record<string, string>> = {
+  Lit: 'switch',
+  Surf: 'splash',
   Ninth: 'whisper',
   Caught: 'heartbeat',
   Wrong: 'glitch',
@@ -69,7 +71,9 @@ function narration(id: string) {
   if (!text && item) {
     text = `${item.name}. ${item.desc}`;
   }
-  if (id.sub(1, 5) === 'Print') { return { text, sound: 'switch' }; }
+  if (id.sub(1, 5) === 'Print') {
+    return { text, sound: 'switch' };
+  }
   return { text, sound: sounds[id] ?? (item ? 'ui.lost' : 'ui.page') };
 }
 

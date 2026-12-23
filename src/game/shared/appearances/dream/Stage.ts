@@ -31,6 +31,7 @@ export class Stage {
   spawn?: CFrame;
   threshold?: CFrame;
   square?: CFrame;
+  sand?: Vector3;
   still?: CFrame;
   lookout?: Stage;
   figures?: Model;

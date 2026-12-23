@@ -1,6 +1,8 @@
 import * as LP from 'common/shared/LowPoly';
 import { Colors as C } from 'common/shared/Theme';
 import * as Copy from 'game/shared/story/Dream';
+import { labels } from 'game/shared/story/Vigil';
+import { baggage } from './Baggage';
 import * as Gate from './Gate';
 import type { Stage } from './Stage';
 
@@ -57,17 +59,26 @@ function bus(s: Stage) {
   b.box('Neck', -13.17, 0.16, zHint, 0.9, 0.08, 1.09, C.night);
   b.box('Coat', -11.1, 0.17, zHint, 3.88, 0.08, 3.66, C.night);
   b.action('Shadow', -14, 0.43, zHint, 6);
-  b.view('Shadow', new Vector3(-14.3, 8.82, zHint + 2.78), new Vector3(-5.4, 3.67, zHint));
-  b.box('Letter', -5.4, 3.48, zHint, 2.63, 0.13, 1.87, C.paper);
+  b.view('Shadow', new Vector3(-1.56, 6.39, zHint + 3.27), new Vector3(-5.4, 4.45, zHint));
+  labels.forEach((label, i) => {
+    const slip = b.detail(`Ticket${i + 1}`, new CFrame(-5.4, 4.33, zHint).mul(CFrame.Angles(-0.38, 0.48, 0)));
+    const paper = slip.box('Ticket', 0, 0, 0, 2.83, 1.3, 0.18, C.butter);
+    slip.sign(paper, label, C.ink, Enum.NormalId.Back);
+    slip.box('Edge', 0, -0.66, 0, 2.84, 0.13, 0.21, C.rose);
+  });
+  b.detail('Letter').box('Letter', -5.4, 3.48, zHint, 2.63, 0.13, 1.87, C.paper);
   b.object('Medalla', new CFrame(-5.4, 3.58, zHint), 1.94);
   Gate.draw(b, 'cross', new CFrame(0, 1.53, -28.72).mul(CFrame.Angles(0, math.pi, 0)), 'doors', C.ink);
 }
 
 export function buildStation(s: Stage) {
+  baggage(s);
   s.box('Street', 0, -0.5, 0, 86, 1, 120, asphalt, true);
   s.box('Roof', 0, 28, 0, 86, 1, 120, C.night, true);
   for (const dir of [-1, 1]) {
-    s.box('Wall', 43.5 * dir, 13, 0, 1, 30, 120, C.ink, true);
+    if (dir > 0) {
+      s.box('Wall', 43.5 * dir, 13, 0, 1, 30, 120, C.ink, true);
+    }
     s.box('Wall', 0, 13, 60.5 * dir, 87, 30, 1, C.ink, true);
     for (let z = -48; z <= 48; z += 16) {
       const p = s.box('Fluorescent', dir * 17, 24, z, 17, 0.49, 0.86, C.sky, false, neon);

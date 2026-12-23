@@ -18,8 +18,12 @@ El alcance es el capítulo de sueños en la rama de prueba. Se conserva la ident
 | tolerance | 1.1 | Desplazamiento acumulado admitido desde que el ojo se abre, en studs |
 | stepTime | 1.05 | Segundos por nota de la Jardinera |
 | melodySize | 4 | Notas a repetir, entre tres setas numeradas |
+| tags | 3 | Etiquetas de equipaje que hay que comparar con el resguardo |
+| beamRadius | 4 | Radio en studs para detectar los pies sobre una mancha de luz |
 | film | 1 | Filtro completo de inicio, con opciones suave y apagado |
 
 Ajustes técnicos a confirmar. `lead` de 0,52 s antes de empezar a cantar para que el cliente reciba el mensaje, `pace` de 28 studs por segundo y `slack` de 4 studs por muestra para tolerar paquetes irregulares al caminar.
+
+En la Terminal, la semilla del plano elige uno de tres resguardos. El mismo número se lee en la sombra y en el álbum hasta encontrar la maleta. El sobre se queda en el asiento del pasajero. En la Playa hay dos paradas antes de la brújula. Las posiciones acompañan la variante de la pista. Alguien puede encender el faro y otra persona seguir la luz. Sin cuenta atrás ni pérdida de progreso. A confirmar en móvil y con varios jugadores.
 
 El descanso de la senda está a mitad del trayecto. Se puede volver a intentar enseguida. Validar los tiempos con mando, teléfono y latencia real antes de publicar.

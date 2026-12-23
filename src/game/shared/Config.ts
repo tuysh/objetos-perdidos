@@ -1449,6 +1449,8 @@ export function toolOrder(mode: GameMode = 'normal'): string[] {
 // Capítulo 1. Valores de la rama de exploración (c2ae6e7), independientes del reloj de supervivencia.
 // Capítulo 1, anexo de docs/vigilia-decisiones.md.
 export const VIGIL = {
+  tags: 3,
+  beamRadius: 4,
   west: -260,
   distance: 92,
   halfWidth: 9,

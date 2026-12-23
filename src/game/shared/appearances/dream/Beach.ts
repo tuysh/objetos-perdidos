@@ -1,5 +1,6 @@
 import * as LP from 'common/shared/LowPoly';
 import { Colors as C } from 'common/shared/Theme';
+import { litSand } from 'game/shared/dream/Search';
 import * as Copy from 'game/shared/story/Dream';
 import * as Gate from './Gate';
 import type { Stage } from './Stage';
@@ -81,11 +82,13 @@ function lighthouse(s: Stage) {
   s.box('SweepSpot', target.X, 0.06, target.Z, 6.3, 0.08, 6.3, C.butter, false, neon).Transparency = 0.43;
   const beam = s.beam('Beam', new Vector3(12, 33, -53), target, 2.57, C.butter, neon);
   beam.Transparency = 0.74;
+  beam.SetAttribute('RoomFrame', s.cf);
   beam.SetAttribute('Sweep', s.cf.mul(new Vector3(12, 33, -53)));
   beam.SetAttribute('Target', s.cf.mul(target));
   s.lamp(beam, C.butter, 60, 2.3, Enum.NormalId.Front);
   s.action('Beacon', 12, 3, -45.6, 7);
-  s.view('Beacon', new Vector3(10, 10, -47), target);
+  s.sand = s.cf.mul(target);
+  s.view('Beacon', new Vector3(10, 10, -47), litSand(target, 0));
   assert(s.gates.near);
   const home = s.gates.near.Position;
   const aim = s.cf.PointToObjectSpace(home);

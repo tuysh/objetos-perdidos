@@ -3,9 +3,10 @@ import { fragmentById, solNoteFragmentId } from 'common/shared/Fragments';
 import { DREAM } from 'game/shared/Config';
 import { type AlbumData, DISCOVERY, hasPending, hasPhoto, series } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
+import { ticket } from 'game/shared/dream/Search';
 import { ECO_HOUSE } from './EcoLines';
 import { COUNT_WARNING } from './SolCopy';
-import { exposures, wings } from './Vigil';
+import { exposures, labels, receipt, receipts, wings } from './Vigil';
 import { POOL_CLOSED } from './WorldCopy';
 
 export const places: Record<SceneId, string> = {
@@ -99,6 +100,7 @@ export const hints: Record<SceneId, string> = {
 
 export const lines = {
   ...exposures,
+  ...receipts,
   Repeat: 'Pide la canción en el atril. Las setas se acuerdan de cada nota.',
   Wait: 'Aún está cantando. Espera la última nota.',
   Wrong: 'Ese ojo no se abrió. Vuelve a escuchar la canción en el atril.',
@@ -120,7 +122,7 @@ export const lines = {
   Rest: 'Los eslabones están fríos. La sombra no se mueve.',
   Reflection: 'Tú te has parado. Tu reflejo ha seguido hasta la otra vitrina.',
   Chair: 'Desde esta silla se ve una manivela bajo el mantel.',
-  Shadow: 'El asiento está vacío. Alguien dejó un sobre dentro del autobús.',
+  Shadow: 'La maleta se abre. Ha aparecido un sobre en el asiento del autobús.',
   Beacon: 'La luz se ha detenido. Hay algo en la arena.',
   Foto: 'En la foto ya se ve a la familia. Falta una cara. Devuélvela a la mesa.',
   Given: 'Sol se lo lleva. Algo ha cambiado en tu cuarto.',
@@ -196,6 +198,10 @@ const nextHint = {
 };
 
 export function prompt(id: string, pending = false): [string, string] {
+  if (id.sub(1, 4) === 'Case') {
+    const n = tonumber(id.sub(5)) ?? 1;
+    return ['Abrir', `Maleta ${labels[n - 1]}`];
+  }
   if (series(id)) {
     return [wings.picture, wings.camera];
   }
@@ -244,6 +250,13 @@ export function hint(room: SceneId, data: AlbumData): string {
   }
   if (room === 'Field' && hasPending(data)) {
     return album.pending;
+  }
+  const number = ticket(data.flags);
+  if (room === 'Station' && number && !data.flags.Shadow) {
+    return receipt(number);
+  }
+  if (room === 'Beach' && data.flags.Lit && !data.flags.Beacon) {
+    return data.flags.Surf ? receipts.Surf : receipts.Lit;
   }
   const found = discovered(room, data);
   if (room !== 'Field' && room !== 'Bedroom' && data.flags[DISCOVERY[room][0]] && !found) {

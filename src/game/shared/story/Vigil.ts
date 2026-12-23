@@ -26,6 +26,23 @@ export const exposures = {
   Ninth: 'Detrás del último negativo se lee con mi letra «Esta vez quédate tú».',
 };
 
+export const labels = ['204', '317', '1999'];
+
+export function receipt(i: number) {
+  return `El billete dice ${labels[i - 1]}. Busca esa maleta en Equipajes.`;
+}
+
+export const receipts = {
+  Ticket1: receipt(1),
+  Ticket2: receipt(2),
+  Ticket3: receipt(3),
+  Mismatch1: `Esta no es. La etiqueta tiene que decir ${labels[0]}.`,
+  Mismatch2: `Esta no es. La etiqueta tiene que decir ${labels[1]}.`,
+  Mismatch3: `Esta no es. La etiqueta tiene que decir ${labels[2]}.`,
+  Lit: 'La luz ha encontrado unas huellas. Pisa la mancha amarilla.',
+  Surf: 'Falta otra pisada. Sigue la luz en la arena.',
+};
+
 export const wings = {
   Park: 'INVERNADERO',
   Hall: 'LAVANDERÍA',

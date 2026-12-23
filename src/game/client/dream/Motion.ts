@@ -1,6 +1,7 @@
 // Solo se animan piezas marcadas del cuarto actual. Cada salida restaura la pose original.
 import * as Sfx from 'common/shared/Sfx';
 import type { Marks } from 'game/shared/dream/Album';
+import { litSand, stop } from 'game/shared/dream/Search';
 import * as Footsteps from './Footsteps';
 import { ObjectCues } from './ObjectCues';
 import type { Score } from './Score';
@@ -167,6 +168,7 @@ export class Motion {
       return;
     }
     const target = part.GetAttribute('Target');
+    const offset = kind === 'Sweep' ? part.GetAttribute('RoomFrame') : n;
     const light = kind === 'Fault' ? part.FindFirstChildOfClass('SurfaceLight') : undefined;
     this.parts.push({
       part,
@@ -176,7 +178,7 @@ export class Motion {
       transparency: part.Transparency,
       phase: typeIs(n, 'number') ? n : 0,
       vector: typeIs(n, 'Vector3') ? n : undefined,
-      offset: typeIs(n, 'CFrame') ? n : undefined,
+      offset: typeIs(offset, 'CFrame') ? offset : undefined,
       target: typeIs(target, 'Vector3') ? target : undefined,
       light,
       brightness: light?.Brightness ?? 0,
@@ -188,6 +190,19 @@ export class Motion {
       this.mirror.startZ = this.mirror.model.GetPivot().Position.Z - this.mirror.origin.Position.Z;
     }
     this.times.set(id, os.clock());
+  }
+
+  private sweep(target: Vector3, origin: CFrame, t: number, flags: Marks) {
+    const initial = target.add(new Vector3(19 * math.sin(t * 0.81), 0, 0));
+    if (!flags.Lit) {
+      return initial;
+    }
+    const localTarget = origin.PointToObjectSpace(target);
+    const index = stop(flags);
+    const at = (n: number) => origin.mul(litSand(localTarget, n));
+    const from = index === 0 ? initial : at(index - 1);
+    const progress = this.progress(['Lit', 'Surf', 'Beacon'][index], t);
+    return from.Lerp(at(index), math.min(1, progress * 2.35));
   }
 
   private progress(id: string, t: number) {
@@ -316,9 +331,8 @@ export class Motion {
       } else if (kind === 'Sway') {
         const distance = flags.Swing ? -14 * this.progress('Swing', t) : math.sin(t * 1.77) * 3.5;
         p.CFrame = cf.mul(new CFrame(0, 0, distance));
-      } else if (kind === 'Sweep' && vector && entry.target) {
-        const amplitude = flags.Beacon ? 1 - this.progress('Beacon', t) : 1;
-        const target = entry.target.add(new Vector3(amplitude * 19 * math.sin(t * 0.81), 0, 0));
+      } else if (kind === 'Sweep' && vector && entry.target && entry.offset) {
+        const target = this.sweep(entry.target, entry.offset, t, flags);
         p.Size = new Vector3(2.57, 2.57, target.sub(vector).Magnitude);
         p.CFrame = CFrame.lookAt(target.add(vector).div(2), target);
         if (this.spot) {
