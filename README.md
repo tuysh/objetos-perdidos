@@ -12,9 +12,11 @@ Una casa de tejado rojo se ve desde el Campo. Delante de ti, en la mesa de Sol, 
 
 ## Capítulo 1
 
-Lee la nota en el Campo. Prueba el tendedero o la escalera. Busca una raya blanca y escucha lo que hay detrás. El [atlas](docs/mundo-de-los-suenos.md) describe los 192 planos y las pistas de cada sala. Puedes explorar sin conocer las soluciones y volver por el mismo paso.
+Lee la nota en el Campo y mira por el visor de la cámara roja. Prueba el tendedero o la escalera. Busca una raya blanca y escucha lo que hay detrás. El [atlas](docs/mundo-de-los-suenos.md) describe los 192 planos y las pistas de cada sala. Puedes explorar sin conocer las soluciones y volver por el mismo paso.
 
-El grupo comparte la foto, el mapa recorrido, las entregas y las notas de Sol. Cada persona puede atravesar la foto y decidir cuándo abrir la puerta de la casa. Quien abre la puerta ve el final del capítulo y puede seguir explorando mientras los demás completan el recorrido.
+En **Vigilia**, cada uno de los ocho desvíos tiene una cámara. El visor muestra algo que cambia el lugar y deja una prueba en el álbum. Puedes conseguir las dos señales del cuarto con las fotos, en los encuentros con el Vigía y la Jardinera o combinando ambas rutas. Consulta [las medidas de los escenarios](docs/medidas-vigilia.md) y [cómo editar los tres modelos de Blender](docs/figuras-de-vigilia.md).
+
+El grupo comparte la foto, las señales, el mapa recorrido, las entregas y las notas de Sol. Cada persona puede atravesar la foto y decidir cuándo abrir la puerta de la casa. Quien abre la puerta ve el final del capítulo y puede seguir explorando mientras los demás completan el recorrido.
 
 | Acción | Teclado | Mando | Táctil |
 | --- | --- | --- | --- |
@@ -23,7 +25,7 @@ El grupo comparte la foto, el mapa recorrido, las entregas y las notas de Sol. C
 | Cambiar de página | Clic | LB o RB | Tocar la pestaña |
 | Salir de un primer plano | Espacio | B | Volver |
 
-En **Álbum → Ajustes** ajusta música, ambiente y efectos por separado. Los subtítulos opcionales indican de dónde viene cada pista. La mezcla es personal y dura hasta salir de la partida.
+En **Álbum → Ajustes**, el botón **Filtro de sueño** alterna entre Foto, Suave, VHS 99 y Apagado. En la misma página puedes ajustar música, ambiente y efectos por separado. Los subtítulos opcionales indican de dónde viene cada pista. La mezcla es personal y dura hasta salir de la partida.
 
 ## Supervivencia normal
 
@@ -85,7 +87,7 @@ rojo serve game.project.json --port 34873      # sincroniza el juego a la vez, e
 
 ### Probar en Studio
 
-Abre **`game.rbxlx`** y pulsa Play para entrar en el capítulo 1. Los escenarios se construyen al arrancar. Para probar otro recorrido, detén Play y escribe una de estas órdenes en la barra de comandos de Studio, en modo edición.
+Abre **`game.rbxlx`** y pulsa Play para entrar en el capítulo 1. Los escenarios se construyen al arrancar. En esta rama verás en Output `[main] Servidor iniciado en modo DREAM` y `[Dream] Mapa NNN · Vigilia`, donde NNN es el número de plano. La cámara roja de prueba está a la derecha de la mesa. Para probar otro recorrido, detén Play y escribe una de estas órdenes en la barra de comandos de Studio, en modo edición.
 
 ```lua
 workspace:SetAttribute("StudioMode", "normal")

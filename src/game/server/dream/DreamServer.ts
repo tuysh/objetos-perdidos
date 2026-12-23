@@ -189,7 +189,7 @@ class DreamSystem {
     const { rooms, folder } = World.build(run, beds, rng);
     World.host(rooms.Field);
     if (RunService.IsStudio()) {
-      print(string.format('[Dream] Mapa %03d', map.seed));
+      print(string.format('[Dream] Mapa %03d · Vigilia', map.seed));
     }
     new Chapter(run, rooms).start(folder);
   }
