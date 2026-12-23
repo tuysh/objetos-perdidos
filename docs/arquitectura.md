@@ -9,10 +9,10 @@ El proyecto está escrito en **TypeScript con `roblox-ts` 3.0.0**, siguiendo una
 1. **Datos vs. código.**
    - Los números de balance viven en `src/game/shared/Config.ts` (con los mismos nombres del anexo de `docs/diseno-loop.md`) y `src/lobby/shared/Config.ts`.
    - Toda la prosa jugable (notas de Sol, diálogos de NPCs, frases de Eco, visiones, letreros, avisos de sistema y cartas del mazo) vive en `src/game/shared/story/` y `src/lobby/shared/Story.ts`.
-   - Todas las siluetas y modelos procedurales viven en `src/game/shared/appearances/` y `src/lobby/shared/appearances/`, construidos con `common/shared/LowPoly.ts`. La IA y las misiones no construyen geometría de personajes.
+   - Todas las siluetas y modelos procedurales viven en `src/game/shared/appearances/` y `src/lobby/shared/appearances/`, con una base de piezas de `common/shared/LowPoly.ts`. Las [figuras del capítulo](figuras-de-vigilia.md) añaden superficies opcionales desde `appearances/dream/sculpt/`. La IA y las misiones no construyen geometría de personajes.
 2. **Un sitio por preocupación.**
    - Cambiar lo que dice el Cartero → `src/game/shared/story/NpcDialogues.ts`.
-   - Cambiar cómo se ve Eco → `src/game/shared/appearances/Companion.ts`.
+   - Cambiar cómo se ve Eco → `src/game/shared/appearances/Companion.ts` en supervivencia y `src/game/shared/appearances/dream/Patchwork.ts` en los sueños.
    - Cambiar cómo persigue el hijo → `src/game/server/creatures/Son.ts` y `Creature.ts`.
 3. **Sin efectos secundarios al importar.**
    - En el servidor, cada sistema es una clase con nombre descriptivo y un singleton exportado (`class SharedRun { ... } export const Run = new SharedRun();`) con un método explícito `start()`.
@@ -98,7 +98,7 @@ src/game/
 
   server/
     main.server.ts           # punto de entrada: arranca sistemas comunes y del juego en orden
-    dream/                   # DreamServer, Journey, World, Passages y Travel
+    dream/                   # DreamServer, Journey, World, Passages, Travel y Trials
     run/
       Run.ts                 # estado compartido de la partida (semilla, objetos, piedad, medidor, bote, flags)
       PlayerData.ts          # perfil por jugador (dinero, bolsa, mejoras, grietas, racha)
@@ -185,9 +185,12 @@ El número de camas viene del aforo del cuarto. Un servidor publicado sin datos 
 
 ### El capítulo 1
 
-- `Journey` comparte el orden de entrega, los hallazgos y el hilo rosa. `World` dibuja las diez salas y actualiza los objetos visibles. Solo se copian en el álbum las conexiones que el grupo ha recorrido.
+- `Journey` comparte el orden de entrega, los hallazgos, el hilo rosa, los negativos y las señales. `server/dream/Trials.ts` guarda el intento de cada persona durante la senda y la canción. `client/dream/Trials.ts` muestra las pistas con el reloj del servidor.
+- `World` dibuja las diez salas y actualiza los objetos visibles. Solo se copian en el álbum las conexiones que el grupo ha recorrido.
 - `Passages` comprueba posición y alcance. `Travel` decide el destino, inmoviliza al personaje y espera la confirmación de suelo con un identificador de viaje. Un fallo deja al jugador en el origen. La puerta de la casa y la opción de volver son individuales.
 - El cliente arranca la interfaz común, los prompts, las etiquetas y las animaciones. Espera el atributo `Mode` mediante `WorldState`. `DreamClient` escucha `DreamUpdate` antes de enviar `Sync` por `DreamIntent`. En supervivencia se abre la colección con C. En el capítulo, C abre el álbum de la sesión.
+- Después del mensaje `Here`, `Sight` deja visible solo la sala actual en ese cliente. `Film` elige la paleta de la sala y aplica la preferencia del álbum. La viñeta y las líneas de la cinta van detrás de la interfaz.
+- `Presence` monta las apariciones en la sala activa. `Relief` construye las mallas en segundo plano y cambia las piezas solo cuando el conjunto está listo. `Observer` reserva el detalle de los ojos secundarios para los que se ven de cerca. Cambiar de sala libera los modelos locales.
 - El capítulo usa `Config.LOST_ITEMS`, las notas de `Fragments`, el mobiliario compartido y la biblioteca de sonido. La lectura de notas no escribe en el almacén de datos. Las reglas y los finales de supervivencia se ejecutan en su propio recorrido.
 
 ### Orden de supervivencia

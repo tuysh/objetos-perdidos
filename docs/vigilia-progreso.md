@@ -33,7 +33,10 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Afinar el visor y la llegada a la casa.
   - La cámara recibe el foco de cada escena. Las apariciones miran al visor y vuelven a mirar al personaje al salir. En la puerta se repiten los emblemas de la foto de prueba y ocho remaches.
   - Compilación y ciclos en verde. En Lune se comprueban el foco, el giro de la hoja, la entrada en primera persona y la restauración de los reflejos después del blanco. En Studio, probar a acercarse, retroceder y volver a la casa desde los créditos.
-- [ ] Revisar el recorrido, las pruebas y la entrega.
+- [x] Revisar el recorrido, las pruebas y la entrega.
+  - Actualizados el recorrido del plano 002 en `docs/pruebas-capitulo-1.md` y la arquitectura. `npm test` compiló los dos lugares, comprobó 390 módulos sin ciclos y cubrió 192 planos, 384 secuencias, tres partidas en pareja, las cuatro opciones de imagen y el sonido. Pasaron Biome, StyLua y la compilación de Luau.
+  - En una comprobación geométrica adicional, las entradas, las metas y las acciones se podían alcanzar en una cuadrícula de medio stud. Se revisaron 166 puntos por plano en 002, 119, 032, 064, 167 y 016. Los seis GLB se reimportaron en Blender. Las tres versiones animadas tienen una pista de seis segundos y vuelven a su pose inicial.
+  - Se volvió a abrir la copia de `game.rbxlx` con Lune. El arranque de Studio es `DREAM`, con Foto y la firma `Vigilia`. Pendientes en Roblox Studio las colisiones físicas del avatar, los permisos de audio y de mallas, la latencia y el rendimiento en dispositivos reales.
 
 ## Cómo retomar
 
