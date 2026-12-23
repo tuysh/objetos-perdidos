@@ -22,6 +22,7 @@ interface Socket {
   active?: {
     level: 'Close' | 'Small';
     model: Model;
+    rest: CFrame;
     gaze: GlassEye;
     next: number;
     shut: number;
@@ -48,6 +49,7 @@ function wake(socket: Socket, level: 'Close' | 'Small') {
   const skin = mood === 'Cloud' || mood === 'Mask' ? ivory : membrane;
   const gaze = eye(layer, r, skin, mood === 'Echo' || mood === 'Portrait', level === 'Small');
   layer.model.Name = 'Awake';
+  layer.model.WorldPivot = p.CFrame;
   restore(socket);
   for (const part of p.Parent?.GetChildren() ?? []) {
     if (part.IsA('BasePart')) {
@@ -55,7 +57,7 @@ function wake(socket: Socket, level: 'Close' | 'Small') {
     }
   }
   layer.model.Parent = Workspace;
-  socket.active = { model: layer.model, gaze, next: 0, shut: -1, level };
+  socket.active = { model: layer.model, rest: p.CFrame, gaze, next: 0, shut: -1, level };
 }
 
 function react(socket: Socket, time: number, target: Vector3) {
@@ -64,6 +66,11 @@ function react(socket: Socket, time: number, target: Vector3) {
     return;
   }
   active.next = time + (weight > 0.015 ? 1 / 30 : 1 / 15);
+  // Las costuras y la mirada de Eco siguen el mismo hueso.
+  if (active.rest !== p.CFrame) {
+    active.model.PivotTo(p.CFrame);
+    active.rest = p.CFrame;
+  }
   const t = time + offset;
   const slow = mood === 'Cloud';
   const interval = mood === 'Mask' ? 13.14 : 5.26 + offset * 0.105;

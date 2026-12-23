@@ -54,6 +54,9 @@ local rest = live.gaze.iris.parent:GetPivot()
 local size = live.gaze.aperture.Size
 eyes:update(2.1, view, view + r.Vector3.xAxis * 3)
 assert(live.gaze.iris.parent:GetPivot().X > rest.X and live.gaze.aperture.Size ~= size)
+first.CFrame = r.CFrame.new(0, 0.18, 0)
+eyes:update(2.16, view, view)
+assert(live.model:GetPivot() == first.CFrame)
 local lower = live.gaze.lids[1].parent
 local when = 13.14 * 0.73 - eyes.watchers[first].offset
 eyes:update(when, view, view)

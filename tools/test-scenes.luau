@@ -60,6 +60,19 @@ for i,seed in {2,119,32,64,167,16} do
 	assert(#rooms.Bedroom.figures:GetChildren()==1)
 	world.Parent = place.Workspace
 	assert(rooms.Field.model.Spawn and rooms.Field.model.Eco)
+	local eco
+	for _,child in rooms.Field.model:GetChildren() do
+		if child.Name=="Eco" and child:IsA("Model") then eco=child end
+	end
+	assert(eco and eco:GetAttribute("Rig")=="eco")
+	local pupils=0
+	for _,p in eco:GetDescendants() do
+		if p.Name=="Optic" then
+			pupils+=1
+			assert(not p.Anchored and not p.CanCollide and p.WeldConstraint.Part0==eco.Head)
+		end
+	end
+	assert(pupils==2)
 	check.plaque(rooms.Field)
 	assert(rooms.Pool.model.ClosedGate.Closed.Sign.TextLabel.Text=="CERRADO DESDE 1996")
 	for _,room in rooms do
