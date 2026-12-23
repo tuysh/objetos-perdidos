@@ -77,7 +77,9 @@ function Dream.start()
 			home = model:GetAttribute("WayBack")
 			Motion.enter(model)
 		end
-		Motion.update(now,root.Position,data.flags)
+		local pos = root.Position
+		if room=="Field" and pos.Y<4 and math.max(pos.X,pos.Z)>83 and pos.Magnitude<180 then director:fall() end
+		Motion.update(now,pos,data.flags)
 		Ambience:approach(root.Position,Motion.doors,data.count==8)
 		local compass = data.found.Brujula and not director.mode
 		captions:bearing(root.Position,if compass then home else nil)

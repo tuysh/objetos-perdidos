@@ -48,6 +48,7 @@ function Director:release(arrival)
 		if p.Parent then p.LocalTransparencyModifier = before end
 	end
 	self.hidden = nil
+	local falling = self.mode=="fall"
 	self.mode,self.skip.Visible = nil,false
 	self.album:hide(false)
 	Ui.blockPrompts("Dream",false)
@@ -56,8 +57,8 @@ function Director:release(arrival)
 		camera.CameraType = Enum.CameraType.Custom
 		camera.CFrame = CFrame.lookAt(arrival*Vector3.new(0,6.5,5),arrival*Vector3.new(0,3.5,-14))
 	end
-	self.veil.BackgroundColor3 = C.night
-	fade(self.veil,0,0.34)
+	self.veil.BackgroundColor3 = if falling then C.paper else C.night
+	fade(self.veil,0,if falling then 0.64 else 0.34)
 end
 
 function Director:take(mode)
@@ -77,6 +78,19 @@ function Director:take(mode)
 	self.album:hide(true)
 	Ui.blockPrompts("Dream",true)
 	return self.serial
+end
+
+-- La pantalla se cubre al entrar en las nubes, antes de pasar bajo la escenografía.
+-- El servidor sigue a cargo del regreso. El velo también caduca si se retrasa la red.
+function Director:fall()
+	if self.mode or os.clock()<(self.nextFall or 0) then return end
+	self.nextFall = os.clock()+3
+	local serial = self:take("fall")
+	self.veil.BackgroundColor3 = C.paper
+	fade(self.veil,1,0.18)
+	task.delay(1.8,function()
+		if self.serial==serial then self:release() end
+	end)
 end
 
 function Director:cross(name,ticket)

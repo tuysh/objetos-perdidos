@@ -142,6 +142,9 @@ function Travel:tick(discover)
 		if p.Y<Config.rescue or (p-room.cf.Position).Magnitude>Config.spacing/2 then
 			self:reset(player,state)
 			Events.Update:FireClient(player,"Line","Fell")
+		elseif state.room=="Field" and Passages.beyondFence(room,p,self.run.count==8) then
+			self:reset(player,state)
+			Events.Update:FireClient(player,"Line","Fence")
 		elseif step then
 			task.spawn(function() self:move(player,step) end)
 		elseif not self.run.flags.Skip and Passages.onSquare(room,p)

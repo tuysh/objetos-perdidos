@@ -52,6 +52,7 @@ Dream.hints = {
 
 Dream.lines = {
 	Lock = "Al tirar del candado oyes un golpe bajo la mesa de Sol.",
+	Fence = "Al otro lado de la valla está la misma mesa. La vela sigue encendida.",
 	Fell = "La hierba te roza la cara. Tienes los bolsillos llenos de nubes.",
 	Note = "Sol perdió ocho cosas. Si las encuentras, déjalas aquí. La foto se rompió en dos.",
 	Eco = "La ropa se seca aquí, pero su sombra está dentro. Y alguien durmió donde ya no queda agua.",

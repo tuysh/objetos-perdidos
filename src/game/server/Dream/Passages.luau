@@ -39,6 +39,17 @@ function Passages.landing(room, port)
 	return room.gates[port]*CFrame.new(0,0,-Config.landing)
 end
 
+-- La valla ya tiene colisión. Si dos avatares se dan impulso o se rodea
+-- el último poste por el precipicio, la ladera del decorado no tiene salidas.
+function Passages.beyondFence(field, position, open)
+	local p = field.cf:PointToObjectSpace(position)
+	if p.X < -111 then return true end
+	if p.Z >= -111 then return false end
+	if not open then return true end
+	local door = field.threshold:PointToObjectSpace(position)
+	return math.abs(door.X)>7 or door.Z < -9
+end
+
 function Passages.inReach(room, action, position)
 	return action.part:IsDescendantOf(room.model)
 		and (action.part.CFrame.Position-position).Magnitude<=action.radius+0.75

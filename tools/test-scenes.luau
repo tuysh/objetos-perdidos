@@ -126,6 +126,13 @@ for i,seed in {2,119,32,64,167,16} do
 	World.refresh(rooms,run)
 	local field = rooms.Field
 	assert(not field.details.Latch.Parent and field.details.LastPath.Parent)
+	assert(not Passages.beyondFence(field,r.Vector3.new(0,4,-109),false))
+	assert(Passages.beyondFence(field,r.Vector3.new(0,4,-112),false))
+	assert(Passages.beyondFence(field,r.Vector3.new(-112,4,0),true))
+	assert(Passages.beyondFence(field,r.Vector3.new(8,4,-127),true))
+	for z=-110,-233,-1 do
+		assert(not Passages.beyondFence(field,r.Vector3.new(0,4,z),true))
+	end
 	assert(Passages.inReach(field,field.actions.EnterHouse,field.threshold*r.Vector3.new(0,3,5)))
 	assert(run:act("EnterHouse")=="End")
 	world:Destroy()
