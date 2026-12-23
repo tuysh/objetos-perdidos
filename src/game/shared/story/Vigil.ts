@@ -1,5 +1,6 @@
 // Palabras del otro lado de la fotografía.
 export const vigil = {
+  test: 'PRUEBA',
   arch: 'SI ABRE LAS ALAS, DETENTE',
   sign: 'INVERNADERO\nRepite lo que cantan los ojos.',
   walk: 'Con las alas plegadas puedes avanzar.',

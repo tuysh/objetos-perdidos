@@ -3,6 +3,7 @@ import * as Items from 'game/shared/appearances/Items';
 import { WorldCopy as Copy } from 'game/shared/story/WorldCopy';
 import * as Gate from './Gate';
 import * as Hills from './Hills';
+import { finishDesk, firstPrint } from './Keepsake';
 import { buildOrchard } from './Orchard';
 import type { Stage } from './Stage';
 
@@ -82,14 +83,14 @@ function stairwell(s: Stage) {
 }
 
 function tableOfSol(s: Stage) {
-  s.box('Desk', 0, 2.52, 0, 7, 0.38, 3.3, wood, true);
+  s.box('Desk', 0, 2.52, 0, 7, 0.38, 3.3, wood, true, Enum.Material.WoodPlanks);
   s.box('Cloth', 0, 2.73, 0, 3.6, 0.05, 3.36, C.butter);
   for (const x of [-3, 3]) {
     for (const z of [-1.26, 1.26]) {
-      s.box('Leg', x, 1.2, z, 0.32, 2.4, 0.32, wood, true);
+      s.box('Leg', x, 1.2, z, 0.32, 2.4, 0.32, wood, true, Enum.Material.Wood);
     }
   }
-  const plaque = s.box('Drawer', 0, 1.93, 1.5, 3.4, 0.96, 0.3, C.paper);
+  const plaque = s.box('Drawer', 0, 1.93, 1.61, 3.4, 0.96, 0.3, C.paper);
   s.sign(plaque, Copy.refuge.sellSign, C.ink, Enum.NormalId.Back);
   Items.build(
     'Foto',
@@ -112,6 +113,7 @@ function tableOfSol(s: Stage) {
     );
   }
   Items.build('Vela', s.cf.mul(new CFrame(2.83, 2.75, 0.54)), 1.46, s.parent);
+  finishDesk(s);
   s.action('Table', 0, 3.3, 0.6, 8);
   s.action('Eco', -8, 2, -2);
 }
@@ -122,5 +124,6 @@ export function buildField(s: Stage) {
   clothesline(s);
   stairwell(s);
   tableOfSol(s);
+  firstPrint(s);
   s.spawn = s.cf.mul(new CFrame(0, 0, 11));
 }

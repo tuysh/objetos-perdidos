@@ -259,6 +259,9 @@ export class Journey {
       }
       return { line: id, changed };
     }
+    if (id === 'Contact') {
+      return { line: this.flags.Feather ? 'ContactDone' : 'Contact' };
+    }
     if (id === 'Ninth') {
       return { line: id };
     }

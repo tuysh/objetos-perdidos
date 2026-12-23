@@ -232,7 +232,7 @@ export class Director {
     }
     camera.CameraType = Enum.CameraType.Scriptable;
     camera.CFrame = pose;
-    const print = series(id) || id === 'Ninth' ? this.instant() : undefined;
+    const print = series(id) || id === 'Ninth' || id === 'Contact' ? this.instant() : undefined;
     const wide = id === 'Board' ? 81 : 70;
     camera.FieldOfView = print ? 54 : wide;
     this.skip.Visible = id !== 'Memory';

@@ -77,6 +77,7 @@ const prompts: Partial<Record<string, [string, string]>> = {
   Petal3: ['Tocar', 'Ojo 3'],
   EnterHouse: ['Abrir', 'La casa'],
   Lock: ['Tirar', 'Candado'],
+  Contact: ['Mirar por el visor', 'Cámara de Sol'],
   Table: ['Mirar la nota', 'Mesa de Sol'],
   Give: ['Devolver objetos', 'Mesa de Sol'],
   Eco: ['Escuchar', 'Eco'],
@@ -93,7 +94,7 @@ const prompts: Partial<Record<string, [string, string]>> = {
 };
 
 export const hints: Record<SceneId, string> = {
-  Field: 'Prueba el tendedero o la escalera. Una raya blanca en el suelo marca cada paso.',
+  Field: 'Las dos mitades están tras el tendedero y la escalera. Mira por la cámara roja junto a la mesa.',
   Hall: 'El pasillo está cerrado. De una habitación sale aire de la colina.',
   Pool: 'Alguien se secó los pies en la pared. ¿Qué se ve desde el trampolín?',
   School: 'Una sombra juega sola. Hay un número que nunca pisa.',
@@ -117,6 +118,8 @@ export const lines = {
   Lock: 'Al tirar del candado oyes un golpe bajo la mesa de Sol.',
   Fence: 'Al otro lado de la valla está la misma mesa. La vela sigue encendida.',
   Fell: 'La hierba te roza la cara. Tienes los bolsillos llenos de nubes.',
+  Contact: 'A la izquierda, detente si abre las alas. También puedes conseguir la pluma con cuatro fotos.',
+  ContactDone: 'El ojo ya está cerrado. La pluma te espera en tu almohada.',
   Note: 'Sol perdió ocho cosas. Si las encuentras, déjalas aquí. La foto se rompió en dos.',
   Eco: 'La ropa se seca aquí, pero su sombra está dentro. Y alguien durmió donde ya no queda agua.',
   Lift: 'Entra una ráfaga. Algo asoma por debajo del papel.',

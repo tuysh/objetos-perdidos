@@ -16,6 +16,8 @@ const sounds: Partial<Record<string, string>> = {
   Gold: 'ui.fragment',
   Developed: 'whisper',
   Ninth: 'whisper',
+  Contact: 'switch',
+  ContactDone: 'switch',
   Caught: 'heartbeat',
   Wrong: 'glitch',
   Petal: 'ui.fragment',
