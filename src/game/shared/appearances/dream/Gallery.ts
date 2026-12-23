@@ -2,6 +2,7 @@ import * as F from 'common/shared/appearances/Furniture';
 import { Colors as C } from 'common/shared/Theme';
 import * as Copy from 'game/shared/story/Dream';
 import * as Gate from './Gate';
+import { showroom } from './Showroom';
 import type { Stage } from './Stage';
 
 const metal = Enum.Material.Metal;
@@ -68,6 +69,7 @@ function escalator(s: Stage) {
 }
 
 export function buildGallery(s: Stage) {
+  showroom(s, teal);
   s.box('Floor', 0, -0.53, 0, 70, 1, 116, C.paper, true, Enum.Material.Marble);
   for (let i = -5; i <= 5; i++) {
     for (let j = -9; j <= 9; j++) {
@@ -79,12 +81,14 @@ export function buildGallery(s: Stage) {
   s.box('Roof', 0, 29, 0, 70, 1, 116, C.sky, true);
   for (const dir of [-1, 1]) {
     s.box('Wall', 0, 14, 58.5 * dir, 71, 30, 1, teal, true);
-    s.box('Wall', 35.5 * dir, 14, 0, 1, 30, 116, teal, true);
+    if (dir < 0) {
+      s.box('Wall', 35.5 * dir, 14, 0, 1, 30, 116, teal, true);
+    }
     s.box('Balcony', 31 * dir, 16, 0, 8, 1.7, 116, C.paper, true);
     s.box('Tube', 27 * dir, 15.98, 0, 0.19, 0.77, 116, C.pink, false, neon);
     for (let i = -3; i <= 3; i++) {
       const z = 16 * i;
-      if ((dir > 0 && i !== 2) || (dir < 0 && math.abs(i) > 1)) {
+      if ((dir > 0 && i % 2 !== 0) || (dir < 0 && math.abs(i) > 1)) {
         for (let y = 0; y <= 12; y++) {
           s.box('Shutter', 34.64 * dir, y + 0.57, z, 0.63, 0.9, 14, chrome, true, metal);
         }
