@@ -2,7 +2,7 @@
 -- para que se pueda bajar al vestuario sin atravesar el terreno.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LP = require(ReplicatedStorage.Common.LowPoly)
-local House = require(ReplicatedStorage.Shared.Appearances.DistantHouse)
+local House = require(script.Parent.House)
 local C = require(ReplicatedStorage.Common.Theme).color
 local v = Vector3.new
 local rgb = Color3.fromRGB
@@ -73,15 +73,7 @@ end
 function Hills.build(s)
 	meadow(s)
 	Coast.draw(s)
-	local house, refs = House.build(1.34)
-	local pose = s.cf*CFrame.new(0,22.8,-205)*CFrame.Angles(0,math.pi,0)
-	for _, p in house:GetChildren() do
-		if p:IsA("BasePart") then
-			p.CFrame = pose * p.CFrame
-		end
-	end
-	refs.figure:SetAttribute("Watching",true)
-	house.Parent = s.parent
+	House(s,CFrame.new(0,path[-230],-230))
 	for i, p in { v(-129,60,-155), v(97,46,-155), v(-37,72,-210), v(18,64,148), v(-164,43,42), v(178,54,21) } do
 		cloud(s,p,if i==3 then 43 else 57, i==1 or i==4)
 	end
