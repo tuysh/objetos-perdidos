@@ -6,6 +6,7 @@ local check=require("./check-landing")
 local place,loadModule=test.place,test.load
 local D = place.ServerScriptService.Game.dream
 local Map = loadModule(place.ReplicatedStorage.Game.dream.Map)
+local Search = loadModule(place.ReplicatedStorage.Game.dream.Search)
 local Config = loadModule(place.ReplicatedStorage.Game.Config)
 local World = loadModule(D.World)
 local Journey = loadModule(D.Journey).Journey
@@ -96,6 +97,23 @@ for i,seed in {2,119,32,64,167,16} do
 		local room,clue,id = table.unpack(row)
 		check(room,id,false)
 		assert(run:act(clue).line)
+		if clue=="Shadow" then
+			local n=assert(Search.ticket(run.flags))
+			World.refresh(rooms,run)
+			assert(rooms.Station.details["Ticket"..n].Parent)
+			assert(not rooms.Station.details.Letter.Parent)
+			assert(run:act("Case"..n).line=="Shadow")
+		elseif clue=="Beacon" then
+			local beach=rooms.Beach
+			for j=0,1 do
+				local target=Search.litSand(beach.cf:PointToObjectSpace(beach.sand),j)
+				local step=beach.cf*(target+r.Vector3.new(0,2.42,0))
+				assert(not Passages.onSand(beach,step+r.Vector3.new(8,0,0),run.flags))
+				assert(Passages.onSand(beach,step,run.flags))
+				assert(run:act("Follow").line)
+				assert(not Passages.onSand(beach,step,run.flags))
+			end
+		end
 		World.refresh(rooms,run)
 		check(room,id,true)
 		assert(run:act(id).line)

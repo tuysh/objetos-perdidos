@@ -52,8 +52,23 @@ for seed=0,Map.MAP_COUNT-1 do
 		local clue,item = table.unpack(pairsOfClues[1+(seed+i)%6])
 		assert(not run:act(item).line)
 		assert(run:available(clue))
-		assert(run:act(clue).line==clue and run:visible(item))
-		assert(run:available(clue)==(clue~="Chair"))
+		if clue=="Shadow" then
+			local n=1+seed%3
+			assert(not run:act("Case"..n).line)
+			assert(run:act(clue).line=="Ticket"..n and not run:visible(item))
+			assert(run:act("Case"..(n%3+1)).line=="Mismatch"..n and not run:visible(item))
+			assert(run:act("Case"..n).line==clue and run:visible(item))
+			assert(not run:act("Case"..n).line and not run:available(clue))
+		elseif clue=="Beacon" then
+			assert(not run:act("Follow").line)
+			assert(run:act(clue).line=="Lit" and not run:visible(item))
+			assert(run:act("Follow").line=="Surf" and not run:visible(item))
+			assert(run:act("Follow").line==clue and run:visible(item))
+			assert(not run:act("Follow").line and not run:available(clue))
+		else
+			assert(run:act(clue).line==clue and run:visible(item))
+			assert(run:available(clue)==(clue~="Chair"))
+		end
 		assert(run:act(item).line==item and not run:act(item).line)
 		assert(not run:available(clue))
 		assert(not run:visible(item) and not run:visible("Trace_"..item))

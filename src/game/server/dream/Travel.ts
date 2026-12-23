@@ -299,6 +299,8 @@ export class Travel {
         task.spawn(() => this.move(player, step));
       } else if (state.room === 'Field' && !this.run.flags.Feather && pos.X < -59) {
         this.watch(player, state, room, grounded);
+      } else if (grounded && Passages.onSand(room, pos, this.run.flags)) {
+        discover(player, room, 'Follow');
       } else if (!this.run.flags.Skip && grounded && Passages.onSquare(room, pos)) {
         discover(player, room, 'Skip');
       } else if (!this.run.flags.Reflection && Passages.paused(room, state, pos, grounded, os.clock())) {

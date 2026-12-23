@@ -298,6 +298,32 @@ do
 	else
 		action(p, route[2])
 	end
+	if route[1] == "Station" then
+		local n = assert(req(S.dream.Search).ticket(status[p].Album.flags))
+		action(p, "Case" .. n, true)
+		assert(not status[p].Album.flags.Shadow)
+		action(p, "Case" .. (n % 3 + 1))
+		assert(status[p].Line == "Mismatch" .. n and not status[a].Album.flags.Shadow)
+		action(p, "Case" .. n)
+		assert(status[a].Album.flags.Shadow and status[b].Album.flags.Shadow)
+	elseif route[1] == "Beach" then
+		assert(status[a].Album.flags.Lit and not status[a].Album.flags.Beacon)
+		local beam = world.Beach:FindFirstChild("Beam", true)
+		local cf = beam:GetAttribute("RoomFrame")
+		local target = cf:PointToObjectSpace(beam:GetAttribute("Target"))
+		local function step(n)
+			local point = req(S.dream.Search).litSand(target, n)
+			walk(p, cf * r.CFrame.new(point) * r.CFrame.new(0, 2.43, 0))
+			tick:Fire(0.1)
+		end
+		p.Character.Humanoid.FloorMaterial = r.Enum.Material.Sand
+		step(1)
+		assert(not status[a].Album.flags.Surf)
+		step(0)
+		assert(status[a].Album.flags.Surf and not status[a].Album.flags.Beacon)
+		step(1)
+		assert(status[a].Album.flags.Beacon and status[b].Album.flags.Beacon)
+	end
 	action(p, route[3])
 	assert(status[a].Album.found[route[3]] and status[b].Album.found[route[3]], route[3])
 end

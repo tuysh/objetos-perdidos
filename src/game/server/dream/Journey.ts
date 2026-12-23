@@ -1,6 +1,6 @@
 // Todo el grupo conserva los hallazgos, incluso si se marcha quien los encontró.
 // Las operaciones son síncronas. Dos interacciones simultáneas otorgan un solo hallazgo.
-import { DREAM } from 'game/shared/Config';
+import { DREAM, VIGIL } from 'game/shared/Config';
 import {
   type AlbumData,
   DISCOVERY,
@@ -11,6 +11,8 @@ import {
   series,
 } from 'game/shared/dream/Album';
 import type { DreamMap, Exit, SceneId } from 'game/shared/dream/Map';
+
+import { ticket } from 'game/shared/dream/Search';
 
 export interface Change {
   line?: string;
@@ -62,6 +64,12 @@ export class Journey {
   }
 
   visible(id: string): boolean {
+    if (id.sub(1, 6) === 'Ticket') {
+      return this.flags[id] === true && !this.flags.Shadow;
+    }
+    if (id === 'Letter') {
+      return this.flags.Shadow === true;
+    }
     if (id === 'Ninth') {
       return developed(this.flags);
     }
@@ -106,6 +114,18 @@ export class Journey {
 
   // Cuando el papel se levanta, queda solo la acción de la esquina.
   available(id: string): boolean {
+    if (id.sub(1, 4) === 'Case') {
+      return !this.flags.Shadow && ticket(this.flags) !== undefined;
+    }
+    if (id === 'Shadow') {
+      return !this.flags.Shadow;
+    }
+    if (id === 'Beacon') {
+      return !this.flags.Lit;
+    }
+    if (id === 'Follow') {
+      return !!this.flags.Lit && !this.flags.Beacon;
+    }
     if (id === 'Song' || id === 'Petal1' || id === 'Petal2' || id === 'Petal3') {
       return !this.flags.Petal;
     }
@@ -184,9 +204,43 @@ export class Journey {
     return { line: id, changed: true };
   }
 
+  private checkBag(id: string): Change {
+    const number = ticket(this.flags);
+    if (number === undefined) {
+      return {};
+    }
+    if (id !== `Case${number}`) {
+      return { line: `Mismatch${number}` };
+    }
+    this.flags.Shadow = true;
+    return { line: 'Shadow', changed: true };
+  }
+
+  private beam(): Change {
+    const line = this.flags.Surf ? 'Beacon' : 'Surf';
+    this.flags[line] = true;
+    return { line, changed: true };
+  }
+
   act(id: string): Change {
     if (!this.available(id)) {
       return {};
+    }
+    if (id === 'Shadow') {
+      const key = `Ticket${(this.map.seed % VIGIL.tags) + 1}`;
+      const changed = !this.flags[key];
+      this.flags[key] = true;
+      return { line: key, changed };
+    }
+    if (id.sub(1, 4) === 'Case') {
+      return this.checkBag(id);
+    }
+    if (id === 'Beacon') {
+      this.flags.Lit = true;
+      return { line: 'Lit', changed: true };
+    }
+    if (id === 'Follow') {
+      return this.beam();
     }
     const sign = series(id);
     if (sign) {

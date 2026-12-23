@@ -1,7 +1,9 @@
 // Todas las distancias se validan en las coordenadas de la sala de origen.
 import type { Action, Stage } from 'game/shared/appearances/dream/Stage';
 import { DREAM, VIGIL } from 'game/shared/Config';
+import type { Marks } from 'game/shared/dream/Album';
 import type { Port } from 'game/shared/dream/Map';
+import { litSand, stop } from 'game/shared/dream/Search';
 
 export function at(room: Stage, position: Vector3) {
   for (const [port, frame] of pairs(room.gates)) {
@@ -14,6 +16,15 @@ export function at(room: Stage, position: Vector3) {
     }
   }
   return undefined;
+}
+
+export function onSand(room: Stage, position: Vector3, flags: Marks) {
+  if (!room.sand || !flags.Lit || flags.Beacon) {
+    return false;
+  }
+  const final = room.cf.PointToObjectSpace(room.sand);
+  const p = room.cf.PointToObjectSpace(position).sub(litSand(final, stop(flags)));
+  return p.Y > 0 && p.Y < VIGIL.beamRadius && p.X * p.X + p.Z * p.Z < VIGIL.beamRadius ** 2;
 }
 
 export function onSquare(room: Stage, position: Vector3) {
