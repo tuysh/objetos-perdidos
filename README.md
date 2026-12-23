@@ -1,5 +1,9 @@
 # Objetos Perdidos
 
+La [nueva dirección de exploración](docs/exploracion.md) parte de espacios liminales diseñados a mano. En cada partida cambian las conexiones y las anomalías del sueño.
+
+## Versión jugable actual
+
 Juego de Roblox de exploración y supervivencia ambientado en un **espacio liminal / dreamcore**: un campo de pasto demasiado verde, una casa que siempre está lejos y algo que camina de noche.
 
 Sol (una cosa, nunca "él" ni "ella") perdió 8 objetos y te deja notas pidiéndote que los encuentres. La meta es **sobrevivir noches**: cada una es peor que la anterior, y el récord se guarda. Los 8 objetos son el gran premio, no la única forma de ganar.
