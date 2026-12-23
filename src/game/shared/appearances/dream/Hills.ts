@@ -4,6 +4,7 @@ import { VIGIL } from 'game/shared/Config';
 import * as Coast from './Coast';
 import * as Fence from './Fence';
 import { buildHouse as House } from './House';
+import { pasture } from './Pasture';
 import { oval } from './Porcelain';
 import type { Stage } from './Stage';
 import { witness } from './Witness';
@@ -165,23 +166,5 @@ export function build(s: Stage) {
     const p = pList[i - 1];
     cloud(s, p, i === 3 ? 43 : 57, i === 1 || i === 4);
   }
-  // Pequeñas margaritas en el llano. Unos pétalos angulares bastan.
-  for (let i = 1; i <= 56; i++) {
-    const x = 26 * math.sin(i * 13.17);
-    const z = 24 * math.cos(i * 7.77);
-    if (math.abs(x) < 6) {
-      continue;
-    }
-    const h = 0.28 + 0.12 * math.cos(i);
-    s.box('Stem', x, h / 2, z, 0.07, h, 0.07, Color3.fromRGB(77, 142, 68));
-    for (let k = 1; k <= 2; k++) {
-      s.part(
-        'Petals',
-        new CFrame(x, h, z).mul(CFrame.Angles(0, i + (k * math.pi) / 2, 0)),
-        new Vector3(0.54, 0.07, 0.18),
-        C.paper,
-      );
-    }
-    s.box('Pollen', x, h + 0.06, z, 0.18, 0.08, 0.18, C.butter);
-  }
+  pasture(s);
 }

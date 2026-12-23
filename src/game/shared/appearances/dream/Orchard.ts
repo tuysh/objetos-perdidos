@@ -1,6 +1,7 @@
 import { VIGIL } from 'game/shared/Config';
 import { lane } from 'game/shared/dream/Vigil';
 import { vigil } from 'game/shared/story/Vigil';
+import { tuft } from './Pasture';
 import { chalk, gold, ink, ivory, limb, neon, oval, poppy, turn } from './Porcelain';
 import type { Stage } from './Stage';
 
@@ -9,6 +10,34 @@ const leaves = Color3.fromRGB(61, 119, 55);
 const tip = Color3.fromRGB(151, 179, 54);
 const faded = Color3.fromRGB(222, 208, 166);
 const wood = Enum.Material.Wood;
+
+// La sombra interior une las ramas. Los extremos dejan pasar el azul del cielo.
+function foliage(s: Stage, tipOfBranch: Vector3, angle: number, seed: number, tint: Color3) {
+  const sprig = s.at(new CFrame(tipOfBranch).mul(CFrame.Angles(0, angle, 0)));
+  const moss = Enum.Material.LeafyGrass;
+  const shade = tint.Lerp(Color3.fromRGB(32, 60, 43), 0.42);
+  oval(sprig, 'Crown', new CFrame(0, 0, -0.76), new Vector3(6.84, 3.81, 5.36), shade, moss);
+  for (let j = 0; j < 4; j++) {
+    const a = j * 2.39 + seed;
+    const toe = new Vector3(2.28 * math.sin(a), 1.24 + 1.52 * math.sin(2.581 * a), 1.16 + 1.79 * math.cos(a));
+    const hue = tint.Lerp(tip, 0.19 + 0.22 * math.sin(8.17 * a));
+    const foliage = sprig.at(new CFrame(toe).mul(CFrame.Angles(-0.34 * math.cos(a), a, 0.23 * math.sin(a))));
+    oval(foliage, 'Spray', CFrame.identity, new Vector3(4.71, 2.743, 4.34), hue, moss);
+    oval(
+      foliage,
+      'Leaves',
+      new CFrame(0.813, 0.57, 1.237),
+      new Vector3(2.72, 1.946, 2.16),
+      hue.Lerp(tip, 0.24),
+      moss,
+    );
+    const blade = foliage.at(new CFrame(-1.571, 0.91, 1.08));
+    for (const d of [-1, 1]) {
+      const cf = new CFrame(d * 0.531, 0.137, 0.165).mul(CFrame.Angles(0.257, 0.281, d * 0.66));
+      oval(blade, 'Leaf', cf, new Vector3(0.78, 1.763, 0.452), hue.Lerp(tip, 0.176 * d + 0.26), moss);
+    }
+  }
+}
 
 export function appleTree(s: Stage) {
   const fork = new Vector3(-0.56, 13, 0.71);
@@ -30,16 +59,12 @@ export function appleTree(s: Stage) {
       const twig = b.add(new Vector3(z * j * 3, 2.1 + 1.31 * math.cos(i * j), -x * j * 3));
       limb(s, 'Twig', b.Lerp(a1, 0.31), twig, 0.26, bark, wood);
       const hue = leaves.Lerp(tip, 0.24 + 0.18 * math.sin(i + j) + i * 0.042);
-      oval(s, 'Crown', new CFrame(twig), new Vector3(8.7, 5.7, 8.31), hue, Enum.Material.Grass);
-      oval(
-        s,
-        'Bud',
-        new CFrame(twig.add(new Vector3(x * 3, 1.78, z * 3))),
-        new Vector3(4.6, 4.71, 5.24),
-        hue.Lerp(tip, 0.26),
-        Enum.Material.Grass,
-      );
+      foliage(s, twig, math.pi / 2 - a + j * 0.31, i * 3 + j, hue);
     }
+    const foot = s.at(new CFrame(x * 3.82, 0, z * 3.82));
+    tuft(foot, 0.96 + 0.37 * math.cos(i), i * 3.2);
+    const root = new Vector3(x * 2.93, 0.553, z * 2.93);
+    limb(s, 'Ridge', root, new Vector3(5 * x + z, 0.014, 5 * z - x), 0.374, bark, wood);
     if (i < 5) {
       const p = b.Lerp(a1, 0.25);
       const tag = p.sub(new Vector3(0, 3.71 + (i % 2), 0));
@@ -97,6 +122,9 @@ export function buildOrchard(s: Stage) {
       const z = -i * 4.32 + 1.13 * math.sin(3 * i);
       const h = 0.71 + 0.34 * math.sin(i * 21);
       trail.box('Stalk', x, h / 2, z, 0.059, h, 0.064, leaves);
+      if (i % 3 === 0) {
+        tuft(trail.at(new CFrame(x, 0, z)), 0.62, i, 5);
+      }
       oval(trail, 'Poppy', new CFrame(x, h, z), new Vector3(0.48, 0.35, 0.52), i % 3 === 0 ? chalk : poppy);
     }
   }
