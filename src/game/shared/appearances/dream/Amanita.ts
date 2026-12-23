@@ -1,13 +1,13 @@
 // La base queda en el suelo. Los tres ejemplares comparten las mallas,
 // pero el sombrero, las pupilas y los pliegues responden por separado.
 import { eye } from './GlassEye';
-import { chalk, copper, ink, ivory, joint, limb, oval, poppy, turn } from './Porcelain';
+import { chalk, copper, ink, ivory, joint, limb, oval, turn } from './Porcelain';
 import { gazePatterns, type Pattern } from './Portrait';
 import { Stage } from './Stage';
-import { lamellae, pileus, skin } from './sculpt/Pileus';
+import { lamellae, pileus } from './sculpt/Pileus';
 import { stipe } from './sculpt/Stipe';
 
-const mushroom = Color3.fromRGB(179, 34, 31);
+const mushroom = Color3.fromRGB(195, 32, 27);
 const lamella = Color3.fromRGB(228, 198, 147);
 const pigment = Color3.fromRGB(156, 59, 53);
 
@@ -37,24 +37,50 @@ function root(s: Stage) {
   }
 }
 
-function hood(s: Stage) {
-  oval(s, 'Cap', new CFrame(0.084, 0.23, 0), new Vector3(5.21, 2.84, 4.73), mushroom);
-  oval(s, 'Pileus', new CFrame(0.076, 0.043, 0), new Vector3(5.29, 2.27, 4.82), poppy);
-  oval(s, 'Flesh', new CFrame(0, -0.43, 0), new Vector3(5.17, 0.81, 4.79), lamella);
-  for (let i = 0; i < 29; i++) {
+// En la versión de piezas, las motas y las láminas nacen en la superficie
+// de sus respectivos elipsoides. Se conservan también al inclinar el sombrero.
+const cap = new Vector3(2.64, 1.22, 2.38);
+const flesh = new Vector3(cap.X * 0.912, 0.836, cap.Z * 0.912);
+
+function veil(s: Stage) {
+  const count = 41;
+  for (let i = 0; i < count; i++) {
     const a = i * 2.39996;
-    const p = skin(a, 0.24 + i / 47);
-    if (p.Z > 0 && math.abs(p.X) < 1.37 && p.Y < 1.15) {
+    const t = -0.345 + (1.345 * (i + 0.5)) / count;
+    const w = math.sqrt(1 - t * t);
+    const ray = new Vector3(math.sin(a) * w, t, math.cos(a) * w);
+    const p = ray.mul(cap);
+    if (p.Z > 0 && math.abs(p.X) < 1.41 && p.Y < 0.91) {
       continue;
     }
-    const size = 0.319 + 0.132 * math.sin(i * 7.21);
-    const cf = new CFrame(p).mul(CFrame.Angles(0, a, 0)).mul(CFrame.Angles(0.98 - i / 32, 0, 0));
-    oval(s, 'Velum', cf, new Vector3(size, 0.26, size * 0.91), i % 2 === 0 ? ivory : chalk);
+    const size = 0.336 + 0.146 * math.sin(i * 7.21);
+    const normal = ray.div(cap);
+    const cf = CFrame.lookAt(p, p.add(normal)).mul(CFrame.Angles(0, 0, a));
+    oval(s, 'Velum', cf, new Vector3(size, 0.77 * size, 0.46 * size), i % 2 === 0 ? ivory : chalk);
   }
+}
+
+function hood(parent: Stage) {
+  const red = parent.at(new CFrame(0.066, 0.444, -0.094));
+  oval(red, 'Pileus', CFrame.identity, cap.mul(2), mushroom);
+  veil(red);
+  const base = parent.at(new CFrame(0.066, -0.056, -0.094));
+  oval(base, 'Flesh', CFrame.identity, flesh.mul(2), lamella);
   for (let j = 0; j < 44; j++) {
     const a = (turn * j) / 44;
-    const endPoint = skin(a, 0);
-    limb(s, 'Gill', new Vector3(0, -0.97, 0), endPoint, 0.132, j % 2 === 0 ? lamella : ivory);
+    const ray = new Vector3(math.sin(a), 0, math.cos(a));
+    function edge(t: number) {
+      return ray
+        .mul(t)
+        .sub(Vector3.yAxis.mul(math.sqrt(1 - t * t)))
+        .mul(flesh);
+    }
+    const long = j % 2 === 0;
+    const from = edge(long ? 0.18 : 0.44 + 0.067 * math.sin(14.1 * j));
+    const to = edge(0.979);
+    const cf = CFrame.lookAt(from.Lerp(to, 0.5), to);
+    const size = new Vector3(0.113, long ? 0.559 : 0.407, to.sub(from).Magnitude);
+    oval(base, 'Gill', cf, size, j % 3 === 0 ? lamella : ivory);
   }
 }
 

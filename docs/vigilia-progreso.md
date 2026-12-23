@@ -38,6 +38,10 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
   - En una comprobación geométrica adicional, las entradas, las metas y las acciones se podían alcanzar en una cuadrícula de medio stud. Se revisaron 166 puntos por plano en 002, 119, 032, 064, 167 y 016. Los seis GLB se reimportaron en Blender. Las tres versiones animadas tienen una pista de seis segundos y vuelven a su pose inicial.
   - Se volvió a abrir la copia de `game.rbxlx` con Lune. El arranque de Studio es `DREAM`, con Foto y la firma `Vigilia`. Pendientes en Roblox Studio las colisiones físicas del avatar, los permisos de audio y de mallas, la latencia y el rendimiento en dispositivos reales.
 
+- [x] Comprobar también la versión de piezas de las tres figuras.
+  - En la Cantora, el perfil del sombrero tapaba parte del velo y atravesaba la base clara. `Amanita.ts` ajusta cada mota a la superficie y coloca las láminas bajo el borde. La versión de piezas utiliza 343 partes.
+  - `test-figures` detectó la intersección en la compilación anterior y pasó con el cambio. Se revisaron los ángulos bajo y superior en Blender. Las tres exportaciones para mallas detalladas siguen idénticas. `npm test` volvió a pasar, incluidos el build y la comprobación de ciclos.
+
 ## Cómo retomar
 
 Leer `docs/vigilia-decisiones.md`, comprobar `git status` y ejecutar `npm ci` si faltan dependencias. `npm test` compila ambos places, comprueba ciclos y ejecuta las pruebas en Lune. Abrir `game.rbxlx` para la prueba física en Studio. Usar `game.project.json` para el juego con Rojo.

@@ -123,4 +123,27 @@ end
 
 export(make(true, r.CFrame.identity))
 export(make(false, r.CFrame.identity))
-export(amanita(r.CFrame.identity))
+-- El sombrero de piezas tiene que leerse también desde abajo cuando faltan
+-- permisos de malla. Un radio unitario marca la piel de cada elipsoide.
+local singer = amanita(r.CFrame.identity)
+local hood = singer.head.parent.Paper
+local cap, flesh = hood.Pileus, hood.Flesh
+local function radius(p, point)
+	return (p.CFrame:PointToObjectSpace(point) / (p.Size * 0.5)).Magnitude
+end
+for i = 0, 19 do
+	local t = i / 20
+	local under = r.Vector3.new(t, -math.sqrt(1 - t * t), 0)
+	local point = flesh.CFrame * (flesh.Size * 0.5 * under)
+	assert(radius(cap, point) > 1, "El rojo atraviesa las láminas")
+end
+assert(hood:FindFirstChild("Velum") and hood:FindFirstChild("Gill"))
+for _, p in hood:GetChildren() do
+	if p.Name == "Velum" then
+		assert(math.abs(radius(cap, p.CFrame.Position) - 1) < 0.001, "Mota flotante o enterrada")
+	elseif p.Name == "Gill" then
+		local edge = p.CFrame.Position - p.CFrame.UpVector * (p.Size.Y * 0.5)
+		assert(radius(flesh, p.CFrame.Position) < 1 and radius(flesh, edge) > 1, "Lámina suelta u oculta")
+	end
+end
+export(singer)
