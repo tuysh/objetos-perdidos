@@ -33,6 +33,7 @@ end
 
 function Album:draw()
 	local data,body = self.data,self.body
+	local counter = string.format(Copy.counter,data.count :: number)
 	Ui.keepSelection(self.panel,function()
 		clear(body)
 		Ui.tabs(body,self.panel,tabs,self.tab,function(id)
@@ -52,7 +53,7 @@ function Album:draw()
 				end)
 			end
 			Pages.photo(body,data)
-			Ui.row(body,{ title=Copy.counter:format(data.count), desc=caption(data,self.room), height=85, order=3 })
+			Ui.row(body,{ title=counter, desc=caption(data,self.room), height=85, order=3 })
 			if data.flags.Memory then
 				Ui.row(body,{title=Copy.memory,desc=Story.lines.Memory,height=80,order=4})
 			end
@@ -70,7 +71,7 @@ function Album:draw()
 					dim=not has,order=i+1,height=61,
 				})
 			end
-			Ui.row(body,{title=Copy.counter:format(data.count),desc=if pending then Copy.pending else nil,height=65,order=1})
+			Ui.row(body,{title=counter,desc=if pending then Copy.pending else nil,height=65,order=1})
 		end
 		Ui.row(body,{
 			title=Story.places[self.room],order=20,height=90,

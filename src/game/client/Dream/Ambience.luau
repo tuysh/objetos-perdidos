@@ -40,7 +40,10 @@ function Ambience:enter(name)
 	Lighting.ExposureCompensation = if name=="Pool" then 0.12 else -0.06
 	Lighting.FogStart = if name=="Field" then 123 else 52
 	Lighting.FogEnd = if name=="Field" then 364 elseif name=="Park" then 157 else 225
-	if self.name==name then self:quiet(false) return end
+	if self.name==name then
+		self:quiet(false)
+		return
+	end
 	self.name,self.silent,self.nextHint = name,false,os.clock()+2.5
 	for _,sound in {self.music,self.air} do
 		fade(sound,0)

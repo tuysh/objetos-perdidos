@@ -91,6 +91,7 @@ function Journey:arrive(origin, step)
 			return "Memory"
 		end
 	end
+	return nil
 end
 
 -- Devuelve el relato que se debe mostrar y si hay que replicar un cambio al grupo.
@@ -130,6 +131,7 @@ function Journey:act(id)
 			return id
 		end
 	end
+	return nil
 end
 
 return Journey

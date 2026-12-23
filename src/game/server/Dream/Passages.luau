@@ -9,6 +9,7 @@ function Passages.at(room, position)
 			return room.routes[port]
 		end
 	end
+	return nil
 end
 
 function Passages.onSquare(room, position)

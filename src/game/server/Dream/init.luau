@@ -43,7 +43,10 @@ function Dream.start()
 		World.refresh(rooms,run)
 		local pending = false
 		for item in run.found do
-			if not run.delivered[item] then pending=true break end
+			if not run.delivered[item] then
+				pending = true
+				break
+			end
 		end
 		rooms.Field.actions.Table.prompt.ActionText = Copy.prompt("Table",pending)[1]
 		Events.Update:FireAllClients("Album",run:album())

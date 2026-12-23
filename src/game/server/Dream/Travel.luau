@@ -35,7 +35,10 @@ function Travel:spawn(player)
 	local character = player.Character
 	local body = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root or not body or body.Health<=0 then retry() return end
+	if not root or not body or body.Health<=0 then
+		retry()
+		return
+	end
 	body.Died:Once(retry)
 	state.body,state.root = body,root
 	self:reset(player,state)
@@ -53,6 +56,7 @@ function Travel:ready(player)
 	if state and not state.moving and state.body.Health>0 and state.root.Parent and state.root.Parent==player.Character then
 		return state
 	end
+	return nil
 end
 
 function Travel:confirm(player,serial)

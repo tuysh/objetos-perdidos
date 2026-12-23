@@ -54,7 +54,8 @@ for seed=0,Map.count-1 do
 	assert(not run:act("EnterHouse"))
 	assert(run:act("Table")=="Path" and run.count==8)
 	assert(not run:visible("Latch") and run:visible("LastPath"))
-	assert(run:act("EnterHouse")=="End" and run:act("EnterHouse")=="End")
+	local playerA,playerB = run:act("EnterHouse"),run:act("EnterHouse")
+	assert(playerA=="End" and playerB=="End")
 	assert(run:act("Table")=="Note" and run.count==8)
 end
 print("192 recorridos compartidos, foto antes, entre o después de los otros seis hallazgos.")

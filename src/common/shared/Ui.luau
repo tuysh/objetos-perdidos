@@ -1031,7 +1031,7 @@ function Ui.panel(gui: ScreenGui, title: string, maxSize: Vector2?, opts: ModalO
 	Ui.new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8) }, body)
 	Ui.fit(frame)
 	Ui.modal(frame, opts)
-	return frame, body
+	return frame :: Frame, body :: ScrollingFrame
 end
 
 export type RowOptions = {
