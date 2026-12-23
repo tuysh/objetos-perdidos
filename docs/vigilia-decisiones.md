@@ -8,6 +8,10 @@ El alcance es el capítulo de sueños en la rama de prueba. Se conserva la ident
 - Objetivo de la ampliación. Añadir suelo transitable y escenas con una segunda lectura, manteniendo las distancias de interacción, las conexiones originales y los 192 planos. Las zonas lejanas se ocultan localmente hasta confirmar la llegada a su sala. Las vistas construidas dentro de la sala, como la maqueta del Campo, se conservan.
 - El filtro se puede reducir o apagar para cada jugador. El color, el sonido y el texto se complementan. Todo usa primitivas y audios ya disponibles en el juego.
 
+## Dirección de las miradas
+
+Las tres setas del invernadero presentan el mismo detalle anatómico que las dos apariciones. La humedad del borde del párpado, la corona de pigmento, las fibras y las ramificaciones del blanco se ven de cerca. Los números y las luces de la melodía permanecen legibles. Los ojos de flores, nubes, retratos, maniquí y Eco usan versiones más ligeras según la distancia. Los durmientes tienen los párpados cerrados. La mirada es un recurso visual local. Solo el Vigía evalúa el movimiento y lo hace con la regla de la senda. El resto de las miradas no penaliza al grupo.
+
 ## Anexo de ajuste · a confirmar
 
 | Valor en Config | Valor inicial | Sentido |

@@ -211,6 +211,7 @@ assert(not panel:FindFirstChild("Enter", true))
 run.flags.PoolCorner = true
 album()
 assert(button("Enter"))
+assert(button("Row_5") and button("Row_6"))
 actions.UiTabs("UiTabs", r.Enum.UserInputState.Begin, { KeyCode = keys.ButtonR1 })
 assert(button("Chart"))
 local function nodes()
@@ -228,6 +229,13 @@ for i in layout.links do
 end
 album()
 assert(nodes() == 9)
+for _,id in {"Hall","Pool","Park","School","Gallery","Party","Station","Beach"} do
+	assert(run:act("Print"..id).changed)
+end
+album()
+assert(button("Row_11"))
+click("tab_photo")
+assert(button("Row_7"))
 
 -- Recuperar las ocho notas de Sol, en orden, y la advertencia de la novena cosa.
 local config = req(shared.Config)
@@ -253,7 +261,7 @@ end
 assert(text[1] == story.lines.Count)
 click("tab_memory")
 local view = panel:FindFirstChildWhichIsA("ViewportFrame", true)
-assert(view and not view.Bedroom:FindFirstChild("Lookout"))
+assert(view and not view.Bedroom:FindFirstChild("Lookout") and not view.Bedroom:FindFirstChild("Darkroom"))
 assert((view.Camera.CFrame.Position - rooms.Bedroom.views.Bed.Position).Magnitude < 0.001)
 assert(view.Bedroom:FindFirstChildWhichIsA("BasePart", true).LocalTransparencyModifier == 0)
 click("tab_audio")

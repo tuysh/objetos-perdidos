@@ -2,13 +2,14 @@ import { UserInputService } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
 import { DREAM, LOST_ITEMS } from 'game/shared/Config';
-import { type AlbumData, hasPending, hasPhoto } from 'game/shared/dream/Album';
+import { type AlbumData, complete, hasPending, hasPhoto } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { Remotes } from 'game/shared/Remotes';
 import { album as copy, hint, lines, noteFor, places } from 'game/shared/story/Dream';
 import { audio } from './AudioPage';
 import type { Film } from './Film';
 import type { Mix } from './Mix';
+import { negativesPage, signals } from './Negatives';
 import { chart, photo } from './Pages';
 import type { SoundHints } from './SoundHints';
 
@@ -31,7 +32,7 @@ function caption(data: AlbumData, room: SceneId) {
     return copy.copy;
   }
   if (data.count === DREAM.total - 1 && !data.found.Llave && room !== 'Bedroom') {
-    return lines.Under;
+    return complete(data.flags) ? lines.Under : hint(room, data);
   }
   if (room === 'Bedroom') {
     return copy.home;
@@ -196,6 +197,7 @@ export class Album {
           );
         }
         photo(body, data);
+        signals(body, data);
         Ui.row(body, {
           grow: true,
           title: counter,
@@ -208,6 +210,7 @@ export class Album {
         Ui.row(body, { grow: true, title: copy.memory, description: lines.Memory, height: 87, order: 3 });
       } else if (this.tab === 'chart') {
         chart(body, data, this.room);
+        negativesPage(body, data);
         Ui.row(body, { grow: true, title: copy.chart, description: copy.discovered, height: 91, order: 2 });
       } else {
         objects(body, data, counter);
@@ -218,7 +221,7 @@ export class Album {
           title: places[this.room],
           description: hint(this.room, data),
           height: 105,
-          order: 20,
+          order: this.tab === 'photo' ? 4 : 20,
         });
       }
     });

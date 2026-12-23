@@ -12,6 +12,9 @@ import type { SoundHints } from './SoundHints';
 const sounds: Partial<Record<string, string>> = {
   Lit: 'switch',
   Surf: 'splash',
+  Silver: 'ui.fragment',
+  Gold: 'ui.fragment',
+  Developed: 'whisper',
   Ninth: 'whisper',
   Caught: 'heartbeat',
   Wrong: 'glitch',

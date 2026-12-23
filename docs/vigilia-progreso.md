@@ -19,7 +19,10 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Abrir la pradera, el invernadero y los desvíos.
   - La pradera y los ocho desvíos añaden aproximadamente 77 146 studs² antes de restar obstáculos. El cuarto oscuro suma otros 884. Se conservaron las entradas y el anillo de conexiones.
   - Build y ciclos en verde. En Lune pasaron las llegadas de seis partidas, la interfaz y la ruta en pareja del plano 2. Se revisaron los encuadres de las ocho cámaras en Blender. Pendientes las colisiones físicas y las luces de Studio.
-- [ ] Integrar las pruebas, los negativos y la llave en el álbum compartido.
+- [x] Integrar las pruebas, los negativos y la llave en el álbum compartido.
+  - El álbum explica las dos rutas, guarda los negativos en Caminos y señala qué falta para la llave. Las dos pruebas tienen pistas visuales y audio. El servidor valida también el billete de la Terminal y las pisadas del faro.
+  - Build, ciclos y las pruebas de recorrido, salas, álbum y capítulo en pareja en verde. Las 192 semillas cubren las dos pruebas, las dos series y las combinaciones. Verificar el ritmo de lectura con pantalla pequeña.
+- [ ] Dar una anatomía común a los ojos del capítulo y esculpir las setas en Blender.
 - [ ] Revisar el recorrido, las pruebas y la entrega.
 
 ## Cómo retomar
