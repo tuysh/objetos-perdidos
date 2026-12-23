@@ -88,6 +88,7 @@ function Ambience:approach(pos,doors,unlocked)
 		-- Ignora la puerta por la que acabamos de salir aunque llegue tarde
 		-- por streaming. Alejarse y volver sí permite escucharla otra vez.
 		if self.heard[destination]==nil then
+			Score.prepare(destination)
 			self.heard[destination] = self.arrival~=nil and (part.Position-self.arrival).Magnitude<12
 		end
 		local d = (pos-part.Position).Magnitude

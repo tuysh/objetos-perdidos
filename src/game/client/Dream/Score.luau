@@ -5,6 +5,7 @@ local SoundService = game:GetService("SoundService")
 local Tween = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local Sfx = require(Storage.Common.Sfx)
+local prepare = require(script.Parent.AudioCache)
 local Score = {}
 
 local R = Enum.ReverbType
@@ -94,6 +95,21 @@ function Score.quiet(on)
 	Score.silent = on
 	fade(bed,if on then 0 else 1)
 	if not on and current and not current.playing then play(current) end
+end
+
+function Score.prepare(name)
+	local mix = rooms[name]
+	prepare(mix[2])
+	prepare(mix[4])
+end
+
+function Score.start()
+	-- Una clave por atlas compartido. Aquí también están los pasos y las puertas.
+	prepare("ui.page")
+	prepare("step.wood.1")
+	prepare("voice.eco.1")
+	prepare("amb.hum")
+	Score.prepare("Field")
 end
 
 function Score.enter(name)

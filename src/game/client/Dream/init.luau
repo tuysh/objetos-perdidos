@@ -14,6 +14,7 @@ local Score = require(script.Score)
 local Dream = {}
 
 function Dream.start()
+	Score.start()
 	local gui = Ui.screen("DreamAlbum")
 	gui.DisplayOrder = 12
 	local album = Album.new(gui)
@@ -42,6 +43,7 @@ function Dream.start()
 			enter(a,b)
 		elseif op=="Fade" then
 			captions:clear()
+			Score.prepare(a)
 			director:cross(a,b,c)
 		elseif op=="Stay" then
 			director:release()
