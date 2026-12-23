@@ -37,6 +37,16 @@ local function listen(t,pos)
 		local cue = clues[p.Name]
 		Score.focus(1.86)
 		Sfx.at(p,cue[1],{volume=cue[2],speed=cue[3],min=15,max=52,looped=false})
+		if p.Name=="Reloj" then
+			-- Los dos latidos graves llevan un clic de cuerda para altavoces pequeños.
+			local function tick(speed)
+				if Motion.source==p and p:IsDescendantOf(workspace) then
+					Sfx.at(p,"ui.tick",{volume=0.15,speed=speed,min=15,max=52})
+				end
+			end
+			tick(0.62)
+			task.delay(1/cue[3],tick,0.47)
+		end
 	end
 end
 
