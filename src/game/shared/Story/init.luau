@@ -11,6 +11,7 @@
 --   NpcDialogues   Cartero, Oculista, Los Otros, Visitante
 --   Visions        visión de la luna roja y la carta de amor
 --   WorldCopy      letreros, pasillo, borde del mapa, glitches
+--   Dream          pistas, acciones y álbum del recorrido de exploración
 --   SystemLines    muerte, noches, alcantarilla, victoria, avisos de sistema
 --   EventCopy      nombres y rumores de las cartas del mazo, avisos y votos de los eventos
 --   Endings        textos de los tres finales y de la pantalla de fin de partida
@@ -26,6 +27,7 @@ local Story = {
 	NpcDialogues = require(script.NpcDialogues),
 	Visions = require(script.Visions),
 	WorldCopy = require(script.WorldCopy),
+	Dream = require(script.Dream),
 	SystemLines = require(script.SystemLines),
 	EventCopy = require(script.EventCopy),
 	Endings = require(script.Endings),

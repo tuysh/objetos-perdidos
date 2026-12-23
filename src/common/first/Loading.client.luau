@@ -11,7 +11,7 @@ local TweenService = game:GetService("TweenService")
 local LINES = {
 	"Sol perdió ocho cosas.",
 	"No mires la Luna.",
-	"Tres golpes de pala.",
+	"Una foto rota en dos.",
 	"Eco ya viene.",
 	"La casa sigue igual de lejos.",
 	"Cierra los ojos.",
