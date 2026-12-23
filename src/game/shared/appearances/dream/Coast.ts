@@ -1,6 +1,8 @@
 import * as LP from 'common/shared/LowPoly';
 import { Colors as C } from 'common/shared/Theme';
+import { VIGIL } from 'game/shared/Config';
 import * as Copy from 'game/shared/story/Dream';
+import { oval } from './Porcelain';
 import type { Stage } from './Stage';
 // La carretera bordea el último trozo de hierba. La espuma blanca queda por debajo
 // del camino. Se puede dar un paso al vacío y el servidor se encarga del regreso.
@@ -73,29 +75,45 @@ function road(s: Stage) {
   s.sign(back, Copy.sign.drop, C.ink, Enum.NormalId.Back);
 }
 
+// Cada banco recibe luz blanca arriba y guarda un hueco malva al nivel del mar.
+// Los más próximos se rompen en jirones antes de ocultar la pared del acantilado.
 function banks(s: Stage) {
-  const base = Color3.fromRGB(207, 221, 253);
+  const base = Color3.fromRGB(189, 213, 246);
+  const shadow = Color3.fromRGB(158, 177, 218);
+  const top = Color3.fromRGB(255, 251, 241);
   s.box('CloudSea', 0, -18, 0, 1200, 10, 1200, base).CastShadow = false;
-  for (let i = 0; i <= 1; i++) {
-    function point(x: number, y: number, z: number) {
-      return s.cf.mul(new CFrame(i === 0 ? new Vector3(x, y, z) : new Vector3(z, y, x)));
-    }
-    for (let row = 1; row <= 3; row++) {
-      const step = [20, 36, 62][row - 1];
-      for (let j = -math.ceil(160 / step); j <= math.ceil(135 / step); j++) {
-        const x = j * step;
-        const depth = 111 + step * (row - 0.63) + 6 * math.sin(j * 7.4);
-        const h = -14 + 3 * math.cos(j * 8.93 + row);
-        const col = base.Lerp(C.paper, 0.58 + 0.31 * math.sin(j * 17 + row));
-        const p = s.props('CloudBank', col);
-        p.CastShadow = false;
-        const cf = point(x, h, depth).mul(CFrame.Angles(0, j, 0));
-        LP.blob(cf, new Vector3(1.97 * step, 20 + 5 * math.cos(j), 1.81 * step), p, { openBottom: true });
-        if (row === 1) {
-          LP.blob(cf.mul(new CFrame(-7, 6, 1)), new Vector3(19, 13, 23), p, {
-            detail: 'octa',
-            openBottom: true,
-          });
+  const fringe = s.at(CFrame.identity, 'Banks');
+  function mist(cf: CFrame, w: number, h: number, d: number, tint: Color3) {
+    oval(fringe, 'CloudBank', cf, new Vector3(w, h, d), tint).CastShadow = false;
+  }
+  for (const side of [0, 1]) {
+    const west = side === 0 ? VIGIL.west - 48 : -262;
+    for (const step of [19, 38, 62, 106]) {
+      for (let i = math.floor(west / step); i <= math.ceil(184 / step); i++) {
+        const seed = i * 5.731 + side * 1.93 + step * 0.391;
+        const x = step * (i + 0.16 * math.cos(seed * 4));
+        const depth = 103 + (step / 19) ** 1.49 * 16 + 7 * math.cos(seed * 2.83);
+        const y = -14.6 + 2.47 * math.sin(7.09 * seed);
+        const pos = side === 0 ? new Vector3(x, y, depth) : new Vector3(depth, y, x);
+        const cf = new CFrame(pos).mul(CFrame.Angles(0, seed, 0));
+        const color = base.Lerp(top, 0.368 + 0.24 * math.sin(seed));
+        mist(cf, 2.46 * step, 18.9 + 2.61 * math.cos(seed), 1.94 * step, color);
+        const n = step < 40 ? 4 : 2;
+        for (let j = 0; j < n; j++) {
+          const arm = cf.mul(CFrame.Angles(0, j * 2.4, 0));
+          const puff = arm.mul(new CFrame(0, 6.5 + 1.84 * math.sin(seed * 3.42 + j), 0.58 * step));
+          const tint = color.Lerp(top, 0.55 + 0.39 * math.sin(seed + j * 2.1));
+          mist(
+            puff,
+            (1.14 + 0.32 * math.sin(seed + j)) * step,
+            10.6 + 3.43 * math.cos(seed + j),
+            1.13 * step,
+            tint,
+          );
+        }
+        if (step === 19) {
+          mist(cf.mul(new CFrame(13, 7.32, -4)), 18.61, 5.83, 11.77, shadow.Lerp(top, 0.61));
+          mist(cf.mul(new CFrame(-3, 9.89, 5)), 17.77, 7.61, 14.93, top);
         }
       }
     }
