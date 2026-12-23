@@ -11,7 +11,7 @@
     "check": "node tools/check-imports.mjs",
     "test": "npm run build && npm run check && npm run test:world && npm run test:chapter",
     "test:world": "lune run tools/test-modes && lune run tools/test-trips && lune run tools/test-dreams && lune run tools/test-journey && lune run tools/test-scenes && lune run tools/test-figures && lune run tools/test-relief && lune run tools/test-optics && lune run tools/test-vigils",
-    "test:chapter": "lune run tools/test-chapter 2 0 && lune run tools/test-chapter 119 1 && lune run tools/test-album && lune run tools/test-audio",
+    "test:chapter": "lune run tools/test-chapter 2 0 && lune run tools/test-chapter 119 1 && lune run tools/test-chapter 67 1 photos && lune run tools/test-album && lune run tools/test-audio",
     "format": "biome format --write"
   },
   "devDependencies": {

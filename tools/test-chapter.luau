@@ -89,6 +89,7 @@ local cfg = req(S.Config)
 local args = require("@lune/process").args
 cfg.DREAM.mapId = tonumber(args[1]) or 2
 cfg.DREAM.variant = tonumber(args[2]) or 0
+local pictures = args[3] == "photos"
 local layout = req(S.dream.Map).generateMap(cfg.DREAM.mapId)
 local hall = if layout.routes.Field.line.room == "Hall" then "line" else "stairs"
 local pool = if hall == "line" then "stairs" else "line"
@@ -142,49 +143,79 @@ action(a, "EnterHouse", true)
 assert(not status[a].Finale)
 intent:Fire(a, "Photo")
 assert(status[a].Here == "Field")
+action(a, "Contact", true)
+assert(not status[a].View)
+action(a, "Contact")
+assert(status[a].Line == "Contact" and status[a].View == "Contact" and not status[b].View)
+assert(not next(status[b].Album.flags))
 -- El servidor no acepta un premio, una nota ni un destino enviados por el cliente.
 local timing = req(S.dream.Vigil)
 local v = cfg.VIGIL
 for _, op in { "Feather", "Song", "Petal", "Key" } do
 	intent:Fire(b, op, 1)
 end
-local function march(d)
-	local root = b.Character.PrimaryPart
-	root.CFrame = timing.lane * r.CFrame.new(0, 2.5, -d)
-	root.Position = root.CFrame.Position
-	task.wait(0.125)
-	tick:Fire(0.125)
-end
-task.wait(1)
-march(v.distance)
-assert(not status[b].Album.flags.Feather)
-local function waitFor(wanted, d)
-	for _ = 1, 58 do
-		march(d)
-		if timing.phase(game.Workspace:GetServerTimeNow()) == wanted then
-			return
+local function trial()
+	local function march(d)
+		local root = b.Character.PrimaryPart
+		root.CFrame = timing.lane * r.CFrame.new(0, 2.5, -d)
+		root.Position = root.CFrame.Position
+		task.wait(0.125)
+		tick:Fire(0.125)
+	end
+	task.wait(1)
+	march(v.distance)
+	assert(not status[b].Album.flags.Feather)
+	local function waitFor(wanted, d)
+		for _ = 1, 58 do
+			march(d)
+			-- Para probar dos pasos bajo la mirada hace falta más de un cuarto
+			-- de segundo de la fase, incluso tras usar el visor de la mesa.
+			local now = game.Workspace:GetServerTimeNow()
+			if timing.phase(now) == wanted and timing.phase(now + 0.375) == wanted then
+				return
+			end
+		end
+		error("El Vigía no cambia de fase")
+	end
+	waitFor("Watch", 0)
+	march(1)
+	march(3)
+	assert(status[b].Line == "Caught" and status[a].Line ~= "Caught")
+	assert((timing.lane:PointToObjectSpace(b.Character.PrimaryPart.Position)).Z == 0)
+	task.wait(1)
+	waitFor("Walk", 0)
+	local dist = 0
+	for _ = 1, 160 do
+		if timing.phase(game.Workspace:GetServerTimeNow() + 0.125) == "Walk" then
+			dist += 2
+		end
+		march(dist)
+		if status[a].Album.flags.Feather then
+			break
 		end
 	end
-	error("El Vigía no cambia de fase")
+	assert(status[a].Album.flags.Feather and status[b].Album.flags.Feather)
+	action(a, "Contact")
+	assert(status[a].Line == "ContactDone" and world.Field.Camera:FindFirstChild("Feather", true))
 end
-waitFor("Watch", 0)
-march(1)
-march(3)
-assert(status[b].Line == "Caught" and status[a].Line ~= "Caught")
-assert((timing.lane:PointToObjectSpace(b.Character.PrimaryPart.Position)).Z == 0)
-task.wait(1)
-waitFor("Walk", 0)
-local dist = 0
-for _ = 1, 160 do
-	if timing.phase(game.Workspace:GetServerTimeNow() + 0.125) == "Walk" then
-		dist += 2
-	end
-	march(dist)
-	if status[a].Album.flags.Feather then
-		break
-	end
+if not pictures then
+	trial()
 end
-assert(status[a].Album.flags.Feather and status[b].Album.flags.Feather)
+local function snap(p)
+	if not pictures then
+		return
+	end
+	local id = "Print" .. status[p].Here
+	local other = if p == a then b else a
+	local before = status[other].View
+	action(p, id)
+	assert(status[a].Album.flags[id] and status[b].Album.flags[id] and status[p].View == id)
+	assert(status[other].View == before)
+	-- Repetir una foto no concede una segunda señal.
+	local count = status[p].Album.count
+	action(p, id)
+	assert(status[p].Album.count == count and status[other].View == before)
+end
 walk(b, r.CFrame.new(0, 5, -121))
 tick:Fire(0.12)
 assert(status[b].Line == "Fence")
@@ -199,9 +230,11 @@ action(a, "Lift", true)
 assert(not status[b].Album.flags.Lift)
 action(a, "Lift")
 action(a, "HallCorner")
+snap(a)
 cross(b, pool, "Pool")
 action(b, "Board")
 action(b, "PoolCorner")
+snap(b)
 assert(status[a].Album.flags.PoolCorner and status[b].Album.flags.HallCorner)
 -- La foto se comparte. Cruzarla solo mueve a quien la abre.
 photo(a)
@@ -251,7 +284,8 @@ for i, route in
 do
 	local p = if i % 2 == 0 then a else b
 	visit(p, route[1])
-	if route[1] == "Park" then
+	snap(p)
+	if route[1] == "Park" and not pictures then
 		action(p, "Song", true)
 		assert(not status[p].Song)
 		action(p, "Petal2")
@@ -327,11 +361,22 @@ do
 	action(p, route[3])
 	assert(status[a].Album.found[route[3]] and status[b].Album.found[route[3]], route[3])
 end
+assert(status[a].Album.flags.Feather and status[b].Album.flags.Petal)
+assert(world.Field.Camera:FindFirstChild("Feather", true) and world.Field.Camera:FindFirstChild("Petal", true))
+if pictures then
+	assert(not status[a].Song and not status[b].Song)
+	assert(req(S.dream.Album).developed(status[b].Album.flags))
+end
 -- La última entrega habilita la casa para cada jugador por separado.
 visit(b, "Field")
 action(b, "Table")
 assert(status[a].Album.count == 7)
 photo(a)
+if pictures then
+	local old = status[b].View
+	action(a, "Ninth")
+	assert(status[a].View == "Ninth" and status[b].View == old)
+end
 action(a, "Llave")
 action(a, "Window")
 assert(status[b].Here == "Field")
@@ -358,4 +403,10 @@ intent:Fire(b, "Sync")
 assert(status[b].Album.count == 8)
 action(b, "EnterHouse")
 assert(status[b].Finale)
-print("Capítulo en pareja", cfg.DREAM.mapId, cfg.DREAM.variant, "ocho entregas y dos finales independientes.")
+print(
+	"Capítulo en pareja",
+	cfg.DREAM.mapId,
+	cfg.DREAM.variant,
+	if pictures then "negativos" else "encuentros",
+	"ocho entregas y dos finales independientes."
+)
