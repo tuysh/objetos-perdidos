@@ -82,7 +82,9 @@ function Score.focus(seconds)
 	if Score.silent then return end
 	focus += 1
 	local serial = focus
-	fade(bed,0.42,0.18)
+	-- Con efectos silenciados, una pista visual deja la música intacta.
+	local gain = Mix.level("effects")/100
+	fade(bed,1-0.58*gain,0.18)
 	task.delay(seconds,function()
 		if focus==serial then fade(bed,1,0.96) end
 	end)
