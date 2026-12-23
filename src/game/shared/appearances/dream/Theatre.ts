@@ -63,10 +63,10 @@ function performance(s: Stage) {
     const lamp = scene.box('Spot', side * 7, 14.64, 2, 3.25, 0.42, 3.67, C.butter, false, neon);
     scene.lamp(lamp, side === 1 ? C.sky : C.pink, 28, 2.56, Enum.NormalId.Bottom);
   }
-  const poster = scene.box('Title', 0, 10.24, -6.24, 19.1, 2.46, 0.18, wine);
+  const poster = scene.box('Title', 0, 12.68, -5.22, 19.1, 2.43, 0.18, wine);
   scene.sign(poster, wings.song, ivory, Enum.NormalId.Back);
   for (let j = -6; j <= 6; j++) {
-    oval(scene, 'Bulb', new CFrame(j * 1.49, 8.74, -6.03), new Vector3(0.42, 0.44, 0.41), C.butter, neon);
+    oval(scene, 'Bulb', new CFrame(j * 1.49, 11.18, -5.19), new Vector3(0.42, 0.44, 0.41), C.butter, neon);
   }
   const mic = scene.at(new CFrame(-3.94, 0, 2.6));
   oval(mic, 'Base', new CFrame(0, 0.19, 0), new Vector3(2.19, 0.42, 2.19), ink);
@@ -78,13 +78,29 @@ function performance(s: Stage) {
   scene.box('Table', 1.66, 2, 0, 6.22, 4, 5.48, chalk, true, fabric);
   scene.box('Ribbon', 1.66, 2.8, 0, 6.31, 0.44, 5.54, poppy);
   const cake = scene.detail('EvidenceParty', new CFrame(1.66, 4, 0));
-  cake.box('Cake', 0, 0.78, 0, 4.6, 1.56, 4.3, C.peach);
-  cake.box('Cream', 0, 1.61, 0, 4.79, 0.31, 4.52, ivory);
+  function tier(y: number, height: number, width: number, color: Color3) {
+    const pose = new CFrame(0, y, 0).mul(CFrame.Angles(0, 0, math.pi / 2));
+    cake.part('Layer', pose, new Vector3(height, width, width), color).Shape = Enum.PartType.Cylinder;
+  }
+  tier(0.11, 0.21, 5.32, gold);
+  tier(0.88, 1.42, 4.66, C.peach);
+  tier(0.84, 0.22, 4.71, poppy);
+  tier(1.59, 0.34, 4.81, ivory);
+  for (let j = 0; j < 16; j++) {
+    const angle = (j * math.pi) / 8;
+    oval(
+      cake,
+      'Cream',
+      new CFrame(2.26 * math.cos(angle), 1.51, 2.26 * math.sin(angle)),
+      new Vector3(0.97, 0.73, 0.91),
+      ivory,
+    );
+  }
   for (let n = 0; n < 8; n++) {
     const angle = (n * math.pi) / 4;
-    const candle = cake.at(new CFrame(1.64 * math.sin(angle), 2.71, 1.64 * math.cos(angle)));
-    candle.box('Wax', 0, 0, 0, 0.24, 1.9, 0.24, poppy);
-    oval(candle, 'Flame', new CFrame(0, 1.34, 0), new Vector3(0.33, 0.73, 0.31), C.butter, neon);
+    const candle = cake.at(new CFrame(1.64 * math.sin(angle), 2.52, 1.64 * math.cos(angle)));
+    candle.box('Wax', 0, 0, 0, 0.24, 1.59, 0.24, poppy);
+    oval(candle, 'Flame', new CFrame(0, 1.12, 0), new Vector3(0.33, 0.73, 0.31), C.butter, neon);
   }
   cake.lamp(cake.box('Glaze', 0, 1.78, 0, 0.19, 0.12, 0.19, ivory), C.butter, 12, 1.8);
 }

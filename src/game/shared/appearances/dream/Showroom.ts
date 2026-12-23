@@ -21,6 +21,9 @@ function dress(s: Stage, bride: boolean) {
     oval(s, 'Hand', new CFrame(wrist), new Vector3(0.48, 0.58, 0.29), ivory);
     oval(s, 'Puff', new CFrame(shoulder), new Vector3(1.12, 1.13, 1.01), chalk, fabric);
   }
+  for (let i = 0; i < 5; i++) {
+    oval(s, 'Button', new CFrame(0, 4.91 + i * 0.27, 0.69), new Vector3(0.13, 0.132, 0.14), gold);
+  }
   for (let i = 0; i < 10; i++) {
     const side = s.at(CFrame.Angles(0, (math.pi * i) / 5, 0));
     const pos = new CFrame(0, 1.91, 1.26).mul(CFrame.Angles(-0.32, 0, 0));
@@ -32,6 +35,11 @@ function dress(s: Stage, bride: boolean) {
   oval(s, 'Veil', new CFrame(0, 6.49, -0.94), new Vector3(3.61, 5.56, 1.64), chalk, fabric).Transparency =
     0.36;
   if (bride) {
+    for (let i = 0; i < 16; i++) {
+      const pleat = s.at(CFrame.Angles(0, (i * math.pi) / 8, 0));
+      oval(pleat, 'Hem', new CFrame(0, 0.22, 1.92), new Vector3(0.92, 0.66, 1.22), ivory, fabric);
+      oval(pleat, 'Pearl', new CFrame(0, 0.49, 2.39), new Vector3(0.14, 0.18, 0.12), gold);
+    }
     oval(s, 'Eye', new CFrame(0, 7.96, 0.72), new Vector3(1.49, 0.75, 0.66), ivory, neon);
     oval(s, 'Iris', new CFrame(0, 7.96, 1.02), new Vector3(0.69, 0.7, 0.24), glass);
     oval(s, 'Pupil', new CFrame(0, 7.96, 1.16), new Vector3(0.47, 0.56, 0.17), ink);
