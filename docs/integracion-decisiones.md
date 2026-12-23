@@ -14,3 +14,5 @@
 - Los valores de exploración proceden del capítulo de Luau en `c2ae6e7`. La referencia para las pistas de la casa y las 3:17 es el apartado 16 de [diseño](diseno-loop.md).
 - El capítulo se ofrece primero en el vestíbulo y en Studio. El atributo `StudioMode` permite elegir `normal` o `hard` antes de jugar. Se conserva el inicio en normal de un acceso directo publicado sin datos de viaje. Esta elección sustituye el respaldo anterior de Studio.
 - A confirmar en Studio, Eco habla a 60 studs de la puerta para dar tiempo a leer su frase al subir por la pasarela.
+- Las ocho notas del álbum proceden de `common/shared/Fragments.ts`. Mantienen su orden incluso con entregas en grupo. La advertencia sobre la novena cosa, la placa 204, la piscina cerrada en 1996 y la voz de Eco enlazan el recorrido con los textos de supervivencia.
+- El cierre es individual. La música se desvanece al acercarse a la casa. El efecto de la puerta respeta el volumen de efectos y los tres niveles permanecen al seguir explorando. La página Audio y sus subtítulos son locales a cada jugador.

@@ -6,6 +6,8 @@ import { collectionUi } from 'common/client/CollectionUi';
 import { startNameTags } from 'common/client/NameTags';
 import { startPromptUi } from 'common/client/PromptUi';
 import { startShell } from 'common/client/Shell';
+import { onWorldChanged, readWorld } from 'game/shared/WorldState';
+import { startDream } from './dream/DreamClient';
 import { startCreatureFx } from './fx/CreatureFx';
 import { startEyeTransition } from './fx/EyeTransition';
 import { startGlitches } from './fx/Glitches';
@@ -56,41 +58,60 @@ startSafely('Shell', startShell);
 startSafely('PromptUi', startPromptUi);
 startSafely('NameTags', startNameTags);
 startSafely('Animator', startAnimator);
-startSafely('CollectionUi', () => collectionUi.start());
 
-// Los del juego
-startSafely('Hud', startHud);
-startSafely('Hotbar', startHotbar);
-startSafely('DigInput', startDigInput);
-startSafely('ShopUi', startShopUi);
-startSafely('MapUi', startMapUi);
-startSafely('Beacons', startBeacons);
-startSafely('NoteUi', startNoteUi);
-startSafely('Alarm', startAlarm);
-startSafely('Hallucination', startHallucination);
-startSafely('Vhs', startVhs);
-startSafely('Runner', startRunner);
-startSafely('Border', startBorder);
-startSafely('Moon', startMoon);
-startSafely('DistantHouse', startDistantHouse);
-startSafely('Ambience', startAmbience);
-startSafely('Glitches', startGlitches);
-startSafely('Clouds', startClouds);
-startSafely('FarRing', startFarRing);
-startSafely('Scenery', startScenery);
-startSafely('NightSky', startNightSky);
-startSafely('EyeTransition', startEyeTransition);
-startSafely('DeathScreen', startDeathScreen);
-startSafely('SewerFx', startSewerFx);
-startSafely('DialogueUi', startDialogueUi);
-startSafely('Speech', startSpeech);
-startSafely('VisionUi', startVisionUi);
-startSafely('SolMessages', startSolMessages);
-startSafely('CreatureFx', startCreatureFx);
-startSafely('DawnUi', startDawnUi);
-startSafely('EventCardUi', startEventCardUi);
-startSafely('VoteUi', startVoteUi);
-startSafely('FinalUi', startFinalUi);
-startSafely('SpectateUi', startSpectateUi);
-startSafely('Album', startAlbum);
-startSafely('HardClient', () => HardClient.start()); // solo hace algo si el servidor es de modo difícil
+// El álbum de exploración y la colección de supervivencia comparten la tecla C.
+function startSurvival() {
+  startSafely('CollectionUi', () => collectionUi.start());
+
+  startSafely('Hud', startHud);
+  startSafely('Hotbar', startHotbar);
+  startSafely('DigInput', startDigInput);
+  startSafely('ShopUi', startShopUi);
+  startSafely('MapUi', startMapUi);
+  startSafely('Beacons', startBeacons);
+  startSafely('NoteUi', startNoteUi);
+  startSafely('Alarm', startAlarm);
+  startSafely('Hallucination', startHallucination);
+  startSafely('Vhs', startVhs);
+  startSafely('Runner', startRunner);
+  startSafely('Border', startBorder);
+  startSafely('Moon', startMoon);
+  startSafely('DistantHouse', startDistantHouse);
+  startSafely('Ambience', startAmbience);
+  startSafely('Glitches', startGlitches);
+  startSafely('Clouds', startClouds);
+  startSafely('FarRing', startFarRing);
+  startSafely('Scenery', startScenery);
+  startSafely('NightSky', startNightSky);
+  startSafely('EyeTransition', startEyeTransition);
+  startSafely('DeathScreen', startDeathScreen);
+  startSafely('SewerFx', startSewerFx);
+  startSafely('DialogueUi', startDialogueUi);
+  startSafely('Speech', startSpeech);
+  startSafely('VisionUi', startVisionUi);
+  startSafely('SolMessages', startSolMessages);
+  startSafely('CreatureFx', startCreatureFx);
+  startSafely('DawnUi', startDawnUi);
+  startSafely('EventCardUi', startEventCardUi);
+  startSafely('VoteUi', startVoteUi);
+  startSafely('FinalUi', startFinalUi);
+  startSafely('SpectateUi', startSpectateUi);
+  startSafely('Album', startAlbum);
+  startSafely('HardClient', () => HardClient.start()); // solo hace algo si el servidor es de modo difícil
+}
+
+// El modo se fija una vez, tanto si ya llegó como si todavía se está construyendo la partida.
+function startDestination() {
+  const mode = readWorld('Mode');
+  if (mode === undefined) {
+    return;
+  }
+  waiting.Disconnect();
+  if (mode === 'dream') {
+    startSafely('Dream', startDream);
+  } else {
+    startSurvival();
+  }
+}
+const waiting = onWorldChanged('Mode', startDestination);
+startDestination();

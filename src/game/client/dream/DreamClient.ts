@@ -1,0 +1,146 @@
+import { Players, RunService, Workspace } from '@rbxts/services';
+import { setStepPlayer } from 'common/client/animation/RigAnimation';
+import { screenGui } from 'common/client/ui';
+import { DREAM } from 'game/shared/Config';
+import type { AlbumData } from 'game/shared/dream/Album';
+import type { SceneId } from 'game/shared/dream/Map';
+import { type DreamUpdate, Remotes } from 'game/shared/Remotes';
+import { places } from 'game/shared/story/Dream';
+import { Album } from './Album';
+import { Ambience } from './Ambience';
+import { Captions } from './Captions';
+import { Director } from './Director';
+import { finale } from './Finale';
+import { playStep } from './Footsteps';
+import { Mix } from './Mix';
+import { Motion } from './Motion';
+import { Score } from './Score';
+import { SoundHints } from './SoundHints';
+
+class DreamClient {
+  private readonly mix = new Mix();
+  private readonly score = new Score(this.mix);
+  private readonly hints = new SoundHints();
+  private readonly motion = new Motion(this.score, this.hints);
+  private readonly ambience = new Ambience(this.score, this.hints);
+  private readonly captions = new Captions(this.score, this.hints);
+  private readonly album: Album;
+  private readonly director: Director;
+  private data?: AlbumData;
+  private room?: SceneId;
+  private model?: Model;
+  private home?: Vector3;
+  private last = 0;
+
+  constructor() {
+    const gui = screenGui('DreamAlbum');
+    gui.DisplayOrder = 12;
+    this.album = new Album(gui, this.mix, this.hints, () => this.captions.clear());
+    this.director = new Director(this.album);
+  }
+
+  start() {
+    this.score.start();
+    setStepPlayer(playStep);
+    Remotes.DreamUpdate.onClient((event) => this.handle(event));
+    RunService.Heartbeat.Connect(() => this.tick());
+    // El servidor publica el modo después de montar las salas. Pedir también lo que ocurrió antes de entrar.
+    Remotes.DreamIntent.fireServer('Sync');
+  }
+
+  private enter(room: SceneId, pose: CFrame) {
+    const previous = this.room;
+    this.room = room;
+    this.model = undefined;
+    this.home = undefined;
+    this.captions.clear();
+    this.album.setRoom(room);
+    this.director.release(pose);
+    this.ambience.enter(room, pose);
+    this.motion.clear();
+    if (previous !== room) {
+      this.captions.show(places[room], true);
+    }
+  }
+
+  private handle(event: DreamUpdate) {
+    switch (event.kind) {
+      case 'Album':
+        this.data = event.data;
+        this.album.setData(event.data);
+        break;
+      case 'Here':
+        this.enter(event.room, event.pose);
+        break;
+      case 'Fade':
+        this.captions.clear();
+        this.score.prepare(event.room);
+        this.director.cross(event.room, event.ticket, event.position);
+        break;
+      case 'Stay':
+        this.director.release();
+        this.captions.line('Stay');
+        break;
+      case 'Line':
+        this.motion.show(event.id);
+        if (
+          !this.album.isOpen() &&
+          (this.director.mode !== 'end' || event.id === 'Failed' || event.id === 'Studio')
+        ) {
+          this.captions.line(
+            event.id,
+            event.actor !== undefined && event.actor !== Players.LocalPlayer,
+            this.model,
+          );
+        }
+        break;
+      case 'View':
+        this.motion.show(event.id);
+        this.director.view(event.id, event.pose);
+        break;
+      case 'Finale':
+        this.captions.clear();
+        this.score.quiet(true);
+        finale(this.director, event.threshold, this.mix);
+        break;
+    }
+  }
+
+  private tick() {
+    const now = os.clock();
+    if (!this.room || !this.data || now - this.last < 1 / 30) {
+      return;
+    }
+    this.last = now;
+    this.score.update();
+    const root = Players.LocalPlayer.Character?.FindFirstChild('HumanoidRootPart');
+    if (this.director.mode === 'end' || !root?.IsA('BasePart')) {
+      this.captions.bearing();
+      return;
+    }
+    if (!this.model?.Parent) {
+      const model = Workspace.FindFirstChild('Dream')?.FindFirstChild(this.room);
+      if (!model?.IsA('Model')) {
+        return;
+      }
+      this.model = model;
+      const home = model.GetAttribute('WayBack');
+      this.home = typeIs(home, 'Vector3') ? home : undefined;
+      this.motion.enter(model);
+    }
+    const pos = root.Position;
+    if (this.room === 'Field' && pos.Y < 4 && math.max(pos.X, pos.Z) > 83 && pos.Magnitude < 180) {
+      this.director.fall();
+    }
+    this.motion.update(now, pos, this.data.flags, this.data.count);
+    if (!this.director.mode && !this.album.isOpen()) {
+      this.ambience.approach(pos, this.motion.doors, this.data.count === DREAM.total);
+    }
+    const compass = this.data.found.Brujula && !this.director.mode;
+    this.captions.bearing(pos, compass ? this.home : undefined);
+  }
+}
+
+export function startDream() {
+  new DreamClient().start();
+}
