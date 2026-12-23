@@ -33,7 +33,7 @@ function World.build(run, beds, rng)
 		local s = Stage.new(id,cf,run.map.routes[id],Config.variant or rng:NextInteger(0,1))
 		s.stitch = run.stitch
 		require(Scenes[id])(s,beds)
-		s.model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		s.model.ModelStreamingMode = if id=="Bedroom" then Enum.ModelStreamingMode.Persistent else Enum.ModelStreamingMode.Atomic
 		if s.gates.near then s.model:SetAttribute("WayBack",s.gates.near.Position) end
 		s.parents = {}
 		for key, group in s.details do s.parents[key] = group.Parent end

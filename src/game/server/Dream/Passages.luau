@@ -1,0 +1,30 @@
+-- La autorización siempre se calcula en el marco del cuarto de origen.
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config).DREAM
+local Passages = {}
+
+function Passages.at(room, position)
+	for port, frame in room.gates do
+		local p = frame:PointToObjectSpace(position)
+		if math.abs(p.X)<3.15 and math.abs(p.Z)<=Config.trigger and p.Y>0 and p.Y<8.4 then
+			return room.routes[port]
+		end
+	end
+end
+
+function Passages.onSquare(room, position)
+	if not room.square then return false end
+	local p = room.square:PointToObjectSpace(position)
+	return math.abs(p.X)<2.45 and math.abs(p.Z)<2.45 and p.Y>0 and p.Y<3.9
+end
+
+function Passages.landing(room, port)
+	if not port then return room.spawn end
+	return room.gates[port]*CFrame.new(0,0,-Config.landing)
+end
+
+function Passages.inReach(room, action, position)
+	return action.part:IsDescendantOf(room.model)
+		and (action.part.CFrame.Position-position).Magnitude<=action.radius+0.75
+end
+
+return Passages
