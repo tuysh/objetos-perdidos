@@ -60,8 +60,7 @@ local function step(st, volume: number)
 	local name = "step.grass"
 	if hit then
 		local mat = hit.Material.Name
-		local ground = workspace:FindFirstChild("Ground")
-		if ground and hit.Instance:IsDescendantOf(ground) then
+		if hit.Instance:FindFirstAncestor("Ground") then
 			name = "step.grass"
 		elseif mat == "Wood" or mat == "WoodPlanks" or mat == "Cardboard" then
 			name = "step.wood"

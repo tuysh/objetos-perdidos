@@ -29,6 +29,7 @@ local function height(x, z)
 end
 
 local function meadow(s)
+	local ground = s:at(CFrame.identity,"Ground")
 	local function point(i, j)
 		local x, z = xAxis[i], zAxis[j]
 		return Coast.round(v(x,height(x,z),z))
@@ -43,7 +44,7 @@ local function meadow(s)
 			if j==#zAxis-1 then Coast.cliff(s,e,d) end
 			local y = (a.Y+b.Y+d.Y+e.Y)/4
 			local tint = rgb(103,184,75):Lerp(rgb(181,224,86), math.clamp(0.32+y/37+0.06*math.cos(i+j),0,1))
-			local props = s:props("Meadow",tint)
+			local props = ground:props("Meadow",tint)
 			props.CanCollide, props.CanQuery = true, true
 			LP.slab(s.cf*a,s.cf*b,s.cf*d,1.2,props)
 			props.Color = tint:Lerp(C.mint,0.06)
