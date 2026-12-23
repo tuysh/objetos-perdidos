@@ -374,7 +374,29 @@ for name, room in rooms do
 	end
 end
 arrive("Field")
+local house = rooms.Field.model.House
+local shape = house.BehindGlass
+local function silhouette(visible)
+	for _, piece in shape:GetChildren() do
+		assert(piece.Transparency == (if visible then 0 else 1))
+	end
+end
+silhouette(true)
+root.Position = rooms.Field.threshold * r.Vector3.new(0, 3, 4)
+task.wait(0.18)
+test.services.RunService.Heartbeat:Fire(0.18)
+silhouette(false)
+local door = house.ChapterDoor
+local closedDoor, focus = door:GetPivot(), camera.Focus
+assert(door.Quill and door.Flower and door.Lockset.Keyhole)
+assert(door.Door.CanCollide)
+for _, p in door:GetDescendants() do
+	if p:IsA("BasePart") and p ~= door.Door then
+		assert(not p.CanCollide, p.Name)
+	end
+end
 update:Fire({ kind = "Finale", threshold = rooms.Field.threshold })
+assert(camera.Focus ~= focus)
 assert(not film.Enabled and not gui.DreamFilm.Enabled)
 assert(game.SoundService.DreamEffects.World.Volume == 0 and root.LocalTransparencyModifier == 1)
 for _ = 1, 24 do
@@ -382,7 +404,10 @@ for _ = 1, 24 do
 	test.services.RunService.RenderStepped:Fire(0.15)
 end
 assert(gui.DreamCut.Credits.Visible)
+assert(math.abs(door:GetPivot().LookVector:Dot(closedDoor.LookVector)) < 0.15)
+assert(rooms.Field.threshold:PointToObjectSpace(camera.CFrame.Position).Z < 0)
 arrive("Field")
+assert(door:GetPivot() == closedDoor and camera.Focus == focus)
 assert(not gui.DreamCut:FindFirstChild("Credits"))
 assert(film.Enabled and gui.DreamFilm.Enabled)
 assert(camera.FieldOfView == 75 and root.LocalTransparencyModifier == 0)

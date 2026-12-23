@@ -1,6 +1,8 @@
 import { Colors as C } from 'common/shared/Theme';
 import { WorldCopy } from 'game/shared/story/WorldCopy';
+import { oval } from './Porcelain';
 import type { Stage } from './Stage';
+import { buildDoor } from './Threshold';
 
 // La misma casa al fondo del Campo y al otro extremo de la pasarela.
 // A diferencia de la silueta del modo supervivencia tiene un hueco real en el frente.
@@ -15,8 +17,17 @@ function window(s: Stage, x: number, y: number, z: number, w: number, h: number,
   const pane = s.box('Pane', x, y, z + 0.38, w, h, 0.21, glass, false, lit ? neon : undefined);
   if (lit) {
     s.lamp(pane, C.butter, 16, 1.25, Enum.NormalId.Back);
-    const child = s.box('Watching', x - 1.48, y - 1.2, z + 0.55, 1.94, 3.04, 0.17, C.plum);
-    child.SetAttribute('Watching', true);
+    const shadow = s.at(new CFrame(x - 1.193, y - 1.28, z + 0.532), 'BehindGlass');
+    // La cabeza inclinada y la mano desaparecen juntas al acercarse a la casa.
+    function shade(x: number, y: number, w: number, h: number, angle: number) {
+      const cf = new CFrame(x, y, 0).mul(CFrame.Angles(0, 0, angle));
+      const part = oval(shadow, 'Watching', cf, new Vector3(w, h, 0.084), C.plum);
+      part.SetAttribute('Watching', true);
+    }
+    shade(0, -0.73, 1.68, 1.67, 0);
+    shade(0.14, 0.46, 1.19, 1.38, -0.21);
+    shade(0.52, -0.234, 0.342, 1.31, -0.588);
+    shade(0.784, 0.372, 0.36, 0.463, -0.35);
   }
   s.box('Mullion', x, y, z + 0.67, 0.28, h, 0.27, cream);
   s.box('Mullion', x, y - 0.32, z + 0.67, w, 0.23, 0.27, cream);
@@ -46,14 +57,7 @@ function gable(s: Stage) {
 }
 
 function door(house: Stage) {
-  const door = house.at(CFrame.identity, 'ChapterDoor');
-  door.box('Door', 0, 5.04, 0, 7.08, 9.72, 0.54, Color3.fromRGB(51, 43, 53), true, Enum.Material.Wood);
-  for (const x of [-1.66, 1.66]) {
-    door.box('Panel', x, 5, 0.3, 2.8, 8.76, 0.19, edge);
-    door.box('Inset', x, 5, 0.42, 2.5, 8.44, 0.11, C.plum);
-  }
-  door.box('Plate', 2.78, 4.06, 0.51, 0.66, 1.41, 0.21, C.butter);
-  door.blob('Latch', new Vector3(2.78, 4.23, 0.81), new Vector3(0.74, 0.76, 0.78), C.butter);
+  buildDoor(house);
   for (const x of [-3.78, 3.78]) {
     house.box('Jamb', x, 5, 0, 0.42, 10, 1.29, cream, true);
   }

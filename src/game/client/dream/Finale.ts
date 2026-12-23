@@ -66,9 +66,11 @@ export function finale(director: Director, threshold: CFrame, mix: Mix) {
   const active = director.take('end');
   const camera = Workspace.CurrentCamera;
   const fov = camera?.FieldOfView;
+  const focus = camera?.Focus;
   if (camera) {
     camera.CameraType = Enum.CameraType.Scriptable;
     camera.FieldOfView = 71;
+    camera.Focus = threshold.mul(new CFrame(0, 4.61, -2));
   }
   const { panel, title } = credits(director.gui);
   const veil = director.veil;
@@ -91,7 +93,8 @@ export function finale(director: Director, threshold: CFrame, mix: Mix) {
     creak.Destroy();
     mix.isolate(false);
     panel.Destroy();
-    if (camera && fov !== undefined) {
+    if (camera && fov !== undefined && focus) {
+      camera.Focus = focus;
       camera.FieldOfView = fov;
       camera.CameraType = Enum.CameraType.Custom;
     }
