@@ -45,7 +45,7 @@ Reglas:
 
 ## 2. El proyecto
 
-Juego de Roblox "Cazadores de Objetos Perdidos". La fuente de verdad del diseño es **`docs/diseno-loop.md`** (loop, mazo de eventos, piedad, dificultad noche por noche, economía, muerte, finales, coop, métricas y su anexo de valores): léelo antes de tocar cualquier sistema. Los números van en `Config.ts` con los mismos nombres del anexo. `Objeto Perdido.md` es el documento original (ya superado donde choquen).
+Juego de Roblox "Objetos Perdidos". La fuente de verdad del diseño es **`docs/diseno-loop.md`** (loop, mazo de eventos, piedad, dificultad noche por noche, economía, muerte, finales, coop, métricas y su anexo de valores): léelo antes de tocar cualquier sistema. Los números van en `Config.ts` con los mismos nombres del anexo. `Objeto Perdido.md` es el documento original (ya superado donde choquen).
 
 Otros documentos: `docs/direccion-arte.md` (todo lo visual, sonoro y de controles), `docs/lore.md` (la historia), `docs/modo-dificil.md` (el modo difícil; sus decisiones y su avance están en `docs/modo-dificil-decisiones.md` y `docs/modo-dificil-progreso.md`), `docs/arquitectura.md` (dónde vive cada cosa y cómo se conectan los módulos), `assets/audio/README.md` (audio, créditos y moderación de Roblox).
 

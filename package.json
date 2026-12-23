@@ -1,7 +1,7 @@
 {
   "name": "objetos-perdidos",
   "private": true,
-  "description": "Cazadores de Objetos Perdidos (Roblox), escrito en TypeScript con roblox-ts.",
+  "description": "Objetos Perdidos (Roblox), escrito en TypeScript con roblox-ts.",
   "scripts": {
     "build": "rbxtsc && rojo build game.project.json -o game.rbxlx && rojo build lobby.project.json -o lobby.rbxlx",
     "compile": "rbxtsc",

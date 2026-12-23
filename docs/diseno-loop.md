@@ -1,4 +1,4 @@
-# **Cazadores de Objetos Perdidos — Documento de diseño de juego**
+# **Objetos Perdidos — Documento de diseño de juego**
 
 ## _Loop, eventos, dificultad y finales_
 

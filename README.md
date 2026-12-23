@@ -1,4 +1,4 @@
-# Cazadores de Objetos Perdidos
+# Objetos Perdidos
 
 Juego de Roblox de exploración y supervivencia ambientado en un **espacio liminal / dreamcore**: un campo de pasto demasiado verde, una casa que siempre está lejos y algo que camina de noche.
 

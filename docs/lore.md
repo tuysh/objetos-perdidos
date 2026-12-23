@@ -1,4 +1,4 @@
-# Lore: Cazadores de Objetos Perdidos
+# Lore: Objetos Perdidos
 
 > Este documento es la referencia de la historia para quien escriba textos, diálogos o notas del juego. En el juego la historia nunca se cuenta de forma directa: se insinúa, se contradice y se repite. Aquí sí se cuenta clara, para que todo lo que se escriba sea coherente.
 

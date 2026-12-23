@@ -146,7 +146,7 @@ function caption(
   return textLabel;
 }
 const title = caption(
-  'Cazadores de Objetos Perdidos',
+  'Objetos Perdidos',
   44,
   0.64,
   INK,

@@ -6,7 +6,7 @@ Este documento recoge el criterio con que se toman las decisiones en el juego, p
 
 ## 1. Qué es este juego
 
-"Cazadores de Objetos Perdidos" es un juego de Roblox **liminal y dreamcore**: incómodo y un poco sin sentido, pero **justo y jugable**. Se cava, se vende, se mejora y se devuelven objetos a Sol mientras el hijo caza de noche. El modo difícil le quita la red de seguridad, pero no la justicia: todo ataque se anuncia, todo lo que aprende el hijo se avisa y siempre queda una salida.
+"Objetos Perdidos" es un juego de Roblox **liminal y dreamcore**: incómodo y un poco sin sentido, pero **justo y jugable**. Se cava, se vende, se mejora y se devuelven objetos a Sol mientras el hijo caza de noche. El modo difícil le quita la red de seguridad, pero no la justicia: todo ataque se anuncia, todo lo que aprende el hijo se avisa y siempre queda una salida.
 
 Lo que importa, en este orden:
 1. **Que la mecánica funcione y sea justa** (`docs/diseno-loop.md` §1, pilar 3 «El azar se siente justo», y `docs/modo-dificil.md` §13 «Justicia y anti-trucos»).

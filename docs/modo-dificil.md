@@ -1,4 +1,4 @@
-# **Cazadores de Objetos Perdidos — Modo difícil**
+# **Objetos Perdidos — Modo difícil**
 
 ## _El hijo que aprende: supervivencia sin final_
 
