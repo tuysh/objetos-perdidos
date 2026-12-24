@@ -1,5 +1,5 @@
 -- Las seis plazas del vestíbulo entran a la vez. Las mismas llegadas tienen
--- que servir si dos clientes tardan más en cargar o alguien abandona el grupo.
+-- que servir al reunirse de nuevo o cuando alguien abandona el grupo.
 local r = require("@lune/roblox")
 return function(rt, people, state, hall, play)
 	local game, req, task = rt.game, rt.req, rt.task
@@ -42,7 +42,15 @@ return function(rt, people, state, hall, play)
 	assert(#state[f].Company.Pool == 2 and #state[e].Company.Hall == 4)
 	play.cross(c, "cross", "Hall")
 	assert(state[c].View == "Memory" and state[b].View ~= "Memory" and state[a].Album.flags.Memory)
-	for _, p in people do
+	-- Los que esperan en el cuarto aparecen en Caminos sin dibujar una sala ficticia.
+	local story = req(game.ReplicatedStorage.Game.story.Dream)
+	for i, p in people do
+		if i == 6 then
+			local party = state[p].Company
+			assert(#party.Bedroom == 5 and not state[p].Album.positions.Bedroom)
+			assert(story.chartText(state[p].Album, party):find(story.places.Bedroom .. " · ", 1, true))
+			assert(story.welcome(state[p].Album, #party.Bedroom) == story.album.invite)
+		end
 		play.photo(p)
 	end
 	gathered("Bedroom")

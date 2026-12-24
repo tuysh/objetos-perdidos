@@ -37,6 +37,12 @@ Ajustes técnicos a confirmar en un grupo real de seis personas. `arrivalAngle` 
 
 Cada foto pendiente conserva el letrero local en el álbum, incluso con la llave en la mano o al volver después de los créditos.
 
+### Cuando esperan en el cuarto · a confirmar
+
+El cuarto no tiene un punto en el plano. Las personas que están allí aparecen en la lista de Caminos y junto al botón de la foto familiar se indica cuántas son. Al llegar tarde, si alguien está en el cuarto, la primera frase invita a atravesar la foto. La cuenta excluye al jugador local. Cambia sin reemplazar el botón seleccionado.
+
+Cuando el grupo ha reconstruido la foto familiar y revelado las ocho copias, un negativo marcado con «¿9?» asoma en la esquina de la página. Cada persona que lo mira en el cuarto oscuro conserva la frase en su propio álbum hasta que termina la partida. Se puede abrir la casa sin haberlo visto.
+
 ### El hilo de las pantuflas · a confirmar
 
 En un paso entre dos salas cuelga una pantufla de conejo de la costura rosa. Es la pista visible desde los dos lados. La primera vez que lo atraviesas en el sentido de ida, tu figura retrocede hasta el marco. El hilo le tira de una mano. Se reconocen los colores del pijama, las pantuflas y el peinado. La figura dura `threadTime` de 5,6 segundos, es local y se retira al viajar. Si falta el modelo del personaje, quedan la frase y el dibujo en Caminos.

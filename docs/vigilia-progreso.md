@@ -65,6 +65,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Dejar sitio a los seis jugadores al llegar juntos.
   - `Passages.apart` busca hueco al terminar de cargar. El Campo y el cuarto reciben a los seis en arco. Las cámaras y las puertas respetan las paredes de la sala.
   - Pasaron la compilación, la comprobación de ciclos, `test-album`, las cuatro partidas anteriores y `test-chapter 32 1 friends`. `test-scenes` comprueba el suelo y el espacio en 1 152 llegadas de grupo. La prueba de seis encontró seis posiciones en lugar de una en ambas salas. Revisar la perspectiva y la latencia en Studio.
+- [x] Hacer visible al grupo cuando se reúne en el cuarto.
+  - `Album`, `Pages` y `DreamClient` distinguen la invitación familiar, las otras visitas y la novena foto pendiente. El contador se actualiza sin sustituir el botón elegido.
+  - Compilaron los dos lugares, sin ciclos. Pasaron el cliente y los recorridos de grupo del crítico. El sexto encontró a cinco en el cuarto, vio bajar la cuenta a cuatro, entró, miró la novena, terminó y pudo volver. Falta comprobar las fuentes y la lectura de las pistas en móvil.
 - [ ] Probar las rutas en solitario, en grupo y al llegar tarde.
 
 ## Cómo retomar
