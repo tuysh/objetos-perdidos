@@ -1,10 +1,8 @@
 import { Colors as C } from 'common/shared/Theme';
-import * as Items from 'game/shared/appearances/Items';
 import { DREAM } from 'game/shared/Config';
-import { WorldCopy as Copy } from 'game/shared/story/WorldCopy';
 import * as Gate from './Gate';
 import * as Hills from './Hills';
-import { finishDesk, firstPrint } from './Keepsake';
+import { drawDesk, firstPrint } from './Keepsake';
 import { buildOrchard } from './Orchard';
 import { oval } from './Porcelain';
 import type { Stage } from './Stage';
@@ -132,48 +130,14 @@ function stairwell(s: Stage) {
   Gate.draw(s, 'stairs', new CFrame(40, 1.6, -69.1).mul(CFrame.Angles(0, math.pi, 0)), 'curtain', C.sky);
 }
 
-function tableOfSol(s: Stage) {
-  s.box('Desk', 0, 2.52, 0, 7, 0.38, 3.3, wood, true, Enum.Material.WoodPlanks);
-  s.box('Cloth', 0, 2.73, 0, 3.6, 0.05, 3.36, C.butter);
-  for (const x of [-3, 3]) {
-    for (const z of [-1.26, 1.26]) {
-      s.box('Leg', x, 1.2, z, 0.32, 2.4, 0.32, wood, true, Enum.Material.Wood);
-    }
-  }
-  const plaque = s.box('Drawer', 0, 1.93, 1.61, 3.4, 0.96, 0.3, C.paper);
-  s.sign(plaque, Copy.refuge.sellSign, C.ink, Enum.NormalId.Back);
-  Items.build(
-    'Foto',
-    s.cf.mul(new CFrame(0.9, 2.78, -0.44)).mul(CFrame.Angles(0, math.pi, 0)),
-    1.55,
-    s.parent,
-  );
-  s.part(
-    'Note',
-    new CFrame(-0.65, 2.79, 0).mul(CFrame.Angles(0, 0.27, 0)),
-    new Vector3(1.57, 0.06, 2.1),
-    C.paper,
-  );
-  for (let i = 1; i <= 5; i++) {
-    s.part(
-      'Ink',
-      new CFrame(-0.65, 2.83, 0).mul(CFrame.Angles(0, 0.27, 0)).mul(new CFrame(0, 0, i * 0.23 - 0.8)),
-      new Vector3(1 + (i % 2) * 0.3, 0.02, 0.04),
-      C.inkSoft,
-    );
-  }
-  Items.build('Vela', s.cf.mul(new CFrame(2.83, 2.75, 0.54)), 1.46, s.parent);
-  finishDesk(s);
-  s.action('Table', 0, 3.3, 0.6, 8);
-  s.action('Eco', -8, 2, -2);
-}
-
 export function buildField(s: Stage) {
   Hills.build(s);
   buildOrchard(s);
   clothesline(s);
   stairwell(s);
-  tableOfSol(s);
+  drawDesk(s, true);
+  s.action('Table', 0, 3.3, 0.6, 8);
+  s.action('Eco', -8, 2, -2);
   firstPrint(s);
   s.spawn = s.cf.mul(new CFrame(0, 0, DREAM.fieldSpawn));
 }

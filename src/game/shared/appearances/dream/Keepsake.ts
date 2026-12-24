@@ -1,9 +1,11 @@
 // La foto de prueba no cuenta como negativo. Al volver a la mesa el mismo visor
 // permite comprobar qué ha cambiado con la pluma. Nunca cambia de sala al jugador.
 import { Colors as C } from 'common/shared/Theme';
+import * as Items from 'game/shared/appearances/Items';
 import { VIGIL } from 'game/shared/Config';
 import { lane } from 'game/shared/dream/Vigil';
 import { vigil, wings } from 'game/shared/story/Vigil';
+import { WorldCopy as Copy } from 'game/shared/story/WorldCopy';
 import { chalk, copper, fabric, gold, ink, ivory, limb, neon, oval, poppy, turn } from './Porcelain';
 import { tripod } from './SideRoom';
 import type { Stage } from './Stage';
@@ -12,7 +14,45 @@ const brass = Enum.Material.Metal;
 const thread = Color3.fromRGB(168, 59, 40);
 const oak = Color3.fromRGB(109, 68, 50);
 
-export function finishDesk(s: Stage) {
+const wood = Color3.fromRGB(153, 89, 65);
+
+export function drawDesk(s: Stage, frame: boolean) {
+  s.box('Desk', 0, 2.52, 0, 7, 0.38, 3.3, wood, true, Enum.Material.WoodPlanks);
+  s.box('Cloth', 0, 2.73, 0, 3.6, 0.05, 3.36, C.butter);
+  for (const x of [-3, 3]) {
+    for (const z of [-1.26, 1.26]) {
+      s.box('Leg', x, 1.2, z, 0.32, 2.4, 0.32, wood, true, Enum.Material.Wood);
+    }
+  }
+  const plaque = s.box('Drawer', 0, 1.93, 1.61, 3.4, 0.96, 0.3, C.paper);
+  s.sign(plaque, Copy.refuge.sellSign, C.ink, Enum.NormalId.Back);
+  if (frame) {
+    Items.build(
+      'Foto',
+      s.cf.mul(new CFrame(0.9, 2.78, -0.44)).mul(CFrame.Angles(0, math.pi, 0)),
+      1.55,
+      s.parent,
+    );
+  }
+  s.part(
+    'Note',
+    new CFrame(-0.65, 2.79, 0).mul(CFrame.Angles(0, 0.27, 0)),
+    new Vector3(1.57, 0.06, 2.1),
+    C.paper,
+  );
+  for (let i = 1; i <= 5; i++) {
+    s.part(
+      'Ink',
+      new CFrame(-0.65, 2.83, 0).mul(CFrame.Angles(0, 0.27, 0)).mul(new CFrame(0, 0, i * 0.23 - 0.8)),
+      new Vector3(1 + (i % 2) * 0.3, 0.02, 0.04),
+      C.inkSoft,
+    );
+  }
+  Items.build('Vela', s.cf.mul(new CFrame(2.83, 2.75, 0.54)), 1.46, s.parent);
+  finishDesk(s);
+}
+
+function finishDesk(s: Stage) {
   const desk = s.at(CFrame.identity, 'Heirloom');
   for (const d of [-1, 1]) {
     const panel = desk.at(new CFrame(0, 0, d * 1.64));

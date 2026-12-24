@@ -102,6 +102,10 @@ export function tripod(s: Stage, half: string) {
     const leg = s.at(CFrame.Angles(0, (i * 2 * math.pi) / 3, 0));
     leg.beam('Leg', new Vector3(0, 0, 1.52), new Vector3(0, 3.71, 0), 0.13, ink, Enum.Material.Metal);
   }
+  cameraBody(s, half);
+}
+
+export function cameraBody(s: Stage, half: string) {
   s.box('Body', 0, 4, 0, 2.85, 1.84, 1.56, poppy, true);
   s.box('Band', 0, 3.74, 0, 2.862, 0.39, 1.578, ivory);
   s.box('Flash', 0.81, 5.08, 0, 0.92, 0.44, 0.48, ivory, false, neon);
