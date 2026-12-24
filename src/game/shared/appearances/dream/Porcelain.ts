@@ -4,6 +4,10 @@ import type { Stage } from './Stage';
 
 export const ivory = Color3.fromRGB(251, 244, 216);
 export const chalk = Color3.fromRGB(255, 253, 239);
+// Superficies extensas de la Piscina y la Playa. La tiza queda para las pistas.
+export const enamel = Color3.fromRGB(225, 232, 229);
+export const frosted = Color3.fromRGB(164, 201, 224);
+export const opal = Color3.fromRGB(211, 221, 235);
 export const shade = Color3.fromRGB(174, 178, 186);
 export const lining = Color3.fromRGB(108, 103, 125);
 export const ink = Color3.fromRGB(23, 18, 32);

@@ -3,11 +3,13 @@ import { Colors as C } from 'common/shared/Theme';
 import { litSand } from 'game/shared/dream/Search';
 import * as Copy from 'game/shared/story/Dream';
 import * as Gate from './Gate';
+import { frosted, opal } from './Porcelain';
 import type { Stage } from './Stage';
 import { tide } from './Tide';
 
 const sand = Color3.fromRGB(249, 212, 152);
 const sea = Color3.fromRGB(48, 158, 186);
+const plaster = Color3.fromRGB(232, 227, 214);
 const coral = Color3.fromRGB(213, 88, 83);
 const neon = Enum.Material.Neon;
 
@@ -31,7 +33,7 @@ function hangar(s: Stage) {
       'Curve',
       cf,
       new Vector3(142, 0.75, b.sub(a).Magnitude + 0.19),
-      glass ? C.sky : C.paper,
+      glass ? frosted : plaster,
       true,
       glass ? neon : undefined,
     );
@@ -45,7 +47,7 @@ function hangar(s: Stage) {
     }
     s.box('Wall', 0, 26, dir * 70.5, 126, 53, 1, C.sky, true);
     for (let z = -45; z <= 45; z += 30) {
-      const p = s.box('Glow', dir * 26, 41, z, 4, 0.79, 19, C.moon, false, neon);
+      const p = s.box('Glow', dir * 26, 41, z, 4, 0.79, 19, opal, false, neon);
       s.lamp(p, dir < 0 ? C.sky : C.butter, 60, 1.45, Enum.NormalId.Bottom);
     }
   }
@@ -65,16 +67,16 @@ function hangar(s: Stage) {
 function lighthouse(s: Stage) {
   const t = s.at(new CFrame(12, 0, -58), 'Beacon');
   for (const x of [-6.08, 6.08]) {
-    t.box('Pier', x, 5, 0, 4.87, 10, 16, C.paper, true);
+    t.box('Pier', x, 5, 0, 4.87, 10, 16, plaster, true);
   }
-  t.box('Wall', 0, 5, -6.69, 15, 10, 2, C.paper, true);
+  t.box('Wall', 0, 5, -6.69, 15, 10, 2, plaster, true);
   for (let i = 0; i <= 3; i++) {
     const w = 18 - 1.66 * i;
     LP.bevelBox(
       t.cf.mul(new CFrame(0, 12.5 + 5 * i, 0)).mul(CFrame.Angles(math.pi / 2, 0, 0)),
       new Vector3(w, w, 5),
       w * 0.26,
-      t.props('Tower', i % 2 === 0 ? coral : C.paper),
+      t.props('Tower', i % 2 === 0 ? coral : plaster),
     );
   }
   t.box('Rail', 0, 30.29, 0, 16, 0.65, 16, C.ink);
@@ -128,7 +130,7 @@ export function buildBeach(s: Stage) {
   Gate.draw(s, 'near', new CFrame(-12, 0, 67), 'curtain', C.paper);
   for (const dir of [-1, 1]) {
     s.box('Canvas', -12 + dir * 9, 4.21, 67, 11, 8.42, 0.27, C.mint, true);
-    s.box('Hut', 56, 5.14, dir * 6, 10.54, 10.28, 1, C.paper, true);
+    s.box('Hut', 56, 5.14, dir * 6, 10.54, 10.28, 1, plaster, true);
   }
   s.box('Roof', 56, 10.78, 0, 12, 1, 14, coral, true);
   const sign = s.box('Sign', 56, 11.89, 0, 9, 1.67, 0.35, C.paper);

@@ -1,7 +1,7 @@
 // Los charcos nacen dentro de la taquilla. El vaso de la piscina continúa seco.
 import { Colors as C } from 'common/shared/Theme';
 import { wings } from 'game/shared/story/Vigil';
-import { chalk, fabric, gold, ink, ivory, neon, oval, poppy, shade } from './Porcelain';
+import { enamel, fabric, gold, ink, ivory, neon, oval, poppy, shade } from './Porcelain';
 import { camera, extend, tubes } from './SideRoom';
 import type { Stage } from './Stage';
 
@@ -97,7 +97,7 @@ export function showers(room: Stage, paint: Color3) {
     height: 18,
     paint,
     lining: glaze,
-    floor: chalk,
+    floor: enamel,
     material: Enum.Material.Marble,
   });
   tubes(s, 17.38, [10, 32, 54], 17, C.moon);

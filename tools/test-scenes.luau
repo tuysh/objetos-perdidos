@@ -76,6 +76,27 @@ local function checkRoom(rooms,room)
 	end
 end
 
+-- Dejar margen para los reflejos. Tanto los bancos bajos como las nubes
+-- altas tienen que conservar dos tonos distinguibles sin el filtro.
+local function checkWhites(room,names)
+	local lo,hi={},{}
+	for _,p in room.model:GetDescendants() do
+		local key=p.Name
+		if names[key] and p:IsA("BasePart") then
+			local c=p.Color
+			assert(math.max(c.R,c.G,c.B)<=240/255,room.name.."."..key)
+			-- Luma Rec. 709 de la paleta, antes de la iluminación de Roblox.
+			local y=0.2126*c.R+0.7152*c.G+0.0722*c.B
+			lo[key]=math.min(lo[key] or 1,y)
+			hi[key]=math.max(hi[key] or 0,y)
+		end
+	end
+	for key in names do
+		assert(hi[key],key)
+		if key=="Cloud" or key=="CloudBank" then assert(hi[key]-lo[key]>0.15,key) end
+	end
+end
+
 for i,seed in {2,119,32,64,167,16} do
 	local variant = (i-1)%2
 	local beds = ({1,6,4,2,6,1})[i]
@@ -197,6 +218,11 @@ for i,seed in {2,119,32,64,167,16} do
 	World.refresh(rooms,run)
 	local field = rooms.Field
 	assert(not field.details.Latch.Parent and field.details.LastPath.Parent)
+	if i==1 then
+		checkWhites(field,{Cloud=true,CloudBank=true,CloudSea=true,Wire=true,Picket=true,Gable=true})
+		checkWhites(rooms.Pool,{Deck=true,Window=true,Skylight=true,Floor=true})
+		checkWhites(rooms.Beach,{Curve=true,Glow=true,Tower=true})
+	end
 	assert(not Passages.beyondFence(field,r.Vector3.new(0,4,-109),false))
 	assert(Passages.beyondFence(field,r.Vector3.new(0,4,-112),false))
 	assert(not Passages.beyondFence(field,r.Vector3.new(-112,11,0),true))

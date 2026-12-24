@@ -1,6 +1,7 @@
 import { Colors as C } from 'common/shared/Theme';
 import { sign } from 'game/shared/story/Dream';
 import * as Gate from './Gate';
+import { enamel, frosted, opal } from './Porcelain';
 import { showers } from './Showers';
 import type { Stage } from './Stage';
 
@@ -20,8 +21,8 @@ function bath(s: Stage) {
     s.box('Grout', 0, 0.01, j * 2, 52, 0.02, 0.053, C.moon);
   }
   for (const dir of [-1, 1]) {
-    s.box('Deck', 33 * dir, 2.5, 0, 14, 7, 96, C.paper, true);
-    s.box('Deck', 0, 2.5, 40 * dir, 52, 7, 16, C.paper, true);
+    s.box('Deck', 33 * dir, 2.5, 0, 14, 7, 96, enamel, true);
+    s.box('Deck', 0, 2.5, 40 * dir, 52, 7, 16, enamel, true);
     s.box('Border', 26.55 * dir, 6, 0, 1.24, 0.15, 66, C.rose);
     s.box('Border', 0, 6, 32.55 * dir, 52, 0.15, 1.24, C.rose);
     s.box('Tile', 25.96 * dir, 2.89, 0, 0.1, 5.93, 64, sea);
@@ -102,7 +103,7 @@ function hall(s: Stage) {
   }
   const notice = fence.box('Closed', 0, 5.25, -0.14, 8.9, 1.75, 0.15, C.paper);
   fence.sign(notice, sign.closed, C.rose);
-  s.box('Roof', 0, 33.5, 0, 82, 1, 98, C.paper, true);
+  s.box('Roof', 0, 33.5, 0, 82, 1, 98, enamel, true);
   for (const dir of [-1, 1]) {
     if (dir < 0) {
       s.box('Wall', 40.5 * dir, 19, 0, 1, 28, 96, sea, true);
@@ -110,10 +111,10 @@ function hall(s: Stage) {
     s.box('Wall', 0, 19, 48.5 * dir, 82, 28, 1, tile, true);
     for (let i = -3; i <= 3; i++) {
       const z = i * 14;
-      s.box('Pillar', 39 * dir, 19.5, z, 2.2, 27, 2.4, C.paper, true);
+      s.box('Pillar', 39 * dir, 19.5, z, 2.2, 27, 2.4, enamel, true);
       if (i < 3) {
-        s.box('Window', 39.81 * dir, 22, z + 7, 0.4, 13.72, 11.56, C.sky, false, neon);
-        s.box('Mullion', 39.5 * dir, 22, z + 7, 0.47, 0.6, 12, C.paper);
+        s.box('Window', 39.81 * dir, 22, z + 7, 0.4, 13.72, 11.56, frosted, false, neon);
+        s.box('Mullion', 39.5 * dir, 22, z + 7, 0.47, 0.6, 12, enamel);
       }
     }
     const hook = new CFrame(24 * dir, 11.5, 47.39 * dir);
@@ -129,10 +130,10 @@ function hall(s: Stage) {
     }
   }
   for (let i = -3; i <= 3; i++) {
-    s.box('Beam', 0, 31.75, i * 14, 80, 2.58, 2.4, C.paper);
+    s.box('Beam', 0, 31.75, i * 14, 80, 2.58, 2.4, enamel);
   }
   for (let i = -2; i <= 2; i++) {
-    const glow = s.box('Skylight', 0, 32.82, -7 + 14 * i, 29, 0.49, 10, C.moon, false, neon);
+    const glow = s.box('Skylight', 0, 32.82, -7 + 14 * i, 29, 0.49, 10, opal, false, neon);
     s.lamp(glow, i % 2 === 0 ? C.sky : C.mint, 49, 1.18, Enum.NormalId.Bottom);
   }
 }
