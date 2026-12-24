@@ -2,10 +2,11 @@ import { UserInputService } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
 import { DREAM, LOST_ITEMS } from 'game/shared/Config';
-import { type AlbumData, hasPending, hasPhoto } from 'game/shared/dream/Album';
+import { type AlbumData, hasNegative, hasPending, hasPhoto, type SideRoom } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { Remotes } from 'game/shared/Remotes';
 import { album as copy, countLabel, hint, lines, noteFor, places, signed } from 'game/shared/story/Dream';
+import { wings } from 'game/shared/story/Vigil';
 import { audio } from './AudioPage';
 import type { Film } from './Film';
 import type { Mix } from './Mix';
@@ -64,6 +65,7 @@ export class Album {
   private room: SceneId = 'Field';
   private data?: AlbumData;
   private tab = 'photo';
+  private pinned?: SideRoom;
   private readonly hud: Frame;
   private readonly button: TextButton;
   private readonly panel: Frame;
@@ -117,6 +119,10 @@ export class Album {
     });
   }
 
+  chosen() {
+    return this.pinned;
+  }
+
   isOpen() {
     return this.panel.Visible;
   }
@@ -128,6 +134,9 @@ export class Album {
 
   setData(data: AlbumData) {
     this.data = data;
+    if (this.pinned && !data.flags[`Print${this.pinned}`]) {
+      this.pinned = undefined;
+    }
     this.button.BackgroundColor3 = hasPhoto(data.flags) && !data.found.Foto ? Colors.butter : Colors.paper;
     if (this.panel.Visible) {
       this.draw(data);
@@ -206,16 +215,28 @@ export class Album {
         Ui.row(body, { grow: true, title: copy.memory, description: lines.Memory, height: 87, order: 3 });
       } else if (this.tab === 'chart') {
         chart(body, data, this.room);
-        negativesPage(body, data);
+        negativesPage(body, data, this.pinned, (chosen) => {
+          if (this.data && (!chosen || this.data.flags[`Print${chosen}`])) {
+            this.pinned = chosen;
+            this.draw(this.data);
+          }
+        });
         Ui.row(body, { grow: true, title: copy.chart, description: copy.discovered, height: 91, order: 2 });
       } else {
         objects(body, data, counter);
       }
       if (this.tab === 'photo' || data.count < DREAM.total) {
+        const tips = [hint(this.room, data)];
+        if (this.tab === 'photo') {
+          if (this.room === 'Field' && hasNegative(data.flags)) {
+            tips.push(this.pinned ? string.format(wings.hanging, places[this.pinned]) : wings.firstShot);
+          }
+          tips.push(counter);
+        }
         Ui.row(body, {
           grow: true,
           title: places[this.room],
-          description: this.tab === 'photo' ? `${hint(this.room, data)}\n${counter}` : hint(this.room, data),
+          description: tips.join('\n'),
           height: 88,
           order: this.tab === 'photo' ? 1 : 20,
         });

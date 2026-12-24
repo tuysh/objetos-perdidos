@@ -10,7 +10,7 @@ import { witness } from './Witness';
 
 const sea = Color3.fromRGB(116, 172, 168);
 
-function miniature(s: Stage, id: SideRoom) {
+export function miniature(s: Stage, id: SideRoom) {
   switch (id) {
     case 'Hall': {
       const key = s.at(CFrame.Angles(0, 0, -0.39));
@@ -74,6 +74,16 @@ function miniature(s: Stage, id: SideRoom) {
   }
 }
 
+export function printCard(photo: Stage, id: SideRoom) {
+  const paper = photo.box('Paper', 0, 0, 0, 4.26, 5.37, 0.069, ivory);
+  const matte = photo.box('Matte', 0, 0.43, 0.086, 3.68, 3.76, 0.084, ink);
+  matte.CastShadow = false;
+  const caption = photo.box('Caption', 0, -1.94, 0.091, 3.98, 1.09, 0.084, ivory);
+  photo.sign(caption, places[id], ink, Enum.NormalId.Back);
+  miniature(photo.at(new CFrame(0, 0.46, 0.32)), id);
+  return paper;
+}
+
 export function rail(room: Stage, d: number, sign: Sign) {
   const s = room.at(new CFrame(d * 10.84, 7.09, -17).mul(CFrame.Angles(0, (-d * math.pi) / 2, 0)), 'Rail');
   s.box('String', 0, 1.81, 0, 32, 0.11, 0.096, ink);
@@ -88,12 +98,7 @@ export function rail(room: Stage, d: number, sign: Sign) {
       `Negative${id}`,
       CFrame.Angles(0, 0, 0.037 * math.sin(i * 4.13)).mul(new CFrame(0, -2.61, 0)),
     );
-    photo.box('Paper', 0, 0, 0, 4.26, 5.37, 0.069, ivory);
-    const matte = photo.box('Matte', 0, 0.43, 0.086, 3.68, 3.76, 0.084, ink);
-    matte.CastShadow = false;
-    const caption = photo.box('Caption', 0, -1.94, 0.091, 3.98, 1.09, 0.084, ivory);
-    photo.sign(caption, places[id], ink, Enum.NormalId.Back);
-    miniature(photo.at(new CFrame(0, 0.46, 0.32)), id);
+    printCard(photo, id);
   });
 }
 

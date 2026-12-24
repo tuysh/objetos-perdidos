@@ -16,6 +16,7 @@ import { playStep } from './Footsteps';
 import { Mix } from './Mix';
 import { Motion } from './Motion';
 import { Presence } from './Presence';
+import { PrintGate } from './PrintGate';
 import { Score } from './Score';
 import { Sight } from './Sight';
 import { SoundHints } from './SoundHints';
@@ -25,6 +26,7 @@ class DreamClient {
   private readonly sight = new Sight();
   private readonly presence = new Presence();
   private readonly film = new Film();
+  private readonly gate = new PrintGate();
   private readonly mix = new Mix();
   private readonly score = new Score(this.mix);
   private readonly trials = new Trials(this.score);
@@ -59,6 +61,7 @@ class DreamClient {
 
   private enter(room: SceneId, pose: CFrame) {
     const previous = this.room;
+    this.gate.clear();
     this.sight.enter(room);
     this.room = room;
     this.model = undefined;
@@ -155,6 +158,9 @@ class DreamClient {
       this.motion.enter(model);
       this.presence.enter(model);
       this.trials.enter(model);
+    }
+    if (this.room === 'Field') {
+      this.gate.show(this.model, this.album.chosen());
     }
     const pos = root.Position;
     if (

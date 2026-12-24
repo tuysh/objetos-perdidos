@@ -70,6 +70,17 @@ export function series(id: string) {
   return undefined;
 }
 
+export function hasNegative(flags: Marks) {
+  for (const sign of signs) {
+    for (const id of negatives[sign]) {
+      if (flags[`Print${id}`]) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function developed(flags: Marks) {
   return remaining(flags, 'Feather').isEmpty() && remaining(flags, 'Petal').isEmpty();
 }

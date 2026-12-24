@@ -1,6 +1,17 @@
 // El recuento de las dos señales es independiente de las ocho notas de Sol.
 import * as Ui from 'common/client/ui';
-import { type AlbumData, developed, negatives, remaining, signs } from 'game/shared/dream/Album';
+import { Colors } from 'common/shared/Theme';
+import { miniature } from 'game/shared/appearances/dream/Prints';
+import { Stage } from 'game/shared/appearances/dream/Stage';
+import {
+  type AlbumData,
+  developed,
+  hasNegative,
+  negatives,
+  remaining,
+  type SideRoom,
+  signs,
+} from 'game/shared/dream/Album';
 import { places, signed } from 'game/shared/story/Dream';
 import { exposures as copy, wings } from 'game/shared/story/Vigil';
 
@@ -29,7 +40,7 @@ export function signals(body: ScrollingFrame, data: AlbumData) {
       grow: true,
       order: 5 + i,
       height: 110,
-      title: signed(`${name} · ${total - rest.size()} de ${total}`, data.credits[sign]),
+      title: signed(`${name} · ${wings.film} ${total - rest.size()} de ${total}`, data.credits[sign]),
       description: after.join('\n'),
     });
   });
@@ -38,22 +49,70 @@ export function signals(body: ScrollingFrame, data: AlbumData) {
   }
 }
 
-export function negativesPage(body: ScrollingFrame, data: AlbumData) {
+// Una copia del relieve del cuarto oscuro. Ninguna sala completa ni código
+// de interacción entra en estos visores, incluso con la serie entera.
+function preview(parent: GuiObject, id: SideRoom) {
+  const viewport = Ui.make(
+    'ViewportFrame',
+    {
+      Name: 'Negative',
+      Size: UDim2.fromOffset(78, 78),
+      AnchorPoint: new Vector2(0.5, 0),
+      Position: new UDim2(1, -66, 0, 8),
+      BackgroundColor3: Colors.night,
+      BorderSizePixel: 0,
+      Ambient: Colors.paperDim,
+      LightColor: Colors.butter,
+      LightDirection: new Vector3(0.4, -1, -0.4),
+    },
+    parent,
+  );
+  Ui.round(viewport, 4);
+  viewport.CurrentCamera = Ui.make('Camera', { FieldOfView: 40, CFrame: new CFrame(0, 0, 5.3) }, viewport);
+  const sheet = new Stage(id, CFrame.identity, {}, 0, 0);
+  miniature(sheet, id);
+  sheet.model.Parent = viewport;
+}
+
+export function negativesPage(
+  body: ScrollingFrame,
+  data: AlbumData,
+  selected: SideRoom | undefined,
+  pin: (id?: SideRoom) => void,
+) {
   let order = 3;
-  Ui.row(body, { grow: true, title: wings.film, description: wings.negativeHelp, order, height: 83 });
+  Ui.row(body, {
+    grow: true,
+    title: wings.film,
+    description: hasNegative(data.flags) ? wings.negativeHelp : wings.unexposed,
+    order,
+    height: 98,
+  });
   for (const sign of signs) {
     for (const id of negatives[sign]) {
       const key: keyof typeof copy = `Print${id}`;
       if (!data.flags[key]) {
         continue;
       }
-      Ui.row(body, {
+      const chosen = selected === id;
+      const name = `Hang${id}`;
+      const frame = Ui.row(body, {
         grow: true,
         order: ++order,
-        title: signed(places[id], data.credits[key]),
-        description: copy[key],
-        height: 84,
+        title: places[id],
+        description: signed(copy[key], data.credits[key]),
+        height: 145,
+        action: {
+          name,
+          text: chosen ? wings.takeDown : wings.hang,
+          color: chosen ? Colors.butter : Colors.mint,
+          onClick: () => pin(chosen ? undefined : id),
+        },
       });
+      const button = frame.FindFirstChild(name) as TextButton;
+      button.AnchorPoint = new Vector2(1, 0);
+      button.Position = new UDim2(1, -10, 0, 95);
+      preview(frame, id);
     }
   }
 }
