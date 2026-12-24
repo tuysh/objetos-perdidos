@@ -128,9 +128,6 @@ export class Journey {
     if (id === 'Follow') {
       return !!this.flags.Lit && !this.flags.Beacon;
     }
-    if (id === 'Song' || id === 'Petal1' || id === 'Petal2' || id === 'Petal3') {
-      return !this.flags.Petal;
-    }
     if (this.needs.has(id) || id === 'Ninth' || id === 'Llave' || id === 'Window' || id === 'EnterHouse') {
       return this.visible(id);
     }

@@ -79,6 +79,9 @@ class DreamClient {
   private handle(event: DreamUpdate) {
     switch (event.kind) {
       case 'Album':
+        if (event.cue) {
+          this.motion.show(event.cue);
+        }
         this.data = event.data;
         this.album.setData(event.data);
         break;
@@ -94,6 +97,9 @@ class DreamClient {
         this.director.release();
         this.captions.line('Stay');
         break;
+      case 'Lane':
+        this.trials.crossing = event.active;
+        break;
       case 'Song':
         this.trials.listen(event.notes, event.start);
         break;
@@ -101,19 +107,14 @@ class DreamClient {
         this.trials.key(event.id, event.index);
         break;
       case 'Line':
-        if (event.id === 'Wrong' || event.id === 'Petal') {
+        if (event.id === 'Wrong') {
           this.trials.stop();
         }
-        this.motion.show(event.id);
         if (
           !this.album.isOpen() &&
           (this.director.mode !== 'end' || event.id === 'Failed' || event.id === 'Studio')
         ) {
-          this.captions.line(
-            event.id,
-            event.actor !== undefined && event.actor !== Players.LocalPlayer,
-            this.model,
-          );
+          this.captions.line(event.id, false, this.model);
         }
         break;
       case 'View':
@@ -171,12 +172,13 @@ class DreamClient {
     const face = pos.add(new Vector3(0, 1.42, 0));
     const view = Workspace.CurrentCamera?.CFrame.Position ?? face;
     const target = this.director.mode === 'view' ? view : face;
-    this.presence.update(target, this.data.flags, note);
+    this.presence.update(target, this.data.flags, note, this.trials.active());
     this.motion.update(now, pos, this.data.flags, this.data.count, view, target);
     if (!this.director.mode && !this.album.isOpen()) {
       this.ambience.approach(pos, this.motion.doors, this.data.count === DREAM.total);
     }
-    const compass = this.data.found.Brujula && !this.director.mode;
+    const compass =
+      this.data.found.Brujula && !this.director.mode && !this.album.isOpen() && !this.trials.showing();
     this.captions.bearing(pos, compass ? this.home : undefined);
   }
 }

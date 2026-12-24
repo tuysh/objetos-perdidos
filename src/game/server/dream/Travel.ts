@@ -1,7 +1,7 @@
 // El jugador confirma que ya ve suelo. El servidor elige la salida y concede el hallazgo al llegar.
 import { PhysicsService, Players, Workspace } from '@rbxts/services';
 import type { Stage } from 'game/shared/appearances/dream/Stage';
-import { DREAM } from 'game/shared/Config';
+import { DREAM, VIGIL } from 'game/shared/Config';
 import { hasPhoto } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { Remotes } from 'game/shared/Remotes';
@@ -197,13 +197,15 @@ export class Travel {
     const change = this.run.signal(id);
     if (change.changed) {
       this.onChange(change.line, player);
+    } else {
+      update.fireClient(player, { kind: 'Line', id: id === 'Petal' ? 'PetalEcho' : 'FeatherEcho' });
     }
   }
 
   // La única entrada es un prompt de la sala actual, ya validado por Chapter.
   play(player: Player, id: string) {
     const visitor = this.ready(player);
-    if (visitor?.room !== 'Park' || this.run.flags.Petal) {
+    if (visitor?.room !== 'Park') {
       return false;
     }
     const now = Workspace.GetServerTimeNow();
@@ -218,6 +220,7 @@ export class Travel {
     const key = tonumber(id.sub(6)) ?? 0;
     const result = Trials.answer(visitor, key, now);
     if (result === 'Petal') {
+      update.fireClient(player, { kind: 'Key', id: key, index: VIGIL.melodySize });
       this.reward(player, 'Petal');
     } else if (result === 'Next') {
       update.fireClient(player, { kind: 'Key', id: key, index: visitor.echo?.index ?? 0 });
@@ -229,7 +232,15 @@ export class Travel {
 
   private watch(player: Player, state: Traveler, field: Stage, grounded: boolean) {
     const p = field.cf.PointToObjectSpace(state.root.Position);
+    const previous = state.crossing;
     const change = Trials.cross(state, p, grounded, Workspace.GetServerTimeNow());
+    const active = state.crossing !== undefined;
+    if ((previous !== undefined) !== active) {
+      update.fireClient(player, { kind: 'Lane', active });
+      if (previous && previous.depth > 0 && !change?.won) {
+        update.fireClient(player, { kind: 'Line', id: 'LostLane' });
+      }
+    }
     if (change?.reset) {
       place(state, field.cf.mul(change.reset));
       state.after = os.clock() + DREAM.reentry;
@@ -297,7 +308,7 @@ export class Travel {
         update.fireClient(player, { kind: 'Line', id: 'Fence' });
       } else if (step) {
         task.spawn(() => this.move(player, step));
-      } else if (state.room === 'Field' && !this.run.flags.Feather && pos.X < -59) {
+      } else if (state.room === 'Field' && (state.crossing !== undefined || pos.X < -59)) {
         this.watch(player, state, room, grounded);
       } else if (grounded && Passages.onSand(room, pos, this.run.flags)) {
         discover(player, room, 'Follow');

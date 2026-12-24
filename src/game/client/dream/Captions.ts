@@ -1,4 +1,4 @@
-// Los compañeros leen el hallazgo. Solo lo oye quien lo activó.
+// Las pistas personales no compiten con el progreso que llega por el álbum.
 import { Workspace } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import * as Sfx from 'common/shared/Sfx';
@@ -22,6 +22,8 @@ const sounds: Partial<Record<string, string>> = {
   Wrong: 'glitch',
   Petal: 'ui.fragment',
   Feather: 'ui.fragment',
+  PetalEcho: 'ui.page',
+  FeatherEcho: 'ui.page',
   Eco: 'voice.eco',
   House: 'voice.eco',
   Note: 'ui.page',

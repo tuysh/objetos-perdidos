@@ -125,7 +125,7 @@ export class Presence {
     this.last = 0;
   }
 
-  update(target: Vector3, flags: Marks, note?: Vector3) {
+  update(target: Vector3, flags: Marks, note?: Vector3, playing = false) {
     const actor = this.actor;
     if (!actor) {
       return;
@@ -136,7 +136,7 @@ export class Presence {
       return;
     }
     this.last = time;
-    const calm = (actor.isAngel ? flags.Feather : flags.Petal) === true;
+    const calm = !playing && (actor.isAngel ? flags.Feather : flags.Petal) === true;
     const active = actor.isAngel ? phase(time) === 'Watch' : note !== undefined;
     pose(actor, time, note ?? target, calm, active);
     this.choir.forEach((f, i) => {

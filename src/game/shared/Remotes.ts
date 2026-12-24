@@ -188,11 +188,12 @@ export type SewerUpdate =
 // El cliente del capítulo confirma una carga. Los destinos y los hallazgos los calcula el servidor.
 export type DreamIntent = 'Sync' | 'Photo' | 'Ready' | 'Stay' | 'Lobby';
 export type DreamUpdate =
-  | { kind: 'Album'; data: AlbumData }
+  | { kind: 'Album'; data: AlbumData; cue?: string }
   | { kind: 'Here'; room: SceneId; pose: CFrame }
   | { kind: 'Fade'; room: SceneId; ticket: number; position: Vector3 }
   | { kind: 'Stay' }
-  | { kind: 'Line'; id: string; actor?: Player }
+  | { kind: 'Line'; id: string }
+  | { kind: 'Lane'; active: boolean }
   | { kind: 'View'; id: string; pose: CFrame; focus: Vector3 }
   | { kind: 'Song'; notes: number[]; start: number }
   | { kind: 'Key'; id: number; index: number }

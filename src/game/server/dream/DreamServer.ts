@@ -84,9 +84,11 @@ class Chapter {
     if (tablePrompt) {
       tablePrompt.ActionText = promptText('Table', hasPending(this.run))[0];
     }
-    update.fireAll({ kind: 'Album', data: this.run.album() });
+    // Todos ven el reflejo caminar y el haz moverse. La pista en primera persona
+    // solo se lee donde se activó, sin borrar el billete de otro viajero.
+    update.fireAll({ kind: 'Album', data: this.run.album(), cue: line });
     if (line) {
-      update.fireAll({ kind: 'Line', id: line, actor });
+      update.fireClient(actor, { kind: 'Line', id: line });
     }
     const view = this.rooms.Bedroom.views.Bed;
     if (line === 'Memory' && view) {
