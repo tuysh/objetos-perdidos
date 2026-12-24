@@ -24,10 +24,14 @@ Si invitas a alguien a jugar por primera vez, deja que elija su ruta antes de en
 
 ## Comparar el estilo y la visibilidad
 
+Prueba primero con **Álbum → Ajustes → Luz de día** en Media. Mantén fijo el brillo de la pantalla.
+
 1. Desde la mesa, encuadra a Eco a contraluz. En **Álbum → Ajustes → Filtro de sueño**, compara Foto, Suave, VHS 99 y Apagado. Cierra el álbum entre cambios. Comprueba las costuras de Eco, el cielo, los negros y los brillos del visor. Las líneas de la cinta deben quedar detrás del texto.
 2. Repite con gráficos bajos y altos. Al cambiar de sala debe conservarse el filtro elegido. Comprueba los blancos junto a la Piscina y los párpados de las setas en el invernadero. Los avisos y los números deben seguir legibles.
 3. Mira hacia el horizonte desde el acantilado y desde la casa. No deben verse otros escenarios, carteles o luces. Cruza una puerta de ida y vuelta. Las cosas que estaban allí deben seguir en su sitio. En dos clientes, comprobad que uno pueda seguir viendo el Campo mientras el otro mira el Parque.
 4. Si las mallas editables están disponibles, compara la silueta al llegar y tras unos segundos. Las alas, la ropa y las facciones deben mantenerse en su sitio. Si el dispositivo usa la versión de piezas, comprueba que los ojos sigan al visor y que las dos pruebas se puedan terminar.
+5. En el letrero de la carretera, compara Media, Baja y Alta sin girar la cámara. Deben distinguirse el horizonte, las sombras entre las nubes y la malla de la valla. En la casa, comprueba que se vean las franjas de madera de la pasarela. En la Piscina, busca las juntas junto a las ventanas. En la Playa, sigue el haz del faro contra el techo.
+6. Con dos clientes, elige Baja y Apagado solo en uno. Pasa por el Parque y la Terminal. Allí debe conservarse la luz propia de cada sala. Al volver al Campo, también después de los créditos, el primer cliente debe mantener Baja y el segundo, Media. Prueba con móvil y monitor.
 
 <details>
 <summary>Ruta de principio a fin para el mapa 002, variante 0. Contiene soluciones.</summary>

@@ -140,7 +140,17 @@ local hallLight = assert(rooms.Hall.model:FindFirstChildWhichIsA("Light", true))
 hallLight.Enabled = true
 local plaque = assert(rooms.Hall.model:FindFirstChildWhichIsA("SurfaceGui", true))
 plaque.Enabled = true
-local baseSpecular = game.Lighting.EnvironmentSpecularScale
+-- En una plantilla de Studio se puede superponer un segundo halo al del álbum.
+local lighting = game.Lighting
+local baseSpecular = lighting.EnvironmentSpecularScale
+local baseDiffuse = lighting.EnvironmentDiffuseScale
+local sky = part("Sky", "Sky", lighting)
+sky.SunAngularSize = 21
+local bloom = part("BloomEffect", "Bloom", lighting)
+local rays = part("SunRaysEffect", "SunRays", lighting)
+local custom = part("BloomEffect", "Custom", lighting)
+local disabled = part("SunRaysEffect", "SunRays", lighting)
+bloom.Enabled, rays.Enabled, custom.Enabled, disabled.Enabled = true, true, true, false
 req(client.DreamClient).startDream()
 assert(last == "Sync")
 local update = game.ReplicatedStorage.Remotes.DreamUpdate.OnClientEvent
@@ -507,11 +517,33 @@ click("tab_audio")
 local film = game.Lighting.DreamFilmColorCorrectionEffect
 local glow = game.Lighting.DreamFilmBloomEffect
 local lens = game.Lighting.DreamFilmDepthOfFieldEffect
+local function checkLight(name, offset)
+	local base = ({ Field = -0.50, Beach = -0.36, Pool = -0.28 })[name]
+	local exposure = if base then base + (offset or 0) else -0.06
+	assert(math.abs(lighting.ExposureCompensation - exposure) < 0.001, name)
+	assert(math.abs(lighting.Brightness - (if name == "Field" then 1.65 else 1.1)) < 0.001, name)
+	local templateEnabled = base == nil
+	assert(bloom.Enabled == templateEnabled and rays.Enabled == templateEnabled)
+	assert(custom.Enabled and not disabled.Enabled and lighting:FindFirstChildOfClass("Sky") == sky)
+	if base then
+		assert(sky.SunAngularSize == 11 and lighting.EnvironmentDiffuseScale <= 0.221)
+		assert(film.Brightness <= 0 and glow.Intensity <= 0.056 and glow.Size == 14 and glow.Threshold > 1.8)
+	else
+		assert(sky.SunAngularSize == 21 and lighting.EnvironmentDiffuseScale == baseDiffuse)
+		assert(glow.Size == 27 and math.abs(glow.Threshold - 1.34) < 0.001)
+	end
+end
 local full = film.Saturation
 local glint = game.Lighting.EnvironmentSpecularScale
 assert(glint > baseSpecular)
 assert(film.Enabled and glow.Enabled and lens.Enabled and gui.DreamFilm.Enabled)
 assert(lens.NearIntensity == 0 and full > 0)
+checkLight("Field")
+local dayButton = button("Daylight")
+assert(dayButton.Text == story.album.medium)
+click("Daylight")
+assert(button("Daylight") == dayButton and dayButton.Text == story.album.low)
+checkLight("Field", -0.25)
 click("Film")
 assert(button("Film").Text == story.album.soft and film.Saturation == full / 2)
 assert(math.abs(game.Lighting.EnvironmentSpecularScale - (baseSpecular + glint) / 2) < 0.001)
@@ -527,6 +559,10 @@ click("Film")
 assert(not scan.Visible and game.Lighting.EnvironmentSpecularScale == baseSpecular)
 assert(not film.Enabled and not glow.Enabled and not lens.Enabled and not gui.DreamFilm.Enabled)
 assert(button("Film").Text == story.album.off)
+checkLight("Field", -0.25)
+click("Daylight")
+assert(dayButton.Text == story.album.high and not film.Enabled)
+checkLight("Field", 0.18)
 click("Film")
 assert(film.Enabled and film.Saturation == full and button("Film").Text == story.album.rich)
 click("ToggleHints")
@@ -540,6 +576,10 @@ for _, channel in { "music", "air", "effects" } do
 	assert(button("Volume_" .. channel).Level.Text:find(" 25 %%"))
 end
 click("ResetSound")
+checkLight("Field", 0.18)
+click("Daylight")
+assert(dayButton.Text == story.album.medium)
+checkLight("Field")
 click("music_down")
 assert(game.SoundService.DreamAmbience.Music.Volume == 0.75)
 actions.UiBack("UiBack", r.Enum.UserInputState.Begin)
@@ -597,6 +637,7 @@ camera.ViewportSize = r.Vector2.new(1280, 720)
 local tones = {}
 for name, room in rooms do
 	arrive(name)
+	checkLight(name)
 	assert(film.Enabled and not scan.Visible and lens.NearIntensity == 0)
 	tones[name] = { tint = film.TintColor, saturation = film.Saturation, focus = lens.FocusDistance }
 	assert((game.Workspace:FindFirstChild("Gardener") ~= nil) == (name == "Park"))
@@ -623,28 +664,33 @@ end
 assert(tones.Pool.tint == tones.Beach.tint and tones.Park.tint == tones.Station.tint)
 assert(tones.Pool.tint ~= tones.Park.tint and tones.Field.tint ~= tones.Hall.tint)
 assert(tones.Field.focus > tones.Hall.focus)
-local function switchFilm(label)
+local function switchSetting(control, label)
 	key(keys.C)
 	changed[panel].Visible:Fire()
 	click("tab_audio")
-	click("Film")
-	assert(button("Film").Text == label)
+	click(control)
+	assert(button(control).Text == label)
 	actions.UiBack("UiBack", r.Enum.UserInputState.Begin)
 	changed[panel].Visible:Fire()
 end
-switchFilm(story.album.soft)
+switchSetting("Film", story.album.soft)
 arrive("Pool")
 assert(not rooms.Field.model:FindFirstChild("Pinned"))
 assert(film.Saturation == tones.Pool.saturation / 2 and not scan.Visible)
-switchFilm(story.album.tape)
+switchSetting("Daylight", story.album.low)
+checkLight("Pool", -0.25)
+switchSetting("Film", story.album.tape)
+checkLight("Pool", -0.25)
 arrive("Park")
+checkLight("Park")
 assert(film.TintColor == r.Color3.fromRGB(255, 245, 235) and not glow.Enabled)
 assert(gui.DreamFilm.Scanlines == scan and scan.Visible)
-switchFilm(story.album.off)
+switchSetting("Film", story.album.off)
 arrive("Field")
+checkLight("Field", -0.25)
 assert(not film.Enabled and not glow.Enabled and not lens.Enabled and not gui.DreamFilm.Enabled)
 assert(game.Lighting.EnvironmentSpecularScale == baseSpecular)
-switchFilm(story.album.rich)
+switchSetting("Film", story.album.rich)
 assert(film.TintColor == tones.Field.tint and not scan.Visible and glow.Enabled)
 assert(game.SoundService.DreamAmbience.Music.Volume == 0.75)
 -- La orientación de la casa no sustituye al letrero de una cámara local sin revelar.
@@ -652,6 +698,7 @@ run.flags.PrintBeach = nil
 run.count = 7
 album()
 arrive("Beach")
+checkLight("Beach", -0.25)
 key(keys.C)
 changed[panel].Visible:Fire()
 assert(not button("Photo"):FindFirstChild("ExtraPrint"))
@@ -718,6 +765,7 @@ assert(not film.Enabled and not gui.DreamFilm.Enabled and game.Lighting.Environm
 assert(math.abs(door:GetPivot().LookVector:Dot(closedDoor.LookVector)) < 0.15)
 assert(rooms.Field.threshold:PointToObjectSpace(camera.CFrame.Position).Z < 0)
 arrive("Field")
+checkLight("Field", -0.25)
 assert(door:GetPivot() == closedDoor and camera.Focus == focus)
 assert(not gui.DreamCut:FindFirstChild("Credits"))
 assert(film.Enabled and gui.DreamFilm.Enabled)

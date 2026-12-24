@@ -88,6 +88,34 @@ function volume(body: ScrollingFrame, mix: Mix, key: Channel, order: number) {
   return refresh;
 }
 
+function picture(
+  body: ScrollingFrame,
+  name: string,
+  order: number,
+  title: string,
+  description: string,
+  setting: Film | Film['daylight'],
+) {
+  const row = Ui.row(body, {
+    grow: true,
+    title,
+    description,
+    height: 94,
+    order,
+    action: {
+      name,
+      text: setting.label(),
+      color: Colors.lavender,
+      onClick: () => {
+        const button = row.FindFirstChild(name);
+        if (button?.IsA('TextButton')) {
+          button.Text = setting.cycle();
+        }
+      },
+    },
+  });
+}
+
 // Los controles se renuevan sin reconstruir la página ni perder el foco del mando.
 export function audio(body: ScrollingFrame, mix: Mix, hints: SoundHints, film: Film) {
   const refresh = CHANNELS.map((key, i) => volume(body, mix, key, i + 1));
@@ -111,30 +139,14 @@ export function audio(body: ScrollingFrame, mix: Mix, hints: SoundHints, film: F
       },
     },
   });
-  const filter = Ui.row(body, {
-    grow: true,
-    title: text.film,
-    description: text.filmHelp,
-    height: 94,
-    order: 5,
-    action: {
-      name: 'Film',
-      text: film.label(),
-      color: Colors.lavender,
-      onClick: () => {
-        const button = filter.FindFirstChild('Film');
-        if (button?.IsA('TextButton')) {
-          button.Text = film.cycle();
-        }
-      },
-    },
-  });
+  picture(body, 'Film', 5, text.film, text.filmHelp, film);
+  picture(body, 'Daylight', 6, text.daylight, text.daylightHelp, film.daylight);
   Ui.row(body, {
     grow: true,
     title: text.mix,
     description: text.personal,
     height: 80,
-    order: 6,
+    order: 7,
     action: {
       name: 'ResetSound',
       text: text.reset,

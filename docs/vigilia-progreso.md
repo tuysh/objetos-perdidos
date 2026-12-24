@@ -76,6 +76,17 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
   - `Album` conserva la lista de textos en pantalla y la suelta al cerrar. `Negatives` actualiza las visitas a través de `Ui.row`. En el mismo recorrido simulado, al recibir solo `Company` se pasó de sustituir 377 instancias de Caminos a sustituir cero.
   - `npm test` en verde, sin ciclos en 394 módulos. La prueba de álbum conserva los ocho visores, el mapa y el botón al pasar de dos amigos a uno, cambiar de amigo y quedarse solo. Biome revisó los 84 archivos de `src` y se compiló el Luau generado. Falta comprobar el gesto táctil en un teléfono real.
 
+## Corrección de luz diurna
+
+La revisión parte de `6795621` en `fix/brillo-vigilia`.
+
+- [x] Recuperar el azul del horizonte y el volumen de las nubes y los blancos del Campo.
+  - En `Hills`, `Coast`, `Fence`, `Field` y `House` se separaron los tonos de nubes, ropa, postes, tablones y fachada. `Porcelain`, `Pool`, `Showers` y `Beach` reservan los blancos más claros para detalles. Con el plano 2, variante 0, se conservaron formas y posiciones de las piezas al comparar las dos versiones del Campo, la Piscina y la Playa.
+  - `Ambience`, `Daylight` y `Film` ajustan la luz del cliente antes de la película. El Campo pasa de 2,45 a 1,65 de sol y de −0,06 a −0,50 EV en Media. El registro de las diez salas conservó los valores anteriores de las otras siete. Compilación y comprobación de ciclos en verde.
+- [x] Probar la luz de día en los cuatro filtros, al cambiar de sala y al volver de la casa.
+  - Se añadió **Luz de día** a Ajustes. `test-album` comprueba el ciclo de niveles, la mezcla independiente, la vuelta desde los créditos y la restauración de efectos de plantilla. `test-scenes` controla la separación tonal de las dos familias de nubes y los blancos extensos.
+  - `npm test` pasó, sin ciclos en 395 módulos. También se recorrieron en Lune las 120 combinaciones de sala, nivel y filtro, primero sin efectos añadidos y luego con un cielo personalizado. El vestíbulo compilado es idéntico al anterior. Falta comprobar las luces en Studio y en un teléfono según `docs/pruebas-capitulo-1.md`.
+
 ## Cómo retomar
 
 Leer `docs/vigilia-decisiones.md`, comprobar `git status` y ejecutar `npm ci` si faltan dependencias. `npm test` compila ambos places, comprueba ciclos y ejecuta las pruebas en Lune. Abrir `game.rbxlx` para la prueba física en Studio. Usar `game.project.json` para el juego con Rojo.

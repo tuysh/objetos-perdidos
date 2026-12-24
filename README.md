@@ -27,7 +27,9 @@ Para reunirte con un amigo, abre **Álbum → Caminos**. Elige una de las fotos 
 | Cambiar de página | Clic | LB o RB | Tocar la pestaña |
 | Salir de un primer plano | Espacio | B | Volver |
 
-En **Álbum → Ajustes**, el botón **Filtro de sueño** alterna entre Foto, Suave, VHS 99 y Apagado. En la misma página puedes ajustar música, ambiente y efectos por separado. Los subtítulos opcionales indican de dónde viene cada pista. La mezcla es personal y dura hasta salir de la partida.
+En **Álbum → Ajustes**, **Filtro de sueño** alterna entre Foto, Suave, VHS 99 y Apagado. **Luz de día** empieza en Media. Si las nubes o los azulejos te deslumbran, pulsa una vez para pasar a Baja. La siguiente pulsación elige Alta y la tercera vuelve a Media. El ajuste afecta al Campo, la Piscina y la Playa incluso con el filtro apagado.
+
+En la misma página puedes ajustar música, ambiente y efectos por separado. Los subtítulos opcionales indican de dónde viene cada pista. La luz, el filtro y la mezcla son personales y duran hasta salir de la partida.
 
 ## Supervivencia normal
 
