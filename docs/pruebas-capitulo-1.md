@@ -12,10 +12,13 @@ En `game.rbxlx`, el atributo `StudioMode` admite también `normal` y `hard`. Det
 
 ## Primera vuelta sin soluciones
 
+Si invitas a alguien a jugar por primera vez, deja que elija su ruta antes de enseñarle esta lista. La [prueba desde seis perspectivas](prueba-jugadores-vigilia.md) propone qué observar y cómo preguntar qué recuerda al día siguiente.
+
 - Al despertar, comprueba si ves el tendedero, la escalera y la casa. Lee la nota sobre la mesa con E, X en mando o tocando la tarjeta.
 - A la derecha de la mesa, usa la cámara roja de **PRUEBA**. Acércate y sal del visor dos veces. Debes conservar la posición, el control de la cámara y el contador de fotos de las dos series.
 - Elige una entrada. Antes de cruzarla, intenta adivinar qué hay detrás. Regresa por el mismo sitio. Comprueba que el álbum dibuje lo recorrido.
 - Abre el álbum con C, cruceta arriba o el botón Álbum. La pista de la sala cambia a medida que avanza el grupo.
+- Busca una de las cámaras de los desvíos. En Caminos, intenta regresar allí cuando vuelvas al Campo. Comprueba si distingues la foto familiar de la copia que colgaste.
 - Desde el borde de la carretera, salta hacia las nubes. Debes volver a la mesa y conservar los hallazgos.
 - Repite en el mapa 119, variante 1, con el sonido apagado. Comprueba si aún puedes orientarte.
 
@@ -45,7 +48,9 @@ En `game.rbxlx`, el atributo `StudioMode` admite también `normal` y `hard`. Det
 
 **Ruta con cámara.** En otra partida, omite la pradera y la canción. Visita los ocho desvíos y vuelve a mirar la escena tras cada foto. Repite una cámara para comprobar que el contador solo sube una vez. Las fotos del Pasillo, Escuela, Galería y Terminal dan la pluma. Las de Piscina, Parque, Salón y Playa dan el pétalo. Deja una cámara para después de la séptima entrega. Con una sola señal la cama sigue sin llave y el álbum te orienta hacia lo que falta. Saca la última foto y vuelve al cuarto. Busca la llave y cuenta las copias en el cuarto oscuro. También puedes combinar una serie completa con el encuentro de la otra señal.
 
-El cruce con hilo rosa varía incluso con el mapa fijo. Atraviésalo en ambos sentidos para abrir la pestaña Recuerdo. El desenlace se puede alcanzar sin hacerlo.
+**La costura** cambia incluso con el mapa fijo. Localiza una pantufla que cuelga de un hilo rosa. Cruza y mira hacia atrás. Comprueba que tu doble lleva tu pijama, que el hilo llega hasta la puerta y que sigues controlando la cámara. En Caminos debe quedar cosido solo ese enlace. Si otra persona cruza de vuelta, la vista breve le corresponde a ella y el Recuerdo queda para todos. Se puede llegar al desenlace sin hacerlo.
+
+**La última cámara** se puede reservar hasta que la casa esté abierta. Comprueba que su letrero persiste en Foto. Completa las dos series, cuelga una copia y mira la novena foto en el cuarto oscuro. Prueba también sin mirarla. Al abrir la casa, compara la mesa, la silueta y la foto en ambos casos. Al volver a explorar, los controles y el filtro deben recuperarse.
 
 </details>
 
@@ -70,6 +75,10 @@ Para comprobar las órdenes de reproducción fuera de Studio, compila con `npm r
 
 - En Studio usa **Server & Clients** con dos clientes. Repartid las dos esquinas. Si alguien sale, la otra persona debe conservar las dos. Pulsar a la vez sobre un objeto cuenta una sola vez.
 - Entrad por el mismo paso a la vez. Debéis poder separaros sin empujones. Una vista, un viaje por la foto o los créditos de un jugador dejan a los demás en su propio sitio.
+- Jugad una canción mientras alguien completa las fotos del pétalo. El intento que ya estaba en marcha debe poder terminar. Repetid en silencio, abriendo el álbum durante la segunda nota. Al cerrarlo, hay que poder ver la secuencia completa.
+- Dejad a una persona en el invernadero. Desde el Campo, comprobad su nombre en Caminos y su silueta en la copia del Parque. Cruzad juntos. Debéis aparecer junto al trípode. Si quien hizo la foto se va, comprobad que su firma persiste y su silueta desaparece.
+- Dejad a cinco en el dormitorio y entrad con la última persona sin audio. Debe leer la invitación, encontrar cinco nombres en Caminos y ver la cuenta junto al botón de la foto familiar. Si alguien sale, debe cambiar el número sin perder la selección en mando.
+- Si hay seis clientes, comprobad las seis posiciones al despertar, tras la foto familiar, al regresar y al compartir un negativo. Nadie debería tener que mover a otro para leer la nota.
 - Comprobad el mapa en móvil y con mando. Cambiad de página con LB y RB, desplazad la lista de objetos y cerrad con B. En un primer plano, probad Volver, B o Espacio.
 - En una experiencia de prueba publicada, entrad dos personas al cuarto de seis. Comprobad el número de camas y de soñadores desde la ventana. Al terminar, probad regresar al vestíbulo. Si una persona sigue explorando, el resto debe poder abrir su propia puerta.
 - Con conexión lenta, un destino que tarde demasiado debe devolver el control. Aléjate de la puerta y vuelve a probarla. Revisa movimiento, cámara, sonido y tiempo de carga en dispositivos reales.

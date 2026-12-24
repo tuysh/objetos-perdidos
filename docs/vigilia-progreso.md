@@ -68,7 +68,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Hacer visible al grupo cuando se reúne en el cuarto.
   - `Album`, `Pages` y `DreamClient` distinguen la invitación familiar, las otras visitas y la novena foto pendiente. El contador se actualiza sin sustituir el botón elegido.
   - Compilaron los dos lugares, sin ciclos. Pasaron el cliente y los recorridos de grupo del crítico. El sexto encontró a cinco en el cuarto, vio bajar la cuenta a cuatro, entró, miró la novena, terminó y pudo volver. Falta comprobar las fuentes y la lectura de las pistas en móvil.
-- [ ] Probar las rutas en solitario, en grupo y al llegar tarde.
+- [x] Probar las rutas en solitario, en grupo y al llegar tarde.
+  - La [prueba desde seis perspectivas](prueba-jugadores-vigilia.md) recoge los problemas reproducidos y las tres rondas de cambios. Las rutas de Studio quedan en `pruebas-capitulo-1.md`.
+  - `npm test` compiló los dos lugares y revisó 394 módulos sin ciclos. Pasaron los 192 planos, los tres recorridos de la costura, 1 152 llegadas de grupo, cinco partidas del capítulo y las pruebas de álbum y audio. Biome revisó los 83 archivos modificados de `src`. Falta probar en Studio con red real, teléfono y mando, y preguntar qué escena queda en la memoria al día siguiente.
 
 ## Cómo retomar
 

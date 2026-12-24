@@ -16,7 +16,9 @@ Lee la nota en el Campo y mira por el visor de la cámara roja. Prueba el tended
 
 En **Vigilia**, cada uno de los ocho desvíos tiene una cámara. El visor muestra algo que cambia el lugar y deja una prueba en el álbum. Puedes conseguir las dos señales del cuarto con las fotos, en los encuentros con el Vigía y la Jardinera o combinando ambas rutas. Consulta [las medidas de los escenarios](docs/medidas-vigilia.md) y [cómo editar los tres modelos de Blender](docs/figuras-de-vigilia.md).
 
-El grupo comparte la foto, las señales, el mapa recorrido, las entregas y las notas de Sol. Cada persona puede atravesar la foto y decidir cuándo abrir la puerta de la casa. Quien abre la puerta ve el final del capítulo y puede seguir explorando mientras los demás completan el recorrido.
+El grupo comparte la foto familiar, las señales, el camino recorrido, las entregas y las notas de Sol. Al reunir las dos esquinas de la foto, cada persona puede cruzarla para entrar en su cuarto. También elige cuándo abrir la puerta de la casa y si quiere seguir explorando tras los créditos.
+
+Para reunirte con un amigo, abre **Álbum → Caminos**. Elige una de las fotos que ya tomó el grupo y pulsa **Colgar**. En el Campo, junto a la cámara roja, podrás atravesar esa copia. Cada acompañante que siga en el destino deja una silueta de papel. Puedes cambiar tu elección sin mover a nadie.
 
 | Acción | Teclado | Mando | Táctil |
 | --- | --- | --- | --- |
@@ -97,7 +99,7 @@ workspace:SetAttribute("StudioMode", "dream")
 
 Abre **`lobby.rbxlx`** para probar los cuatro cuartos y el selector. Rojo permite sincronizar cambios durante el desarrollo. El viaje entre lugares requiere que ambos estén publicados en la misma experiencia. Los identificadores se encuentran en [Places.ts](src/common/shared/Places.ts).
 
-Con [Lune](https://lune-org.github.io/docs) 0.11.2 en el PATH, **`npm test`** compila ambos lugares, revisa los ciclos de imports y ejecuta las pruebas de mapas, modos, cooperación, álbum y audio. La [guía de pruebas](docs/pruebas-capitulo-1.md) incluye recorridos de referencia y una prueba de escucha en Roblox.
+Con [Lune](https://lune-org.github.io/docs) 0.11.2 en el PATH, **`npm test`** compila ambos lugares, revisa los ciclos de imports y ejecuta las pruebas de mapas, modos, cooperación, álbum y audio. La [guía de pruebas](docs/pruebas-capitulo-1.md) incluye recorridos de referencia y una prueba de escucha en Roblox. La [crítica desde seis perspectivas](docs/prueba-jugadores-vigilia.md) explica qué cambió al simular partidas a solas y con amigos.
 
 ### Historial
 
