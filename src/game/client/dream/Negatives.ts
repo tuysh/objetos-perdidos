@@ -81,10 +81,14 @@ function preview(parent: GuiObject, id: SideRoom) {
   sheet.model.Parent = viewport;
 }
 
+export type VisitorLabel = (
+  describe: (company: Company) => string,
+) => Pick<Ui.RowOptions, 'description' | 'onDescription'>;
+
 export function negativesPage(
   body: ScrollingFrame,
   data: AlbumData,
-  company: Company,
+  visitors: VisitorLabel,
   selected: SideRoom | undefined,
   pin: (id?: SideRoom) => void,
 ) {
@@ -103,21 +107,19 @@ export function negativesPage(
         continue;
       }
       const author = data.credits[key];
-      const people = company[id];
-      const lines: string[] = [copy[key]];
-      if (author) {
-        lines.push(`${wings.photographer} ${author}`);
-      }
-      if (people && !people.isEmpty()) {
-        lines.push(`${wings.company} · ${people.join(', ')}`);
-      }
+      const caption = author ? `${copy[key]}\n${wings.photographer} ${author}` : copy[key];
       const chosen = selected === id;
       const name = `Hang${id}`;
       const frame = Ui.row(body, {
         grow: true,
         order: ++order,
         title: places[id],
-        description: lines.join('\n'),
+        ...visitors((company) => {
+          const people = company[id];
+          return people && !people.isEmpty()
+            ? `${caption}\n${wings.company} · ${people.join(', ')}`
+            : caption;
+        }),
         height: 145,
         action: {
           name,

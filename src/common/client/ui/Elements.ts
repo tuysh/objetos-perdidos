@@ -390,6 +390,7 @@ export function clickArea(parent: GuiObject, onClick: () => void, zIndex = 5): T
 export interface RowOptions {
   title: string;
   description?: string;
+  onDescription?: (label: TextLabel) => void; // Para actualizar el texto sin sustituir el botón de la fila.
   dim?: boolean; // apagada: algo que no tienes o no se puede
   height?: number;
   grow?: boolean; // La altura es un mínimo. Reserva todas las líneas al estrechar la pantalla.
@@ -481,6 +482,7 @@ export function row(parent: Instance, options: RowOptions): GuiObject {
       description.AutomaticSize = Enum.AutomaticSize.Y;
       padding(description, 0, 0, 0, 7);
     }
+    options.onDescription?.(description);
   }
   if (options.action) {
     button(

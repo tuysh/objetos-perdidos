@@ -29,7 +29,7 @@ import { wings } from 'game/shared/story/Vigil';
 import { audio } from './AudioPage';
 import type { Film } from './Film';
 import type { Mix } from './Mix';
-import { negativesPage, signals } from './Negatives';
+import { negativesPage, signals, type VisitorLabel } from './Negatives';
 import { chart, photo } from './Pages';
 import type { SoundHints } from './SoundHints';
 
@@ -86,6 +86,7 @@ export class Album {
   private tab = 'photo';
   private pinned?: SideRoom;
   private company: Company = {};
+  private readonly visits = new Map<TextLabel, (company: Company) => string>();
   private family?: TextButton;
   private inspected = false;
   private seam?: Pair;
@@ -129,6 +130,8 @@ export class Album {
     Ui.listLayout(body, 9);
     frame.GetPropertyChangedSignal('Visible').Connect(() => {
       if (!frame.Visible) {
+        this.family = undefined;
+        this.visits.clear();
         Ui.clearList(body);
       }
     });
@@ -179,8 +182,11 @@ export class Album {
       }
     }
     this.invite();
-    if (this.panel.Visible && this.tab === 'chart' && this.data) {
-      this.draw(this.data);
+    for (const [label, describe] of this.visits) {
+      const text = describe(this.company);
+      if (label.Text !== text) {
+        label.Text = text;
+      }
     }
   }
 
@@ -231,9 +237,43 @@ export class Album {
     }
   }
 
+  // En Caminos, un cambio de compañía solo afecta a las firmas de visita.
+  // Dejar montados el plano, los ocho visores y el botón bajo el dedo.
+  private paths(data: AlbumData) {
+    const body = this.body;
+    chart(body, data, this.room, this.seam);
+    const visitors: VisitorLabel = (describe) => ({
+      description: describe(this.company),
+      onDescription: (label) => {
+        this.visits.set(label, describe);
+      },
+    });
+    const thread =
+      this.seam && !data.flags.Memory
+        ? string.format(copy.seam, places[this.seam[0]], places[this.seam[1]])
+        : undefined;
+    negativesPage(body, data, visitors, this.pinned, (chosen) => {
+      if (this.data && (!chosen || this.data.flags[`Print${chosen}`])) {
+        this.pinned = chosen;
+        this.draw(this.data);
+      }
+    });
+    Ui.row(body, {
+      grow: true,
+      title: copy.chart,
+      ...visitors((company) => {
+        const route = chartText(data, company);
+        return thread ? `${thread}\n${route}` : route;
+      }),
+      height: 91,
+      order: 2,
+    });
+  }
+
   private draw(data: AlbumData) {
     const body = this.body;
     this.family = undefined;
+    this.visits.clear();
     const counter = countLabel(data);
     Ui.rebuildKeepingSelection(this.panel, () => {
       Ui.clearList(body);
@@ -283,25 +323,7 @@ export class Album {
         photo(body, data, 'memory');
         Ui.row(body, { grow: true, title: copy.memory, description: lines.Memory, height: 87, order: 3 });
       } else if (this.tab === 'chart') {
-        chart(body, data, this.room, this.seam);
-        const route = chartText(data, this.company);
-        const thread =
-          this.seam && !data.flags.Memory
-            ? string.format(copy.seam, places[this.seam[0]], places[this.seam[1]])
-            : undefined;
-        negativesPage(body, data, this.company, this.pinned, (chosen) => {
-          if (this.data && (!chosen || this.data.flags[`Print${chosen}`])) {
-            this.pinned = chosen;
-            this.draw(this.data);
-          }
-        });
-        Ui.row(body, {
-          grow: true,
-          title: copy.chart,
-          description: thread ? `${thread}\n${route}` : route,
-          height: 91,
-          order: 2,
-        });
+        this.paths(data);
       } else {
         objects(body, data, counter);
       }
