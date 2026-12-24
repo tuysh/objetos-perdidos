@@ -1490,6 +1490,9 @@ export const DREAM = {
   exitCooldown: 4,
   printLanding: 4.1, // (no está en el anexo) detrás del control de la cámara del negativo
   printReach: 5.5, // (no está en el anexo) distancia a la copia personal del Campo
+  arrivalAngle: 0.36, // (no está en el anexo) arco de bienvenida, radianes por persona
+  arrivalGap: 2.22, // (no está en el anexo) separación al compartir una entrada
+  arrivalRow: 2.6, // (no está en el anexo) distancia entre filas de llegada
   fieldSpawn: 7.75, // (no está en el anexo) la nota de Sol queda al alcance al despertar
   houseVoiceRange: 60, // (no está en el anexo) deja leer a Eco antes de alcanzar el pomo
   total: LOST_ITEMS.size(),

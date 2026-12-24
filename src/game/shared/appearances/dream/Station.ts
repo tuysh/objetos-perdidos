@@ -101,7 +101,7 @@ export function buildStation(s: Stage) {
   }
   bus(s);
   Gate.draw(s, 'near', new CFrame(0, 0, 59.18), 'doors', C.sky);
-  for (const x of [-4.51, 4.51]) {
+  for (const x of [-4.95, 4.95]) {
     s.box('Turnstile', x, 2.32, -55, 2.62, 4.64, 7, C.inkSoft, true, metal);
   }
   Gate.draw(s, 'far', new CFrame(0, 0, -59.18).mul(CFrame.Angles(0, math.pi, 0)), 'open', C.butter);

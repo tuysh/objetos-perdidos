@@ -63,7 +63,7 @@ class DreamClient {
     Remotes.DreamIntent.fireServer('Sync');
   }
 
-  private enter(room: SceneId, pose: CFrame, stitch?: SceneId) {
+  private enter({ room, pose, stitch }: Extract<DreamUpdate, { kind: 'Here' }>) {
     const previous = this.room;
     this.gate.clear();
     this.sight.enter(room);
@@ -72,17 +72,17 @@ class DreamClient {
     this.home = undefined;
     this.captions.clear();
     this.thread.clear();
-    const firstPass = this.album.setRoom(room, stitch);
+    const firstPass = this.album.setRoom(room, stitch?.from);
     this.director.release(pose);
     this.ambience.enter(room, pose);
     this.film.enter(room);
     this.motion.clear();
     this.presence.clear();
     this.trials.clear();
-    if (firstPass) {
+    if (firstPass && stitch) {
       const avatar = Players.LocalPlayer.Character;
       if (avatar) {
-        this.thread.cast(avatar, pose);
+        this.thread.cast(avatar, stitch.at);
       }
       this.captions.line('Stitch', true);
     } else if (!previous && room === 'Field') {
@@ -106,7 +106,7 @@ class DreamClient {
         this.album.setData(event.data);
         break;
       case 'Here':
-        this.enter(event.room, event.pose, event.stitch);
+        this.enter(event);
         break;
       case 'Fade':
         this.thread.clear();

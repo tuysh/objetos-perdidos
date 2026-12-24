@@ -73,6 +73,59 @@ export function landing(room: Stage, port?: Port) {
   return frame.mul(new CFrame(0, 0, -DREAM.landing));
 }
 
+// Se decide al colocar el avatar, después de la espera de streaming. Una reserva
+// anticipada quedaría obsoleta si dos personas completasen el viaje a la vez.
+export function apart(room: Stage, center: CFrame, occupied: Vector3[], port?: Port) {
+  if (occupied.isEmpty()) {
+    return center;
+  }
+  let best = center;
+  let clearance = -1;
+  function fits(candidate: CFrame) {
+    const p = candidate.Position;
+    let closest = math.huge;
+    for (const point of occupied) {
+      closest = math.min(closest, (point.X - p.X) ** 2 + (point.Z - p.Z) ** 2);
+    }
+    if (closest > clearance) {
+      best = candidate;
+      clearance = closest;
+    }
+    // Un pequeño margen cubre la precisión de CFrame a varios miles de studs.
+    return closest >= (DREAM.arrivalGap - 0.01) ** 2;
+  }
+  if (fits(center)) {
+    return center;
+  }
+  if (center === room.spawn) {
+    // La mesa y la alfombra quedan en el centro del arco. La sexta plaza
+    // se abre por la derecha para dejar libres a Eco y las camas de la izquierda.
+    const offset = room.cf.ToObjectSpace(center);
+    for (const side of [1, -1, 2, -2, 3]) {
+      const facing = CFrame.Angles(0, side * DREAM.arrivalAngle, 0);
+      if (fits(room.cf.mul(facing).mul(offset))) {
+        return best;
+      }
+    }
+  } else {
+    // La pared de la cabina y la loma del tendedero obligan a adelantar
+    // la segunda fila. En la escalera todos permanecen sobre el descansillo.
+    const ahead = port === 'line' || (room.name === 'Station' && !port);
+    const dz = ahead ? -DREAM.arrivalRow : DREAM.arrivalRow;
+    for (const z of [0, dz]) {
+      for (const side of [0, 1, -1]) {
+        if (z === 0 && side === 0) {
+          continue;
+        }
+        if (fits(center.mul(new CFrame(side * DREAM.arrivalGap, 0, z)))) {
+          return best;
+        }
+      }
+    }
+  }
+  return best;
+}
+
 export function beyondFence(field: Stage, position: Vector3, open: boolean) {
   const p = field.cf.PointToObjectSpace(position);
   if (p.X < VIGIL.west - 1) {

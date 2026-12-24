@@ -328,7 +328,8 @@ do
 	player.Character = real
 	local cf = req(server.Passages).landing(rooms.Pool, "cross")
 	rig.root.Position = cf.Position + r.Vector3.new(0, 2.35, 0)
-	local event = { kind = "Here", room = "Pool", pose = cf, stitch = "Hall" }
+	local event =
+		{ kind = "Here", room = "Pool", pose = cf * r.CFrame.new(-2.22, 0, 0), stitch = { from = "Hall", at = cf } }
 	update:Fire(event)
 	local figure = game.Workspace.LooseThread
 	local cast = figure.Shadow

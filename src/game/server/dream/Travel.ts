@@ -117,11 +117,21 @@ export class Travel {
     this.reset(player, state);
   }
 
+  private apart(state: Traveler, room: SceneId, center: CFrame, step?: Step) {
+    const positions: Vector3[] = [];
+    for (const [, other] of this.people) {
+      if (other !== state && other.room === room && other.body.Health > 0 && other.root.Parent) {
+        positions.push(other.root.Position);
+      }
+    }
+    return Passages.apart(this.rooms[room], center, positions, step?.port);
+  }
+
   private reset(player: Player, state: Traveler) {
     Trials.clear(state);
     state.pause = undefined;
     state.blocked = undefined;
-    const pose = Passages.landing(this.rooms.Field);
+    const pose = this.apart(state, 'Field', Passages.landing(this.rooms.Field));
     place(state, pose);
     state.root.Anchored = false;
     state.moving = false;
@@ -234,14 +244,16 @@ export class Travel {
       update.fireClient(player, { kind: 'Stay' });
       return;
     }
-    place(state, arrival);
+    const pose = this.apart(state, dest, arrival, step);
+    place(state, pose);
     state.root.Anchored = false;
     Trials.clear(state);
     state.room = dest;
     const result = this.run.arrive(origin, step?.id !== undefined ? step : undefined);
     // Un paso de vuelta ya revela el recuerdo. La sombra solo pertenece a la ida.
-    const stitch = step?.id === this.run.stitch && !this.run.flags.Memory ? origin : undefined;
-    update.fireClient(player, { kind: 'Here', room: dest, pose: arrival, stitch });
+    const stitch =
+      step?.id === this.run.stitch && !this.run.flags.Memory ? { from: origin, at: arrival } : undefined;
+    update.fireClient(player, { kind: 'Here', room: dest, pose, stitch });
     if (result.changed) {
       this.onChange(result.line, player);
     }

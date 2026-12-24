@@ -2,6 +2,7 @@
 -- Solo o en pareja. Se usan el arranque real, los dos remotos y los prompts del servidor.
 local args = require("@lune/process").args
 local solo = args[3] == "solo"
+local friends = args[3] == "friends"
 local r = require("@lune/roblox")
 local rt = require("./chapter-runtime")("game.rbxlx")
 local game, req, task = rt.game, rt.req, rt.task
@@ -17,7 +18,8 @@ r.implementMethod("PhysicsService", "CollisionGroupSetCollidable", function(_, f
 end)
 local players = game.Players
 local people = {}
-for _, name in (if solo then { "A" } else { "A", "B" }) do
+local party = if friends then { "A", "B", "C", "D", "E", "F" } elseif solo then { "A" } else { "A", "B" }
+for _, name in party do
 	local p = r.Instance.new("Player")
 	p.Name = name
 	p.UserId = #people + 1
@@ -70,9 +72,9 @@ local function receive(p, msg)
 	local info = status[p]
 	info[op] = snapshot(value)
 	if op == "Here" then
-		info.stitch = msg.stitch
+		info.stitch = msg.stitch and msg.stitch.from
 		if msg.stitch then
-			info.trace = { msg.stitch, msg.room }
+			info.trace = { msg.stitch.from, msg.room }
 		end
 	end
 	if op == "Lane" then
@@ -157,14 +159,11 @@ end
 for _, p in people do
 	intent:Fire(p, "Sync")
 end
+local play = { action = action, walk = walk, photo = photo, back = back, cross = cross }
 if solo then
-	return require("./chapter-solo")(
-		rt,
-		a,
-		status[a],
-		layout,
-		{ action = action, walk = walk, photo = photo, back = back, cross = cross }
-	)
+	return require("./chapter-solo")(rt, a, status[a], layout, play)
+elseif friends then
+	return require("./chapter-friends")(rt, people, status, hall, play)
 end
 assert(status[a].Album.count == 0)
 assert(a.Character.PrimaryPart.CollisionGroup == "Dreamers")

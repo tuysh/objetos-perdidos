@@ -190,7 +190,7 @@ export type DreamIntent = 'Sync' | 'Photo' | 'Negative' | 'Ready' | 'Stay' | 'Lo
 export type DreamUpdate =
   | { kind: 'Album'; data: AlbumData; cue?: string }
   | { kind: 'Company'; data: Company }
-  | { kind: 'Here'; room: SceneId; pose: CFrame; stitch?: SceneId }
+  | { kind: 'Here'; room: SceneId; pose: CFrame; stitch?: { from: SceneId; at: CFrame } }
   | { kind: 'Fade'; room: SceneId; ticket: number; position: Vector3 }
   | { kind: 'Stay' }
   | { kind: 'Line'; id: string }
