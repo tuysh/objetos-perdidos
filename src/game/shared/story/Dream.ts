@@ -7,9 +7,10 @@ import {
   hasPending,
   hasPhoto,
   missingSignal,
+  pendingCount,
   series,
 } from 'game/shared/dream/Album';
-import type { SceneId } from 'game/shared/dream/Map';
+import { ROOM_IDS, type SceneId } from 'game/shared/dream/Map';
 import { ticket } from 'game/shared/dream/Search';
 import { ECO_HOUSE } from './EcoLines';
 import { COUNT_WARNING } from './SolCopy';
@@ -123,7 +124,8 @@ export const lines = {
   Fell: 'La hierba te roza la cara. Tienes los bolsillos llenos de nubes.',
   Contact: 'A la izquierda, detente si abre las alas. También puedes conseguir la pluma con cuatro fotos.',
   ContactDone: 'Ya hay una pluma en la almohada. Si cruzas el arco, el ojo volverá a abrirse.',
-  Note: 'Sol perdió ocho cosas. Si las encuentras, déjalas aquí. La foto se rompió en dos.',
+  Note: 'Sol perdió ocho cosas. Empieza por la foto. Una mitad tras la ropa y otra al bajar la escalera.',
+  More: 'Quedan cosas de Sol. Vuelve por la ropa o la escalera. Sigue las rayas blancas más allá.',
   Eco: 'La ropa se seca aquí, pero su sombra está dentro. Y alguien durmió donde ya no queda agua.',
   Lift: 'Entra una ráfaga. Algo asoma por debajo del papel.',
   Board: 'Desde aquí parece una cama. Alguien dejó algo bajo la almohada.',
@@ -161,6 +163,12 @@ export const lines = {
 
 export const album = {
   name: 'Álbum',
+  welcome: 'El Campo · Hay una nota para ti sobre la mesa.',
+  unfinished: 'Aún queda algo de Sol en %s. Abre Caminos para volver.',
+  inBag: '%d por devolver',
+  takeBack: 'Ya tienes lo que falta. Vuelve a la mesa de Sol en el Campo.',
+  corners: 'Las esquinas las encontraron %s y %s.',
+  corner: 'Las dos esquinas las encontró %s.',
   title: 'Objetos Perdidos',
   photo: 'Foto',
   chart: 'Caminos',
@@ -253,6 +261,34 @@ export function noteFor(delivery: number) {
   return fragmentById.get(solNoteFragmentId(delivery))?.text;
 }
 
+export function countLabel(data: AlbumData) {
+  const count = string.format(album.counter, data.count);
+  const held = pendingCount(data);
+  return held === 0 ? count : `${count} · ${string.format(album.inBag, held)}`;
+}
+
+export function signed(title: string, author?: string) {
+  return author ? `${title} · ${author}` : title;
+}
+
+function fieldHint(data: AlbumData) {
+  if (data.found.Foto) {
+    for (const room of ROOM_IDS) {
+      if (room !== 'Field' && data.positions[room] && !discovered(room, data)) {
+        return string.format(album.unfinished, places[room]);
+      }
+    }
+    return lines.More;
+  }
+  if (data.flags.HallCorner) {
+    return 'Falta el trozo mojado. En el pasillo hay un armario de toallas que lleva al otro lado.';
+  }
+  if (data.flags.PoolCorner) {
+    return 'Falta el trozo seco. Vuelve a la piscina y busca el paso junto a las toallas.';
+  }
+  return hints.Field;
+}
+
 export function hint(room: SceneId, data: AlbumData): string {
   if (data.count === DREAM.total) {
     return album.complete;
@@ -275,6 +311,9 @@ export function hint(room: SceneId, data: AlbumData): string {
   if (room === 'Field' && hasPending(data)) {
     return album.pending;
   }
+  if (data.count + pendingCount(data) === DREAM.total - 1) {
+    return album.takeBack;
+  }
   const number = ticket(data.flags);
   if (room === 'Station' && number && !data.flags.Shadow) {
     return receipt(number);
@@ -289,6 +328,9 @@ export function hint(room: SceneId, data: AlbumData): string {
   if (hasPhoto(data.flags) && !data.found.Foto && (room === 'Field' || room === 'Bedroom' || found)) {
     return room === 'Bedroom' ? 'Cruza la puerta para llevar la foto al Campo.' : lines.Together;
   }
+  if (room === 'Field') {
+    return fieldHint(data);
+  }
   if (found) {
     if (room === 'Hall' && !data.flags.PoolCorner) {
       return 'Falta la otra esquina. Un armario de toallas comunica con la piscina.';
@@ -296,7 +338,7 @@ export function hint(room: SceneId, data: AlbumData): string {
     if (room === 'Pool' && !data.flags.HallCorner) {
       return 'Falta la otra esquina. Busca el paso junto a las toallas para volver al Pasillo 204.';
     }
-    if (room !== 'Field' && room !== 'Bedroom' && !data.flags[`Print${room}`]) {
+    if (room !== 'Bedroom' && !data.flags[`Print${room}`]) {
       return `Busca la cámara roja bajo el letrero de ${wings[room]}.`;
     }
     return 'Ya recogimos lo que había aquí. Las rayas blancas llevan a otros lugares.';

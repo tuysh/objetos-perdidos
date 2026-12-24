@@ -5,7 +5,7 @@ import { DREAM } from 'game/shared/Config';
 import type { AlbumData } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { type DreamUpdate, Remotes } from 'game/shared/Remotes';
-import { places } from 'game/shared/story/Dream';
+import { album, hint, places } from 'game/shared/story/Dream';
 import { Album } from './Album';
 import { Ambience } from './Ambience';
 import { Captions } from './Captions';
@@ -71,7 +71,10 @@ class DreamClient {
     this.motion.clear();
     this.presence.clear();
     this.trials.clear();
-    if (previous !== room) {
+    if (!previous && room === 'Field') {
+      const data = this.data;
+      this.captions.show(data && !data.links.isEmpty() ? hint(room, data) : album.welcome);
+    } else if (previous !== room) {
       this.captions.show(places[room], true);
     }
   }

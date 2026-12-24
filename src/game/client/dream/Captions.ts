@@ -27,6 +27,7 @@ const sounds: Partial<Record<string, string>> = {
   Eco: 'voice.eco',
   House: 'voice.eco',
   Note: 'ui.page',
+  More: 'ui.page',
   Under: 'heartbeat',
   Given: 'ui.deliver',
   Pillow: 'ui.deliver',

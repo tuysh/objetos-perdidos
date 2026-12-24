@@ -1,5 +1,6 @@
 import { Colors as C } from 'common/shared/Theme';
 import * as Items from 'game/shared/appearances/Items';
+import { DREAM } from 'game/shared/Config';
 import { WorldCopy as Copy } from 'game/shared/story/WorldCopy';
 import * as Gate from './Gate';
 import * as Hills from './Hills';
@@ -125,5 +126,5 @@ export function buildField(s: Stage) {
   stairwell(s);
   tableOfSol(s);
   firstPrint(s);
-  s.spawn = s.cf.mul(new CFrame(0, 0, 11));
+  s.spawn = s.cf.mul(new CFrame(0, 0, DREAM.fieldSpawn));
 }

@@ -8,6 +8,7 @@ export interface AlbumData {
   count: number;
   flags: Marks;
   found: Marks;
+  credits: Partial<Record<string, string>>; // Primer hallazgo, solo en esta partida.
   delivered: Partial<Record<string, number>>; // Índice de la nota de Sol, según el orden de recogida.
 }
 
@@ -30,13 +31,20 @@ export function hasPhoto(flags: Marks) {
   return flags.HallCorner === true && flags.PoolCorner === true;
 }
 
-export function hasPending(data: Pick<AlbumData, 'found' | 'delivered'>) {
+type Bag = Pick<AlbumData, 'found' | 'delivered'>;
+
+export function pendingCount(data: Bag) {
+  let n = 0;
   for (const [id] of pairs(data.found)) {
     if (!data.delivered[id]) {
-      return true;
+      n++;
     }
   }
-  return false;
+  return n;
+}
+
+export function hasPending(data: Bag) {
+  return pendingCount(data) > 0;
 }
 
 export type SideRoom = keyof Discoveries;

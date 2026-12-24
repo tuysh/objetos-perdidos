@@ -79,6 +79,7 @@ class Chapter {
   }
 
   private changed(line: string | undefined, actor: Player) {
+    this.run.credit(actor.Name);
     World.refresh(this.rooms, this.run);
     const tablePrompt = this.rooms.Field.actions.Table.prompt;
     if (tablePrompt) {

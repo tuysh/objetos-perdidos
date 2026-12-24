@@ -25,6 +25,7 @@ export class Journey {
   readonly flags: Marks = {};
   readonly found: Marks = {};
   readonly delivered: AlbumData['delivered'] = {};
+  private readonly credits: AlbumData['credits'] = {};
   private readonly collected: string[] = [];
   count = 0;
   private readonly crossed = new Set<number>();
@@ -39,6 +40,19 @@ export class Journey {
     for (const [, [clue, item]] of pairs(DISCOVERY)) {
       this.clues.set(clue, item);
       this.needs.set(item, clue);
+    }
+  }
+
+  // Una acción puede revelar la última foto y conceder una señal a la vez.
+  // El servidor anota las dos antes de enviar el álbum a los demás.
+  credit(name: string) {
+    for (const id of this.collected) {
+      this.credits[id] ??= name;
+    }
+    for (const [id] of pairs(this.flags)) {
+      if (id === 'HallCorner' || id === 'PoolCorner' || id === 'Feather' || id === 'Petal' || series(id)) {
+        this.credits[id] ??= name;
+      }
     }
   }
 
@@ -61,6 +75,7 @@ export class Journey {
       count: this.count,
       flags: this.flags,
       found: this.found,
+      credits: this.credits,
       delivered: this.delivered,
     };
   }
@@ -186,7 +201,10 @@ export class Journey {
       return { line: missingSignal(this.flags) ?? 'Under', changed };
     }
     if (!changed) {
-      return { line: hasPhoto(this.flags) && !this.found.Foto ? 'Together' : 'Note' };
+      if (this.found.Foto) {
+        return { line: 'More' };
+      }
+      return { line: hasPhoto(this.flags) ? 'Together' : 'Note' };
     }
     if (this.delivered.Foto && !this.flags.Pillow) {
       this.flags.Pillow = true;
