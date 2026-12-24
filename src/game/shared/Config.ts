@@ -1482,6 +1482,7 @@ export const DREAM = {
   streamTimeout: 6,
   fade: 0.23,
   doorTime: 1.4,
+  threadTime: 5.6, // (no está en el anexo) duración de la silueta de la puerta cosida
   shutterAt: 2.8, // (no está en el anexo) instante de la foto al atravesar la puerta
   respawn: 2,
   actionCooldown: 0.35,

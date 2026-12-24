@@ -20,6 +20,7 @@ import { PrintGate } from './PrintGate';
 import { Score } from './Score';
 import { Sight } from './Sight';
 import { SoundHints } from './SoundHints';
+import { Thread } from './Thread';
 import { Trials } from './Trials';
 
 class DreamClient {
@@ -27,6 +28,7 @@ class DreamClient {
   private readonly presence = new Presence();
   private readonly film = new Film();
   private readonly gate = new PrintGate();
+  private readonly thread = new Thread();
   private readonly mix = new Mix();
   private readonly score = new Score(this.mix);
   private readonly trials = new Trials(this.score);
@@ -52,6 +54,7 @@ class DreamClient {
 
   start() {
     this.score.start();
+    Players.LocalPlayer.CharacterRemoving.Connect(() => this.thread.clear());
     task.spawn(() => this.sight.bind(Workspace.WaitForChild('Dream')));
     setStepPlayer(playStep);
     Remotes.DreamUpdate.onClient((event) => this.handle(event));
@@ -60,7 +63,7 @@ class DreamClient {
     Remotes.DreamIntent.fireServer('Sync');
   }
 
-  private enter(room: SceneId, pose: CFrame) {
+  private enter(room: SceneId, pose: CFrame, stitch?: SceneId) {
     const previous = this.room;
     this.gate.clear();
     this.sight.enter(room);
@@ -68,14 +71,21 @@ class DreamClient {
     this.model = undefined;
     this.home = undefined;
     this.captions.clear();
-    this.album.setRoom(room);
+    this.thread.clear();
+    const firstPass = this.album.setRoom(room, stitch);
     this.director.release(pose);
     this.ambience.enter(room, pose);
     this.film.enter(room);
     this.motion.clear();
     this.presence.clear();
     this.trials.clear();
-    if (!previous && room === 'Field') {
+    if (firstPass) {
+      const avatar = Players.LocalPlayer.Character;
+      if (avatar) {
+        this.thread.cast(avatar, pose);
+      }
+      this.captions.line('Stitch', true);
+    } else if (!previous && room === 'Field') {
       const data = this.data;
       this.captions.show(data && !data.links.isEmpty() ? hint(room, data) : album.welcome);
     } else if (previous !== room) {
@@ -96,9 +106,10 @@ class DreamClient {
         this.album.setData(event.data);
         break;
       case 'Here':
-        this.enter(event.room, event.pose);
+        this.enter(event.room, event.pose, event.stitch);
         break;
       case 'Fade':
+        this.thread.clear();
         this.captions.clear();
         this.score.prepare(event.room);
         this.director.cross(event.room, event.ticket, event.position);
@@ -150,6 +161,7 @@ class DreamClient {
       return;
     }
     this.last = now;
+    this.thread.update(now);
     this.score.update();
     const root = Players.LocalPlayer.Character?.FindFirstChild('HumanoidRootPart');
     if (this.director.mode === 'end' || !root?.IsA('BasePart')) {
