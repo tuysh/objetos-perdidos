@@ -2,10 +2,10 @@ import { UserInputService } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
 import { DREAM, LOST_ITEMS } from 'game/shared/Config';
-import { type AlbumData, complete, hasPending, hasPhoto } from 'game/shared/dream/Album';
+import { type AlbumData, hasPending, hasPhoto } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { Remotes } from 'game/shared/Remotes';
-import { album as copy, hint, lines, noteFor, places } from 'game/shared/story/Dream';
+import { album as copy, countLabel, hint, lines, noteFor, places, signed } from 'game/shared/story/Dream';
 import { audio } from './AudioPage';
 import type { Film } from './Film';
 import type { Mix } from './Mix';
@@ -27,12 +27,6 @@ function caption(data: AlbumData, room: SceneId) {
   }
   if (!hasPhoto(data.flags)) {
     return copy.half;
-  }
-  if (data.count === DREAM.total) {
-    return copy.copy;
-  }
-  if (data.count === DREAM.total - 1 && !data.found.Llave && room !== 'Bedroom') {
-    return complete(data.flags) ? lines.Under : hint(room, data);
   }
   if (room === 'Bedroom') {
     return copy.home;
@@ -57,7 +51,7 @@ function objects(body: ScrollingFrame, data: AlbumData, counter: string) {
     const available = held ? copy.held : copy.missing;
     Ui.row(body, {
       grow: true,
-      title: held ? item.name : copy.unknown,
+      title: held ? signed(item.name, data.credits[item.id]) : copy.unknown,
       description: index !== undefined ? `${copy.returned} · ${index}\n${noteFor(index) ?? ''}` : available,
       dim: !held,
       order: 2 + (index ?? DREAM.total + i + 1),
@@ -164,7 +158,7 @@ export class Album {
 
   private draw(data: AlbumData) {
     const body = this.body;
-    const counter = string.format(copy.counter, data.count);
+    const counter = countLabel(data);
     Ui.rebuildKeepingSelection(this.panel, () => {
       Ui.clearList(body);
       Ui.tabs(body, this.panel, data.flags.Memory ? fullTabs : tabs, this.tab, (id) => {
@@ -185,7 +179,7 @@ export class Album {
             {
               Name: 'Enter',
               Size: new UDim2(1, 0, 0, 44),
-              LayoutOrder: 1,
+              LayoutOrder: 2,
               BackgroundColor3: Colors.mint,
               SelectionOrder: -1,
             },
@@ -198,12 +192,14 @@ export class Album {
         }
         photo(body, data);
         signals(body, data);
+        const { HallCorner: a, PoolCorner: b } = data.credits;
+        const names = a && b ? string.format(a === b ? copy.corner : copy.corners, a, b) : undefined;
         Ui.row(body, {
           grow: true,
-          title: counter,
-          description: caption(data, this.room),
+          title: signed(copy.photo, names ? undefined : (a ?? b)),
+          description: names ? `${caption(data, this.room)}\n${names}` : caption(data, this.room),
           height: 85,
-          order: 3,
+          order: 4,
         });
       } else if (this.tab === 'memory') {
         photo(body, data, true);
@@ -219,9 +215,9 @@ export class Album {
         Ui.row(body, {
           grow: true,
           title: places[this.room],
-          description: hint(this.room, data),
-          height: 105,
-          order: this.tab === 'photo' ? 4 : 20,
+          description: this.tab === 'photo' ? `${hint(this.room, data)}\n${counter}` : hint(this.room, data),
+          height: 88,
+          order: this.tab === 'photo' ? 1 : 20,
         });
       }
     });

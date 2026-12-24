@@ -53,7 +53,7 @@ function bedroom(paper: Frame, memory: boolean) {
 
 export function photo(parent: ScrollingFrame, data: AlbumData, memory = false) {
   const picture = Ui.card(
-    { Name: 'Photo', Size: new UDim2(1, 0, 0, memory ? 256 : 181), LayoutOrder: 2 },
+    { Name: 'Photo', Size: new UDim2(1, 0, 0, memory ? 256 : 181), LayoutOrder: memory ? 2 : 3 },
     parent,
   );
   const paper = piece(picture, 0.5, 0.5, 0.958, 0.89, Colors.lavender);
