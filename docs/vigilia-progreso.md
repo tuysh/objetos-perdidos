@@ -42,6 +42,15 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
   - En la Cantora, el perfil del sombrero tapaba parte del velo y atravesaba la base clara. `Amanita.ts` ajusta cada mota a la superficie y coloca las láminas bajo el borde. La versión de piezas utiliza 343 partes.
   - `test-figures` detectó la intersección en la compilación anterior y pasó con el cambio. Se revisaron los ángulos bajo y superior en Blender. Las tres exportaciones para mallas detalladas siguen idénticas. `npm test` volvió a pasar, incluidos el build y la comprobación de ciclos.
 
+## Vuelta de jugabilidad
+
+- [x] Separar intentos y mensajes del progreso del grupo.
+  - `Journey`, `Travel`, `Trials` y `DreamClient` distinguen señales comunes e intentos personales. Cruzar fuera del arco tiene indicación, la cuarta nota se ilumina y cerrar el álbum repite la demostración interrumpida.
+  - `npm run build`, `npm run check`, `test-album`, `test-audio`, `test-vigils` y tres partidas de `test-chapter` pasaron en Lune. La 067 incluye un tercer jugador que llega con las dos señales obtenidas. Pendiente la prueba con latencia en Studio.
+- [ ] Hacer legible el primer minuto y el regreso a la mesa.
+- [ ] Hacer que el sueño recuerde al jugador.
+- [ ] Probar las rutas en solitario, en grupo y al llegar tarde.
+
 ## Cómo retomar
 
 Leer `docs/vigilia-decisiones.md`, comprobar `git status` y ejecutar `npm ci` si faltan dependencias. `npm test` compila ambos places, comprueba ciclos y ejecuta las pruebas en Lune. Abrir `game.rbxlx` para la prueba física en Studio. Usar `game.project.json` para el juego con Rojo.

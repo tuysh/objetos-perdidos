@@ -64,6 +64,9 @@ local function receive(p, msg)
 	local ticket = msg.ticket
 	local info = status[p]
 	info[op] = snapshot(value)
+	if op == "Lane" then
+		info.Lane = msg.active
+	end
 	if op == "View" then
 		local aim = msg.focus - msg.pose.Position
 		assert(aim.Magnitude > 0.01 and aim.Unit:Dot(msg.pose.LookVector) > 0.999)
@@ -158,17 +161,17 @@ local v = cfg.VIGIL
 for _, op in { "Feather", "Song", "Petal", "Key" } do
 	intent:Fire(b, op, 1)
 end
-local function trial()
-	local function march(d)
+local function trial(repeated)
+	local function march(d, x)
 		local root = b.Character.PrimaryPart
-		root.CFrame = timing.lane * r.CFrame.new(0, 2.5, -d)
+		root.CFrame = timing.lane * r.CFrame.new(x or 0, 2.5, -d)
 		root.Position = root.CFrame.Position
 		task.wait(0.125)
 		tick:Fire(0.125)
 	end
 	task.wait(1)
 	march(v.distance)
-	assert(not status[b].Album.flags.Feather)
+	assert((status[b].Album.flags.Feather == true) == repeated)
 	local function waitFor(wanted, d)
 		for _ = 1, 58 do
 			march(d)
@@ -181,6 +184,11 @@ local function trial()
 		end
 		error("El Vigía no cambia de fase")
 	end
+	waitFor("Walk", 0)
+	assert(status[b].Lane)
+	march(2)
+	march(4, v.halfWidth + 0.3)
+	assert(status[b].Lane == false and status[b].Line == "LostLane")
 	waitFor("Watch", 0)
 	march(1)
 	march(3)
@@ -194,16 +202,18 @@ local function trial()
 			dist += 2
 		end
 		march(dist)
-		if status[a].Album.flags.Feather then
+		if status[b].Lane == false then
 			break
 		end
 	end
 	assert(status[a].Album.flags.Feather and status[b].Album.flags.Feather)
+	assert(not status[b].Lane and status[b].Line == (if repeated then "FeatherEcho" else "Feather"))
 	action(a, "Contact")
 	assert(status[a].Line == "ContactDone" and world.Field.Camera:FindFirstChild("Feather", true))
 end
 if not pictures then
-	trial()
+	trial(false)
+	trial(true)
 end
 local function snap(p)
 	if not pictures then
@@ -288,7 +298,22 @@ for i, route in
 do
 	local p = if i % 2 == 0 then a else b
 	visit(p, route[1])
+	if pictures and route[1] == "Beach" then
+		-- B empieza a contestar mientras A está a una foto de ganar el pétalo.
+		visit(b, "Park")
+		action(b, "Song")
+		task.wait(5)
+		action(b, "Petal" .. status[b].Song[1])
+		assert(status[b].Key == status[b].Song[1] and not status[b].Album.flags.Petal)
+	end
 	snap(p)
+	if pictures and route[1] == "Beach" then
+		assert(status[b].Album.flags.Petal)
+		for index = 2, #status[b].Song do
+			action(b, "Petal" .. status[b].Song[index])
+		end
+		assert(status[b].Line == "PetalEcho")
+	end
 	if route[1] == "Park" and not pictures then
 		action(p, "Song", true)
 		assert(not status[p].Song)
@@ -338,6 +363,7 @@ do
 	end
 	if route[1] == "Station" then
 		local n = assert(req(S.dream.Search).ticket(status[p].Album.flags))
+		assert(status[p].Line == "Ticket" .. n and status[a].Line ~= status[p].Line)
 		action(p, "Case" .. n, true)
 		assert(not status[p].Album.flags.Shadow)
 		action(p, "Case" .. (n % 3 + 1))
@@ -346,6 +372,7 @@ do
 		assert(status[a].Album.flags.Shadow and status[b].Album.flags.Shadow)
 	elseif route[1] == "Beach" then
 		assert(status[a].Album.flags.Lit and not status[a].Album.flags.Beacon)
+		assert(status[a].Line == "Lit" and status[b].Line ~= "Lit")
 		local beam = world.Beach:FindFirstChild("Beam", true)
 		local cf = beam:GetAttribute("RoomFrame")
 		local target = cf:PointToObjectSpace(beam:GetAttribute("Target"))
@@ -368,8 +395,27 @@ end
 assert(status[a].Album.flags.Feather and status[b].Album.flags.Petal)
 assert(world.Field.Camera:FindFirstChild("Feather", true) and world.Field.Camera:FindFirstChild("Petal", true))
 if pictures then
-	assert(not status[a].Song and not status[b].Song)
+	assert(not status[a].Song and status[b].Song)
 	assert(req(S.dream.Album).developed(status[b].Album.flags))
+	-- Quien llega al final recibe el progreso y puede tocar la canción completa.
+	local guest = part("Player", "C", players)
+	guest.UserId = 3
+	status[guest] = {}
+	table.insert(people, guest)
+	players.PlayerAdded:Fire(guest)
+	intent:Fire(guest, "Sync")
+	local before = status[b].Album.count
+	assert(status[guest].Album.flags.Petal and status[guest].Album.flags.Feather)
+	visit(guest, "Park")
+	action(guest, "Song")
+	task.wait(5)
+	for _, n in assert(status[guest].Song) do
+		action(guest, "Petal" .. n)
+	end
+	assert(status[guest].Line == "PetalEcho" and status[b].Album.count == before)
+	players.PlayerRemoving:Fire(guest)
+	table.remove(people)
+	guest:Destroy()
 end
 -- La última entrega habilita la casa para cada jugador por separado.
 visit(b, "Field")

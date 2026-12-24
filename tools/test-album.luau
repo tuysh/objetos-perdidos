@@ -183,7 +183,11 @@ local hud = gui.DreamTrials.Signal
 root.Position = lane * r.Vector3.new(0, 3, -12)
 task.wait(0.16)
 test.services.RunService.Heartbeat:Fire(0.16)
-assert(hud.Visible and hud.Cue.Text ~= "")
+assert(hud.Visible and hud.Cue.Text == req(shared.story.Vigil).vigil.lost)
+update:Fire({ kind = "Lane", active = true })
+task.wait(0.16)
+test.services.RunService.Heartbeat:Fire(0.16)
+assert(hud.Visible and hud.Cue.Text ~= req(shared.story.Vigil).vigil.lost)
 local prev = hud.Cue.Text
 task.wait(3.14)
 test.services.RunService.Heartbeat:Fire(0.16)
@@ -197,6 +201,8 @@ for _, model in game.Workspace:GetChildren() do
 end
 assert(#caps == 3 and caps[1]:FindFirstChild("Parasol"))
 assert(not hud.Visible)
+run.found.Brujula = true
+album()
 update:Fire({ kind = "Song", notes = { 2, 3, 1, 2 }, start = game.Workspace:GetServerTimeNow() })
 task.wait(0.14)
 test.services.RunService.Heartbeat:Fire(0.14)
@@ -204,11 +210,41 @@ assert(hud.Visible and hud.Cue.Text:find("Ojo 2", 1, true))
 local notePupil = caps[2]:FindFirstChild("Pupil", true)
 local quietPupil = caps[1]:FindFirstChild("Pupil", true)
 assert(notePupil.Size.X > quietPupil.Size.X)
+-- Otra persona consigue el pétalo mientras sigo escuchando.
+run.flags.Petal = true
+album()
 task.wait(1.05)
 test.services.RunService.Heartbeat:Fire(0.14)
-assert(hud.Cue.Text:find("Ojo 3", 1, true))
+assert(hud.Visible and hud.Cue.Text:find("Ojo 3", 1, true))
+assert(not gui.DreamWords.Compass.Visible)
+key(keys.C)
+task.wait(3)
+test.services.RunService.Heartbeat:Fire(0.14)
+assert(not hud.Visible)
+key(keys.C)
+task.wait(0.14)
+test.services.RunService.Heartbeat:Fire(0.14)
+assert(hud.Visible and hud.Cue.Text:find("Ojo 2", 1, true))
+run.found.Brujula = nil
+run.flags.Petal = nil
+album()
 update:Fire({ kind = "Line", id = "Wrong" })
 assert(not hud.Visible)
+update:Fire({ kind = "Song", notes = { 2, 3, 1, 2 }, start = game.Workspace:GetServerTimeNow() - 10 })
+update:Fire({ kind = "Key", id = 2, index = 4 })
+update:Fire({ kind = "Line", id = "PetalEcho" })
+local finalLamp
+for _, p in rooms.Park.model.Glasshouse:GetDescendants() do
+	if p:GetAttribute("Petal") == 2 then
+		finalLamp = p
+	end
+end
+task.wait(0.15)
+test.services.RunService.Heartbeat:Fire(0.15)
+assert(not hud.Visible and finalLamp.Transparency == 0)
+task.wait(0.65)
+test.services.RunService.Heartbeat:Fire(0.15)
+assert(finalLamp.Transparency > 0)
 arrive("Field")
 assert(not game.Workspace:FindFirstChild("Amanita"))
 local streamed = part("Part", "Late", rooms.Hall.model)
