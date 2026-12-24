@@ -1,6 +1,7 @@
-import type { Pair, RoomId } from './Map';
+import type { Pair, RoomId, SceneId } from './Map';
 
 // El hilo, el mapa completo y el destino de los pasos cerrados se quedan en el servidor.
+export type Company = Partial<Record<SceneId, string[]>>;
 export type Marks = Partial<Record<string, true>>;
 export interface AlbumData {
   positions: Partial<Record<RoomId, [number, number]>>;

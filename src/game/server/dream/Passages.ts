@@ -57,6 +57,12 @@ export function paused(room: Stage, state: Watcher, position: Vector3, grounded:
   return now - pause.started >= DREAM.stillTime;
 }
 
+// La acción está en la parte posterior del trípode a cuatro studs del suelo.
+export function byCamera(room: Stage) {
+  const action = room.actions[`Print${room.name}`];
+  return action.part.CFrame.mul(new CFrame(0, -4, DREAM.printLanding));
+}
+
 export function landing(room: Stage, port?: Port) {
   if (!port) {
     assert(room.spawn);

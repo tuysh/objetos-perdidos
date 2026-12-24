@@ -153,6 +153,7 @@ class Chapter {
     } else if (op === 'Sync' && os.clock() >= (this.nextSync.get(player) ?? 0)) {
       this.nextSync.set(player, os.clock() + DREAM.syncCooldown);
       update.fireClient(player, { kind: 'Album', data: this.run.album() });
+      update.fireClient(player, { kind: 'Company', data: this.travel.company() });
       const state = this.travel.ready(player);
       if (state) {
         update.fireClient(player, { kind: 'Here', room: state.room, pose: state.root.CFrame });

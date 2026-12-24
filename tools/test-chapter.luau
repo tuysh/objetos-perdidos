@@ -290,6 +290,7 @@ assert(status[a].Album.flags.PoolCorner and status[b].Album.flags.HallCorner)
 -- La foto se comparte. Cruzarla solo mueve a quien la abre.
 photo(a)
 assert(status[b].Here == "Pool")
+assert(status[a].Company.Pool[1] == b.Name and status[b].Company.Bedroom[1] == a.Name)
 back(a)
 action(a, "Table")
 assert(status[b].Album.count == 1)
@@ -448,6 +449,7 @@ if pictures then
 	intent:Fire(guest, "Sync")
 	local before = status[b].Album.count
 	assert(status[guest].Album.flags.Petal and status[guest].Album.flags.Feather)
+	assert(status[guest].Company.Field[1] == guest.Name and status[guest].Company.Park[1] == b.Name)
 	local credits = status[guest].Album.credits
 	assert(credits.Petal == a.Name and credits.PrintBeach == a.Name and credits.PrintPool == b.Name)
 	assert(credits.Foto == first.Foto and credits.Feather == b.Name)
@@ -464,6 +466,10 @@ if pictures then
 	atRack(guest)
 	intent:Fire(guest, "Negative", "Park")
 	assert(status[guest].Here == "Park" and status[b].Here == "Park")
+	assert(table.find(status[a].Company.Park, guest.Name) and not status[b].Company.Field)
+	assert(table.find(status[guest].Company.Park, b.Name) and #status[guest].Company.Park == 2)
+	local delta = guest.Character.PrimaryPart.Position - world.Park:FindFirstChild("Song", true).CFrame.Position
+	assert(delta.Magnitude < 13, delta.Magnitude)
 	task.wait(1)
 	intent:Fire(guest, "Negative", "Hall")
 	assert(status[guest].Here == "Park" and #status[guest].Album.links == crossed)
@@ -474,6 +480,7 @@ if pictures then
 	end
 	assert(status[guest].Line == "PetalEcho" and status[b].Album.count == before)
 	players.PlayerRemoving:Fire(guest)
+	assert(#status[a].Company.Park == 1 and status[a].Company.Park[1] == b.Name)
 	table.remove(people)
 	guest:Destroy()
 end
@@ -503,6 +510,7 @@ action(a, "EnterHouse")
 assert(status[a].Finale and not status[b].Finale)
 intent:Fire(a, "Lobby")
 assert(status[a].Line == "Studio" and a.Character.PrimaryPart.Anchored)
+assert(not table.find(status[b].Company.Field or {}, a.Name))
 task.wait(2)
 intent:Fire(a, "Stay")
 assert(status[a].Here == "Field" and not a.Character.PrimaryPart.Anchored)

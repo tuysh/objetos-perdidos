@@ -4,7 +4,7 @@
 // Lo que manda el cliente llega al servidor como `unknown` (Net): el servidor lo revisa antes de usarlo.
 import { ClientToServer, ServerToClient } from 'common/shared/Net';
 import type { ItemTier } from 'game/shared/Config';
-import type { AlbumData, SideRoom } from 'game/shared/dream/Album';
+import type { AlbumData, Company, SideRoom } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import type { HitCause } from 'game/shared/WorldState';
 
@@ -189,6 +189,7 @@ export type SewerUpdate =
 export type DreamIntent = 'Sync' | 'Photo' | 'Negative' | 'Ready' | 'Stay' | 'Lobby';
 export type DreamUpdate =
   | { kind: 'Album'; data: AlbumData; cue?: string }
+  | { kind: 'Company'; data: Company }
   | { kind: 'Here'; room: SceneId; pose: CFrame }
   | { kind: 'Fade'; room: SceneId; ticket: number; position: Vector3 }
   | { kind: 'Stay' }

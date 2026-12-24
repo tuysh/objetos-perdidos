@@ -1487,6 +1487,7 @@ export const DREAM = {
   actionCooldown: 0.35,
   syncCooldown: 1,
   exitCooldown: 4,
+  printLanding: 4.1, // (no está en el anexo) detrás del control de la cámara del negativo
   printReach: 5.5, // (no está en el anexo) distancia a la copia personal del Campo
   fieldSpawn: 7.75, // (no está en el anexo) la nota de Sol queda al alcance al despertar
   houseVoiceRange: 60, // (no está en el anexo) deja leer a Eco antes de alcanzar el pomo

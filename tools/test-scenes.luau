@@ -95,7 +95,7 @@ for i,seed in {2,119,32,64,167,16} do
 	assert(not pause(gallery,moving,foot,false,8))
 	assert(pause(gallery,waiting,foot,true,Config.DREAM.stillTime))
 	assert(not pause(gallery,waiting,foot+r.Vector3.new(0,0,8),true,4))
-	local function check(room,id,shown)
+	local function checkTrace(room,id,shown)
 		local action = assert(rooms[room].actions[id],room.."."..id)
 		assert(Passages.inReach(rooms[room],action,action.part.CFrame.Position)==shown,id)
 		if not shown then return end
@@ -108,7 +108,7 @@ for i,seed in {2,119,32,64,167,16} do
 		{"Station","Shadow","Medalla"}, {"Beach","Beacon","Brujula"},
 	} do
 		local room,clue,id = table.unpack(row)
-		check(room,id,false)
+		checkTrace(room,id,false)
 		assert(run:act(clue).line)
 		if clue=="Shadow" then
 			local n=assert(Search.ticket(run.flags))
@@ -128,10 +128,10 @@ for i,seed in {2,119,32,64,167,16} do
 			end
 		end
 		World.refresh(rooms,run)
-		check(room,id,true)
+		checkTrace(room,id,true)
 		assert(run:act(id).line)
 		World.refresh(rooms,run)
-		check(room,id,false)
+		checkTrace(room,id,false)
 	end
 	assert(run:arrive("Bedroom").line=="Foto")
 	assert(run:act("Table").line=="MissingBoth")
@@ -140,6 +140,16 @@ for i,seed in {2,119,32,64,167,16} do
 	for n,name in {"Pool","Hall","Party","Station","Park","Gallery","Beach","School"} do
 		local room=rooms[name]
 		assert(room.views["Print"..name] and room.actions["Print"..name],name)
+		local arrival=Passages.byCamera(room)
+		check.landing(room,arrival)
+		assert(not Passages.at(room,arrival*r.Vector3.new(0,3,0)),name)
+		for _,part in room.model:GetDescendants() do
+			if part:IsA("BasePart") and part.CanCollide then
+				local delta=part.CFrame:PointToObjectSpace(arrival.Position+r.Vector3.new(0,2.99,0))
+				local w=part.Size*0.5
+				assert(math.abs(delta.X)>=w.X+1.65 or math.abs(delta.Z)>=w.Z+1.65 or math.abs(delta.Y)>=w.Y+2.6,name.." / "..part.Name)
+			end
+		end
 		assert(not room.details["Proof"..name].Parent and not bedroom.details["Negative"..name].Parent)
 		assert(not room.details["Evidence"..name].Parent)
 		assert(run:act("Print"..name).changed)

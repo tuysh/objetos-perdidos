@@ -2,7 +2,7 @@
 import { PhysicsService, Players, Workspace } from '@rbxts/services';
 import type { Stage } from 'game/shared/appearances/dream/Stage';
 import { DREAM, VIGIL } from 'game/shared/Config';
-import { hasPhoto, negatives, signs } from 'game/shared/dream/Album';
+import { type Company, hasPhoto, negatives, signs } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { Remotes } from 'game/shared/Remotes';
 import type { Journey } from './Journey';
@@ -53,9 +53,27 @@ export class Travel {
     PhysicsService.CollisionGroupSetCollidable(GROUP, GROUP, false);
   }
 
+  // Solo nombres y salas confirmadas, sin coordenadas ni actualizaciones por paso.
+  company(): Company {
+    const rooms: Company = {};
+    for (const [player, state] of this.people) {
+      if (!state.ending && state.body.Health > 0 && state.character === player.Character) {
+        const players = rooms[state.room] ?? [];
+        players.push(player.Name);
+        rooms[state.room] = players;
+      }
+    }
+    return rooms;
+  }
+
+  private regroup() {
+    update.fireAll({ kind: 'Company', data: this.company() });
+  }
+
   leave(player: Player) {
     this.people.delete(player);
     this.lives.delete(player);
+    this.regroup();
   }
 
   spawn(player: Player) {
@@ -90,7 +108,10 @@ export class Travel {
         part.CollisionGroup = GROUP;
       }
     }
-    body.Died.Once(retry);
+    body.Died.Once(() => {
+      this.regroup();
+      retry();
+    });
     const state: Traveler = { room: 'Field', character, root, body, moving: true, after: 0, nextAction: 0 };
     this.people.set(player, state);
     this.reset(player, state);
@@ -107,6 +128,7 @@ export class Travel {
     state.room = 'Field';
     state.after = os.clock() + DREAM.reentry;
     update.fireClient(player, { kind: 'Here', room: 'Field', pose });
+    this.regroup();
   }
 
   ready(player: Player) {
@@ -172,7 +194,7 @@ export class Travel {
     for (const sign of signs) {
       for (const dest of negatives[sign]) {
         if (id === dest && this.run.flags[`Print${dest}`]) {
-          this.cross(player, state, dest, Passages.landing(this.rooms[dest], 'near'));
+          this.cross(player, state, dest, Passages.byCamera(this.rooms[dest]));
           return;
         }
       }
@@ -221,6 +243,7 @@ export class Travel {
     if (result.changed) {
       this.onChange(result.line, player);
     }
+    this.regroup();
   }
 
   private reward(player: Player, id: 'Feather' | 'Petal') {
@@ -296,6 +319,7 @@ export class Travel {
     state.root.Anchored = true;
     place(state, threshold.mul(new CFrame(0, 0, 5.7)));
     update.fireClient(player, { kind: 'Finale', threshold });
+    this.regroup();
     task.delay(DREAM.doorTime, () => {
       if (this.people.get(player) === state && state.ending && state.root.Parent) {
         place(state, threshold.mul(new CFrame(0, 0, -3)));
