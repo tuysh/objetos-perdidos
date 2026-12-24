@@ -16,7 +16,7 @@ import {
 import { places, signed } from 'game/shared/story/Dream';
 import { exposures as copy, wings } from 'game/shared/story/Vigil';
 
-export function signals(body: ScrollingFrame, data: AlbumData) {
+export function signals(body: ScrollingFrame, data: AlbumData, inspected: boolean) {
   const flags = data.flags;
   signs.forEach((sign, i) => {
     const name = sign === 'Feather' ? wings.feather : wings.petal;
@@ -46,7 +46,13 @@ export function signals(body: ScrollingFrame, data: AlbumData) {
     });
   });
   if (developed(flags)) {
-    Ui.row(body, { grow: true, order: 7, height: 87, title: wings.ninth, description: wings.surprise });
+    Ui.row(body, {
+      grow: true,
+      order: 7,
+      height: 87,
+      title: wings.ninth,
+      description: inspected ? copy.Ninth : wings.surprise,
+    });
   }
 }
 

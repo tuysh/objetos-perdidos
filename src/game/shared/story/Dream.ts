@@ -166,6 +166,7 @@ export const lines = {
 export const album = {
   name: 'Álbum',
   welcome: 'El Campo · Hay una nota para ti sobre la mesa.',
+  invite: 'Hay alguien en tu cuarto. Abre el álbum y atraviesa la foto.',
   unfinished: 'Aún queda algo de Sol en %s. Abre Caminos para volver.',
   inBag: '%d por devolver',
   takeBack: 'Ya tienes lo que falta. Vuelve a la mesa de Sol en el Campo.',
@@ -177,6 +178,9 @@ export const album = {
   seam: 'Mi sombra se quedó entre %s y %s. ¿Y si vuelvo por la puerta del hilo rosa?',
   items: 'Objetos',
   door: 'Atravesar la foto',
+  company: 'Hay %d personas en tu cuarto',
+  someone: 'Hay alguien en tu cuarto',
+  extra: '¿9?',
   leave: 'Volver al vestíbulo',
   go: 'Volver',
   ending: 'Despertar',
@@ -264,8 +268,27 @@ export function noteFor(delivery: number) {
   return fragmentById.get(solNoteFragmentId(delivery))?.text;
 }
 
+export function welcome(data: AlbumData, people: number) {
+  if (people > 0 && hasPhoto(data.flags)) {
+    return album.invite;
+  }
+  return data.links.isEmpty() ? album.welcome : hint('Field', data);
+}
+
+export function familyDoor(count: number) {
+  if (count === 0) {
+    return album.door;
+  }
+  const there = count === 1 ? album.someone : string.format(album.company, count);
+  return `${album.door}\n${there}`;
+}
+
 export function chartText(data: AlbumData, company: Company) {
   const lines = [album.discovered];
+  const bedroom = company.Bedroom;
+  if (hasPhoto(data.flags) && bedroom && !bedroom.isEmpty()) {
+    lines.push(`${places.Bedroom} · ${bedroom.join(', ')}`);
+  }
   for (const room of ROOM_IDS) {
     const party = company[room];
     if (data.positions[room] && party && !party.isEmpty()) {

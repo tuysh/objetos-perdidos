@@ -4,7 +4,7 @@ import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
 import type { AlbumData } from 'game/shared/dream/Album';
 import type { Pair, SceneId } from 'game/shared/dream/Map';
-import { discovered, places } from 'game/shared/story/Dream';
+import { album, discovered, places } from 'game/shared/story/Dream';
 
 function piece(parent: Frame, x: number, y: number, width: number, height: number, color: Color3, z = 1) {
   return Ui.make(
@@ -51,7 +51,46 @@ function bedroom(paper: Frame, memory: boolean) {
   copy.Parent = viewport;
 }
 
-export function photo(parent: ScrollingFrame, data: AlbumData, memory = false) {
+// Una copia que nadie colgó asoma por la esquina. Las perforaciones y el
+// número se distinguen también sin filtro. La hoja no es un botón.
+function extraPrint(picture: Frame) {
+  const slip = Ui.make(
+    'Frame',
+    {
+      Name: 'ExtraPrint',
+      AnchorPoint: new Vector2(1, 0),
+      Position: new UDim2(1, -5, 0, 1),
+      Size: UDim2.fromOffset(62, 72),
+      Rotation: 7,
+      BorderSizePixel: 0,
+      BackgroundColor3: Colors.paper,
+      ZIndex: 6,
+    },
+    picture,
+  );
+  Ui.outline(slip, Colors.inkSoft, 1);
+  const print = piece(slip, 0.5, 0.42, 0.855, 0.706, Colors.night, 7);
+  for (const x of [0.087, 0.913]) {
+    for (let i = 0; i < 4; i++) {
+      piece(print, x, 0.156 + i * 0.23, 0.085, 0.134, Colors.paperDim, 8);
+    }
+  }
+  Ui.label(
+    {
+      Text: album.extra,
+      FontFace: Fonts.hand,
+      TextColor3: Colors.paper,
+      Position: UDim2.fromScale(0.17, 0.07),
+      Size: UDim2.fromScale(0.66, 0.86),
+      ZIndex: 8,
+    },
+    print,
+  );
+  piece(slip, 0.5, 0.874, 0.42, 0.046, Colors.rose, 7);
+}
+
+export function photo(parent: ScrollingFrame, data: AlbumData, mode: 'family' | 'memory' | 'extra') {
+  const memory = mode === 'memory';
   const picture = Ui.card(
     { Name: 'Photo', Size: new UDim2(1, 0, 0, memory ? 256 : 181), LayoutOrder: memory ? 2 : 3 },
     parent,
@@ -63,6 +102,9 @@ export function photo(parent: ScrollingFrame, data: AlbumData, memory = false) {
   }
   if (memory) {
     return;
+  }
+  if (mode === 'extra') {
+    extraPrint(picture);
   }
   if (data.found.Foto) {
     for (let i = -1; i <= 1; i++) {

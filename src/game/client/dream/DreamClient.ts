@@ -5,7 +5,7 @@ import { DREAM } from 'game/shared/Config';
 import { type AlbumData, developed } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { type DreamUpdate, Remotes } from 'game/shared/Remotes';
-import { album, hint, places } from 'game/shared/story/Dream';
+import { places, welcome } from 'game/shared/story/Dream';
 import { Album } from './Album';
 import { Ambience } from './Ambience';
 import { Captions } from './Captions';
@@ -43,7 +43,7 @@ class DreamClient {
   private model?: Model;
   private home?: Vector3;
   private last = 0;
-  private sawNinth = false;
+  private waking = true;
 
   constructor() {
     const gui = screenGui('DreamAlbum');
@@ -85,10 +85,7 @@ class DreamClient {
         this.thread.cast(avatar, stitch.at);
       }
       this.captions.line('Stitch', true);
-    } else if (!previous && room === 'Field') {
-      const data = this.data;
-      this.captions.show(data && !data.links.isEmpty() ? hint(room, data) : album.welcome);
-    } else if (previous !== room) {
+    } else if (previous !== room && (!this.waking || room !== 'Field')) {
       this.captions.show(places[room], true);
     }
   }
@@ -140,7 +137,7 @@ class DreamClient {
         break;
       case 'View':
         if (event.id === 'Ninth' && this.room === 'Bedroom' && this.data && developed(this.data.flags)) {
-          this.sawNinth = true;
+          this.album.rememberNinth();
         }
         this.motion.show(event.id);
         this.director.view(event.id, event.pose, event.focus);
@@ -148,7 +145,7 @@ class DreamClient {
       case 'Finale':
         this.captions.clear();
         this.score.quiet(true);
-        finale(this.director, event.threshold, this.mix, this.album.chosen(), this.sawNinth, () =>
+        finale(this.director, event.threshold, this.mix, this.album.chosen(), this.album.sawNinth(), () =>
           this.film.pause(),
         );
         break;
@@ -161,6 +158,14 @@ class DreamClient {
       return;
     }
     this.last = now;
+    // El primer Here puede llegar antes del álbum al arrancar el servidor.
+    // Presentar el sueño una vez, con el progreso y las visitas de la partida.
+    if (this.waking) {
+      this.waking = false;
+      if (this.room === 'Field' && !this.album.isOpen() && !this.director.mode) {
+        this.captions.show(welcome(this.data, this.album.inBedroom()));
+      }
+    }
     this.thread.update(now);
     this.score.update();
     const root = Players.LocalPlayer.Character?.FindFirstChild('HumanoidRootPart');

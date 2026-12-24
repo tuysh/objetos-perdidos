@@ -5,6 +5,7 @@ import { DREAM, LOST_ITEMS } from 'game/shared/Config';
 import {
   type AlbumData,
   type Company,
+  developed,
   hasNegative,
   hasPending,
   hasPhoto,
@@ -16,6 +17,7 @@ import {
   chartText,
   album as copy,
   countLabel,
+  familyDoor,
   hint,
   lines,
   localCamera,
@@ -84,6 +86,8 @@ export class Album {
   private tab = 'photo';
   private pinned?: SideRoom;
   private company: Company = {};
+  private family?: TextButton;
+  private inspected = false;
   private seam?: Pair;
   private readonly hud: Frame;
   private readonly button: TextButton;
@@ -146,6 +150,27 @@ export class Album {
     return this.pinned ? (this.company[this.pinned]?.size() ?? 0) : 0;
   }
 
+  inBedroom() {
+    return this.company.Bedroom?.size() ?? 0;
+  }
+
+  rememberNinth() {
+    this.inspected = true;
+  }
+
+  sawNinth() {
+    return this.inspected;
+  }
+
+  // Cambiar la invitación sin destruir el botón que alguien puede estar pulsando.
+  private invite() {
+    if (this.family) {
+      const others = this.inBedroom();
+      this.family.Text = familyDoor(others);
+      this.family.Size = new UDim2(1, 0, 0, others > 0 ? 64 : 44);
+    }
+  }
+
   setCompany(company: Company) {
     this.company = {};
     for (const [room, names] of pairs(company)) {
@@ -153,6 +178,7 @@ export class Album {
         this.company[room] = names.filter((name) => name !== Players.LocalPlayer.Name);
       }
     }
+    this.invite();
     if (this.panel.Visible && this.tab === 'chart' && this.data) {
       this.draw(this.data);
     }
@@ -207,6 +233,7 @@ export class Album {
 
   private draw(data: AlbumData) {
     const body = this.body;
+    this.family = undefined;
     const counter = countLabel(data);
     Ui.rebuildKeepingSelection(this.panel, () => {
       Ui.clearList(body);
@@ -223,7 +250,7 @@ export class Album {
       }
       if (this.tab === 'photo') {
         if (hasPhoto(data.flags) && this.room !== 'Bedroom') {
-          Ui.button(
+          this.family = Ui.button(
             copy.door,
             {
               Name: 'Enter',
@@ -238,9 +265,11 @@ export class Album {
               Remotes.DreamIntent.fireServer('Photo');
             },
           );
+          this.invite();
         }
-        photo(body, data);
-        signals(body, data);
+        const extra = hasPhoto(data.flags) && developed(data.flags) && !this.inspected;
+        photo(body, data, extra ? 'extra' : 'family');
+        signals(body, data, this.inspected);
         const { HallCorner: a, PoolCorner: b } = data.credits;
         const names = a && b ? string.format(a === b ? copy.corner : copy.corners, a, b) : undefined;
         Ui.row(body, {
@@ -251,7 +280,7 @@ export class Album {
           order: 4,
         });
       } else if (this.tab === 'memory') {
-        photo(body, data, true);
+        photo(body, data, 'memory');
         Ui.row(body, { grow: true, title: copy.memory, description: lines.Memory, height: 87, order: 3 });
       } else if (this.tab === 'chart') {
         chart(body, data, this.room, this.seam);
