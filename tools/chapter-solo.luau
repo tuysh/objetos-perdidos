@@ -85,6 +85,31 @@ return function(rt, p, state, layout, play)
 		intent:Fire(p, "Sync")
 		assert(#state.Album.links == n and state.Album.count == 7)
 	end
+	-- Buscar la pantufla en el marco. Solo la ida deja una sombra. Volver
+	-- desde la otra sala abre el recuerdo, incluso tras los ocho negativos.
+	local origin, destination
+	for _, id in order do
+		local gate = world[id]:FindFirstChild("cross", true)
+		if gate and gate:FindFirstChild("Slipper") then
+			assert(gate.Passage:GetAttribute("Stitch"))
+			origin = id
+			destination = layout.routes[id].cross.room
+			break
+		end
+	end
+	assert(origin and destination and not state.Album.flags.Memory)
+	if state.trace then
+		origin, destination = table.unpack(state.trace)
+	end
+	play.walk(p, world.Field:GetAttribute("PrintGate") * r.CFrame.new(0, 0, 3))
+	intent:Fire(p, "Negative", origin)
+	assert(state.Here == origin and not state.stitch)
+	through("cross")
+	assert(state.stitch == origin and state.Here == destination and not state.Album.flags.Memory)
+	through("cross")
+	assert(state.Here == origin and not state.stitch and state.View == "Memory" and state.Album.flags.Memory)
+	through("cross")
+	assert(not state.stitch and state.Here == destination)
 	play.photo(p)
 	act("Llave")
 	act("Window")
@@ -95,5 +120,9 @@ return function(rt, p, state, layout, play)
 	assert(state.Finale and p.Character.PrimaryPart.Anchored)
 	intent:Fire(p, "Stay")
 	assert(state.Here == "Field" and not p.Character.PrimaryPart.Anchored)
-	print("En solitario", layout.seed, "ocho negativos, novena foto, ocho viajes por la copia y regreso desde la casa.")
+	print(
+		"En solitario",
+		layout.seed,
+		"ocho negativos, novena foto, ocho viajes, recuerdo tras la costura y regreso desde la casa."
+	)
 end

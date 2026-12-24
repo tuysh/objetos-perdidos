@@ -33,6 +33,12 @@ El punto de llegada está a `printLanding` de 4,1 studs por detrás del control 
 
 Cada foto pendiente conserva el letrero local en el álbum, incluso con la llave en la mano o al volver después de los créditos.
 
+### El hilo de las pantuflas · a confirmar
+
+En un paso entre dos salas cuelga una pantufla de conejo de la costura rosa. Es la pista visible desde los dos lados. La primera vez que lo atraviesas en el sentido de ida, tu figura retrocede hasta el marco. El hilo le tira de una mano. Se reconocen los colores del pijama, las pantuflas y el peinado. La figura dura `threadTime` de 5,6 segundos, es local y se retira al viajar. Si falta el modelo del personaje, quedan la frase y el dibujo en Caminos.
+
+Caminos conserva tres puntadas en el enlace que cruzaste. El recuerdo sigue pidiendo al grupo recorrer ese mismo paso en ambos sentidos. Otra persona puede completar la vuelta. Solo quien regresa ve la vista breve desde la cama y todos pueden revisitarla desde la pestaña Recuerdo. Hay que comprobar en un móvil cuánta gente reconoce la pantufla sin leer una guía.
+
 ### Al cruzar el umbral · a confirmar
 
 Al abrir la puerta termina el capítulo para quien usó el pomo. Durante el paso se repite la mesa del Campo y la cámara ya está del otro lado. El negativo colgado reaparece en la mesa. Un nuevo horizonte deja ver por segunda vez la misma casa. Solo quien miró la novena foto reconoce su propia figura dormida. La maqueta se copia del mirador de su cuarto. El original, los demás avatares y la partida del grupo siguen en su sitio. Si falta la figura, se mantiene la cámara.

@@ -59,7 +59,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Reunir a los amigos junto a las cámaras y conservar las pistas locales.
   - `Travel` sitúa las llegadas junto a cada trípode. `Album` y `PrintGate` muestran quién sigue en la sala y mantienen la pista del letrero hasta revelar el negativo. Cambiar el número de visitantes conserva el botón de cruce.
   - Build y comprobación de ciclos correctos. Pasaron `test-scenes` en dos variantes, `test-album`, 192 rutas de `test-journey` y `test-chapter` con una, dos y tres personas. La copia del Parque quedó a menos de 13 studs del atril. Falta el ensayo de latencia real.
-- [ ] Dar una razón para regresar por la puerta cosida.
+- [x] Dar una razón para regresar por la puerta cosida.
+  - `Gate`, `Shadow` y `Thread` unen la pantufla del marco con una copia del pijama. `Travel` confirma la ida y `Album` deja tres puntadas en Caminos. La vuelta conserva el recuerdo compartido.
+  - Compilación, ciclos y pruebas de cliente, servidor y salas correctas. En Blender se separó la silueta de la cabeza del jugador. `test-seams` reprodujo las dos rutas que pasan de largo y el regreso intencional en 1 152 variantes por ruta. Pendiente observar cuántas personas se giran sin ayuda.
 - [ ] Probar las rutas en solitario, en grupo y al llegar tarde.
 
 ## Cómo retomar

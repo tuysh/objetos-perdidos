@@ -24,6 +24,8 @@ local function checkRoom(rooms,room)
 	for port,gate in room.gates do
 		local name = room.name.."."..port
 		local to = room.routes[port]
+		local frame = room.model:FindFirstChild(port,true)
+		assert((frame:FindFirstChild("Slipper")~=nil)==(to.id==room.stitch),name)
 		assert(Passages.at(room,gate*r.Vector3.new(0,2.5,-1.5))==to,name)
 		assert(not Passages.at(room,gate*r.Vector3.new(4,2.5,0)),name)
 		local dst = rooms[to.room]

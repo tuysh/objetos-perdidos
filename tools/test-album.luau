@@ -313,6 +313,60 @@ for i in layout.links do
 end
 album()
 assert(nodes() == 9)
+do
+	actions.UiBack("UiBack", r.Enum.UserInputState.Begin)
+	changed[panel].Visible:Fire()
+	local models = game.ServerScriptService.Common
+	local real = part("Model", "Dreamer", game.Workspace)
+	local bones = req(models.avatar.DreamerSkeleton)
+	local rig = bones.buildSkeleton(real)
+	req(models.avatar.DreamerLook).dressDreamer(real, rig)
+	req(models.Avatar).paintDreamer(real, player.UserId)
+	real.PrimaryPart = rig.root
+	part("Humanoid", "Humanoid", real).HipHeight = bones.HIP_HEIGHT
+	local realCount = #real:GetDescendants()
+	player.Character = real
+	local cf = req(server.Passages).landing(rooms.Pool, "cross")
+	rig.root.Position = cf.Position + r.Vector3.new(0, 2.35, 0)
+	local event = { kind = "Here", room = "Pool", pose = cf, stitch = "Hall" }
+	update:Fire(event)
+	local figure = game.Workspace.LooseThread
+	local cast = figure.Shadow
+	assert(cast.hair and cast.pj and cast.slipper and cast:FindFirstChildWhichIsA("WedgePart"))
+	assert(containsText(gui, story.lines.Stitch) and camera.CameraType == r.Enum.CameraType.Custom)
+	assert(cf:PointToObjectSpace(cast:GetPivot().Position).Z < -3)
+	local function waitFrame(dt)
+		task.wait(dt)
+		test.services.RunService.Heartbeat:Fire(dt)
+	end
+	waitFrame(2.5)
+	assert(cf:PointToObjectSpace(cast:GetPivot().Position).Z > 4)
+	assert(cast:GetPivot().LookVector:Dot(cf.LookVector) < -0.9)
+	for _, obj in figure:GetDescendants() do
+		if obj:IsA("BasePart") then
+			assert(obj.Anchored and not obj.CanCollide and not obj.CanQuery and not obj.CanTouch)
+		else
+			assert(obj:IsA("Model") or obj:IsA("Highlight"), obj.ClassName)
+		end
+	end
+	key(keys.C)
+	changed[panel].Visible:Fire()
+	click("tab_chart")
+	assert(button("Chart"):FindFirstChild("Stitch"))
+	assert(containsText(button("Row_2"), string.format(story.album.seam, story.places.Hall, story.places.Pool)))
+	waitFrame(3.3)
+	assert(not figure.Parent and panel.Visible and #real:GetDescendants() == realCount)
+	actions.UiBack("UiBack", r.Enum.UserInputState.Begin)
+	changed[panel].Visible:Fire()
+	update:Fire(event)
+	assert(not game.Workspace:FindFirstChild("LooseThread"))
+	player.Character = avatar
+	real:Destroy()
+	arrive("Field")
+	key(keys.C)
+	changed[panel].Visible:Fire()
+	click("tab_chart")
+end
 for _, id in { "Hall", "Pool", "Park", "School", "Gallery", "Party", "Station", "Beach" } do
 	assert(run:act("Print" .. id).changed)
 end
@@ -386,6 +440,9 @@ end
 run.count = 8
 run.flags.Memory = true
 album()
+click("tab_chart")
+assert(button("Chart"):FindFirstChild("Stitch"))
+assert(not containsText(button("Row_2"), string.format(story.album.seam, story.places.Hall, story.places.Pool)))
 click("tab_items")
 assert(containsText(panel, "jugador8"))
 local text = {}

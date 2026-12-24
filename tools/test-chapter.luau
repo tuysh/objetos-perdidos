@@ -69,6 +69,12 @@ local function receive(p, msg)
 	local ticket = msg.ticket
 	local info = status[p]
 	info[op] = snapshot(value)
+	if op == "Here" then
+		info.stitch = msg.stitch
+		if msg.stitch then
+			info.trace = { msg.stitch, msg.room }
+		end
+	end
 	if op == "Lane" then
 		info.Lane = msg.active
 	end
