@@ -31,6 +31,10 @@ El Campo permite atravesar esa copia hasta un lugar que el grupo ya fotografió.
 
 El punto de llegada está a `printLanding` de 4,1 studs por detrás del control del trípode. En las dos variantes se comprobarán el suelo, el espacio del avatar y la distancia al atril. Los nombres del álbum indican quién encontró la copia. Caminos muestra además quién sigue en cada sala conocida y las copias colgadas cuentan una silueta por acompañante. Son datos efímeros de la partida. Solo se transmite la sala al llegar o salir, nunca la posición exacta.
 
+Al despertar, al volver a la mesa y al entrar en el cuarto, los seis soñadores se distribuyen en arco. Las puertas y los trípodes utilizan dos filas. El servidor escoge un lugar libre cuando termina de cargar el destino, sin mover a los demás. En la Terminal se han apartado un poco los tornos para dejar espacio a ambos lados del primer jugador. La primera llegada conserva la posición central. La formación de bienvenida deja la nota al alcance de los seis.
+
+Ajustes técnicos a confirmar en un grupo real de seis personas. `arrivalAngle` de 0,36 radianes para el arco, `arrivalGap` de 2,22 studs entre posiciones y `arrivalRow` de 2,6 studs entre filas. Si otras personas se han movido y cubren los seis sitios, se elige el más despejado. Los avatares pueden atravesarse.
+
 Cada foto pendiente conserva el letrero local en el álbum, incluso con la llave en la mano o al volver después de los créditos.
 
 ### El hilo de las pantuflas · a confirmar

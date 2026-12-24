@@ -27,10 +27,10 @@ local function surface(p,start,direction,length)
 	return near,up
 end
 
-local function landing(room,arrival)
+local function landing(room,arrival,solids)
 	local origin = arrival.Position+v(0,2.5,0)
 	local closest,normal = math.huge,0
-	for _,p in room.model:GetDescendants() do
+	for _,p in solids or room.model:GetDescendants() do
 		if p:IsA("BasePart") and p.CanCollide then
 			local hit,up = surface(p,origin,down,5)
 			if hit and hit<closest then closest,normal = hit,up end

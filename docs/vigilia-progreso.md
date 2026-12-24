@@ -62,6 +62,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Dar una razón para regresar por la puerta cosida.
   - `Gate`, `Shadow` y `Thread` unen la pantufla del marco con una copia del pijama. `Travel` confirma la ida y `Album` deja tres puntadas en Caminos. La vuelta conserva el recuerdo compartido.
   - Compilación, ciclos y pruebas de cliente, servidor y salas correctas. En Blender se separó la silueta de la cabeza del jugador. `test-seams` reprodujo las dos rutas que pasan de largo y el regreso intencional en 1 152 variantes por ruta. Pendiente observar cuántas personas se giran sin ayuda.
+- [x] Dejar sitio a los seis jugadores al llegar juntos.
+  - `Passages.apart` busca hueco al terminar de cargar. El Campo y el cuarto reciben a los seis en arco. Las cámaras y las puertas respetan las paredes de la sala.
+  - Pasaron la compilación, la comprobación de ciclos, `test-album`, las cuatro partidas anteriores y `test-chapter 32 1 friends`. `test-scenes` comprueba el suelo y el espacio en 1 152 llegadas de grupo. La prueba de seis encontró seis posiciones en lugar de una en ambas salas. Revisar la perspectiva y la latencia en Studio.
 - [ ] Probar las rutas en solitario, en grupo y al llegar tarde.
 
 ## Cómo retomar

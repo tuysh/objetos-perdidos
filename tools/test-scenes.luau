@@ -13,6 +13,37 @@ local Journey = loadModule(D.Journey).Journey
 local Passages = loadModule(D.Passages)
 local keyCFrames = {}
 local count = 0
+local arrivals = 0
+local function checkParty(room,center,port)
+	local occupied = {}
+	local label = room.name.."."..(port or (if room.spawn then "spawn" else "print"))
+	local solids = {}
+	for _,part in room.model:GetDescendants() do
+		if part:IsA("BasePart") and part.CanCollide then table.insert(solids,part) end
+	end
+	for i=1,6 do
+		local place = Passages.apart(room,center,occupied,port)
+		if i==1 then assert(place==center) end
+		local feet = place.Position
+		local body = feet+r.Vector3.new(0,3,0)
+		for _,pos in occupied do assert((pos-body).Magnitude>=Config.DREAM.arrivalGap-0.01,label) end
+		table.insert(occupied,body)
+		check.landing(room,place,solids)
+		assert(not Passages.at(room,body),label.." rebota")
+		local margin = if i==1 and not port and not room.spawn then 1.65 else 1.22
+		for _,part in solids do
+			local delta=part.CFrame:PointToObjectSpace(body)
+			local w=part.Size*0.5
+			assert(math.abs(delta.X)>=w.X+margin or math.abs(delta.Z)>=w.Z+margin or math.abs(delta.Y)>=w.Y+2.6,label.." / "..i.." / "..part.Name)
+		end
+		if room.name=="Field" and not port then
+			local note=room.actions.Table
+			assert((note.part.CFrame.Position-body).Magnitude<=note.radius)
+			assert((room.actions.Eco.part.CFrame.Position-body).Magnitude>room.actions.Eco.radius)
+		end
+		arrivals+=1
+	end
+end
 local function checkRoom(rooms,room)
 	for _,part in room.model:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -30,8 +61,7 @@ local function checkRoom(rooms,room)
 		assert(not Passages.at(room,gate*r.Vector3.new(4,2.5,0)),name)
 		local dst = rooms[to.room]
 		local point = Passages.landing(dst,to.port)
-		check.landing(dst,point)
-		assert(not Passages.at(dst,point*r.Vector3.new(0,2.5,0)),name.." rebota")
+		checkParty(dst,point,to.port)
 		if to.port then
 			assert(dst.routes[to.port].room==room.name)
 			assert(point.LookVector:Dot(dst.gates[to.port].LookVector)>0.99)
@@ -83,7 +113,7 @@ for i,seed in {2,119,32,64,167,16} do
 			assert((group.Parent~=nil)==(run:visible(key)==true),key)
 		end
 	end
-	check.landing(rooms.Bedroom,rooms.Bedroom.spawn)
+	checkParty(rooms.Bedroom,rooms.Bedroom.spawn)
 	local square = rooms.School.square
 	assert(Passages.onSquare(rooms.School,square*r.Vector3.new(0,2.5,0)))
 	assert(not Passages.onSquare(rooms.School,square*r.Vector3.new(0,5,0)))
@@ -142,16 +172,7 @@ for i,seed in {2,119,32,64,167,16} do
 	for n,name in {"Pool","Hall","Party","Station","Park","Gallery","Beach","School"} do
 		local room=rooms[name]
 		assert(room.views["Print"..name] and room.actions["Print"..name],name)
-		local arrival=Passages.byCamera(room)
-		check.landing(room,arrival)
-		assert(not Passages.at(room,arrival*r.Vector3.new(0,3,0)),name)
-		for _,part in room.model:GetDescendants() do
-			if part:IsA("BasePart") and part.CanCollide then
-				local delta=part.CFrame:PointToObjectSpace(arrival.Position+r.Vector3.new(0,2.99,0))
-				local w=part.Size*0.5
-				assert(math.abs(delta.X)>=w.X+1.65 or math.abs(delta.Z)>=w.Z+1.65 or math.abs(delta.Y)>=w.Y+2.6,name.." / "..part.Name)
-			end
-		end
+		checkParty(room,Passages.byCamera(room))
 		assert(not room.details["Proof"..name].Parent and not bedroom.details["Negative"..name].Parent)
 		assert(not room.details["Evidence"..name].Parent)
 		assert(run:act("Print"..name).changed)
@@ -190,4 +211,5 @@ for i,seed in {2,119,32,64,167,16} do
 	world:Destroy()
 end
 assert(count==6*23)
-print("10 lugares, 6 partidas, 138 extremos y sus llegadas. Ocho pistas verificadas en ambas variantes.")
+assert(arrivals==6*(count+6*9))
+print("10 lugares, 6 partidas, 138 extremos y",arrivals,"llegadas. Ocho pistas verificadas en ambas variantes.")
