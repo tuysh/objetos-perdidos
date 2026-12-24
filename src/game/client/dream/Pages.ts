@@ -3,7 +3,7 @@ import { Workspace } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
 import type { AlbumData } from 'game/shared/dream/Album';
-import type { SceneId } from 'game/shared/dream/Map';
+import type { Pair, SceneId } from 'game/shared/dream/Map';
 import { discovered, places } from 'game/shared/story/Dream';
 
 function piece(parent: Frame, x: number, y: number, width: number, height: number, color: Color3, z = 1) {
@@ -99,7 +99,7 @@ function coords([column, row]: [number, number]) {
   return new Vector2(0.25 + (column - 1) * 0.5, 0.09 + row * 0.202);
 }
 
-export function chart(parent: ScrollingFrame, data: AlbumData, current: SceneId) {
+export function chart(parent: ScrollingFrame, data: AlbumData, current: SceneId, seam?: Pair) {
   const map = Ui.make(
     'Frame',
     {
@@ -122,7 +122,16 @@ export function chart(parent: ScrollingFrame, data: AlbumData, current: SceneId)
       piece(map, q.X, (p.Y + q.Y) / 2, 0.008, math.abs(q.Y - p.Y), Colors.inkSoft);
     }
     if (p.X !== q.X) {
-      piece(map, (p.X + q.X) / 2, p.Y, math.abs(p.X - q.X), 0.011, Colors.inkSoft);
+      const stitched = seam?.includes(start) && seam.includes(target);
+      const middle = (p.X + q.X) / 2;
+      piece(map, middle, p.Y, math.abs(p.X - q.X), 0.011, stitched ? Colors.rose : Colors.inkSoft);
+      if (stitched) {
+        for (let i = -1; i <= 1; i++) {
+          const stitch = piece(map, middle + i * 0.018, p.Y, 0.007, 0.039, Colors.rose);
+          stitch.Name = 'Stitch';
+          stitch.Rotation = 28;
+        }
+      }
     }
   }
   for (const [id, position] of pairs(data.positions)) {

@@ -238,8 +238,10 @@ export class Travel {
     state.root.Anchored = false;
     Trials.clear(state);
     state.room = dest;
-    update.fireClient(player, { kind: 'Here', room: dest, pose: arrival });
     const result = this.run.arrive(origin, step?.id !== undefined ? step : undefined);
+    // Un paso de vuelta ya revela el recuerdo. La sombra solo pertenece a la ida.
+    const stitch = step?.id === this.run.stitch && !this.run.flags.Memory ? origin : undefined;
+    update.fireClient(player, { kind: 'Here', room: dest, pose: arrival, stitch });
     if (result.changed) {
       this.onChange(result.line, player);
     }

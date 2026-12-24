@@ -10,7 +10,7 @@ import {
   hasPhoto,
   type SideRoom,
 } from 'game/shared/dream/Album';
-import type { SceneId } from 'game/shared/dream/Map';
+import type { Pair, SceneId } from 'game/shared/dream/Map';
 import { Remotes } from 'game/shared/Remotes';
 import {
   chartText,
@@ -84,6 +84,7 @@ export class Album {
   private tab = 'photo';
   private pinned?: SideRoom;
   private company: Company = {};
+  private seam?: Pair;
   private readonly hud: Frame;
   private readonly button: TextButton;
   private readonly panel: Frame;
@@ -161,9 +162,14 @@ export class Album {
     return this.panel.Visible;
   }
 
-  setRoom(room: SceneId) {
+  setRoom(room: SceneId, from?: SceneId) {
     this.room = room;
     this.panel.Visible = false;
+    if (from && from !== 'Bedroom' && room !== 'Bedroom' && !this.seam) {
+      this.seam = [from, room];
+      return true;
+    }
+    return false;
   }
 
   setData(data: AlbumData) {
@@ -248,7 +254,12 @@ export class Album {
         photo(body, data, true);
         Ui.row(body, { grow: true, title: copy.memory, description: lines.Memory, height: 87, order: 3 });
       } else if (this.tab === 'chart') {
-        chart(body, data, this.room);
+        chart(body, data, this.room, this.seam);
+        const route = chartText(data, this.company);
+        const thread =
+          this.seam && !data.flags.Memory
+            ? string.format(copy.seam, places[this.seam[0]], places[this.seam[1]])
+            : undefined;
         negativesPage(body, data, this.company, this.pinned, (chosen) => {
           if (this.data && (!chosen || this.data.flags[`Print${chosen}`])) {
             this.pinned = chosen;
@@ -258,7 +269,7 @@ export class Album {
         Ui.row(body, {
           grow: true,
           title: copy.chart,
-          description: chartText(data, this.company),
+          description: thread ? `${thread}\n${route}` : route,
           height: 91,
           order: 2,
         });

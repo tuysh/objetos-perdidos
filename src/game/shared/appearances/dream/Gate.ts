@@ -1,6 +1,7 @@
 import * as LP from 'common/shared/LowPoly';
 import { Colors as C } from 'common/shared/Theme';
 import type { RoomId } from 'game/shared/dream/Map';
+import { ink, ivory, oval } from './Porcelain';
 import type { Door, Stage } from './Stage';
 
 // El eje -Z de cada marco mira HACIA DENTRO del escenario. Piso y señal de destino
@@ -30,6 +31,27 @@ function bunting(s: Stage) {
       s.props('Flag', hue),
     );
   }
+}
+
+// La misma pantufla de conejo del pijama. Se distingue antes de oír la página
+// y queda a un lado de las pistas del destino.
+function slipper(s: Stage) {
+  const tilt = new CFrame(-2.27, 4.94, -0.94).mul(CFrame.Angles(-0.264, 0.192, -0.167));
+  const shoe = s.at(tilt, 'Slipper');
+  const start = new Vector3(-2.1, 8.59, -0.4);
+  const tip = tilt.mul(new Vector3(0.22, 0.654, -0.34));
+  const cord = CFrame.lookAt(start.Lerp(tip, 0.5), tip);
+  s.part('LooseEnd', cord, new Vector3(0.051, 0.051, tip.sub(start).Magnitude), C.pink, false, neon);
+  oval(shoe, 'Sole', CFrame.identity, new Vector3(0.96, 0.27, 1.49), C.rose);
+  oval(shoe, 'Fur', new CFrame(0, 0.18, 0), new Vector3(0.99, 0.55, 1.57), ivory);
+  oval(shoe, 'Opening', new CFrame(0, 0.399, 0.29), new Vector3(0.63, 0.125, 0.66), C.ink);
+  for (const d of [-1, 1]) {
+    const ear = new CFrame(d * 0.219, 0.604, -0.34).mul(CFrame.Angles(-0.212, 0, -d * 0.32));
+    oval(shoe, 'Ear', ear, new Vector3(0.197, 0.71, 0.11), ivory);
+    oval(shoe, 'Lining', ear.mul(new CFrame(0, 0, -0.046)), new Vector3(0.117, 0.48, 0.051), C.pink);
+    oval(shoe, 'Stitch', new CFrame(d * 0.182, 0.284, -0.671), new Vector3(0.071, 0.094, 0.059), ink);
+  }
+  oval(shoe, 'Nose', new CFrame(0, 0.196, -0.78), new Vector3(0.14, 0.1, 0.076), C.rose);
 }
 
 function hint(s: Stage, room: RoomId) {
@@ -139,6 +161,7 @@ export function draw(stage: Stage, port: Door, cf: CFrame, style: string, trim: 
   hint(s, exit.room);
   if (stage.stitch && stage.stitch === exit.id) {
     veil.SetAttribute('Stitch', true);
+    slipper(s);
     for (let i = -3; i <= 3; i++) {
       s.part(
         'Thread',
