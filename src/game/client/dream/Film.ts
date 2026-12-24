@@ -2,9 +2,10 @@
 import { Lighting, Workspace } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
-import { DREAM, type DreamFilm } from 'game/shared/Config';
+import { DREAM, DREAM_DAYLIGHT, type DreamFilm } from 'game/shared/Config';
 import type { SceneId } from 'game/shared/dream/Map';
 import { album } from 'game/shared/story/Dream';
+import { Daylight } from './Daylight';
 
 const white = Color3.fromRGB(255, 255, 255);
 const tapeTint = Color3.fromRGB(255, 245, 235);
@@ -16,23 +17,23 @@ const label: Record<DreamFilm, string> = {
   off: album.off,
 };
 
-// Las altas luces son más frías junto al agua. En el Parque el negro levantado
-// conserva el borde de las pupilas y en el Campo baja la saturación del pasto.
+// El blanco de una nube y el de los azulejos dejan margen para los reflejos.
+// El Parque conserva el negro levantado para distinguir las pupilas.
 const daylight = {
-  tint: Color3.fromRGB(250, 249, 255),
-  contrast: 0.069,
-  color: 0.146,
-  lift: 0.018,
-  glow: 0.227,
-  specular: 0.23,
+  tint: Color3.fromRGB(246, 248, 252),
+  contrast: 0.018,
+  color: 0.102,
+  lift: -0.012,
+  glow: 0.055,
+  specular: 0.12,
 };
 const shore = {
-  tint: Color3.fromRGB(242, 252, 255),
-  contrast: 0.082,
-  color: 0.18,
-  lift: 0.008,
-  glow: 0.222,
-  specular: 0.36,
+  tint: Color3.fromRGB(240, 248, 251),
+  contrast: 0.016,
+  color: 0.115,
+  lift: -0.01,
+  glow: 0.048,
+  specular: 0.16,
 };
 const dusk = {
   tint: Color3.fromRGB(255, 243, 252),
@@ -141,6 +142,7 @@ function edge(gui: ScreenGui, degrees: number) {
 }
 
 export class Film {
+  readonly daylight = new Daylight();
   private readonly originalSpecular = Lighting.EnvironmentSpecularScale;
   private readonly grade = new Instance('ColorCorrectionEffect');
   private readonly glow = new Instance('BloomEffect');
@@ -154,8 +156,6 @@ export class Film {
 
   constructor() {
     this.gui.DisplayOrder = -5;
-    this.glow.Size = 27;
-    this.glow.Threshold = 1.34;
     this.lens.NearIntensity = 0;
     this.apply();
     for (const effect of [this.grade, this.glow, this.lens]) {
@@ -176,6 +176,7 @@ export class Film {
 
   enter(room: SceneId) {
     this.room = room;
+    this.daylight.enter(room);
     this.paused = false;
     this.apply();
   }
@@ -208,6 +209,9 @@ export class Film {
     this.grade.Saturation = tape ? -0.1 : tone.color * k;
     this.grade.Brightness = tape ? 0 : tone.lift * k;
     this.glow.Intensity = tone.glow * k;
+    const day = this.daylight.active();
+    this.glow.Size = day ? DREAM_DAYLIGHT.bloomSize : 27;
+    this.glow.Threshold = day ? DREAM_DAYLIGHT.bloomThreshold : 1.34;
     // La base del juego deja a cero los reflejos ambientales. Reservar un
     // brillo corto para el latón y el vidrio sin teñir los paneles del álbum.
     const base = this.originalSpecular;

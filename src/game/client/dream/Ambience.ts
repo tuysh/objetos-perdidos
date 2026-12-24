@@ -7,15 +7,15 @@ import type { Score } from './Score';
 import type { SoundHints } from './SoundHints';
 
 const LIGHT: Record<SceneId, [hour: number, ambient: Color3, sky: Color3]> = {
-  Field: [13.4, Color3.fromRGB(129, 135, 165), Color3.fromRGB(162, 212, 255)],
+  Field: [13.4, Color3.fromRGB(115, 121, 151), Color3.fromRGB(113, 172, 226)],
   Hall: [17, Color3.fromRGB(91, 61, 71), C.peach],
-  Pool: [12, Color3.fromRGB(87, 143, 161), C.mint],
+  Pool: [12, Color3.fromRGB(85, 134, 153), Color3.fromRGB(148, 209, 202)],
   School: [15, Color3.fromRGB(139, 120, 104), C.butter],
   Park: [18.6, Color3.fromRGB(70, 60, 99), C.lavender],
   Gallery: [16, Color3.fromRGB(81, 102, 113), C.mint],
   Party: [19, Color3.fromRGB(132, 87, 128), C.pink],
   Station: [3.28, Color3.fromRGB(68, 65, 91), C.inkSoft],
-  Beach: [11, Color3.fromRGB(144, 156, 174), C.sky],
+  Beach: [11, Color3.fromRGB(126, 141, 164), Color3.fromRGB(141, 186, 227)],
   Bedroom: [6.7, Color3.fromRGB(130, 107, 146), C.lavender],
 };
 
@@ -89,8 +89,6 @@ export class Ambience {
     Lighting.Ambient = ambient;
     Lighting.FogColor = sky;
     Lighting.OutdoorAmbient = ambient.Lerp(C.moon, 0.13);
-    Lighting.Brightness = name === 'Field' ? 2.45 : 1.1;
-    Lighting.ExposureCompensation = name === 'Pool' ? 0.12 : -0.06;
     Lighting.FogStart = name === 'Field' ? 123 : 52;
     const innerFog = name === 'Park' ? 157 : 225;
     Lighting.FogEnd = name === 'Field' ? 364 : innerFog;

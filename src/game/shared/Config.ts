@@ -1465,6 +1465,18 @@ export const VIGIL = {
   slack: 4, // (no está en el anexo) corrección entre paquetes de movimiento
 };
 
+// Capítulo 1, anexo de luz de día de docs/vigilia-decisiones.md.
+export const DREAM_DAYLIGHT = {
+  sun: 1.65,
+  diffuse: 0.22,
+  sunSize: 11,
+  exposure: { Field: -0.5, Pool: -0.28, Beach: -0.36 },
+  low: -0.25,
+  high: 0.18,
+  bloomSize: 14,
+  bloomThreshold: 1.9,
+};
+
 export type DreamFilm = 'print' | 'soft' | 'tape' | 'off';
 
 export const DREAM = {

@@ -78,3 +78,28 @@ Ajustes técnicos a confirmar. `lead` de 0,52 s antes de empezar a cantar para q
 En la Terminal, la semilla del plano elige uno de tres resguardos. El mismo número se lee en la sombra y en el álbum hasta encontrar la maleta. El sobre se queda en el asiento del pasajero. En la Playa hay dos paradas antes de la brújula. Las posiciones acompañan la variante de la pista. Alguien puede encender el faro y otra persona seguir la luz. Sin cuenta atrás ni pérdida de progreso. A confirmar en móvil y con varios jugadores.
 
 El descanso de la senda está a mitad del trayecto. Se puede volver a intentar enseguida. Validar los tiempos con mando, teléfono y latencia real antes de publicar.
+
+## Altas luces del día · a confirmar en pantalla
+
+El exceso de brillo se concentra en el cielo, las nubes y las superficies blancas. El Campo conserva la hora, los límites de niebla y la vista de la casa. El color del horizonte se separa del blanco de las nubes. Se reserva el marfil más claro para las pistas y los detalles pequeños. Las sombras de las nubes son frías y los tablones conservan dos tonos.
+
+En el álbum, **Luz de día** empieza en Media. Las opciones Baja y Alta cambian la exposición personal del Campo, la Piscina y la Playa. Se conserva al pasar por una sala oscura. La elección de película es independiente. Apagar el filtro conserva la exposición del mundo. La mezcla de sonido mantiene su propio restablecimiento.
+
+La copia de Studio puede conservar efectos de la plantilla. Durante el día se suspenden en el cliente el halo `Bloom` y los rayos `SunRays` que estaban activos con esos nombres. Al cambiar a las otras salas recuperan su estado. Si hay un cielo propio se conserva su textura y se limita el tamaño del sol, sin agrandar uno que ya fuese pequeño. Si falta, se usa un cielo local solo en las tres salas de día.
+
+En la paleta de prueba, el canal más claro de las superficies grandes seleccionadas no supera 240 de 255. Entre el tono más claro y el más oscuro de cada familia de nubes se busca una diferencia de luma Rec. 709 mayor que 0,15 en una escala de cero a uno. Es una comprobación de los colores de partida. El resultado en pantalla depende del dispositivo y del motor.
+
+### Anexo de luz de día
+
+Los valores de `DREAM_DAYLIGHT` son ajustes de partida para comparar con el mismo encuadre en un móvil y un monitor.
+
+| Propiedad | Valor | Uso |
+| --- | ---: | --- |
+| sun | 1,65 | Intensidad del sol en el Campo |
+| diffuse | 0,22 | Máximo de luz ambiental del cielo de día |
+| exposure.Field | −0,50 | Exposición del Campo en EV |
+| exposure.Pool | −0,28 | Exposición de la Piscina en EV |
+| exposure.Beach | −0,36 | Exposición de la Playa en EV |
+| low, high | −0,25 y +0,18 | Cambios de exposición desde Media en EV |
+| bloomSize, bloomThreshold | 14 y 1,9 | Radio y umbral del halo de día |
+| sunSize | 11 | Tamaño angular máximo del sol de día en grados |
