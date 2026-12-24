@@ -75,12 +75,12 @@ function road(s: Stage) {
   s.sign(back, Copy.sign.drop, C.ink, Enum.NormalId.Back);
 }
 
-// Cada banco recibe luz blanca arriba y guarda un hueco malva al nivel del mar.
+// Cada banco recibe luz de perla arriba y guarda un hueco malva al nivel del mar.
 // Los más próximos se rompen en jirones antes de ocultar la pared del acantilado.
 function banks(s: Stage) {
-  const base = Color3.fromRGB(189, 213, 246);
-  const shadow = Color3.fromRGB(158, 177, 218);
-  const top = Color3.fromRGB(255, 251, 241);
+  const base = Color3.fromRGB(155, 179, 215);
+  const shadow = Color3.fromRGB(123, 142, 181);
+  const top = Color3.fromRGB(229, 232, 230);
   s.box('CloudSea', 0, -18, 0, 1200, 10, 1200, base).CastShadow = false;
   const fringe = s.at(CFrame.identity, 'Banks');
   function mist(cf: CFrame, w: number, h: number, d: number, tint: Color3) {

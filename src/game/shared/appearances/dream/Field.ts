@@ -8,6 +8,7 @@ import { oval } from './Porcelain';
 import type { Stage } from './Stage';
 
 const wood = Color3.fromRGB(153, 89, 65);
+const linen = Color3.fromRGB(233, 230, 220);
 
 function clothesline(s: Stage) {
   const frame = new CFrame(-40, 8, -60).mul(CFrame.Angles(0, math.pi, 0));
@@ -24,7 +25,7 @@ function clothesline(s: Stage) {
       );
       for (let j = 1; j <= 5; j++) {
         const tint = dir === 1 ? C.sky : C.peach;
-        const color = i === 1 ? C.paper : tint;
+        const color = i === 1 ? linen : tint;
         const p = wash.box(
           'Sheet',
           ((j - 3) * wide) / 5,
@@ -47,10 +48,10 @@ function clothesline(s: Stage) {
   for (let i = 1; i <= shelfList.size(); i++) {
     const shelf = shelfList[i - 1];
     const x = i === 1 ? -10.6 : 10.6;
-    shelf.box('Pillow', x, 3.3, -0.4, 3.4, 2.1, 0.67, C.paper);
+    shelf.box('Pillow', x, 3.3, -0.4, 3.4, 2.1, 0.67, linen);
     shelf.box('Stripe', x - 1.12, 3.3, -0.75, 0.27, 2.1, 0.04, C.rose);
   }
-  Gate.draw(s, 'line', frame, 'linen', C.paper);
+  Gate.draw(s, 'line', frame, 'linen', linen);
 }
 
 // Un reloj demasiado grande para una escalera tan pequeña. Desde la mesa se

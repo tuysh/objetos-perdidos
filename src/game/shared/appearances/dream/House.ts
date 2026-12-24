@@ -7,7 +7,8 @@ import { buildDoor } from './Threshold';
 // La misma casa al fondo del Campo y al otro extremo de la pasarela.
 // A diferencia de la silueta del modo supervivencia tiene un hueco real en el frente.
 const red = Color3.fromRGB(185, 50, 39);
-const cream = Color3.fromRGB(248, 238, 213);
+const cream = Color3.fromRGB(235, 226, 205);
+const seam = Color3.fromRGB(211, 199, 186);
 const edge = Color3.fromRGB(109, 73, 67);
 const neon = Enum.Material.Neon;
 
@@ -39,7 +40,7 @@ function gable(s: Stage) {
   wing.box('Wing', 0, 8, 0, 22, 16, 22, cream, true);
   wing.box('Foundation', 0, -0.65, 0, 22, 1.3, 22, edge, true);
   for (let i = 1; i <= 13; i++) {
-    wing.box('Plank', 0, 1.16 * i, 11.07, 22, 0.09, 0.14, C.paperDim);
+    wing.box('Plank', 0, 1.16 * i, 11.07, 22, 0.09, 0.14, seam);
   }
   const angle = math.atan(15 / 11);
   for (const dir of [-1, 1]) {
@@ -79,7 +80,7 @@ export function buildHouse(s: Stage, cf: CFrame) {
   house.box('Wall', 14.83, 6, -12, 22.47, 12, 24, cream, true);
   house.box('Wall', 0, 11, -12, 8, 2, 24, cream, true);
   for (let i = 1; i <= 10; i++) {
-    house.box('Clapboard', 15, i * 1.1, 0.09, 22, 0.08, 0.14, C.paperDim);
+    house.box('Clapboard', 15, i * 1.1, 0.09, 22, 0.08, 0.14, seam);
   }
   for (const dir of [-1, 1]) {
     const slope = new CFrame(9, 17.66, -12 + dir * 6.53).mul(CFrame.Angles(0.757 * dir, 0, 0));

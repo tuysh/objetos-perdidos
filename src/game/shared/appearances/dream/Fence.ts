@@ -4,7 +4,8 @@ import type { Stage } from './Stage';
 
 // Malla de alambre en el Campo. Los postes continúan por la ladera lejana.
 const up = new Vector3(0, 1, 0);
-const paint = Color3.fromRGB(255, 253, 237);
+const paint = Color3.fromRGB(233, 230, 217);
+const wood = Color3.fromRGB(218, 206, 191);
 
 function panel(s: Stage, a: Vector3, b: Vector3) {
   const mid = a.add(b).div(2);
@@ -77,7 +78,7 @@ export function path(s: Stage, height: (x: number, z: number) => number) {
     for (let i = 1; i <= 10; i++) {
       const p = a.Lerp(b, (i - 0.5) / 10);
       const cf = CFrame.lookAt(p, b);
-      const tint = i % 2 === 0 ? C.paperDim : C.paper;
+      const tint = i % 2 === 0 ? wood : paint;
       path.part('Plank', cf, new Vector3(11.84, 0.22, length / 10 + 0.026), tint, true, Enum.Material.Wood);
     }
     for (const dir of [-1, 1]) {

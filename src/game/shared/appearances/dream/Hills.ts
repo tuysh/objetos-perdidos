@@ -122,8 +122,9 @@ function meadow(s: Stage) {
 
 function cloud(s: Stage, pos: Vector3, size: number, watching: boolean) {
   const sky = s.at(CFrame.lookAt(pos, new Vector3(0, pos.Y * 0.5, 0)));
-  const lilac = Color3.fromRGB(198, 202, 235);
-  const frost = Color3.fromRGB(255, 250, 235);
+  // El borde cálido se separa de los pliegues lilas aun sin el filtro de cámara.
+  const lilac = Color3.fromRGB(158, 170, 207);
+  const frost = Color3.fromRGB(232, 232, 222);
   function puff(x: number, y: number, z: number, w: number, h: number, d: number, t: number) {
     const position = new CFrame(new Vector3(x, y, z).mul(size));
     const body = oval(sky, 'Cloud', position, new Vector3(w, h, d).mul(size), lilac.Lerp(frost, t));
