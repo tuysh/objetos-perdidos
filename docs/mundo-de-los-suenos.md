@@ -80,6 +80,16 @@ Dos formas han quedado impresas en la almohada. Se pueden conseguir en cualquier
 
 El álbum señala qué hay pendiente. Las cámaras y los encuentros usan las mismas interacciones que el resto del capítulo. Los ocho objetos de Sol, sus notas, la llave y el final individual en la casa conservan su orden.
 
+### Las dos formas de atravesar una foto
+
+La foto familiar de **Álbum → Foto** abre el cuarto desde cualquier sala una vez reunidas las dos esquinas. La puerta del cuarto vuelve al Campo. Cada persona hace el viaje cuando quiere.
+
+En **Álbum → Caminos** aparecen las miniaturas que reveló el grupo. Elige una con **Colgar**. Junto a la cámara del Campo aparece una copia que solo ves tú. La puedes atravesar para volver al trípode de la sala fotografiada. El plano conserva las conexiones que ya caminaste. No dibuja atajos desde el Campo. El letrero de la cámara que te falta sigue apareciendo en la primera página, incluso con las ocho entregas hechas.
+
+Una firma recuerda quién encontró cada objeto o hizo la foto, incluso si esa persona ya se fue. Los nombres junto a la sala y las siluetas en la copia indican quién está allí ahora. Si se reúnen en el cuarto, la foto familiar indica cuántos están allí. Al volver a la mesa en grupo, los soñadores se colocan en arco para poder leer la nota.
+
+Con la foto familiar reunida y los ocho negativos en el álbum, asoma el borde de una novena copia. Quien la examina en el cuarto oscuro puede volver a leer su frase en Foto. El resto aún ve el borde del negativo.
+
 ### Las notas de Sol
 
 En **Álbum → Objetos** cada entrega deja una copia de una de las [ocho notas de Sol](../src/common/shared/Fragments.ts). Si llevas varias cosas juntas, las notas siguen el orden en el que las recogió el grupo. La última está escrita con tu letra. Al llegar a siete, fíjate también en la advertencia que aparece sobre la lista. Los fragmentos permanentes de supervivencia conservan sus propios requisitos.
@@ -90,7 +100,7 @@ Al norte y al oeste, la malla y los postes blancos continúan hasta perderse de 
 
 La casa está en el mismo lugar desde el comienzo. Se distingue una silueta en la ventana de arriba. La octava entrega, la llave, retira el candado y deja a la vista la pasarela de madera entre barandillas blancas. Al subir, el viento y la música se apagan hasta dejar los pasos sobre la madera. La silueta desaparece al acercarte. Sobre el dintel lees el mismo 204 del Pasillo. La pluma y la flor de la tira de Sol están incrustadas en la madera. Debajo hay ocho remaches. Eco vuelve a decir «No vayas a la casa. Ya estás en la casa».
 
-**Abrir la puerta de la casa termina el capítulo 1.** La puerta gira hacia dentro. Entras, la luz llena la pantalla y el plano corta a negro. Aparece «Fin del capítulo 1». Cada persona decide cuándo entrar y puede seguir explorando después. En el juego publicado también puede volver al vestíbulo.
+**Abrir la puerta de la casa termina el capítulo 1.** La puerta gira hacia dentro. Entras. Al otro lado vuelves a encontrarte la mesa de Sol. La cámara conserva la foto que colgaste y el último encuadre depende de lo que miraste en el cuarto oscuro. Cuando se dispara el obturador, la luz llena la pantalla y el plano corta a negro. Aparece «Fin del capítulo 1». Cada persona decide cuándo entrar y puede seguir explorando después. En el juego publicado también puede volver al vestíbulo.
 
 ## Cómo se conecta una partida
 
@@ -160,7 +170,9 @@ Cada extremo aporta su suelo, su sonido y su breve ocultación. En el límite se
 
 ### Por qué desviarse del camino más corto
 
-Al empezar, el servidor elige uno de los tres cruces activos. En el marco hay una costura de hilo rosa y se oye pasar una página. Si el grupo recorre ese cruce en ambos sentidos, quien completa la vuelta ve un instante del dormitorio desde la cama que sobra. La pestaña Recuerdo permite a cualquiera del grupo volver a mirar, aunque estuviera en otra sala.
+Al empezar, el servidor elige uno de los tres cruces activos. Del marco cuelga una pantufla de conejo atada a un hilo rosa. Se oye pasar una página. La primera vez que cruzas en la dirección de ida, tu sombra se separa de ti y retrocede hasta la puerta. El hilo le tira de la mano. La cámara queda libre. En Caminos quedan tres puntadas y una frase que desaparece al resolver el secreto.
+
+Si el grupo recorre ese cruce en ambos sentidos, quien completa la vuelta ve un instante del dormitorio desde la cama que sobra. La pestaña Recuerdo permite a cualquiera del grupo volver a mirar, aunque estuviera en otra sala.
 
 Es un secreto opcional que invita a probar un camino conocido al revés. La primera vez orienta al jugador. La segunda le permite averiguar quién pudo verlo dormir. La puerta conserva siempre su destino y ninguno de los ocho objetos depende del secreto.
 

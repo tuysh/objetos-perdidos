@@ -34,9 +34,15 @@ La partida fija las rutas al comenzar. Las pistas anticipan el destino y cada en
 
 En solitario puedes buscar ambas esquinas en cualquier orden. En grupo todos comparten las rutas y la foto. Cuando alguien encuentra una pieza, aparece en la foto de todos y permanece si esa persona se desconecta. Cada jugador decide cuándo cruzar la foto completa.
 
+## Una foto a la que se puede volver
+
+Las dos esquinas de la foto familiar dan acceso al cuarto desde el álbum. Hay otras fotos en los desvíos. Acércate a una cámara roja y toma una. La copia deja una miniatura en relieve en **Caminos**. Mira quién tomó la foto y quién sigue en el lugar.
+
+Pulsa **Colgar**. Al lado de la cámara del Campo aparecerá tu copia. Si la atraviesas, sales por el trípode que tomó la foto. Si tu grupo se ha separado, podéis colgar fotos distintas. Las siluetas de la copia cambian cuando tus amigos llegan o se van. Puedes quitarla con **Descolgar**.
+
 ## Las dos señales
 
-En el Campo, la cámara roja de prueba muestra al Vigía y una tira para dos señales. Puedes volver a mirar cada vez que algo cambie. Al oeste, el ritmo de las alas marca cuándo cruzar la pradera. En el invernadero del Parque puedes responder a la canción de las setas. Las dos pruebas tienen indicaciones visuales.
+En el Campo, la cámara roja de prueba muestra al Vigía y una tira para dos señales. Puedes volver a mirar cada vez que algo cambie. Al oeste, el ritmo de las alas marca cuándo cruzar la pradera. En el invernadero del Parque puedes responder a la canción de las setas. Las dos pruebas tienen indicaciones visuales. Puedes repetirlas cuando quieras, aunque otra persona haya conseguido la señal.
 
 En los [ocho desvíos](medidas-vigilia.md) hay otra forma de conseguir las señales. Cada cámara roja lleva el nombre de su serie. El álbum cuenta las fotos del grupo y conserva una frase de cada lugar. Vuelve al cuarto oscuro con una serie completa y fíjate en qué cuelga sobre las cubetas.
 
@@ -51,3 +57,5 @@ La valla continúa por las colinas y la carretera bordea un mar de nubes. La cas
 - ¿Qué detalle hace que alguien deje la mesa y elija una dirección sin una flecha en pantalla?
 - Cuando cambia la ruta en la segunda partida, ¿puede anticipar adónde lleva por lo que ve u oye?
 - Después de entregar la foto, ¿vuelve por iniciativa propia a comprobar qué cambió en el campo?
+- Si un amigo se queda en otro lugar, ¿qué prueba para volver a encontrarlo?
+- Al día siguiente, ¿qué imagen recuerda sin tener que enseñarle una captura?
