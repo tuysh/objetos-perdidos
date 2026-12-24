@@ -74,6 +74,18 @@ export function miniature(s: Stage, id: SideRoom) {
   }
 }
 
+// Una figura de papel por cada acompañante que queda en el lugar de la foto.
+// La misma copia puede verse vacía para quien cruza y llena para quien vuelve.
+export function silhouettes(s: Stage, count: number) {
+  for (let i = 0; i < count; i++) {
+    const x = (i - (count - 1) / 2) * math.min(0.58, 3 / math.max(1, count - 1));
+    const shadow = s.at(new CFrame(x, -1.14, 0.69), 'Visitor');
+    oval(shadow, 'Shoulders', CFrame.identity, new Vector3(0.48, 0.397, 0.113), ivory);
+    oval(shadow, 'Hair', new CFrame(0, 0.198, -0.023), new Vector3(0.33, 0.369, 0.083), gold);
+    oval(shadow, 'Head', new CFrame(0, 0.2, 0.042), new Vector3(0.285, 0.3, 0.083), ivory);
+  }
+}
+
 export function printCard(photo: Stage, id: SideRoom) {
   const paper = photo.box('Paper', 0, 0, 0, 4.26, 5.37, 0.069, ivory);
   const matte = photo.box('Matte', 0, 0.43, 0.086, 3.68, 3.76, 0.084, ink);

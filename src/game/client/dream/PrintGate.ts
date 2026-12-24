@@ -1,6 +1,6 @@
 // Solo existe junto a la cámara mientras esta persona esté en el Campo.
 // Elegir otra foto no envía nada. El servidor valida la petición al atravesar.
-import { printCard } from 'game/shared/appearances/dream/Prints';
+import { printCard, silhouettes } from 'game/shared/appearances/dream/Prints';
 import { Stage } from 'game/shared/appearances/dream/Stage';
 import { DREAM } from 'game/shared/Config';
 import type { SideRoom } from 'game/shared/dream/Album';
@@ -9,18 +9,43 @@ import { places } from 'game/shared/story/Dream';
 import { wings } from 'game/shared/story/Vigil';
 
 export class PrintGate {
-  private card?: Model;
+  private card?: Stage;
+  private shadows?: Model;
   private current?: SideRoom;
+  private visitors = 0;
 
   clear() {
-    this.card?.Destroy();
+    this.card?.model.Destroy();
+    this.shadows = undefined;
+    this.visitors = 0;
     this.card = undefined;
     this.current = undefined;
   }
 
-  show(field: Model, chosen?: SideRoom) {
-    if (this.current === chosen && (!chosen || this.card?.Parent === field)) {
+  // Mantener el papel y su prompt mientras se actualizan las figuras.
+  private populate(photo: Stage, count: number) {
+    if (this.visitors === count) {
       return;
+    }
+    this.visitors = count;
+    this.shadows?.Destroy();
+    this.shadows = undefined;
+    if (count > 0) {
+      const row = photo.at(CFrame.identity, 'Visitors');
+      silhouettes(row, count);
+      this.shadows = row.parent;
+    }
+  }
+
+  show(field: Model, chosen?: SideRoom, count = 0) {
+    if (this.current === chosen) {
+      if (!chosen) {
+        return;
+      }
+      if (this.card?.model.Parent === field) {
+        this.populate(this.card, count);
+        return;
+      }
     }
     this.clear();
     if (!chosen) {
@@ -33,6 +58,7 @@ export class PrintGate {
     const photo = new Stage('Field', frame, {}, 0, 0);
     photo.model.Name = 'Pinned';
     const paper = printCard(photo, chosen);
+    this.populate(photo, count);
     const prompt = new Instance('ProximityPrompt');
     prompt.ActionText = wings.cross;
     prompt.ObjectText = places[chosen];
@@ -47,7 +73,7 @@ export class PrintGate {
       }
     });
     this.current = chosen;
-    this.card = photo.model;
+    this.card = photo;
     photo.model.Parent = field;
   }
 }

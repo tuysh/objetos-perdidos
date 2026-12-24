@@ -80,6 +80,8 @@ export const wings = {
   hang: 'Colgar',
   takeDown: 'Descolgar',
   cross: 'Atravesar la copia',
+  company: 'En la sala ahora',
+  photographer: 'Foto de',
   hanging: 'Junto a la cámara del Campo te espera una copia de %s.',
   firstShot: 'En Caminos puedes colgar una foto en el Campo.',
   camera: 'Cámara roja',

@@ -85,6 +85,9 @@ class DreamClient {
 
   private handle(event: DreamUpdate) {
     switch (event.kind) {
+      case 'Company':
+        this.album.setCompany(event.data);
+        break;
       case 'Album':
         if (event.cue) {
           this.motion.show(event.cue);
@@ -166,7 +169,7 @@ class DreamClient {
       this.trials.enter(model);
     }
     if (this.room === 'Field') {
-      this.gate.show(this.model, this.album.chosen());
+      this.gate.show(this.model, this.album.chosen(), this.album.waiting());
     }
     const pos = root.Position;
     if (

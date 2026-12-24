@@ -5,6 +5,7 @@ import { miniature } from 'game/shared/appearances/dream/Prints';
 import { Stage } from 'game/shared/appearances/dream/Stage';
 import {
   type AlbumData,
+  type Company,
   developed,
   hasNegative,
   negatives,
@@ -77,6 +78,7 @@ function preview(parent: GuiObject, id: SideRoom) {
 export function negativesPage(
   body: ScrollingFrame,
   data: AlbumData,
+  company: Company,
   selected: SideRoom | undefined,
   pin: (id?: SideRoom) => void,
 ) {
@@ -94,13 +96,22 @@ export function negativesPage(
       if (!data.flags[key]) {
         continue;
       }
+      const author = data.credits[key];
+      const people = company[id];
+      const lines: string[] = [copy[key]];
+      if (author) {
+        lines.push(`${wings.photographer} ${author}`);
+      }
+      if (people && !people.isEmpty()) {
+        lines.push(`${wings.company} · ${people.join(', ')}`);
+      }
       const chosen = selected === id;
       const name = `Hang${id}`;
       const frame = Ui.row(body, {
         grow: true,
         order: ++order,
         title: places[id],
-        description: signed(copy[key], data.credits[key]),
+        description: lines.join('\n'),
         height: 145,
         action: {
           name,

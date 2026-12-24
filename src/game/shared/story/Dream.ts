@@ -3,6 +3,7 @@ import { fragmentById, solNoteFragmentId } from 'common/shared/Fragments';
 import { DREAM } from 'game/shared/Config';
 import {
   type AlbumData,
+  type Company,
   DISCOVERY,
   hasPending,
   hasPhoto,
@@ -261,6 +262,24 @@ export function noteFor(delivery: number) {
   return fragmentById.get(solNoteFragmentId(delivery))?.text;
 }
 
+export function chartText(data: AlbumData, company: Company) {
+  const lines = [album.discovered];
+  for (const room of ROOM_IDS) {
+    const party = company[room];
+    if (data.positions[room] && party && !party.isEmpty()) {
+      lines.push(`${places[room]} · ${party.join(', ')}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+export function localCamera(room: SceneId, data: AlbumData) {
+  if (room !== 'Field' && room !== 'Bedroom' && !data.flags[`Print${room}`]) {
+    return `${wings.camera} · ${wings[room]}`;
+  }
+  return undefined;
+}
+
 export function countLabel(data: AlbumData) {
   const count = string.format(album.counter, data.count);
   const held = pendingCount(data);
@@ -337,9 +356,6 @@ export function hint(room: SceneId, data: AlbumData): string {
     }
     if (room === 'Pool' && !data.flags.HallCorner) {
       return 'Falta la otra esquina. Busca el paso junto a las toallas para volver al Pasillo 204.';
-    }
-    if (room !== 'Bedroom' && !data.flags[`Print${room}`]) {
-      return `Busca la cámara roja bajo el letrero de ${wings[room]}.`;
     }
     return 'Ya recogimos lo que había aquí. Las rayas blancas llevan a otros lugares.';
   }
