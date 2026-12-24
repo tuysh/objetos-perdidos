@@ -19,6 +19,14 @@ El alcance es el capítulo de sueños en la rama de prueba. Se conserva la ident
 - `fieldSpawn` de 7,75 studs desde el centro de la mesa, a confirmar. La nota queda dentro del radio existente de 8 al llegar. Se mantienen los alcances de la cámara, de Eco y de las demás acciones.
 - Las firmas se toman de `Player.Name` en el servidor al cambiar el estado. Solo se conservan en el álbum de la partida. La última foto de una serie se puede firmar junto con el pétalo o la pluma. Volver a jugar no sustituye la firma.
 
+### La foto que cuelgas · a confirmar
+
+Los ocho negativos se ven en Caminos. Tienen la misma miniatura que la copia del cuarto oscuro. Se puede colgar uno al lado de la cámara roja del Campo, cambiarlo o retirarlo. Cada persona ve su propia elección hasta que sale de la partida. No hay que elegir para acabar el capítulo.
+
+Desde la mesa se distinguen dos siluetas recortadas contra el cielo. A la izquierda, la ropa. A la derecha, un reloj parado a las 03:17 sobre la escalera. La cámara y la cuerda dejan libre esa vista. El reloj no anticipa qué sala habrá debajo.
+
+El Campo permite atravesar esa copia hasta un lugar que el grupo ya fotografió. Sirve para reunirse, completar una búsqueda o repetir una prueba después de volver a la mesa. El servidor comprueba la sala, la distancia al tendedero y el hallazgo. La llegada usa el suelo de la entrada próxima ya verificado. El viaje no dibuja pasos que nadie recorrió, no descubre lugares nuevos ni da objetos. `printReach` de 5,5 studs para la copia, a confirmar con el visor contiguo.
+
 ## Dirección de las miradas
 
 Las tres setas del invernadero presentan el mismo detalle anatómico que las dos apariciones. La humedad del borde del párpado, la corona de pigmento, las fibras y las ramificaciones del blanco se ven de cerca. Los números y las luces de la melodía permanecen legibles. Los ojos de flores, nubes, retratos, maniquí y Eco usan versiones más ligeras según la distancia. Los durmientes tienen los párpados cerrados. La mirada es un recurso visual local. Solo el Vigía evalúa el movimiento y lo hace con la regla de la senda. El resto de las miradas no penaliza al grupo.

@@ -50,6 +50,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Hacer legible el primer minuto y el regreso a la mesa.
   - `Field` acerca la aparición a la nota. `story/Dream`, `Album` y `Negatives` distinguen lo que llevas de lo entregado, dan una pista al principio de la página y reservan los nombres hasta descubrir las salas. `Journey` guarda quién consiguió cada hallazgo.
   - Pasaron build y comprobación de ciclos, 192 recorridos de `test-journey`, `test-album`, `test-scenes` y tres partidas de `test-chapter`, incluida la lectura sin mover el avatar y las firmas al entrar tarde. Comprobar tamaño de letra con teléfono real.
+- [x] Poder volver por una foto y elegir un recuerdo personal.
+  - `Prints`, `Negatives` y `PrintGate` muestran los ocho relieves del cuarto oscuro y dejan elegir una copia personal. `Travel.negative` valida la foto, el Campo y la distancia, y usa el paso de carga habitual. `Field` destaca la escalera con un reloj y `Keepsake` deja libre la vista.
+  - Compilaron ambos lugares y la comprobación de ciclos pasó con 391 módulos. Pasaron `test-album`, `test-journey`, `test-scenes` y los tres `test-chapter`. Se probó el viaje de una visita tardía, el reintento tras una confirmación fallida y el rechazo de datos inválidos. Revisado el encuadre en Blender. Faltan los controles táctiles reales en Studio.
 - [ ] Hacer que el sueño recuerde al jugador.
 - [ ] Probar las rutas en solitario, en grupo y al llegar tarde.
 

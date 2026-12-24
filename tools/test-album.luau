@@ -314,7 +314,40 @@ for _, id in { "Hall", "Pool", "Park", "School", "Gallery", "Party", "Station", 
 end
 album()
 assert(button("Row_11"))
+local plates = 0
+for _, view in panel:GetDescendants() do
+	if view:IsA("ViewportFrame") and view.Name == "Negative" then
+		plates += 1
+		local paper = assert(view:FindFirstChildOfClass("Model"))
+		local name = "Hang" .. paper.Name
+		assert(#paper:GetDescendants() < 40 and not paper:FindFirstChildWhichIsA("ProximityPrompt", true))
+		assert(
+			button(name).Parent == view.Parent
+				and button(name).Position.Y.Offset > view.Position.Y.Offset + view.Size.Y.Offset
+		)
+	end
+end
+assert(plates == 8)
+local function hang(id)
+	click("Hang" .. id)
+	task.wait(0.15)
+	test.services.RunService.Heartbeat:Fire(0.15)
+	return rooms.Field.model:FindFirstChild("Pinned")
+end
+local shot = assert(hang("Beach"))
+assert(shot.Door and shot.Paper)
+local portal = shot.Paper:FindFirstChildOfClass("ProximityPrompt")
+assert(portal.ObjectText == story.places.Beach and last ~= "Negative")
+portal.Triggered:Fire(player)
+assert(last == "Negative" and number == "Beach")
+local clock = assert(hang("Station"))
+assert(not shot.Parent and clock.Clock)
+assert(not hang("Station") and not clock.Parent)
+assert(hang("Park"):FindFirstChild("Flower"))
+album()
+assert(button("HangPark").Text == req(shared.story.Vigil).wings.takeDown)
 click("tab_photo")
+assert(containsText(button("Row_1"), story.places.Park))
 assert(button("Row_7"))
 
 -- Recuperar las ocho notas de Sol, en orden, y la advertencia de la novena cosa.
@@ -452,6 +485,7 @@ local function switchFilm(label)
 end
 switchFilm(story.album.soft)
 arrive("Pool")
+assert(not rooms.Field.model:FindFirstChild("Pinned"))
 assert(film.Saturation == tones.Pool.saturation / 2 and not scan.Visible)
 switchFilm(story.album.tape)
 arrive("Park")

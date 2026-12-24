@@ -146,6 +146,21 @@ intent:Fire(a, "Sync")
 intent:Fire(b, "Sync")
 assert(status[a].Album.count == 0)
 assert(a.Character.PrimaryPart.CollisionGroup == "Dreamers")
+-- La copia solo funciona en la cuerda, para fotos reveladas por el grupo.
+local rack = world.Field:GetAttribute("PrintGate")
+assert(world.Field.StairClock.Hour and world.Field.StairClock.Minute)
+assert((rack.Position - world.Field.Camera.Contact.CFrame.Position).Magnitude > cfg.DREAM.printReach)
+local function atRack(p)
+	task.wait(1)
+	walk(p, rack * r.CFrame.new(0, -0.5, 3))
+end
+local startB = b.Character.PrimaryPart.CFrame
+atRack(b)
+for _, fake in { "Field", "Bedroom", "Beach", "PrintHall", "unknown", {}, false, 0 / 0, math.huge } do
+	intent:Fire(b, "Negative", fake)
+	assert(not status[b].Fade and status[b].Here == "Field")
+end
+walk(b, startB)
 -- La nota se puede leer sin dar un paso. El resto sigue requiriendo acercarse.
 local start = a.Character.PrimaryPart.Position
 action(a, "Table", true)
@@ -420,7 +435,22 @@ if pictures then
 	local credits = status[guest].Album.credits
 	assert(credits.Petal == a.Name and credits.PrintBeach == a.Name and credits.PrintPool == b.Name)
 	assert(credits.Foto == first.Foto and credits.Feather == b.Name)
-	visit(guest, "Park")
+	-- Ni la distancia ni una confirmación perdida permiten saltar al destino.
+	task.wait(1)
+	intent:Fire(guest, "Negative", "Park")
+	assert(status[guest].Here == "Field" and not status[guest].Fade)
+	atRack(guest)
+	status[guest].wrong = true
+	intent:Fire(guest, "Negative", "Park")
+	assert(status[guest].Stay and status[guest].Here == "Field" and not guest.Character.PrimaryPart.Anchored)
+	status[guest].wrong = nil
+	local crossed = #status[guest].Album.links
+	atRack(guest)
+	intent:Fire(guest, "Negative", "Park")
+	assert(status[guest].Here == "Park" and status[b].Here == "Park")
+	task.wait(1)
+	intent:Fire(guest, "Negative", "Hall")
+	assert(status[guest].Here == "Park" and #status[guest].Album.links == crossed)
 	action(guest, "Song")
 	task.wait(5)
 	for _, n in assert(status[guest].Song) do
