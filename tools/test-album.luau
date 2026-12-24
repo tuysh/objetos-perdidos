@@ -407,8 +407,22 @@ assert(not hang("Station") and not clock.Parent)
 local parked = assert(hang("Park"))
 assert(parked:FindFirstChild("Flower"))
 local path = parked.Paper:FindFirstChildOfClass("ProximityPrompt")
+-- Si una visita cambia de sala entre pulsar y soltar, conservar el mismo botón.
+local chosenButton = button("HangPark")
+local map = button("Chart")
+local prints = {}
+for _, child in panel:GetDescendants() do
+	if child:IsA("ViewportFrame") and child.Name == "Negative" then
+		table.insert(prints, child)
+	end
+end
+assert(#prints == 8)
 local function company(names, n)
 	update:Fire({ kind = "Company", data = { Park = names } })
+	assert(chosenButton == button("HangPark") and map == button("Chart"))
+	for _, printView in prints do
+		assert(printView:IsDescendantOf(panel))
+	end
 	task.wait(0.15)
 	test.services.RunService.Heartbeat:Fire(0.15)
 	assert(parked.Parent == rooms.Field.model and path.Parent == parked.Paper)
@@ -425,6 +439,8 @@ assert(containsText(button("HangPark").Parent, "Ana, Beto"))
 assert(containsText(button("Row_2"), "Ana, Beto") and not containsText(button("Row_2"), "Test"))
 company({ "Ana" }, 1)
 assert(not containsText(button("HangPark").Parent, "Beto"))
+company({ "Luis" }, 1)
+assert(containsText(button("HangPark").Parent, "Luis") and not containsText(button("Row_2"), "Ana"))
 company({}, 0)
 assert(not containsText(button("Row_2"), "Ana"))
 album()

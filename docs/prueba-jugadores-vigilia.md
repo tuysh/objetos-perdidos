@@ -40,6 +40,8 @@ Había cinco personas en el cuarto. Quien entró en sexto lugar había recibido 
 
 Además, al llegar juntos ocupaban el mismo punto. Ahora despiertan en arco, pueden leer la nota sin moverse y cada uno tiene espacio al atravesar las fotos. La última pista del cuarto es personal. La casa permanece abierta para quien prefiera terminar.
 
+Al repetir la reunión con las ocho fotos abiertas en Caminos, cada cambio de sala de un amigo sustituía los ocho visores y el botón que se estaba pulsando. Ahora se actualiza el texto de las visitas. Con dos amigos en el Parque, después uno y después ninguno, la página conservó sus controles y sus miniaturas.
+
 ## Cómo repetir la prueba
 
 Tras compilar con `npm run build`, estos casos se pueden ejecutar con Lune 0.11.2. `npm test` también los incluye.

@@ -72,6 +72,10 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
   - La [prueba desde seis perspectivas](prueba-jugadores-vigilia.md) recoge los problemas reproducidos y las tres rondas de cambios. Las rutas de Studio quedan en `pruebas-capitulo-1.md`.
   - `npm test` compiló los dos lugares y revisó 394 módulos sin ciclos. Pasaron los 192 planos, los tres recorridos de la costura, 1 152 llegadas de grupo, cinco partidas del capítulo y las pruebas de álbum y audio. Biome revisó los 83 archivos modificados de `src`. Falta probar en Studio con red real, teléfono y mando, y preguntar qué escena queda en la memoria al día siguiente.
 
+- [x] Conservar la selección y los visores de Caminos mientras viajan los amigos.
+  - `Album` conserva la lista de textos en pantalla y la suelta al cerrar. `Negatives` actualiza las visitas a través de `Ui.row`. En el mismo recorrido simulado, al recibir solo `Company` se pasó de sustituir 377 instancias de Caminos a sustituir cero.
+  - `npm test` en verde, sin ciclos en 394 módulos. La prueba de álbum conserva los ocho visores, el mapa y el botón al pasar de dos amigos a uno, cambiar de amigo y quedarse solo. Biome revisó los 84 archivos de `src` y se compiló el Luau generado. Falta comprobar el gesto táctil en un teléfono real.
+
 ## Cómo retomar
 
 Leer `docs/vigilia-decisiones.md`, comprobar `git status` y ejecutar `npm ci` si faltan dependencias. `npm test` compila ambos places, comprueba ciclos y ejecuta las pruebas en Lune. Abrir `game.rbxlx` para la prueba física en Studio. Usar `game.project.json` para el juego con Rojo.
