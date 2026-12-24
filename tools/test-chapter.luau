@@ -1,5 +1,7 @@
 -- npm run build && lune run tools/test-chapter 2 0
--- Recorrido en pareja. Se usan el arranque real, los dos remotos y los prompts del servidor.
+-- Solo o en pareja. Se usan el arranque real, los dos remotos y los prompts del servidor.
+local args = require("@lune/process").args
+local solo = args[3] == "solo"
 local r = require("@lune/roblox")
 local rt = require("./chapter-runtime")("game.rbxlx")
 local game, req, task = rt.game, rt.req, rt.task
@@ -15,7 +17,7 @@ r.implementMethod("PhysicsService", "CollisionGroupSetCollidable", function(_, f
 end)
 local players = game.Players
 local people = {}
-for _, name in { "A", "B" } do
+for _, name in (if solo then { "A" } else { "A", "B" }) do
 	local p = r.Instance.new("Player")
 	p.Name = name
 	p.UserId = #people + 1
@@ -29,13 +31,16 @@ local function part(class, name, parent)
 	obj.Parent = parent
 	return obj
 end
-local status = { [a] = {}, [b] = {} }
+local status = {}
+for _, p in people do
+	status[p] = {}
+end
 local S = game.ReplicatedStorage.Game
 r.implementMethod("Players", "GetPlayers", function()
 	return people
 end)
 r.implementMethod("Player", "GetJoinData", function(p)
-	return { TeleportData = { mode = "dream", beds = 2 } }
+	return { TeleportData = { mode = "dream", beds = #people } }
 end)
 r.implementMethod("Player", "LoadCharacterAsync", function(p)
 	local m = part("Model", p.Name, game.Workspace)
@@ -93,7 +98,6 @@ r.implementMethod("RemoteEvent", "FireAllClients", function(remote, ...)
 	end
 end)
 local cfg = req(S.Config)
-local args = require("@lune/process").args
 cfg.DREAM.mapId = tonumber(args[1]) or 2
 cfg.DREAM.variant = tonumber(args[2]) or 0
 local pictures = args[3] == "photos"
@@ -102,9 +106,11 @@ local hall = if layout.routes.Field.line.room == "Hall" then "line" else "stairs
 local pool = if hall == "line" then "stairs" else "line"
 req(game.ServerScriptService.Game.main)
 assert(game.Workspace:GetAttribute("Mode") == "dream" and not game.Workspace:FindFirstChild("Bundles"))
-assert(status[a].Here == "Field" and status[b].Here == "Field")
+for _, p in people do
+	assert(status[p].Here == "Field")
+end
 local world = game.Workspace.Dream
-assert(#world.Bedroom.Lookout.Dreamers:GetChildren() == 2)
+assert(#world.Bedroom.Lookout.Dreamers:GetChildren() == #people)
 local intent = game.ReplicatedStorage.Remotes.DreamIntent.OnServerEvent
 local tick = game:GetService("RunService").Heartbeat
 local function walk(p, cf)
@@ -142,8 +148,18 @@ end
 local function back(p)
 	cross(p, "home", "Field")
 end
-intent:Fire(a, "Sync")
-intent:Fire(b, "Sync")
+for _, p in people do
+	intent:Fire(p, "Sync")
+end
+if solo then
+	return require("./chapter-solo")(
+		rt,
+		a,
+		status[a],
+		layout,
+		{ action = action, walk = walk, photo = photo, back = back, cross = cross }
+	)
+end
 assert(status[a].Album.count == 0)
 assert(a.Character.PrimaryPart.CollisionGroup == "Dreamers")
 -- La copia solo funciona en la cuerda, para fotos reveladas por el grupo.
