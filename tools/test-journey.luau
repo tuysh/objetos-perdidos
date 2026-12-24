@@ -35,6 +35,7 @@ for seed=0,Map.MAP_COUNT-1 do
 		local y = if first=="Lift" then "PoolCorner" else "HallCorner"
 		run:act(first)
 		assert(run:act(x).line==x and not Album.hasPhoto(run.flags))
+		assert(Story.hint("Field",run:album())~=Story.hints.Field)
 		local room = if first=="Lift" then "Hall" else "Pool"
 		assert(Story.discovered(room,run:album()) and Story.hint(room,run:album())~=Story.hints[room])
 		run:act(if first=="Lift" then "Board" else "Lift")
@@ -43,7 +44,13 @@ for seed=0,Map.MAP_COUNT-1 do
 		if seed%7==0 then assert(run:act("Table").line=="Together") end
 		assert(Story.hint(room,run:album())==Story.lines.Together)
 		assert(run:arrive("Bedroom").line=="Foto" and not run:arrive("Bedroom").line)
+		local held = Album.pendingCount(run:album())
+		assert(held>0 and held+run.count<=7)
+		assert(Story.countLabel(run:album()):find(string.format(Story.album.inBag,held),1,true))
+		assert(Story.hint("Field",run:album())==Story.album.pending)
 		run:act("Table")
+		assert(Album.pendingCount(run:album())==0 and Story.hint("Field",run:album())~=Story.hints.Field)
+		if run.count<7 then assert(run:act("Table").line=="More") end
 		assert(Album.hasPhoto(run.flags) and run:visible("ExtraBed") and run:visible("ExtraPillow"))
 	end
 	local at = seed%7

@@ -16,6 +16,9 @@ El alcance es el capítulo de sueños en la rama de prueba. Se conserva la ident
 - Las pistas en primera persona se leen donde ocurrieron. El álbum común conserva los hallazgos, sus autores y los cambios del mundo. Un billete que lees en la Terminal debe sobrevivir a una acción de otra persona en la Playa.
 - El Campo debe sugerir el siguiente paso desde la primera aparición y recordar qué se devolvió. La pista del lugar debe caber arriba en la página de la foto, también en un teléfono.
 
+- `fieldSpawn` de 7,75 studs desde el centro de la mesa, a confirmar. La nota queda dentro del radio existente de 8 al llegar. Se mantienen los alcances de la cámara, de Eco y de las demás acciones.
+- Las firmas se toman de `Player.Name` en el servidor al cambiar el estado. Solo se conservan en el álbum de la partida. La última foto de una serie se puede firmar junto con el pétalo o la pluma. Volver a jugar no sustituye la firma.
+
 ## Dirección de las miradas
 
 Las tres setas del invernadero presentan el mismo detalle anatómico que las dos apariciones. La humedad del borde del párpado, la corona de pigmento, las fibras y las ramificaciones del blanco se ven de cerca. Los números y las luces de la melodía permanecen legibles. Los ojos de flores, nubes, retratos, maniquí y Eco usan versiones más ligeras según la distancia. Los durmientes tienen los párpados cerrados. La mirada es un recurso visual local. Solo el Vigía evalúa el movimiento y lo hace con la regla de la senda. El resto de las miradas no penaliza al grupo.

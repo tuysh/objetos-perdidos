@@ -47,7 +47,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Separar intentos y mensajes del progreso del grupo.
   - `Journey`, `Travel`, `Trials` y `DreamClient` distinguen señales comunes e intentos personales. Cruzar fuera del arco tiene indicación, la cuarta nota se ilumina y cerrar el álbum repite la demostración interrumpida.
   - `npm run build`, `npm run check`, `test-album`, `test-audio`, `test-vigils` y tres partidas de `test-chapter` pasaron en Lune. La 067 incluye un tercer jugador que llega con las dos señales obtenidas. Pendiente la prueba con latencia en Studio.
-- [ ] Hacer legible el primer minuto y el regreso a la mesa.
+- [x] Hacer legible el primer minuto y el regreso a la mesa.
+  - `Field` acerca la aparición a la nota. `story/Dream`, `Album` y `Negatives` distinguen lo que llevas de lo entregado, dan una pista al principio de la página y reservan los nombres hasta descubrir las salas. `Journey` guarda quién consiguió cada hallazgo.
+  - Pasaron build y comprobación de ciclos, 192 recorridos de `test-journey`, `test-album`, `test-scenes` y tres partidas de `test-chapter`, incluida la lectura sin mover el avatar y las firmas al entrar tarde. Comprobar tamaño de letra con teléfono real.
 - [ ] Hacer que el sueño recuerde al jugador.
 - [ ] Probar las rutas en solitario, en grupo y al llegar tarde.
 

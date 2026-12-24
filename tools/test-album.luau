@@ -159,8 +159,18 @@ end
 local function click(name)
 	button(name).Activated:Fire()
 end
+local function containsText(parent, text)
+	for _, object in parent:GetDescendants() do
+		if object:IsA("TextLabel") and object.Text:find(text, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+local story = req(shared.story.Dream)
 album()
 arrive("Field")
+assert(containsText(gui, story.album.welcome))
 assert(game.Workspace:FindFirstChild("Sentinel"))
 assert(fieldPart.LocalTransparencyModifier == 0 and hallPart.LocalTransparencyModifier == 1)
 assert(not hallLight.Enabled and not plaque.Enabled)
@@ -273,7 +283,14 @@ assert(panel:FindFirstChildWhichIsA("ViewportFrame", true))
 assert(not panel:FindFirstChild("Enter", true))
 run.flags.PoolCorner = true
 album()
-assert(button("Enter"))
+assert(button("Row_1").LayoutOrder < button("Enter").LayoutOrder)
+assert(button("Enter").LayoutOrder < button("Photo").LayoutOrder)
+assert(containsText(button("Row_1"), story.lines.Together))
+for id, name in story.places do
+	if id ~= "Field" and id ~= "Bedroom" then
+		assert(not containsText(panel, name), name)
+	end
+end
 assert(button("Row_5") and button("Row_6"))
 actions.UiTabs("UiTabs", r.Enum.UserInputState.Begin, { KeyCode = keys.ButtonR1 })
 assert(button("Chart"))
@@ -302,15 +319,16 @@ assert(button("Row_7"))
 
 -- Recuperar las ocho notas de Sol, en orden, y la advertencia de la novena cosa.
 local config = req(shared.Config)
-local story = req(shared.story.Dream)
 for i, item in config.LOST_ITEMS do
 	run.found[item.id] = true
 	run.delivered[item.id] = 9 - i
+	run.credits[item.id] = "jugador" .. i
 end
 run.count = 8
 run.flags.Memory = true
 album()
 click("tab_items")
+assert(containsText(panel, "jugador8"))
 local text = {}
 for _, label in panel:GetDescendants() do
 	if label:IsA("TextLabel") and label.TextWrapped and label.Parent.Name:match("^Row_") then

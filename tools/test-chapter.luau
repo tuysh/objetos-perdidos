@@ -146,6 +146,11 @@ intent:Fire(a, "Sync")
 intent:Fire(b, "Sync")
 assert(status[a].Album.count == 0)
 assert(a.Character.PrimaryPart.CollisionGroup == "Dreamers")
+-- La nota se puede leer sin dar un paso. El resto sigue requiriendo acercarse.
+local start = a.Character.PrimaryPart.Position
+action(a, "Table", true)
+assert(status[a].Line == "Note" and start == a.Character.PrimaryPart.Position)
+task.wait(0.4)
 action(a, "EnterHouse", true)
 assert(not status[a].Finale)
 intent:Fire(a, "Photo")
@@ -224,6 +229,7 @@ local function snap(p)
 	local before = status[other].View
 	action(p, id)
 	assert(status[a].Album.flags[id] and status[b].Album.flags[id] and status[p].View == id)
+	assert(status[other].Album.credits[id] == p.Name)
 	assert(status[other].View == before)
 	-- Repetir una foto no concede una segunda señal.
 	local count = status[p].Album.count
@@ -256,6 +262,10 @@ assert(status[b].Here == "Pool")
 back(a)
 action(a, "Table")
 assert(status[b].Album.count == 1)
+local first = status[b].Album.credits
+assert(first.Foto == a.Name and first.HallCorner == a.Name and first.PoolCorner == b.Name)
+action(a, "Table")
+assert(status[a].Line == "More")
 walk(a, r.CFrame.new(3, -28, 126))
 tick:Fire(0.13)
 assert(status[a].Here == "Field" and status[a].Line == "Fell")
@@ -390,6 +400,7 @@ do
 		assert(status[a].Album.flags.Beacon and status[b].Album.flags.Beacon)
 	end
 	action(p, route[3])
+	assert(status[a].Album.credits[route[3]] == p.Name)
 	assert(status[a].Album.found[route[3]] and status[b].Album.found[route[3]], route[3])
 end
 assert(status[a].Album.flags.Feather and status[b].Album.flags.Petal)
@@ -406,6 +417,9 @@ if pictures then
 	intent:Fire(guest, "Sync")
 	local before = status[b].Album.count
 	assert(status[guest].Album.flags.Petal and status[guest].Album.flags.Feather)
+	local credits = status[guest].Album.credits
+	assert(credits.Petal == a.Name and credits.PrintBeach == a.Name and credits.PrintPool == b.Name)
+	assert(credits.Foto == first.Foto and credits.Feather == b.Name)
 	visit(guest, "Park")
 	action(guest, "Song")
 	task.wait(5)
