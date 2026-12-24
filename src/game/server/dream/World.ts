@@ -41,7 +41,9 @@ export function sleepers(bedroom: Stage, players: Player[]) {
   const room = lookout.at(CFrame.identity, 'Dreamers');
   bedroom.figures = room.parent;
   players.forEach((player, i) => {
-    paintDreamer(buildSleeper(room, i + 1, players.size()), player.UserId);
+    const sleeper = buildSleeper(room, i + 1, players.size());
+    sleeper.SetAttribute('SleeperId', player.UserId);
+    paintDreamer(sleeper, player.UserId);
   });
 }
 

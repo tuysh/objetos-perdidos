@@ -2,7 +2,7 @@ import { Players, RunService, Workspace } from '@rbxts/services';
 import { setStepPlayer } from 'common/client/animation/RigAnimation';
 import { screenGui } from 'common/client/ui';
 import { DREAM } from 'game/shared/Config';
-import type { AlbumData } from 'game/shared/dream/Album';
+import { type AlbumData, developed } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { type DreamUpdate, Remotes } from 'game/shared/Remotes';
 import { album, hint, places } from 'game/shared/story/Dream';
@@ -41,6 +41,7 @@ class DreamClient {
   private model?: Model;
   private home?: Vector3;
   private last = 0;
+  private sawNinth = false;
 
   constructor() {
     const gui = screenGui('DreamAlbum');
@@ -124,13 +125,18 @@ class DreamClient {
         }
         break;
       case 'View':
+        if (event.id === 'Ninth' && this.room === 'Bedroom' && this.data && developed(this.data.flags)) {
+          this.sawNinth = true;
+        }
         this.motion.show(event.id);
         this.director.view(event.id, event.pose, event.focus);
         break;
       case 'Finale':
         this.captions.clear();
         this.score.quiet(true);
-        finale(this.director, event.threshold, this.mix, () => this.film.pause());
+        finale(this.director, event.threshold, this.mix, this.album.chosen(), this.sawNinth, () =>
+          this.film.pause(),
+        );
         break;
     }
   }
