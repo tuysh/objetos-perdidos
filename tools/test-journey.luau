@@ -6,6 +6,7 @@ local Map = test.load(shared.dream.Map)
 local Album = test.load(shared.dream.Album)
 local Journey = test.load(game.ServerScriptService.Game.dream.Journey).Journey
 local Story = test.load(shared.story.Dream)
+local wings = test.load(shared.story.Vigil).wings
 local Fragments = test.load(game.ReplicatedStorage.Common.Fragments)
 local pairsOfClues = {
 	{ "Skip", "Diario" }, { "Swing", "Reloj" }, { "Reflection", "Anillo" },
@@ -86,6 +87,10 @@ for seed=0,Map.MAP_COUNT-1 do
 	run:act("Table")
 	assert(run.count==7 and not run:visible("Llave") and not run:act("Llave").line)
 	assert(run:act("Table").line=="MissingBoth")
+	for room in Album.DISCOVERY do
+		assert(Story.localCamera(room,run:album()):find(wings[room],1,true))
+	end
+	assert(not Story.localCamera("Field",run:album()) and not Story.localCamera("Bedroom",run:album()))
 	assert(not run:act("Ninth").line and not run:act("PrintField").line)
 	for n,sign in {"Feather","Petal"} do
 		if bit32.btest(seed,n) then
@@ -95,6 +100,7 @@ for seed=0,Map.MAP_COUNT-1 do
 				assert(not run.flags[sign] and not run:visible("Ninth"))
 				local shot = "Print"..id
 				assert(run:act(shot).changed and not run:act(shot).changed)
+				assert(not Story.localCamera(id,run:album()))
 				assert(run:visible("Evidence"..id) and run:visible("Negative"..id))
 				assert(#Album.remaining(run.flags,sign)==4-j)
 			end

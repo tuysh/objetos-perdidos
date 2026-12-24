@@ -25,7 +25,13 @@ Los ocho negativos se ven en Caminos. Tienen la misma miniatura que la copia del
 
 Desde la mesa se distinguen dos siluetas recortadas contra el cielo. A la izquierda, la ropa. A la derecha, un reloj parado a las 03:17 sobre la escalera. La cámara y la cuerda dejan libre esa vista. El reloj no anticipa qué sala habrá debajo.
 
-El Campo permite atravesar esa copia hasta un lugar que el grupo ya fotografió. Sirve para reunirse, completar una búsqueda o repetir una prueba después de volver a la mesa. El servidor comprueba la sala, la distancia al tendedero y el hallazgo. La llegada usa el suelo de la entrada próxima ya verificado. El viaje no dibuja pasos que nadie recorrió, no descubre lugares nuevos ni da objetos. `printReach` de 5,5 studs para la copia, a confirmar con el visor contiguo.
+El Campo permite atravesar esa copia hasta un lugar que el grupo ya fotografió. Sirve para reunirse, completar una búsqueda o repetir una prueba después de volver a la mesa. El servidor comprueba la sala, la distancia al tendedero y el hallazgo. La primera versión usaba la entrada próxima. En la prueba social dejaba al jugador a 113 studs del atril. La llegada vuelve al trípode que tomó la foto. El viaje no dibuja pasos que nadie recorrió, no descubre lugares nuevos ni da objetos. `printReach` de 5,5 studs para la copia, a confirmar con el visor contiguo.
+
+### Volver a encontrarse · a confirmar
+
+El punto de llegada está a `printLanding` de 4,1 studs por detrás del control del trípode. En las dos variantes se comprobarán el suelo, el espacio del avatar y la distancia al atril. Los nombres del álbum indican quién encontró la copia. Caminos muestra además quién sigue en cada sala conocida y las copias colgadas cuentan una silueta por acompañante. Son datos efímeros de la partida. Solo se transmite la sala al llegar o salir, nunca la posición exacta.
+
+Cada foto pendiente conserva el letrero local en el álbum, incluso con la llave en la mano o al volver después de los créditos.
 
 ### Al cruzar el umbral · a confirmar
 

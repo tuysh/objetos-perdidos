@@ -56,7 +56,9 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Hacer que el sueño recuerde al jugador.
   - `Exposure` vuelve a montar la mesa, el negativo elegido y la cámara. `World` identifica la figura del mirador. `DreamClient` recuerda quién miró la novena foto. `Finale` se acerca al objetivo, ajusta el ángulo para móvil y devuelve la cámara al avatar tras los créditos.
   - El build y la revisión de ciclos pasaron con 392 módulos. `test-album` compara dos finales, uno interrumpido y otro completo, y comprueba que no cambien las demás figuras. Pasaron la sala 067 en grupo, el plano 151 con una sola persona y `test-scenes`. Se revisó en Blender la posición de la puerta y de los modelos.
-- [ ] Reunir a los amigos junto a las cámaras y conservar las pistas locales.
+- [x] Reunir a los amigos junto a las cámaras y conservar las pistas locales.
+  - `Travel` sitúa las llegadas junto a cada trípode. `Album` y `PrintGate` muestran quién sigue en la sala y mantienen la pista del letrero hasta revelar el negativo. Cambiar el número de visitantes conserva el botón de cruce.
+  - Build y comprobación de ciclos correctos. Pasaron `test-scenes` en dos variantes, `test-album`, 192 rutas de `test-journey` y `test-chapter` con una, dos y tres personas. La copia del Parque quedó a menos de 13 studs del atril. Falta el ensayo de latencia real.
 - [ ] Dar una razón para regresar por la puerta cosida.
 - [ ] Probar las rutas en solitario, en grupo y al llegar tarde.
 

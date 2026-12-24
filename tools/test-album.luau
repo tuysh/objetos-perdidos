@@ -347,7 +347,29 @@ assert(last == "Negative" and number == "Beach")
 local clock = assert(hang("Station"))
 assert(not shot.Parent and clock.Clock)
 assert(not hang("Station") and not clock.Parent)
-assert(hang("Park"):FindFirstChild("Flower"))
+local parked = assert(hang("Park"))
+assert(parked:FindFirstChild("Flower"))
+local path = parked.Paper:FindFirstChildOfClass("ProximityPrompt")
+local function company(names, n)
+	update:Fire({ kind = "Company", data = { Park = names } })
+	task.wait(0.15)
+	test.services.RunService.Heartbeat:Fire(0.15)
+	assert(parked.Parent == rooms.Field.model and path.Parent == parked.Paper)
+	local total = 0
+	for _, object in parked:GetDescendants() do
+		if object.Name == "Visitor" then
+			total += 1
+		end
+	end
+	assert(n == total, total)
+end
+company({ "Test", "Ana", "Beto" }, 2)
+assert(containsText(button("HangPark").Parent, "Ana, Beto"))
+assert(containsText(button("Row_2"), "Ana, Beto") and not containsText(button("Row_2"), "Test"))
+company({ "Ana" }, 1)
+assert(not containsText(button("HangPark").Parent, "Beto"))
+company({}, 0)
+assert(not containsText(button("Row_2"), "Ana"))
 album()
 assert(button("HangPark").Text == req(shared.story.Vigil).wings.takeDown)
 click("tab_photo")
@@ -526,6 +548,24 @@ assert(game.Lighting.EnvironmentSpecularScale == baseSpecular)
 switchFilm(story.album.rich)
 assert(film.TintColor == tones.Field.tint and not scan.Visible and glow.Enabled)
 assert(game.SoundService.DreamAmbience.Music.Volume == 0.75)
+-- La orientación de la casa no sustituye al letrero de una cámara local sin revelar.
+run.flags.PrintBeach = nil
+run.count = 7
+album()
+arrive("Beach")
+key(keys.C)
+changed[panel].Visible:Fire()
+local marker = req(shared.story.Vigil).wings.Beach
+assert(containsText(button("Row_1"), marker))
+run.count = 8
+album()
+assert(containsText(button("Row_1"), marker))
+run.flags.PrintBeach = true
+album()
+assert(not containsText(button("Row_1"), marker))
+actions.UiBack("UiBack", r.Enum.UserInputState.Begin)
+changed[panel].Visible:Fire()
+arrive("Field")
 local house = rooms.Field.model.House
 local shape = house.BehindGlass
 local function silhouette(visible)
