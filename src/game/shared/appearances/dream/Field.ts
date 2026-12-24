@@ -6,6 +6,7 @@ import * as Gate from './Gate';
 import * as Hills from './Hills';
 import { finishDesk, firstPrint } from './Keepsake';
 import { buildOrchard } from './Orchard';
+import { oval } from './Porcelain';
 import type { Stage } from './Stage';
 
 const wood = Color3.fromRGB(153, 89, 65);
@@ -54,7 +55,55 @@ function clothesline(s: Stage) {
   Gate.draw(s, 'line', frame, 'linen', C.paper);
 }
 
+// Un reloj demasiado grande para una escalera tan pequeña. Desde la mesa se
+// reconoce la entrada sobre la hierba, incluso con una copia colgada delante.
+function stairClock(s: Stage) {
+  const arch = s.at(new CFrame(40, 8, -52.2).mul(CFrame.Angles(0, -0.31, 0)), 'StairClock');
+  const enamel = Color3.fromRGB(54, 113, 135);
+  for (const side of [-1, 1]) {
+    arch.box('Post', 6.32 * side, 5.43, 0, 0.72, 10.86, 0.69, enamel);
+    arch.box('Tile', 6.32 * side, 5.43, 0.35, 0.19, 10.86, 0.26, C.sky);
+  }
+  arch.box('Lintel', 0, 10.91, 0, 13.33, 0.59, 0.69, enamel);
+  for (let i = -3; i <= 3; i++) {
+    const flag = arch.at(new CFrame(1.83 * i, 10.21, 0).mul(CFrame.Angles(0, 0.05 * i, 0.05 * i)));
+    flag.box(
+      'Flag',
+      0,
+      -0.62,
+      0,
+      1.67,
+      2.01,
+      0.19,
+      i % 2 === 0 ? C.paper : enamel,
+      false,
+      Enum.Material.Fabric,
+    );
+  }
+  const clock = arch.at(new CFrame(0, 11.73, 0.42));
+  oval(clock, 'Back', CFrame.identity, new Vector3(4.94, 4.94, 0.65), C.ink);
+  oval(clock, 'Face', new CFrame(0, 0, 0.22), new Vector3(4.46, 4.46, 0.53), C.paper);
+  for (let i = 0; i < 12; i++) {
+    const hour = clock.at(CFrame.Angles(0, 0, (math.pi * i) / 6));
+    hour.box('Mark', 0, 1.87, 0.43, 0.11, i % 3 === 0 ? 0.41 : 0.2, 0.09, C.ink);
+  }
+  clock.part(
+    'Hour',
+    CFrame.Angles(0, 0, -0.148).mul(new CFrame(0.57, 0, 0.52)),
+    new Vector3(1.26, 0.21, 0.18),
+    C.ink,
+  );
+  clock.part(
+    'Minute',
+    CFrame.Angles(0, 0, -0.209).mul(new CFrame(0.78, 0, 0.64)),
+    new Vector3(1.85, 0.14, 0.136),
+    C.rose,
+  );
+  oval(clock, 'Axle', new CFrame(0, 0, 0.72), new Vector3(0.28, 0.28, 0.12), C.ink);
+}
+
 function stairwell(s: Stage) {
+  stairClock(s);
   const tile = Color3.fromRGB(95, 182, 205);
   const base = s.at(new CFrame(40, 8, -50), 'Below');
   // Encaja con el hueco de Hills. Los laterales son césped a la altura de la loma.

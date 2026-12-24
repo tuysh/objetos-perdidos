@@ -3,7 +3,7 @@
 import { Colors as C } from 'common/shared/Theme';
 import { VIGIL } from 'game/shared/Config';
 import { lane } from 'game/shared/dream/Vigil';
-import { vigil } from 'game/shared/story/Vigil';
+import { vigil, wings } from 'game/shared/story/Vigil';
 import { chalk, copper, fabric, gold, ink, ivory, limb, neon, oval, poppy, turn } from './Porcelain';
 import { tripod } from './SideRoom';
 import type { Stage } from './Stage';
@@ -60,8 +60,19 @@ export function finishDesk(s: Stage) {
 }
 
 export function firstPrint(room: Stage) {
-  const camera = room.at(new CFrame(6.82, 0, -2.14).mul(CFrame.Angles(0, 0.353, 0)), 'Camera');
+  const camera = room.at(new CFrame(6.17, 0, -5.92).mul(CFrame.Angles(0, -0.32, 0)), 'Camera');
   tripod(camera, vigil.test);
+  // La cuerda queda en el mundo. La foto que se sujeta con las dos pinzas
+  // pertenece a quien la colgó y se construye en su cliente.
+  const rack = room.at(new CFrame(13.53, 3.84, -1.09).mul(CFrame.Angles(0, -0.63, 0)), 'DryingLine');
+  room.model.SetAttribute('PrintGate', rack.cf);
+  for (const side of [-1, 1]) {
+    rack.box('Post', side * 2.56, -0.45, -0.11, 0.15, 6.86, 0.15, oak, false, Enum.Material.Wood);
+    rack.box('Peg', side * 1.56, 2.59, 0.022, 0.22, 0.68, 0.26, gold);
+  }
+  rack.box('Cord', 0, 2.75, -0.053, 5.21, 0.055, 0.055, thread);
+  const label = rack.box('Label', 0, 3.22, 0, 4.08, 0.67, 0.21, ink);
+  rack.sign(label, wings.line, ivory, Enum.NormalId.Back);
   camera.action('Contact', 0, 4, 1.3, 6);
   // Una tira pálida sale de la ranura. Después de cada encuentro recupera el color.
   const page = camera.at(new CFrame(0, 2.133, 0.991).mul(CFrame.Angles(-0.061, 0, 0)));

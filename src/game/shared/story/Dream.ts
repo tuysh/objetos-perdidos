@@ -95,7 +95,7 @@ const prompts: Partial<Record<string, [string, string]>> = {
 };
 
 export const hints: Record<SceneId, string> = {
-  Field: 'Las dos mitades están tras el tendedero y la escalera. Mira por la cámara roja junto a la mesa.',
+  Field: 'Busca tras el tendedero y baja la escalera del reloj. La cámara roja de Sol mira a otra parte.',
   Hall: 'El pasillo está cerrado. De una habitación sale aire de la colina.',
   Pool: 'Alguien se secó los pies en la pared. ¿Qué se ve desde el trampolín?',
   School: 'Una sombra juega sola. Hay un número que nunca pisa.',
@@ -124,7 +124,7 @@ export const lines = {
   Fell: 'La hierba te roza la cara. Tienes los bolsillos llenos de nubes.',
   Contact: 'A la izquierda, detente si abre las alas. También puedes conseguir la pluma con cuatro fotos.',
   ContactDone: 'Ya hay una pluma en la almohada. Si cruzas el arco, el ojo volverá a abrirse.',
-  Note: 'Sol perdió ocho cosas. Empieza por la foto. Una mitad tras la ropa y otra al bajar la escalera.',
+  Note: 'Sol perdió ocho cosas. Empieza con la foto. Una mitad tras la ropa y otra en la escalera del reloj.',
   More: 'Quedan cosas de Sol. Vuelve por la ropa o la escalera. Sigue las rayas blancas más allá.',
   Eco: 'La ropa se seca aquí, pero su sombra está dentro. Y alguien durmió donde ya no queda agua.',
   Lift: 'Entra una ráfaga. Algo asoma por debajo del papel.',
