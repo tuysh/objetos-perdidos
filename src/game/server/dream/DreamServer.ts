@@ -157,6 +157,8 @@ class Chapter {
       if (state) {
         update.fireClient(player, { kind: 'Here', room: state.room, pose: state.root.CFrame });
       }
+    } else if (op === 'Negative') {
+      this.travel.negative(player, value);
     } else if (op === 'Photo') {
       this.travel.move(player);
     } else if (op === 'Stay') {

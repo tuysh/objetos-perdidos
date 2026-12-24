@@ -2,7 +2,7 @@
 import { PhysicsService, Players, Workspace } from '@rbxts/services';
 import type { Stage } from 'game/shared/appearances/dream/Stage';
 import { DREAM, VIGIL } from 'game/shared/Config';
-import { hasPhoto } from 'game/shared/dream/Album';
+import { hasPhoto, negatives, signs } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
 import { Remotes } from 'game/shared/Remotes';
 import type { Journey } from './Journey';
@@ -148,10 +148,40 @@ export class Travel {
     if (step && Passages.at(this.rooms[state.room], state.root.Position) !== step) {
       return;
     }
+    const dest = step?.room ?? 'Bedroom';
+    this.cross(player, state, dest, Passages.landing(this.rooms[dest], step?.port), step);
+  }
+
+  // La elección del álbum es privada. El servidor conoce la cuerda y las ocho
+  // posibles llegadas. Nunca acepta un destino que el grupo no haya revelado.
+  negative(player: Player, id: unknown) {
+    if (!typeIs(id, 'string')) {
+      return;
+    }
+    const state = this.ready(player);
+    if (state?.room !== 'Field' || os.clock() < state.after) {
+      return;
+    }
+    const rack = this.rooms.Field.model.GetAttribute('PrintGate');
+    if (
+      !typeIs(rack, 'CFrame') ||
+      !(rack.Position.sub(state.root.Position).Magnitude <= DREAM.printReach + 0.75)
+    ) {
+      return;
+    }
+    for (const sign of signs) {
+      for (const dest of negatives[sign]) {
+        if (id === dest && this.run.flags[`Print${dest}`]) {
+          this.cross(player, state, dest, Passages.landing(this.rooms[dest], 'near'));
+          return;
+        }
+      }
+    }
+  }
+
+  private cross(player: Player, state: Traveler, dest: SceneId, arrival: CFrame, step?: Step) {
     state.pause = undefined;
     const origin = state.room;
-    const dest = step?.room ?? 'Bedroom';
-    const arrival = Passages.landing(this.rooms[dest], step?.port);
     this.serial++;
     state.ticket = this.serial;
     state.moving = true;
