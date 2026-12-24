@@ -53,7 +53,11 @@ Base en `a342af5`. Rama de prueba `feat/vigilia`. Mantener la publicación y `ma
 - [x] Poder volver por una foto y elegir un recuerdo personal.
   - `Prints`, `Negatives` y `PrintGate` muestran los ocho relieves del cuarto oscuro y dejan elegir una copia personal. `Travel.negative` valida la foto, el Campo y la distancia, y usa el paso de carga habitual. `Field` destaca la escalera con un reloj y `Keepsake` deja libre la vista.
   - Compilaron ambos lugares y la comprobación de ciclos pasó con 391 módulos. Pasaron `test-album`, `test-journey`, `test-scenes` y los tres `test-chapter`. Se probó el viaje de una visita tardía, el reintento tras una confirmación fallida y el rechazo de datos inválidos. Revisado el encuadre en Blender. Faltan los controles táctiles reales en Studio.
-- [ ] Hacer que el sueño recuerde al jugador.
+- [x] Hacer que el sueño recuerde al jugador.
+  - `Exposure` vuelve a montar la mesa, el negativo elegido y la cámara. `World` identifica la figura del mirador. `DreamClient` recuerda quién miró la novena foto. `Finale` se acerca al objetivo, ajusta el ángulo para móvil y devuelve la cámara al avatar tras los créditos.
+  - El build y la revisión de ciclos pasaron con 392 módulos. `test-album` compara dos finales, uno interrumpido y otro completo, y comprueba que no cambien las demás figuras. Pasaron la sala 067 en grupo, el plano 151 con una sola persona y `test-scenes`. Se revisó en Blender la posición de la puerta y de los modelos.
+- [ ] Reunir a los amigos junto a las cámaras y conservar las pistas locales.
+- [ ] Dar una razón para regresar por la puerta cosida.
 - [ ] Probar las rutas en solitario, en grupo y al llegar tarde.
 
 ## Cómo retomar

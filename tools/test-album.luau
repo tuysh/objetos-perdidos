@@ -15,6 +15,7 @@ local function part(class, name, parent)
 	return value
 end
 local player = part("Player", "Test", game.Players)
+player.UserId = 42
 local gui = part("PlayerGui", "PlayerGui", player)
 game.Players.LocalPlayer = player
 local avatar = part("Model", "Avatar", game.Workspace)
@@ -123,6 +124,9 @@ local world = req(server.World).build(run, 2, {
 })
 world.folder.Parent = game.Workspace
 local rooms = world.rooms
+req(server.World).sleepers(rooms.Bedroom, { { UserId = 17 }, player })
+local mine = rooms.Bedroom.figures:GetChildren()[2]
+assert(mine:GetAttribute("SleeperId") == 42)
 for _, p in world.folder:GetDescendants() do
 	if p:IsA("BasePart") then
 		p.Position = p.CFrame.Position
@@ -445,6 +449,30 @@ end)
 update:Fire({ kind = "Fade", room = "Bedroom", ticket = 15, position = rooms.Bedroom.spawn.Position })
 assert(last == "Ready" and number == 15 and probes == 4)
 arrive("Bedroom")
+-- La serie puede estar completa en el grupo sin que yo haya mirado la novena.
+arrive("Field")
+local houseModel = rooms.Field.model.House
+local wall = houseModel.Beyond
+local shapeBefore = wall.LocalTransparencyModifier
+local frames = test.services.RunService.RenderStepped
+local function render(count)
+	for _ = 1, count do
+		task.wait(0.15)
+		frames:Fire(0.15)
+	end
+end
+camera.ViewportSize = r.Vector2.new(360, 780)
+update:Fire({ kind = "Finale", threshold = rooms.Field.threshold })
+local tableOnly = game.Workspace.Afterimage
+assert(not tableOnly:FindFirstChild("Sleeper") and tableOnly.Kept.Flower)
+assert(wall.LocalTransparencyModifier == 1)
+render(16)
+assert(camera.FieldOfView > 80 and camera.FieldOfView < 100)
+-- Cancelar el final por una reaparición debe quitar la copia y restituir la casa.
+arrive("Field")
+assert(not tableOnly.Parent and wall.LocalTransparencyModifier == shapeBefore)
+assert(not gui.DreamCut:FindFirstChild("Credits"))
+camera.ViewportSize = r.Vector2.new(1280, 720)
 local tones = {}
 for name, room in rooms do
 	arrive(name)
@@ -523,10 +551,27 @@ update:Fire({ kind = "Finale", threshold = rooms.Field.threshold })
 assert(camera.Focus ~= focus)
 assert(film.Enabled and gui.DreamFilm.Enabled)
 assert(game.SoundService.DreamEffects.World.Volume == 0 and root.LocalTransparencyModifier == 1)
-for _ = 1, 24 do
-	task.wait(0.15)
-	test.services.RunService.RenderStepped:Fire(0.15)
+local scene = game.Workspace.Afterimage
+local self = scene.Sleeper
+assert(scene.Kept.Flower and scene.Camera.IrisCamera.Orbit)
+assert(self:GetAttribute("SleeperId") == player.UserId and self.Face.Color == mine.Face.Color)
+assert(self.Face.LocalTransparencyModifier == 0 and mine.Face.LocalTransparencyModifier == 1)
+for _, piece in scene:GetDescendants() do
+	assert(not piece:IsA("ProximityPrompt"))
+	if piece:IsA("BasePart") then
+		assert(not piece.CanCollide and not piece.CanTouch and not piece.CanQuery)
+	end
 end
+local eye = scene.Camera.IrisCamera
+local pupil = eye.Iris.Pupil
+render(6)
+local small = pupil.Size.X
+render(10)
+assert(pupil.Size.X > small and camera.FieldOfView < 55)
+assert(not gui.DreamCut.Credits.Visible and wall.LocalTransparencyModifier == 1)
+render(14)
+assert(not scene.Parent and wall.LocalTransparencyModifier == shapeBefore)
+assert(mine.Parent == rooms.Bedroom.figures)
 assert(gui.DreamCut.Credits.Visible)
 assert(not film.Enabled and not gui.DreamFilm.Enabled and game.Lighting.EnvironmentSpecularScale == baseSpecular)
 assert(math.abs(door:GetPivot().LookVector:Dot(closedDoor.LookVector)) < 0.15)
@@ -537,4 +582,4 @@ assert(not gui.DreamCut:FindFirstChild("Credits"))
 assert(film.Enabled and gui.DreamFilm.Enabled)
 assert(camera.FieldOfView == 75 and root.LocalTransparencyModifier == 0)
 assert(game.SoundService.DreamEffects.World.Volume == 1 and game.SoundService.DreamAmbience.Music.Volume == 0.75)
-print("Álbum, fotos, ocho notas, cuatro filtros entre salas, pistas, mando, llegada y regreso desde los créditos.")
+print("Álbum, ocho negativos, notas, filtros, mando, dos encuadres personales y regreso desde los créditos.")

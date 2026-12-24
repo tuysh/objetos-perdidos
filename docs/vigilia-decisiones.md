@@ -27,6 +27,12 @@ Desde la mesa se distinguen dos siluetas recortadas contra el cielo. A la izquie
 
 El Campo permite atravesar esa copia hasta un lugar que el grupo ya fotografió. Sirve para reunirse, completar una búsqueda o repetir una prueba después de volver a la mesa. El servidor comprueba la sala, la distancia al tendedero y el hallazgo. La llegada usa el suelo de la entrada próxima ya verificado. El viaje no dibuja pasos que nadie recorrió, no descubre lugares nuevos ni da objetos. `printReach` de 5,5 studs para la copia, a confirmar con el visor contiguo.
 
+### Al cruzar el umbral · a confirmar
+
+Al abrir la puerta termina el capítulo para quien usó el pomo. Durante el paso se repite la mesa del Campo y la cámara ya está del otro lado. El negativo colgado reaparece en la mesa. Un nuevo horizonte deja ver por segunda vez la misma casa. Solo quien miró la novena foto reconoce su propia figura dormida. La maqueta se copia del mirador de su cuarto. El original, los demás avatares y la partida del grupo siguen en su sitio. Si falta la figura, se mantiene la cámara.
+
+`shutterAt` de 2,8 s desde el giro del pomo hasta el clic de la cámara. El blanco del paso es el único fundido de luz. Sin interacción adicional. Comprobar la lectura del plano, la mezcla y los tiempos en móvil antes de publicar.
+
 ## Dirección de las miradas
 
 Las tres setas del invernadero presentan el mismo detalle anatómico que las dos apariciones. La humedad del borde del párpado, la corona de pigmento, las fibras y las ramificaciones del blanco se ven de cerca. Los números y las luces de la melodía permanecen legibles. Los ojos de flores, nubes, retratos, maniquí y Eco usan versiones más ligeras según la distancia. Los durmientes tienen los párpados cerrados. La mirada es un recurso visual local. Solo el Vigía evalúa el movimiento y lo hace con la regla de la senda. El resto de las miradas no penaliza al grupo.
