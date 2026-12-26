@@ -1,0 +1,7 @@
+# Copias automáticas y cachés locales de Blender
+*.blend[0-9]*
+*.blend@
+blendcache_*/
+__pycache__/
+Renders/
+/pruebas/

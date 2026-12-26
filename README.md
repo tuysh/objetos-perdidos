@@ -1,5 +1,15 @@
 # Objetos Perdidos
 
+## Nueva dirección · Capítulo 1 en Blender
+
+El despertador marca las siete. La carretera queda suspendida entre nubes. Al terminar de subir por el muro, la casa rosa sigue a más de doscientos metros. Una hilera de pisadas se desvía hacia una rotura en la valla derecha.
+
+**[Abrir el mapa 3D y ver el recorrido](mapas/capitulo-1/README.md)** · [Dirección y decisiones de diseño](docs/direccion-dreamcore-decisiones.md) · [Guía de modelado](.claude/skills/modelar-escenarios-blender/SKILL.md)
+
+La etiqueta Git `direccion-dreamcore-v1` reúne los dos tramos editables de este capítulo. La versión que hoy construye Rojo sigue disponible por separado.
+
+## Juego en Roblox
+
 Una casa de tejado rojo se ve desde el Campo. Delante de ti, en la mesa de Sol, hay una nota. Faltan ocho cosas.
 
 **Objetos Perdidos** es un juego de Roblox para 1 a 6 personas. En el vestíbulo, el tablero **Elige tu sueño** permite escoger un recorrido. Quien entra primero al cuarto elige por todo el grupo.
@@ -10,7 +20,7 @@ Una casa de tejado rojo se ve desde el Campo. Delante de ti, en la mesa de Sol, 
 | [Supervivencia normal](docs/diseno-loop.md) | Cavas de día, mejoras el refugio y sobrevives a la noche. Hay 27 fragmentos de historia y tres finales. |
 | [Supervivencia difícil](docs/modo-dificil.md) | El hijo aprende de tus hábitos. Puedes elegir modificadores, reintentar la partida y competir en las tablas de récords. |
 
-## Capítulo 1
+## Capítulo 1 en Roblox
 
 Lee la nota en el Campo y mira por el visor de la cámara roja. Prueba el tendedero o la escalera. Busca una raya blanca y escucha lo que hay detrás. El [atlas](docs/mundo-de-los-suenos.md) describe los 192 planos y las pistas de cada sala. Puedes explorar sin conocer las soluciones y volver por el mismo paso.
 

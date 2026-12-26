@@ -45,13 +45,17 @@ Reglas:
 
 ## 2. El proyecto
 
+**Nueva dirección del capítulo 1 en 3D.** Empieza por [el mapa completo](mapas/capitulo-1/README.md) y las [decisiones de dirección](docs/direccion-dreamcore-decisiones.md). La etiqueta `direccion-dreamcore-v1` identifica el cambio. Si la tarea trata de Blender, el nuevo episodio, la carretera o la pradera, sigue `RULES.md` §F y las tres primeras skills de §8. Si retomas la tarea, lee la [bitácora](docs/direccion-dreamcore-progreso.md).
+
+**Versión que ejecuta Roblox**
+
 Juego de Roblox "Objetos Perdidos". El capítulo 1 se describe en **`docs/mundo-de-los-suenos.md`** y se prueba según `docs/pruebas-capitulo-1.md`. La fuente de verdad del diseño de supervivencia es **`docs/diseno-loop.md`** (loop, mazo de eventos, piedad, dificultad noche por noche, economía, muerte, finales, coop, métricas y su anexo de valores): léelo antes de tocar cualquier sistema. Los números van en `Config.ts` con los mismos nombres del anexo. `Objeto Perdido.md` es el documento original (ya superado donde choquen).
 
 Otros documentos: `docs/direccion-arte.md` (todo lo visual, sonoro y de controles), `docs/lore.md` (la historia), `docs/modo-dificil.md` (el modo difícil; sus decisiones y su avance están en `docs/modo-dificil-decisiones.md` y `docs/modo-dificil-progreso.md`), `docs/arquitectura.md` (dónde vive cada cosa y cómo se conectan los módulos), `assets/audio/README.md` (audio, créditos y moderación de Roblox).
 
 **Filosofía de código (K.I.S.S., estilo Go):** escrito en **TypeScript con `roblox-ts`**. Priorizamos código explícito, descompactado, fácil de leer y mantener durante años sin depender de IA, por encima de micro-optimizaciones o abstracciones ingeniosas.
 
-**Restricción MVP: ~90% código, lo mínimo visual.** Nada de modelos, assets ni trabajo en Studio. Todo (geometría, UI, efectos) se crea con `new Instance(...)` desde scripts. Prioriza mecánicas sobre apariencia.
+**MVP de Roblox.** La geometría, la UI y los efectos de los dos places se crean con `new Instance(...)` desde scripts. En cambio, las fuentes editables de los escenarios de Blender viven en `mapas/`, fuera de la sincronización de Rojo.
 
 ---
 
@@ -124,7 +128,9 @@ El servidor es autoritativo (dinero, inventario, excavación, daño); el cliente
 
 ## 5. Dirección creativa, interfaz y audio
 
-Espacio liminal / dreamcore, incómodo y sin sentido pero jugable. **Todo lo visual, sonoro y de controles sigue `docs/direccion-arte.md`** (paleta, fuentes, animación, mando de Xbox, qué se quitó de Roblox, cómo agregar cosas).
+En los escenarios de Blender, la [guía de dirección](docs/direccion-dreamcore-decisiones.md) rige la luz, los materiales, la escala y el orden de las revelaciones.
+
+En Roblox, sigue `docs/direccion-arte.md` para el aspecto, el audio y los controles.
 - **Historia:** a Sol siempre se le trata como una cosa (nunca él/ella). Los textos nuevos, coherentes con `docs/lore.md`, y en `story/`, no en la lógica.
 - **Estilo visual.** Dreamcore con arquitectura low-poly y detalle selectivo en las apariciones. Combina las primitivas de `common/shared/LowPoly.ts` con superficies curvas, capas de tela y ojos articulados según `docs/direccion-arte.md` (apartado 4). Las figuras fijas del capítulo usan pivotes locales y se retiran al salir de la sala. Lo que se mueve con física o con `PivotTo` desde el servidor se construye anclado y se suelda a una sola Part con `LowPoly.attach`.
 - **Interfaz:** colores y fuentes solo de `common/shared/Theme.ts`; paneles y botones con `common/client/ui/` (modales: B cierra, LB/RB pestañas, el stick derecho desplaza la lista, eligen solo su primer botón con mando; las filas de `Ui.row` sin botón se recorren con la cruceta). Prompts con `KeyboardKeyCode` E/R/F (el mando se pone solo: X/Y/B, `common/client/PromptUi.ts`).
@@ -142,6 +148,7 @@ Espacio liminal / dreamcore, incómodo y sin sentido pero jugable. **Todo lo vis
 2. `npm run check` (`node tools/check-imports.mjs`) sin ciclos de imports.
 3. Si cambiaste el audio: `python3 tools/gen_audio.py` y revisa con `git status` qué `.ogg` cambiaron.
 4. Di qué probaste y qué no (casi nada se puede probar fuera de Studio).
+5. Para `mapas/`, corre también `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/blender-capitulo.py` desde la raíz. El detalle de las pruebas visuales está en `validar-mapa-blender`.
 
 ---
 
@@ -149,7 +156,7 @@ Espacio liminal / dreamcore, incómodo y sin sentido pero jugable. **Todo lo vis
 
 - Solo cuando el usuario lo pida, en la rama de tu worktree. En Claude Code, con el agente `committer` (`.claude/agents/`).
 - Mensajes en español, `tipo: descripción` (≤ ~70 caracteres) y un cuerpo breve en viñetas.
-- Los `.ogg` van por Git LFS (`.gitattributes`); nada de binarios grandes fuera de LFS.
+- Los binarios de audio, imágenes y mapas van por Git LFS (`.gitattributes`). Revisa los punteros antes de entregar.
 - Sin `git push` salvo que el usuario lo pida.
 
 ---
@@ -160,11 +167,14 @@ En `.claude/skills/<nombre>/SKILL.md` (con enlaces en `.agents/skills` y `.grok/
 
 | Skill | Cuándo leerla |
 |---|---|
+| [`direccion-dreamcore`](.claude/skills/direccion-dreamcore/SKILL.md) | Retomar la nueva dirección, diseñar un lugar, decidir qué se ve desde cada punto o revisar la continuidad del capítulo |
+| [`modelar-escenarios-blender`](.claude/skills/modelar-escenarios-blender/SKILL.md) | Editar relieve, arquitectura, vallas, vegetación, cielo, iluminación o instancias en los archivos de `mapas/` |
+| [`validar-mapa-blender`](.claude/skills/validar-mapa-blender/SKILL.md) | Comprobar recursos, cámaras, trayecto y escalas, renderizar una vista de prueba o revisar LFS |
 | `sistema-servidor` | Agregar un sistema nuevo del servidor (clase + `start()`, `main.server.ts`, señales, `Run.restarted`, sin ciclos) |
 | `remote-y-estado` | Agregar un RemoteEvent tipado con validación, o estado replicado con `WorldState` |
 | `carta-del-mazo` | Agregar una carta o evento al mazo (`events/`, `registry.ts`, `Config`, `EventCopy`, `_G.forceEvent`) |
 | `pantalla-cliente` | Agregar UI o un módulo de cliente (`Ui`, `Theme`, mando, prompts, `waitForFonts`) |
-| `apariencia-y-animacion` | Crear o cambiar un modelo, una aparición, un rig o una animación |
+| `apariencia-y-animacion` | Crear o cambiar un modelo, una aparición, un rig o una animación de Roblox |
 | `sonido-nuevo` | Agregar o cambiar un sonido (`gen_audio.py`, `Sfx`, moderación de Roblox) |
 | `texto-e-historia` | Escribir texto jugable (dónde va cada texto, reglas del lore) |
 | `probar-y-entregar` | Formatear, compilar, revisar ciclos, probar en Studio y pedir el commit |

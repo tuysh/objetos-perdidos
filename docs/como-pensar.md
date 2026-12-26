@@ -6,6 +6,10 @@ Este documento recoge el criterio con que se toman las decisiones en el juego, p
 
 ## 1. Qué es este juego
 
+Para la [nueva versión del capítulo 1 en Blender](../mapas/capitulo-1/README.md), piensa primero en lo que puede descubrir alguien a pie. Las vallas llevan la mirada a la casa y las huellas desvían el paso. Comprueba en cámara qué oculta cada loma antes de añadir detalle. La [dirección dreamcore](direccion-dreamcore-decisiones.md) recoge las decisiones de esta versión.
+
+### Versión de Roblox
+
 **Objetos Perdidos** es un juego de Roblox de terror liminal y dreamcore. Lo conocido se vuelve extraño. En el [capítulo 1](mundo-de-los-suenos.md), un sonido, una sombra o una raya blanca invitan a explorar. El mapa recuerda los pasos del grupo y siempre permite volver. Las ocho cosas de Sol abren la casa.
 
 En supervivencia se cava, se vende y se mejora el refugio mientras el hijo caza de noche. En difícil, cada ataque se anuncia, cada nuevo hábito que aprende el hijo se comunica y siempre queda una salida.

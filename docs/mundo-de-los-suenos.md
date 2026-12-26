@@ -1,5 +1,7 @@
 # Objetos Perdidos · El mundo de los sueños
 
+> Este atlas describe el capítulo jugable en Roblox. El recorrido desde el dormitorio hasta el mirador está en [el mapa 3D del nuevo capítulo 1](../mapas/capitulo-1/README.md).
+
 El capítulo 1 amplía [el primer sueño](exploracion.md) con diez escenarios y conserva los objetos y personajes del [relato](lore.md). Puedes seguir la [ruta de prueba](pruebas-capitulo-1.md) o recorrerlo a tu aire.
 
 > Cuando me acosté había una cama. Cuando volví, alguien había hecho la otra.

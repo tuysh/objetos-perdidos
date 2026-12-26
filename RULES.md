@@ -16,6 +16,8 @@ Estas reglas no se negocian. Si una tarea parece pedir romper una, **detente y p
 
 ## B. Diseño: el documento manda, no tu imaginación
 
+Para los mapas de Blender empieza por la [dirección dreamcore](docs/direccion-dreamcore-decisiones.md) y la sección F. Las convenciones de `Config.ts`, `appearances/` y generación por código rigen los sistemas de Roblox.
+
 6. Lee **antes de tocar un sistema** su documento de diseño: `docs/diseno-loop.md` (juego normal), `docs/modo-dificil.md` (modo difícil), `docs/direccion-arte.md` (visual, audio y controles) y `docs/lore.md` (historia).
 7. **No inventes números ni reglas.** Los valores salen del anexo del documento y van en `Config.ts`, con el mismo nombre del anexo siempre que se pueda. Si el nombre ya existía con otra forma, deja escrita la correspondencia en un comentario. Si te falta un número técnico, márcalo con el comentario `// (no está en el anexo)` y anótalo como "a confirmar".
 8. **No reinterpretes el documento en silencio.** Si es ambiguo o choca con el código, elige la lectura más literal y apúntala en el archivo de decisiones de la tarea (p. ej. `docs/modo-dificil-decisiones.md`) como **"a confirmar"**. Si ya hay decisiones escritas, **mandan sobre cualquier plan**.
@@ -56,3 +58,9 @@ Estas reglas no se negocian. Si una tarea parece pedir romper una, **detente y p
 30. **Di qué no probaste.** Casi nada se prueba fuera de Studio: escribe "compila; no probado en Studio" en vez de "funciona".
 31. **No digas "verificado" si no lo verificaste.** Si aplicaste correcciones de una revisión sin comprobarlas contra el código, dilo así.
 32. **Deja rastro para el siguiente agente.** En tareas largas, actualiza la bitácora (`docs/<tarea>-progreso.md`) al cerrar cada paso: qué hiciste, qué archivos, qué queda pendiente y cómo probarlo.
+
+## F. Mapas 3D de la nueva dirección
+
+33. **Conserva la ruta acordada.** En [el capítulo 1](mapas/capitulo-1/README.md) la casa rosa orienta desde lejos. La izquierda permanece cerrada, la abertura está a la derecha y la ciudad se descubre desde arriba. Cualquier cambio de final, amenaza, recompensa o acceso necesita una petición de diseño.
+34. **Conserva la fuente editable.** Mantén las colecciones compartidas, las instancias, las cámaras y la escala en metros. Empaqueta los recursos o usa rutas relativas al archivo en su tramo. Los `.blend`, `.vdb` y `.png` se guardan con Git LFS. Excluye versiones de seguridad, cachés y renders de ensayo.
+35. **Comprueba lo que ve quien camina.** Usa la skill `validar-mapa-blender`, abre el archivo guardado, revisa las vistas afectadas en Cycles y prueba el paso a ambos lados del cambio. Mantén la reproducción sin ejecución automática de Python. Distingue en la entrega las pruebas de Blender de las de Roblox.

@@ -1,6 +1,6 @@
 # Dirección de arte: que no parezca Roblox
 
-Cómo se ve, cómo se mueve, cómo suena y cómo se controla _Objetos Perdidos_. Es el plan de diseño de todo lo visual y sonoro, y la regla para lo que se agregue después. La historia está en `docs/lore.md`; el loop, en `docs/diseno-loop.md`.
+Este documento cubre los dos places de Roblox. Para modelar el capítulo en Blender sigue la [nueva dirección de los escenarios 3D](direccion-dreamcore-decisiones.md). La historia está en `docs/lore.md` y el loop en `docs/diseno-loop.md`.
 
 **Una foto de infancia de 1999.** Recuerdas el cuarto en bloques de color. Al ampliar la foto descubres que la margarita tiene párpados y te mira. Ese cambio de precisión entre el lugar y lo que vive en él es la identidad de _Objetos Perdidos_.
 

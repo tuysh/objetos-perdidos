@@ -2,6 +2,8 @@
 
 ## Explorar un sueño
 
+> Esta ruta corresponde a Roblox. Para trabajar en el nuevo recorrido de Blender consulta [Cinco minutos más y El otro lado](../mapas/capitulo-1/README.md).
+
 Al dormirte, dejas atrás un cuarto que conoces. Al despertar en el campo, ves tu almohada secándose en un tendedero. El viento mueve las sábanas. Por un instante, entre dos de ellas, ves un techo donde debería estar el cielo.
 
 La dirección elegida para el rediseño es combinar **lugares diseñados a mano con conexiones, sucesos y anomalías que varían entre partidas**. En el tablero **Elige tu sueño** del vestíbulo, el grupo puede iniciar el capítulo 1, [supervivencia normal](diseno-loop.md) o [difícil](modo-dificil.md). Decide quien entra primero al cuarto.
