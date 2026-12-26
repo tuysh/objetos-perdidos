@@ -11,7 +11,7 @@ Referencia en Git · `direccion-dreamcore-v1` · Rama de trabajo `feat/direccion
 ## [x] Dejar reglas y recetas de trabajo
 
 - `RULES.md` §F y `AGENTS.md` §§2, 5 y 8 delimitan el trabajo de Blender y de Roblox. Las [decisiones](direccion-dreamcore-decisiones.md) separan los hitos del capítulo de las medidas de esta edición.
-- `direccion-dreamcore`, `modelar-escenarios-blender` y `validar-mapa-blender` se leen desde `.claude/skills` y los enlaces existentes de `.agents` y `.grok`.
+- En la rama actual, Codex lee [`$direccion-dreamcore`](../.agents/skills/direccion-dreamcore/SKILL.md), [`$modelar-escenarios-blender`](../.agents/skills/modelar-escenarios-blender/SKILL.md) y [`$validar-mapa-blender`](../.agents/skills/validar-mapa-blender/SKILL.md) directamente desde `.agents/skills/`. Grok usa el enlace a esa misma carpeta.
 
 ## [x] Comprobar el recorrido
 

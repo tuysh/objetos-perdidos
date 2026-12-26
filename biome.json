@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/*.md", "!.claude/**"]
+    "includes": ["**", "!**/*.md"]
   },
   "formatter": {
     "enabled": true,

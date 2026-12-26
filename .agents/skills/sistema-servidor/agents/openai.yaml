@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sistemas del servidor"
+  short_description: "Integra módulos, señales y reinicios de la partida"
+  default_prompt: "Usa $sistema-servidor para integrar el sistema solicitado y comprobar su inicio y reinicio."

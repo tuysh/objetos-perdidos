@@ -1,0 +1,4 @@
+interface:
+  display_name: "Apariencia y animación en Roblox"
+  short_description: "Crea modelos y anima personajes con roblox-ts"
+  default_prompt: "Usa $apariencia-y-animacion para adaptar el modelo y comprobar su animación en Roblox."

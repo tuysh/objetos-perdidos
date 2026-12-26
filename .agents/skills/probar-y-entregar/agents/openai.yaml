@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pruebas y entrega"
+  short_description: "Compila el proyecto y revisa el cambio antes de entregarlo"
+  default_prompt: "Usa $probar-y-entregar para compilar ambos lugares, revisar los ciclos y resumir qué se comprobó."

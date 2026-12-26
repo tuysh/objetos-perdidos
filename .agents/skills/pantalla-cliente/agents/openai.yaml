@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pantallas de Roblox"
+  short_description: "Construye interfaces para teclado, mando y pantalla táctil"
+  default_prompt: "Usa $pantalla-cliente para crear la interfaz solicitada con los componentes y controles del proyecto."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sonidos de Roblox"
+  short_description: "Integra efectos según las reglas de audio del proyecto"
+  default_prompt: "Usa $sonido-nuevo para revisar el efecto solicitado y su integración en los atlas de audio."

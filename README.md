@@ -4,7 +4,9 @@
 
 El despertador marca las siete. La carretera queda suspendida entre nubes. Al terminar de subir por el muro, la casa rosa sigue a más de doscientos metros. Una hilera de pisadas se desvía hacia una rotura en la valla derecha.
 
-**[Abrir el mapa 3D y ver el recorrido](mapas/capitulo-1/README.md)** · [Dirección y decisiones de diseño](docs/direccion-dreamcore-decisiones.md) · [Guía de modelado](.claude/skills/modelar-escenarios-blender/SKILL.md)
+**[Abrir el mapa 3D y ver el recorrido](mapas/capitulo-1/README.md)** · [Dirección y decisiones de diseño](docs/direccion-dreamcore-decisiones.md)
+
+En Codex, escribe [`$direccion-dreamcore`](.agents/skills/direccion-dreamcore/SKILL.md) para empezar, [`$modelar-escenarios-blender`](.agents/skills/modelar-escenarios-blender/SKILL.md) para editar el escenario o [`$validar-mapa-blender`](.agents/skills/validar-mapa-blender/SKILL.md) para probarlo. Consulta [todas las skills](.agents/skills/) del repositorio.
 
 La etiqueta Git `direccion-dreamcore-v1` reúne los dos tramos editables de este capítulo. La versión que hoy construye Rojo sigue disponible por separado.
 

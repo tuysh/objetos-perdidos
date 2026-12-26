@@ -1,0 +1,4 @@
+interface:
+  display_name: "Retomar el trabajo"
+  short_description: "Recupera la rama, las decisiones y el último avance"
+  default_prompt: "Usa $retomar-trabajo para contrastar la bitácora con el repositorio y continuar la tarea pendiente."

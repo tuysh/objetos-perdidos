@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cartas del mazo"
+  short_description: "Diseña y registra eventos de supervivencia"
+  default_prompt: "Usa $carta-del-mazo para añadir el evento solicitado al mazo y comprobar su activación."

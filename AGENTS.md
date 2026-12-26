@@ -154,7 +154,7 @@ En Roblox, sigue `docs/direccion-arte.md` para el aspecto, el audio y los contro
 
 ## 7. Commits
 
-- Solo cuando el usuario lo pida, en la rama de tu worktree. En Claude Code, con el agente `committer` (`.claude/agents/`).
+- Solo cuando el usuario lo pida, en la rama de tu worktree. Sigue la [lista para commits](.agents/skills/probar-y-entregar/references/committer.md). Si se solicita delegar el commit, está disponible el [agente de Codex `committer`](.codex/agents/committer.toml).
 - Mensajes en español, `tipo: descripción` (≤ ~70 caracteres) y un cuerpo breve en viñetas.
 - Los binarios de audio, imágenes y mapas van por Git LFS (`.gitattributes`). Revisa los punteros antes de entregar.
 - Sin `git push` salvo que el usuario lo pida.
@@ -163,23 +163,26 @@ En Roblox, sigue `docs/direccion-arte.md` para el aspecto, el audio y los contro
 
 ## 8. Skills: recetas para tareas frecuentes
 
-En `.claude/skills/<nombre>/SKILL.md` (con enlaces en `.agents/skills` y `.grok/skills`) hay guías paso a paso, ya verificadas contra el código, para no empezar desde cero. Claude Code las carga solo cuando la tarea coincide. **Cualquier otro agente (Gemini, Codex, Cursor…) debe leer el `SKILL.md` que corresponda antes de empezar la tarea.**
+Las guías del repositorio viven en [`.agents/skills/`](.agents/skills/). Codex lee cada `SKILL.md` directamente y usa `agents/openai.yaml` para el nombre, la descripción breve y el ejemplo del selector. En Codex puedes invocar una guía escribiendo `$` y su nombre. Por ejemplo, `$direccion-dreamcore` orienta el trabajo en el nuevo mapa.
+
+Lee la guía de la tarea antes de empezar. Las rutas de los comandos parten de la raíz del worktree. Grok usa el enlace `.grok/skills`. Los demás agentes pueden seguir los enlaces de la tabla.
 
 | Skill | Cuándo leerla |
 |---|---|
-| [`direccion-dreamcore`](.claude/skills/direccion-dreamcore/SKILL.md) | Retomar la nueva dirección, diseñar un lugar, decidir qué se ve desde cada punto o revisar la continuidad del capítulo |
-| [`modelar-escenarios-blender`](.claude/skills/modelar-escenarios-blender/SKILL.md) | Editar relieve, arquitectura, vallas, vegetación, cielo, iluminación o instancias en los archivos de `mapas/` |
-| [`validar-mapa-blender`](.claude/skills/validar-mapa-blender/SKILL.md) | Comprobar recursos, cámaras, trayecto y escalas, renderizar una vista de prueba o revisar LFS |
-| `sistema-servidor` | Agregar un sistema nuevo del servidor (clase + `start()`, `main.server.ts`, señales, `Run.restarted`, sin ciclos) |
-| `remote-y-estado` | Agregar un RemoteEvent tipado con validación, o estado replicado con `WorldState` |
-| `carta-del-mazo` | Agregar una carta o evento al mazo (`events/`, `registry.ts`, `Config`, `EventCopy`, `_G.forceEvent`) |
-| `pantalla-cliente` | Agregar UI o un módulo de cliente (`Ui`, `Theme`, mando, prompts, `waitForFonts`) |
-| `apariencia-y-animacion` | Crear o cambiar un modelo, una aparición, un rig o una animación de Roblox |
-| `sonido-nuevo` | Agregar o cambiar un sonido (`gen_audio.py`, `Sfx`, moderación de Roblox) |
-| `texto-e-historia` | Escribir texto jugable (dónde va cada texto, reglas del lore) |
-| `probar-y-entregar` | Formatear, compilar, revisar ciclos, probar en Studio y pedir el commit |
-| `revisar-cambios` | Revisar tu propio diff antes de entregar (bugs típicos, llamadores, modo normal intacto) |
-| `retomar-trabajo` | Continuar una tarea larga que dejó otro agente o una sesión cortada |
+| [`direccion-dreamcore`](.agents/skills/direccion-dreamcore/SKILL.md) | Retomar la nueva dirección, diseñar un lugar, decidir qué se ve desde cada punto o revisar la continuidad del capítulo |
+| [`modelar-escenarios-blender`](.agents/skills/modelar-escenarios-blender/SKILL.md) | Editar relieve, arquitectura, vallas, vegetación, cielo, iluminación o instancias en los archivos de `mapas/` |
+| [`validar-mapa-blender`](.agents/skills/validar-mapa-blender/SKILL.md) | Comprobar recursos, cámaras, trayecto y escalas, renderizar una vista de prueba o revisar LFS |
+| [`modo-dificil-implementar`](.agents/skills/modo-dificil-implementar/SKILL.md) | Consultar el plan, retomar una etapa y comprobar el modo difícil sin alterar el normal |
+| [`sistema-servidor`](.agents/skills/sistema-servidor/SKILL.md) | Agregar un sistema nuevo del servidor (clase + `start()`, `main.server.ts`, señales, `Run.restarted`, sin ciclos) |
+| [`remote-y-estado`](.agents/skills/remote-y-estado/SKILL.md) | Agregar un RemoteEvent tipado con validación, o estado replicado con `WorldState` |
+| [`carta-del-mazo`](.agents/skills/carta-del-mazo/SKILL.md) | Agregar una carta o evento al mazo (`events/`, `registry.ts`, `Config`, `EventCopy`, `_G.forceEvent`) |
+| [`pantalla-cliente`](.agents/skills/pantalla-cliente/SKILL.md) | Agregar UI o un módulo de cliente (`Ui`, `Theme`, mando, prompts, `waitForFonts`) |
+| [`apariencia-y-animacion`](.agents/skills/apariencia-y-animacion/SKILL.md) | Crear o cambiar un modelo, una aparición, un rig o una animación de Roblox |
+| [`sonido-nuevo`](.agents/skills/sonido-nuevo/SKILL.md) | Agregar o cambiar un sonido (`gen_audio.py`, `Sfx`, moderación de Roblox) |
+| [`texto-e-historia`](.agents/skills/texto-e-historia/SKILL.md) | Escribir texto jugable (dónde va cada texto, reglas del lore) |
+| [`probar-y-entregar`](.agents/skills/probar-y-entregar/SKILL.md) | Formatear, compilar, revisar ciclos, probar en Studio y preparar un commit autorizado |
+| [`revisar-cambios`](.agents/skills/revisar-cambios/SKILL.md) | Revisar tu propio diff antes de entregar (bugs típicos, llamadores, modo normal intacto) |
+| [`retomar-trabajo`](.agents/skills/retomar-trabajo/SKILL.md) | Continuar una tarea larga que dejó otro agente o una sesión cortada |
 
 Si una skill dice algo distinto de lo que hace el código, manda el código: corrige la skill en tu worktree como parte de tu tarea.
 

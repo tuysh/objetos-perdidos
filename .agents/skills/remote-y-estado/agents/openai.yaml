@@ -1,0 +1,4 @@
+interface:
+  display_name: "Red y estado compartido"
+  short_description: "Valida eventos remotos y sincroniza el estado de la partida"
+  default_prompt: "Usa $remote-y-estado para implementar el intercambio de datos con validación en el servidor."

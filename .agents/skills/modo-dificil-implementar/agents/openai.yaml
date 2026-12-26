@@ -1,0 +1,4 @@
+interface:
+  display_name: "Modo difícil por etapas"
+  short_description: "Consulta el plan, aplica los cambios y comprueba cada etapa"
+  default_prompt: "Usa $modo-dificil-implementar para localizar la etapa solicitada y contrastarla con las decisiones y las pruebas del modo difícil."

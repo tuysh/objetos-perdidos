@@ -1,0 +1,4 @@
+interface:
+  display_name: "Textos e historia"
+  short_description: "Escribe diálogos y notas con la voz de Objetos Perdidos"
+  default_prompt: "Usa $texto-e-historia para preparar el texto solicitado y ubicarlo en el módulo correspondiente."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Modelar escenarios en Blender"
+  short_description: "Edita el relieve, las nubes, las casas y la iluminación"
+  default_prompt: "Usa $modelar-escenarios-blender para trabajar en el tramo indicado y comprobar los apoyos y las vistas en Cycles."

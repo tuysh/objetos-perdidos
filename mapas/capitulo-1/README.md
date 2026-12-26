@@ -63,6 +63,6 @@ Abre la pestaña **Explorar**. El código opcional de [Caminar.py](02-el-otro-la
 
 ## Para continuar el trabajo
 
-Lee las [decisiones de diseño](../../docs/direccion-dreamcore-decisiones.md) y la [bitácora](../../docs/direccion-dreamcore-progreso.md). Las guías cubren el [diseño del recorrido](../../.claude/skills/direccion-dreamcore/SKILL.md), el [modelado](../../.claude/skills/modelar-escenarios-blender/SKILL.md) y la [validación en Blender](../../.claude/skills/validar-mapa-blender/SKILL.md).
+Lee las [decisiones de diseño](../../docs/direccion-dreamcore-decisiones.md) y la [bitácora](../../docs/direccion-dreamcore-progreso.md). Las guías cubren el [diseño del recorrido](../../.agents/skills/direccion-dreamcore/SKILL.md), el [modelado](../../.agents/skills/modelar-escenarios-blender/SKILL.md) y la [validación en Blender](../../.agents/skills/validar-mapa-blender/SKILL.md).
 
 El mapa se edita en Blender. La compilación de los places de Roblox sigue leyendo `src/`. Las fuentes tipográficas empaquetadas en el primer tramo conservan la [licencia de Liberation](01-cinco-minutos-mas/LICENCIA-Liberation.txt).

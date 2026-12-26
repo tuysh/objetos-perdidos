@@ -1,0 +1,4 @@
+interface:
+  display_name: "Validar el mapa en Blender"
+  short_description: "Comprueba cámaras, recursos, vallas y recorrido a pie"
+  default_prompt: "Usa $validar-mapa-blender para revisar los dos tramos del capítulo, sus recursos y el paso por la valla."

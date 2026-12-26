@@ -14,7 +14,7 @@ Bitácora para retomar la implementación si se corta la sesión. El diseño est
 
 ## Rebanadas
 
-Se implementan en orden, una por agente Sonnet, y las verifica Haiku. Cada una se marca cuando compila (`npm run build && npm run check`) y queda verificada.
+El registro conserva las 16 etapas originales. Para cambios nuevos sigue [la skill de modo difícil](../.agents/skills/modo-dificil-implementar/SKILL.md) y comprueba la implementación antes de marcar una etapa.
 1. [x] `foundation-mode-flag`: bandera de modo de punta a punta, `Config.HardMode` y `Rules.ts`
    - Hecho: `GameMode.ts` (lista blanca), `Run.mode()/isHard()/rules()/waitForMode()`, atributo `workspace.Mode`, `Config.HardMode` completo (sin `Texts` ni `MOD_*`: el multiplicador sale de `Catalog`), `Rules.ts` mínimo, `Modifier.modes` + `modifiersFor`, fila «Modo difícil» en el atril del lobby y `mode` en el TeleportData.
    - `main.server.ts`: tras los comunes, `Run.waitForMode()` y luego Creature (normal) o `HardServer` (difícil), Endings(mode), Deck, Metrics y `DayNight` al final. Sin `markReady`, `forceMode`, `Creature.stop()`, `HardGuard` ni `HardDebug` (el modo es fijo por servidor). En normal el día 1 empieza al llegar el primer jugador.
@@ -243,11 +243,10 @@ Las 16 rebanadas están marcadas. La 16 quedó en `notes/` y `retry/`, no en `so
 
 ## Si se corta la sesión
 
-La implementación corre en un workflow reanudable:
+En Codex usa [`$modo-dificil-implementar`](../.agents/skills/modo-dificil-implementar/SKILL.md). El listado cruza los identificadores del plan con las marcas de esta bitácora. Desde la raíz del worktree ejecuta lo siguiente.
 
-```
-Workflow({scriptPath: "/home/tush/.claude/projects/-home-tush-Documentos-Roblox-objetos-perdidos/0c6ad1c5-5f12-46c6-adb0-3c2e34c755bc/workflows/scripts/modo-dificil-implementar-wf_f238b94a-7e3.js", resumeFromRunId: "wf_6bf310f3-d45"})
+```bash
+node .agents/skills/modo-dificil-implementar/scripts/modo-dificil-implementar.js
 ```
 
-- **En la misma sesión:** esa llamada lo retoma, y los agentes que ya terminaron no se repiten.
-- **En otra sesión:** relanzar el mismo script con `args = { startIndex: <primera rebanada sin [x]>, slices: [<ids que faltan>] }`. Si esa rebanada ya está marcada [x] pero sin verificar, agregar `skipImplFirst: true` para solo verificarla.
+Añade el identificador de una etapa para consultar sus dependencias y criterios de aceptación. Si ya figura como completada, contrasta primero el código, las decisiones y las pruebas. La ejecución histórica `wf_6bf310f3-d45` queda como referencia.

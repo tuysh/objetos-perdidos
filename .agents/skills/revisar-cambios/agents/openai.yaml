@@ -1,0 +1,4 @@
+interface:
+  display_name: "Revisar cambios"
+  short_description: "Contrasta el diff con el diseño y busca regresiones"
+  default_prompt: "Usa $revisar-cambios para señalar problemas concretos, con archivo y línea, antes de entregar."

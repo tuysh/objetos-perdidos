@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dirección dreamcore"
+  short_description: "Diseña el recorrido y el orden de los descubrimientos"
+  default_prompt: "Usa $direccion-dreamcore para revisar qué ve el jugador antes, durante y después del desvío en el capítulo 1."
