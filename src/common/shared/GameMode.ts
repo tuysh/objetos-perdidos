@@ -14,7 +14,7 @@ export function parseMode(value: unknown): GameMode {
   return 'normal';
 }
 
-// La exploración usa su propio álbum y su propio final. GameMode solo rige la supervivencia.
+// El capítulo tiene su propio recorrido y su propio final. GameMode solo rige la supervivencia.
 export type Destination = 'dream' | GameMode;
 export const DEFAULT_DESTINATION: Destination = 'dream';
 // En modo edición se puede elegir con workspace:SetAttribute("StudioMode", "normal") o "hard".

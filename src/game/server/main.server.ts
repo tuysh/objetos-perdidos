@@ -4,7 +4,6 @@
 // y los demás siguen.
 import 'game/shared/Remotes';
 import { Players, RunService } from '@rbxts/services';
-import { startAvatar } from 'common/server/Avatar';
 import { Collection } from 'common/server/Collection';
 import { removeTemplateLeftovers } from 'common/server/TemplateCleanup';
 import { Titles } from 'common/server/Titles';
@@ -16,7 +15,7 @@ import { Sewer } from './creatures/Sewer';
 import { DayNight } from './cycle/DayNight';
 import { Deck } from './cycle/Deck';
 import { Nights } from './cycle/Nights';
-import { DreamServer } from './dream/DreamServer';
+import { RoadServer } from './road/RoadServer';
 import { Consumables } from './economy/Consumables';
 import { Digging } from './economy/Digging';
 import { Shop } from './economy/Shop';
@@ -87,15 +86,12 @@ function startSurvival(mode: GameMode, mods: string[]) {
   startSafely('DayNight', () => DayNight.start());
 }
 
-// Comunes a los dos places. El soñador (Avatar) va primero: tiene que estar en StarterPlayer
-// antes de que aparezca nadie.
-startSafely('Avatar', startAvatar);
 startSafely('TemplateCleanup', removeTemplateLeftovers);
 const trip = firstTrip();
 print('[main] Servidor iniciado en modo', trip.mode.upper());
 if (trip.mode === 'dream') {
-  startSafely('DreamServer', () => DreamServer.start(trip.beds));
-  // El cliente puede pedir su álbum desde que ve el modo.
+  startSafely('RoadServer', () => RoadServer.start());
+  // El cliente avisa cuando termina la pantalla de carga.
   writeWorld('Mode', 'dream');
 } else {
   writeWorld('Mode', trip.mode);

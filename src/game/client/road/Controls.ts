@@ -1,0 +1,247 @@
+import { TweenService, UserInputService } from '@rbxts/services';
+import { inputMode } from 'common/client/Input';
+import * as Ui from 'common/client/ui';
+import { Colors, Fonts } from 'common/shared/Theme';
+import { ROAD } from 'game/shared/Config';
+import { Remotes } from 'game/shared/Remotes';
+import { canJoin, missing, options, type Message, type Intent, type Effect } from 'game/shared/road/Journey';
+import { actions, lines } from 'game/shared/story/Road';
+import type { Lens } from './Lens';
+
+const keys: Enum.KeyCode[] = [Enum.KeyCode.E, Enum.KeyCode.R, Enum.KeyCode.F, Enum.KeyCode.C, Enum.KeyCode.G];
+const pads: Enum.KeyCode[] = [
+  Enum.KeyCode.ButtonX,
+  Enum.KeyCode.ButtonY,
+  Enum.KeyCode.ButtonL2,
+  Enum.KeyCode.ButtonB,
+  Enum.KeyCode.DPadUp,
+];
+const padText = ['X', 'Y', 'LT', 'B', 'Arriba'];
+
+export class Controls {
+  private readonly gui = Ui.screenGui('FiveMinutes', true);
+  private readonly veil = Ui.make(
+    'Frame',
+    { Size: UDim2.fromScale(1, 1), BackgroundColor3: Colors.void, BorderSizePixel: 0, ZIndex: 4 },
+    this.gui,
+  );
+  private readonly lid = Ui.make(
+    'Frame',
+    { Size: UDim2.fromScale(1, 0), BackgroundColor3: Colors.void, BorderSizePixel: 0, ZIndex: 3 },
+    this.gui,
+  );
+  private readonly lower = this.lid.Clone();
+  private readonly caption = Ui.label(
+    {
+      Position: UDim2.fromScale(0.1, 0.66),
+      Size: new UDim2(0.8, 0, 0.065, 0),
+      FontFace: Fonts.body,
+      TextColor3: Colors.paper,
+      TextStrokeTransparency: 0.25,
+      TextStrokeColor3: Colors.void,
+      Text: '',
+      ZIndex: 6,
+    },
+    this.gui,
+  );
+  private readonly buttons: TextButton[] = [];
+  private readonly bindings: (Intent | 'panorama' | undefined)[] = [];
+  private opening = false;
+  private canBlink = false;
+  private blockUntil = math.huge;
+  private closedAt?: number;
+  private automatic = false;
+  private input?: InputObject;
+  private hideAt = 0;
+  private lastUse = 0;
+  private lastEffect = 0;
+
+  constructor(private readonly lens: Lens) {
+    this.gui.DisplayOrder = 500;
+    this.lower.Position = UDim2.fromScale(0, 1);
+    this.lower.AnchorPoint = new Vector2(0, 1);
+    this.lower.Parent = this.gui;
+    Ui.make('UITextSizeConstraint', { MaxTextSize: 26 }, this.caption);
+    for (let i = 0; i < 5; i++) {
+      const button = Ui.make(
+        'TextButton',
+        {
+          AnchorPoint: new Vector2(0.5, 0.5),
+          BackgroundColor3: Colors.void,
+          BackgroundTransparency: 0.34,
+          BorderSizePixel: 0,
+          FontFace: Fonts.bodyBold,
+          TextColor3: Colors.paper,
+          TextScaled: true,
+          Visible: false,
+          Selectable: false,
+          ZIndex: 7,
+        },
+        this.gui,
+      );
+      Ui.round(button, 7);
+      Ui.make('UISizeConstraint', { MaxSize: new Vector2(225, 48) }, button);
+      Ui.padding(button, 8, 8, 6, 6);
+      Ui.make('UITextSizeConstraint', { MaxTextSize: 17 }, button);
+      button.InputBegan.Connect((input) => {
+        if (
+          input.UserInputType === Enum.UserInputType.Touch ||
+          input.UserInputType === Enum.UserInputType.MouseButton1
+        )
+          this.press(i, input);
+      });
+      this.buttons.push(button);
+    }
+  }
+
+  start() {
+    UserInputService.InputBegan.Connect((input, processed) => {
+      if (processed) return;
+      const idx = math.max(keys.indexOf(input.KeyCode), pads.indexOf(input.KeyCode));
+      if (idx >= 0) this.press(idx, input);
+    });
+    UserInputService.InputEnded.Connect((input) => {
+      if (
+        input === this.input ||
+        (this.input && this.input.KeyCode !== Enum.KeyCode.Unknown && input.KeyCode === this.input.KeyCode)
+      )
+        this.release(false);
+    });
+    UserInputService.WindowFocusReleased.Connect(() => this.release(true));
+  }
+
+  private press(i: number, input: InputObject) {
+    if (os.clock() < this.blockUntil || this.closedAt !== undefined) return;
+    const op = this.bindings[i] ?? (i === 2 && this.canBlink ? 'close' : undefined);
+    if (!op) return;
+    if (op === 'panorama') return this.lens.observe();
+    if (op === 'close' || op === 'tap') {
+      this.automatic = op === 'tap';
+      this.closedAt = os.clock();
+      this.input = this.automatic ? undefined : input;
+    }
+    Remotes.RoadIntent.fireServer(op);
+  }
+
+  private release(cancel: boolean) {
+    if (this.closedAt === undefined) return;
+    const early = os.clock() - this.closedAt < ROAD.blink;
+    if (!this.automatic || cancel) Remotes.RoadIntent.fireServer(cancel || early ? 'cancel' : 'open');
+    if (early && !cancel && this.bindings[2]) this.say(lines.early, 1.4);
+    this.closedAt = undefined;
+    this.input = undefined;
+    this.lastUse = os.clock();
+  }
+
+  say(text: string, duration = 3) {
+    this.caption.Text = text;
+    this.hideAt = os.clock() + duration;
+    this.caption.TextTransparency = 0;
+  }
+
+  private fade(alpha: number, seconds: number) {
+    TweenService.Create(this.veil, new TweenInfo(seconds, Enum.EasingStyle.Sine), {
+      BackgroundTransparency: alpha,
+    }).Play();
+  }
+
+  reveal() {
+    this.opening = true;
+    this.blockUntil = os.clock() + 0.45;
+    this.fade(1, 1.25);
+  }
+
+  effect(id: Effect) {
+    if (id === 'alarm') {
+      this.reveal();
+      return;
+    }
+    if (id in lines) this.say(lines[id as keyof typeof lines]);
+    if (id === 'sleep' || id === 'fall' || id === 'cloud' || id === 'caught' || id === 'end') {
+      this.release(true);
+      const stamp = os.clock();
+      this.lastEffect = stamp;
+      const sleep = id === 'sleep',
+        finale = id === 'end';
+      this.blockUntil = stamp + (finale ? 5 : sleep ? 2.5 : 0.85);
+      this.veil.BackgroundColor3 = id === 'cloud' || id === 'fall' ? Colors.paper : Colors.void;
+      this.fade(0, sleep ? 1.2 : 0.3);
+      if (finale) {
+        task.delay(3, () => {
+          this.say(lines.title, math.huge);
+          this.caption.Position = UDim2.fromScale(0.1, 0.48);
+          this.caption.FontFace = Fonts.typewriter;
+          Ui.label(
+            {
+              Text: lines.credits,
+              FontFace: Fonts.title,
+              TextColor3: Colors.paperDim,
+              Position: UDim2.fromScale(0.15, 0.409),
+              Size: UDim2.fromScale(0.7, 0.032),
+              ZIndex: 6,
+            },
+            this.gui,
+          );
+        });
+      } else
+        task.delay(sleep ? 2.05 : 0.59, () => {
+          if (this.lastEffect === stamp) this.fade(1, sleep ? 1.65 : 0.74);
+        });
+    }
+  }
+
+  update(message: Message, pos: Vector3, now: number) {
+    const s = message.self;
+    if (!this.opening && s.phase !== 'done' && (s.quiet || s.cp >= 0)) this.reveal();
+    const viewing = this.lens.observing();
+    const ready = now >= this.blockUntil && !viewing;
+    const [first, second] = options(pos, s, message.shared);
+    const shadow = s.phase === 'walk' && missing(pos, message.shared) !== undefined;
+    const touch = inputMode() === 'touch';
+    this.canBlink = s.phase === 'walk' && !viewing;
+    const blinking = this.canBlink && (shadow || touch);
+    this.bindings[0] = first ?? (this.lens.canObserve(s, pos) ? 'panorama' : undefined);
+    this.bindings[1] = second;
+    this.bindings[2] = blinking ? 'close' : undefined;
+    this.bindings[3] = shadow ? 'tap' : undefined;
+    this.bindings[4] = canJoin(s, message.shared) ? 'join' : undefined;
+    if (this.closedAt !== undefined && s.phase !== 'walk') this.release(true);
+    const progress =
+      this.closedAt !== undefined
+        ? math.clamp((now - this.closedAt) / ROAD.blink, 0, 1)
+        : math.clamp(1 - (now - this.lastUse) / 0.36, 0, 1);
+    if (this.automatic && this.closedAt !== undefined && progress >= 1) this.release(false);
+    this.lid.Size = this.lower.Size = UDim2.fromScale(1, 0.501 * progress);
+    if (now > this.hideAt) this.caption.Text = '';
+    for (let i = 0; i < 5; i++) {
+      const btn = this.buttons[i],
+        op = this.bindings[i];
+      btn.Visible = ready && op !== undefined && (this.closedAt === undefined || i === 2);
+      if (!op || !btn.Visible) continue;
+      const prefix = touch ? '' : (inputMode() === 'gamepad' ? padText[i] : keys[i].Name) + '   ';
+      const label =
+        op === 'close'
+          ? progress === 1
+            ? lines.release
+            : lines.blink
+          : op === 'tap'
+            ? lines.tap
+            : op === 'join'
+              ? lines.rejoin
+              : op === 'panorama'
+                ? lines.panorama
+                : actions[op as keyof typeof actions];
+      btn.Text = prefix + label;
+      const pair = i < 2 ? second !== undefined : shadow;
+      let x = pair ? (i % 2 === 0 ? 0.37 : 0.63) : 0.5;
+      let y = i < 2 ? 0.78 : 0.91;
+      if (i === 4) {
+        x = 0.82;
+        y = 0.125;
+      }
+      btn.Position = UDim2.fromScale(x, y);
+      btn.Size = new UDim2(i === 4 ? 0.23 : pair ? 0.247 : 0.37, 0, 0.115, 0);
+      btn.TextColor3 = i === 2 && shadow ? Colors.butter : Colors.paper;
+    }
+  }
+}

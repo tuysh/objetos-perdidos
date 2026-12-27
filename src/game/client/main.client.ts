@@ -7,7 +7,7 @@ import { startNameTags } from 'common/client/NameTags';
 import { startPromptUi } from 'common/client/PromptUi';
 import { startShell } from 'common/client/Shell';
 import { onWorldChanged, readWorld } from 'game/shared/WorldState';
-import { startDream } from './dream/DreamClient';
+import { startRoad } from './road/RoadClient';
 import { startCreatureFx } from './fx/CreatureFx';
 import { startEyeTransition } from './fx/EyeTransition';
 import { startGlitches } from './fx/Glitches';
@@ -59,7 +59,7 @@ startSafely('PromptUi', startPromptUi);
 startSafely('NameTags', startNameTags);
 startSafely('Animator', startAnimator);
 
-// El álbum de exploración y la colección de supervivencia comparten la tecla C.
+// El capítulo instala sus propios controles.
 function startSurvival() {
   startSafely('CollectionUi', () => collectionUi.start());
 
@@ -108,7 +108,7 @@ function startDestination() {
   }
   waiting.Disconnect();
   if (mode === 'dream') {
-    startSafely('Dream', startDream);
+    startSafely('Road', startRoad);
   } else {
     startSurvival();
   }

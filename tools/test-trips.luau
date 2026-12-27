@@ -134,10 +134,9 @@ local function arrive(mode, data, studioMode)
 	end
 	local scripts = dest.game.ServerScriptService
 	local main = scripts.Game.main
-	dest.test.provide(scripts.Common.Avatar, { startAvatar = function() end })
 	local ts = dest.req(dest.game.ReplicatedStorage.rbxts_include.RuntimeLib)
 	local import = ts.import
-	local started, last, received = {}, nil, nil
+	local started, last = {}, nil
 	function ts.import(caller, parent, ...)
 		local pack = import(caller, parent, ...)
 		if caller == main then
@@ -149,9 +148,6 @@ local function arrive(mode, data, studioMode)
 						last = id
 						if id == "Run" then
 							return start(self, ...)
-						end
-						if id == "DreamServer" then
-							received = ...
 						end
 					end
 				end
@@ -169,12 +165,12 @@ local function arrive(mode, data, studioMode)
 		assert(n == 1, id)
 	end
 	if mode == "dream" then
-		assert(received == (if data then data.beds else 1))
+		assert(started.RoadServer and not started.DreamServer)
 		assert(not started.Run and not started.DayNight and not started.HardServer and not started.Creature)
 		return
 	end
 	assert(started.Run and started.World and started.TerrainGen and started.Death and last == "DayNight")
-	assert(not started.DreamServer and not world:FindFirstChild("Dream"))
+	assert(not started.RoadServer and not started.DreamServer and not world:FindFirstChild("Dream"))
 	local isHard = mode == "hard"
 	assert(started[if isHard then "HardServer" else "Creature"])
 	assert(not started[if isHard then "Creature" else "HardServer"])

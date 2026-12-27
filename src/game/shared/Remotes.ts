@@ -6,6 +6,7 @@ import { ClientToServer, ServerToClient } from 'common/shared/Net';
 import type { ItemTier } from 'game/shared/Config';
 import type { AlbumData, Company, SideRoom } from 'game/shared/dream/Album';
 import type { SceneId } from 'game/shared/dream/Map';
+import type { Intent, Message } from 'game/shared/road/Journey';
 import type { HitCause } from 'game/shared/WorldState';
 
 const FOLDER = 'Remotes';
@@ -201,6 +202,8 @@ export type DreamUpdate =
   | { kind: 'Finale'; threshold: CFrame };
 
 export const Remotes = {
+  RoadIntent: new ClientToServer<[operation: Intent]>(FOLDER, 'RoadIntent'),
+  RoadUpdate: new ServerToClient<[message: Message]>(FOLDER, 'RoadUpdate'),
   DreamIntent: new ClientToServer<[operation: DreamIntent, value?: number | SideRoom]>(FOLDER, 'DreamIntent'),
   DreamUpdate: new ServerToClient<[event: DreamUpdate]>(FOLDER, 'DreamUpdate'),
   // Excavación y objetos

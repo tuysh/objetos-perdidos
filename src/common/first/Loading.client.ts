@@ -13,11 +13,17 @@ const TweenService = game.GetService('TweenService');
 function loadingLines() {
   const [ok, data] = pcall(() => game.GetService('TeleportService').GetLocalPlayerTeleportData());
   const mode = ok && typeIs(data, 'table') ? (data as { mode?: unknown }).mode : undefined;
-  const lines = ['Sol perdió ocho cosas.', 'Eco ya viene.', 'Cierra los ojos.'];
+  const lines = ['Cierra los ojos.'];
   if (mode === 'normal' || mode === 'hard') {
-    lines.push('No mires la Luna.', 'Tres golpes de pala.', 'La casa sigue igual de lejos.');
+    lines.push(
+      'Sol perdió ocho cosas.',
+      'Eco ya viene.',
+      'No mires la Luna.',
+      'Tres golpes de pala.',
+      'La casa sigue igual de lejos.',
+    );
   } else {
-    lines.push('Cuenta las camas.', 'Una foto rota en dos.', '¿Dejaste la luz encendida?');
+    lines.push('Cinco minutos más.', 'Son las siete.', '¿Dejaste la luz encendida?');
   }
   return lines;
 }

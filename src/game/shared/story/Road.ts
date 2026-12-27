@@ -1,0 +1,53 @@
+// Los tres números se mueven con sus letreros al sonar la cabina.
+export const signs: Record<string, string> = {
+  Número: '1',
+  'Número.001': '2',
+  'Número.002': '3',
+};
+export const lines = {
+  sleep: 'Cinco minutos más.',
+  engine: 'Ándale… otra vez.',
+  loop: 'Hasta dejé mi lugar apartado.',
+  crash: 'Se siguió de frente…',
+  phone: 'Lo dejé donde comimos.',
+  soda: 'Solo acepta monedas de 1999.',
+  slip: 'Un barco de papel. Mesa 3.',
+  stamp: 'Recibido. Folio 07.',
+  route: 'El desvío está a la izquierda.',
+  mirror: 'La franja de mantenimiento, detrás de la roca.',
+  warning: 'Algo viene detrás de mí.',
+  run: 'Corre.',
+  end: '¿Por qué tardaste tanto?',
+  title: 'Cinco minutos más',
+  credits: 'OBJETOS PERDIDOS     /     CAPÍTULO 1',
+  failed: 'No se pudo volver. Inténtalo de nuevo.',
+  blink: 'Mantén para cerrar los ojos',
+  release: 'Soltar',
+  tap: 'Un toque',
+  rejoin: 'Reunirme',
+  panorama: 'Mirar la casa',
+  early: 'Mantén hasta que se cierre.',
+};
+export const actions = {
+  alarm: 'Apagar la alarma',
+  sleep: 'Volver a dormir',
+  stand: 'Levantarme',
+  curtains: 'Abrir las cortinas',
+  engine: 'Probar el motor',
+  horn: 'Claxon',
+  sit: 'Sentarme',
+  rise: 'Levantarme',
+  phone: 'Contestar',
+  soda: 'Pulsar',
+  slip: 'Leer el recibo',
+  stamp: 'Entregar el barco',
+  mirror: 'Girar el espejo',
+  climb: 'Subir',
+  pause: 'Parar',
+  resume: 'Continuar',
+  knock: 'Tocar la puerta',
+  lobby: 'Volver al vestíbulo',
+  help: 'Más distancia',
+};
+export type Action = keyof typeof actions;
+export type Line = keyof typeof lines;

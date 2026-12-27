@@ -112,7 +112,9 @@ local pictures = args[3] == "photos"
 local layout = req(S.dream.Map).generateMap(cfg.DREAM.mapId)
 local hall = if layout.routes.Field.line.room == "Hall" then "line" else "stairs"
 local pool = if hall == "line" then "stairs" else "line"
-req(game.ServerScriptService.Game.main)
+-- El álbum anterior sigue teniendo pruebas propias, aislado del inicio de Cinco minutos más.
+req(game.ServerScriptService.Game.dream.DreamServer).DreamServer:start(#people)
+game.Workspace:SetAttribute("Mode","dream")
 assert(game.Workspace:GetAttribute("Mode") == "dream" and not game.Workspace:FindFirstChild("Bundles"))
 for _, p in people do
 	assert(status[p].Here == "Field")

@@ -1509,3 +1509,31 @@ export const DREAM = {
   houseVoiceRange: 60, // (no está en el anexo) deja leer a Eco antes de alcanzar el pomo
   total: LOST_ITEMS.size(),
 };
+
+// Cinco minutos más, guía de construcción 0.1. Las distancias siguen la curva del modelo.
+export const ROAD = {
+  alarm: 4,
+  blink: 1.2,
+  walk: 10,
+  run: 18,
+  pursuit: 16,
+  lead: 75,
+  warning: 3,
+  climb: 6,
+  height: 450,
+  landing: 150,
+  reminder: 120,
+  chase: 1800,
+  wall: 2400,
+  gaps: [
+    [1490, 1522],
+    [1660, 1704],
+  ],
+  // Márgenes de interacción y de red (no están en el anexo).
+  radius: 9,
+  fall: -10,
+  grace: 0.12,
+  retryWarning: 1.5,
+  extraLead: 45,
+  tick: 0.05,
+};

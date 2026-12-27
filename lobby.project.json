@@ -55,6 +55,7 @@
         }
       },
       "$properties": {
+        "LoadCharacterAppearance": true,
         "CameraMaxZoomDistance": 14,
         "CharacterWalkSpeed": 16,
         "NameDisplayDistance": 0,

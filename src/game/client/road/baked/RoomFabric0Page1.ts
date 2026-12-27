@@ -1,0 +1,3 @@
+// Generado por tools/pack-road.py. Datos de Cinco_minutos_mas_V2.blend.
+export const RoomFabric0Page1 =
+  '29qs+7xY+3TZtmHZlsO2rss2Xsz9sM2bvS+WfTPXYTNv+75s42Vvh2W9zXWxzLu9Lpt5Me7DZt72dln221wH27zZ+2Kbl3UfVvs2l8sy3vZy2eaFuU+2eVv3ZbFv4zps423vl21e7H2w7Ju5Lot529dlGy/mdtgJG9s+b8a+2fd12YbFtI37uq/2sVq3abn2wbIsxrYu921ajttoG5ttXyx7Hyzzbu7LZt9mZl1wH1pu3McvKy6zm43r4n225fRm0DZi33bfWy/eBq9T9tO7Fftq++xixTZhXXIfW69cZ28LLpubgcvp+2j78G7RtmDdup9aR95G73u267sJ63L76GrFNmNdcJ3aLly3byMuBncDd/Ll1m7KPm2/u1uxLNhnLqf2MffF28rd7LLnPnvdth1etlpG7EvXS/vAi+n9lH30bsW+b7m6TbAM2Ufu17Y/7tydH8lq23WZt3u7V/s+L+du3vfu3ubr3s7Lvp/LdZn3fbl383Juzm2878297Pu5VPdrAegFyvD5+g==';

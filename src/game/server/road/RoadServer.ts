@@ -1,0 +1,228 @@
+// Un servidor reservado, un trazado. Las memorias personales duran la sesión del servidor.
+import { PhysicsService, Players, RunService, TeleportService, Workspace } from '@rbxts/services';
+import { Places } from 'common/shared/Places';
+import { bedroom, RoadWorld } from 'game/shared/appearances/road/World';
+import { ROAD } from 'game/shared/Config';
+import { Remotes } from 'game/shared/Remotes';
+import { canJoin, missing, newPlayer, newShared, options, type Personal } from 'game/shared/road/Journey';
+import type { Action } from 'game/shared/story/Road';
+import { Traveler } from './Traveler';
+
+const GROUP = 'Travelers';
+class Session {
+  private readonly map = new RoadWorld();
+  private readonly group = newShared();
+  private readonly memories = new Map<number, Personal>();
+  private readonly people = new Map<Player, Traveler>();
+  private readonly rooms = new Map<Player, Model>();
+
+  start() {
+    if (!PhysicsService.IsCollisionGroupRegistered(GROUP)) PhysicsService.RegisterCollisionGroup(GROUP);
+    PhysicsService.CollisionGroupSetCollidable(GROUP, GROUP, false);
+    this.map.build().Parent = Workspace;
+    Remotes.RoadIntent.onServer((p, op) => this.intent(p, op));
+    TeleportService.TeleportInitFailed.Connect((p) => {
+      const t = this.people.get(p);
+      if (t?.state.phase === 'done') t.send('failed');
+    });
+    Players.PlayerAdded.Connect((p) => this.join(p));
+    Players.PlayerRemoving.Connect((p) => {
+      this.people.delete(p);
+      this.rooms.get(p)?.Destroy();
+      this.rooms.delete(p);
+    });
+    for (const p of Players.GetPlayers()) this.join(p);
+    let elapsed = 0;
+    RunService.Heartbeat.Connect((dt) => {
+      elapsed += dt;
+      if (elapsed < ROAD.tick) return;
+      for (const [p, t] of this.people) {
+        t.tick(elapsed);
+        if (t.state.cp >= 0 && this.rooms.has(p)) {
+          this.rooms.get(p)?.Destroy();
+          this.rooms.delete(p);
+        }
+      }
+      elapsed = 0;
+    });
+  }
+
+  private join(p: Player) {
+    if (this.rooms.has(p) || this.people.has(p)) return;
+    const state = this.memories.get(p.UserId) ?? newPlayer(this.memories.size());
+    this.memories.set(p.UserId, state);
+    if (state.cp < 0) this.rooms.set(p, bedroom(this.map.root, state.slot));
+    task.spawn(() => this.spawn(p, state));
+  }
+
+  private spawn(p: Player, state: Personal) {
+    if (p.Parent !== Players) return;
+    const ready = this.people.get(p)?.ready;
+    this.people.delete(p);
+    const [ok] = pcall(() => p.LoadCharacterAsync());
+    if (p.Parent !== Players) return;
+    const avatar = p.Character;
+    const root = avatar?.FindFirstChild('HumanoidRootPart');
+    const body = avatar?.FindFirstChildOfClass('Humanoid');
+    const retry = () => task.delay(2, () => this.spawn(p, state));
+    if (!ok || !avatar || !root?.IsA('BasePart') || !body || body.Health <= 0) {
+      retry();
+      return;
+    }
+    const assign = (obj: Instance) => {
+      if (obj.IsA('BasePart')) obj.CollisionGroup = GROUP;
+    };
+    avatar.DescendantAdded.Connect(assign);
+    for (const obj of avatar.GetDescendants()) assign(obj);
+    body.Died.Once(retry);
+    if (state.curtains) this.openCurtains(p);
+    const traveler = new Traveler(p, state, this.group, root, body, () => this.broadcast());
+    this.people.set(p, traveler);
+    if (ready) traveler.start();
+  }
+
+  private openCurtains(p: Player) {
+    for (const obj of this.rooms.get(p)?.GetChildren() ?? []) {
+      if (obj.Name === 'Curtain') obj.Destroy();
+    }
+  }
+
+  private broadcast() {
+    for (const [, other] of this.people) other.send();
+  }
+
+  private open(t: Traveler) {
+    const closed = t.closed;
+    t.closed = undefined;
+    if (
+      !closed?.key ||
+      os.clock() - closed.start < ROAD.blink - ROAD.grace ||
+      !t.alive() ||
+      t.busy ||
+      t.state.phase !== 'walk' ||
+      missing(t.root.Position, this.group) !== closed.key
+    )
+      return;
+    this.map.restore(closed.key);
+    this.group.restored[closed.key] = true;
+    this.broadcast();
+  }
+
+  private intent(p: Player, op: unknown) {
+    const t = this.people.get(p);
+    if (!t || !typeIs(op, 'string')) return;
+    if (op === 'cancel') {
+      t.closed = undefined;
+      return;
+    }
+    if (op === 'open') {
+      if (t.closed && !t.closed.tap) this.open(t);
+      return;
+    }
+    if (os.clock() < t.next) return;
+    if (op === 'ready') {
+      t.next = os.clock() + 0.25;
+      t.start();
+      return;
+    }
+    if (!t.canAct()) return;
+    const s = t.state;
+    const pos = t.root.Position;
+    if (op === 'close' || op === 'tap') {
+      if (s.phase !== 'walk' || t.closed) return;
+      t.next = os.clock() + 0.1;
+      const closed = { key: missing(pos, this.group), start: os.clock(), tap: op === 'tap' };
+      t.closed = closed;
+      if (closed.tap)
+        task.delay(ROAD.blink, () => {
+          if (t.closed === closed && this.people.get(p) === t) this.open(t);
+        });
+      return;
+    }
+    if (op === 'join' && canJoin(s, this.group)) {
+      s.cp = this.group.rally;
+      t.transition('cloud', () => t.reset());
+      return;
+    }
+    const action = options(pos, s, this.group).find((entry) => entry === op);
+    if (!action) return;
+    t.closed = undefined;
+    t.next = os.clock() + (action === 'lobby' ? 3 : 0.28);
+    this.act(t, action);
+  }
+
+  private act(t: Traveler, op: Action) {
+    const s = t.state;
+    switch (op) {
+      case 'alarm':
+        s.quiet = true;
+        break;
+      case 'stand':
+        return t.stand();
+      case 'sleep':
+        return t.wake();
+      case 'curtains':
+        s.curtains = true;
+        this.openCurtains(t.player);
+        break;
+      case 'engine':
+        this.group.engine = true;
+        if (!t.once('engine')) t.send('motor');
+        break;
+      case 'horn':
+        s.horn = true;
+        t.send('horn');
+        break;
+      case 'sit':
+        if (!this.group.route) this.map.openRoute();
+        this.group.route = true;
+        return t.sit();
+      case 'rise':
+        return t.rise();
+      case 'phone':
+        s.answered = true;
+        t.send('phone');
+        break;
+      case 'soda':
+        return t.send('soda');
+      case 'slip':
+        return t.send('slip');
+      case 'stamp':
+        this.map.deliver();
+        this.group.stamp = true;
+        t.send('stamp');
+        break;
+      case 'mirror':
+        this.group.angle = (this.group.angle + 1) % 3;
+        this.map.rotate(this.group.angle);
+        if (this.group.angle === 2) t.send('mirror');
+        break;
+      case 'help':
+        s.help = true;
+        break;
+      case 'climb':
+        return t.beginClimb();
+      case 'pause':
+        s.phase = 'pause';
+        break;
+      case 'resume':
+        s.phase = 'climb';
+        break;
+      case 'knock':
+        s.phase = 'done';
+        t.root.Anchored = true;
+        return t.send('end');
+      case 'lobby':
+        if (RunService.IsStudio() || !pcall(() => TeleportService.TeleportAsync(Places.LOBBY, [t.player]))[0])
+          t.send('failed');
+        return;
+    }
+    this.broadcast();
+  }
+}
+class Chapter {
+  start() {
+    new Session().start();
+  }
+}
+export const RoadServer = new Chapter();
