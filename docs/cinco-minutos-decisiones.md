@@ -6,6 +6,16 @@ El destino `dream` abre el sueño del padre en 1999. El recorrido empieza en la 
 
 La cámara es personal y en primera persona. El vestíbulo y el juego cargan la apariencia de Roblox de cada usuario. Las rutinas para colorear miniaturas de Vigilia siguen aisladas del arranque. Se conservan las opciones de supervivencia y los tamaños de grupo del vestíbulo. El recorrido de cooperación se ha comprobado con cuatro jugadores simulados.
 
+## Primera persona y fotografía
+
+[FirstPerson](../src/game/client/road/FirstPerson.ts) mantiene la cámara ligada al avatar local. Al reaparecer recupera la primera persona y la altura propia del personaje. [Lens](../src/game/client/road/Lens.ts) sigue controlando los planos del reloj, el despertar, el contacto del auto, la banca y la vista opcional del prado. La marcha deja intactos la orientación y el campo de visión. El ajuste de movimiento reducido de Roblox y la realidad virtual desactivan el balanceo sin silenciar las pisadas.
+
+[Walk](../src/game/client/road/Walk.ts) mide cuánto avanzó cada avatar sobre el suelo. Una vuelta del ciclo cubre dos apoyos. La animación de piernas, rodillas y brazos de R15, la de caderas y hombros de R6, el sonido de la superficie y el desplazamiento local de los ojos siguen ese ciclo. Se descartan los saltos de posición entre puntos de control. El servidor conserva las velocidades de 10 y 18 studs por segundo y el mismo margen de huida. Solo el destino del capítulo instala esta marcha en `PlayerAnimation`.
+
+[Film](../src/game/client/road/Film.ts) comparte los efectos de imagen entre los ocho escenarios y cambia sus valores al cruzar de tramo. La mañana gana calidez en el descanso y se enfría en el puente y la carrera. El filtro respeta el primer plano, conserva el contraste de la sombra del prado y deja la casa rosa enfocada desde la curva. La viñeta queda debajo de los controles táctiles y los subtítulos.
+
+**A confirmar en dispositivos reales.** La cadencia de 2,2 y 3,1 apoyos por segundo, la altura del balanceo de 0,047 y 0,078 studs, el margen de 50 ms entre muestras, la flexión de las articulaciones y la respuesta al soltar el mando son ajustes de animación. Los tonos de cada tramo, la transición de 1,85 segundos, la intensidad de los brillos, la suavidad del fondo y la opacidad de los bordes son decisiones de fotografía. Conviene revisar estos valores con pantallas de distintos tamaños y niveles de calidad gráfica.
+
 ## Cómo llega el modelo a Roblox
 
 [El exportador](../tools/export-road.py) lee la escena de `Cinco_minutos_mas_V2.blend` a escala de 0,28 metros por stud. Toma las posiciones, rotaciones, tamaños, colores, puntos de control, calzada, frenadas y paso de mantenimiento. Para los objetos animados usa los fotogramas 1, 24 y 34. El eje Y de la planta se convierte en −Z en Roblox.

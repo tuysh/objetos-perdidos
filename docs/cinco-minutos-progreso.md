@@ -18,6 +18,10 @@
   - La prueba del muro incluye API desactivada, rechazo de la reserva del segundo panel, carga sin textura y liberación al alejarse. La prueba de la casa comprueba la cámara de respaldo y la proyección con imágenes editables. La prueba de cliente contrasta la base y la cornisa con la óptica de Blender, la salida por movimiento y el regreso al encuadre anterior.
   - Se corrigió la coincidencia de nombre entre la colisión y el modelo del coche azul. La prueba verifica que cada ruta de detalle encuentre un solo modelo. También comprueba los segmentos luminosos del despertador, las divisiones de la radio, los textos del recorrido y los pliegues del barco.
   - Se revisaron el dormitorio, ambos autos, la parada, la caseta, el accidente, el puente y la casa con vistas técnicas reconstruidas en Cycles. La iluminación, la interfaz y los materiales finales dependen del cliente de Roblox.
+- [x] Integrar la marcha en primera persona y los cambios de luz por tramo.
+  - `tools/test-road-walk.luau` ejecuta el código compilado con raíces y articulaciones R6 y R15. En diez segundos mide 22 apoyos de marcha y 31 de carrera a 30, 60 y 120 FPS. Se corrigió la pérdida de cadencia al recibir menos posiciones que cuadros. La prueba también cubre 30 posiciones y 120 cuadros por segundo.
+  - Se comprobaron el reposo junto a un obstáculo, la marcha lateral y hacia atrás, los traslados, la reaparición, la cámara de otro jugador y el ajuste de movimiento reducido con servicios simulados. `tools/test-road-client.luau` revisa los ocho cambios de fotografía, los encuadres y la vuelta al control personal. En 50 studs simulados con el animador completo se registraron 11 solicitudes de sonido de suela, seis de asfalto y cinco de madera. Lune aplica los valores finales de cada transición de inmediato.
+  - Blender 4.3.2 abrió el primer mapa y comprobó las 41 cámaras y los 17 volúmenes. El ensayo en Cycles del camino a la casa usa las posiciones de los ojos calculadas por `Walk` y una aproximación a la luz de Roblox.
 - [ ] Probar en Roblox Studio, escuchar los efectos en la experiencia y medir rendimiento en móvil.
 - [ ] Conectar los identificadores de la nueva música cuando estén disponibles.
 
@@ -31,9 +35,11 @@ En la prueba con los permisos desactivados, comprobar `Loam.CloudShade`, las mat
 
 ## Cómo retomar
 
-Consulta [las decisiones](cinco-minutos-decisiones.md). Ejecuta `npm ci` y `npm test` con Rojo 7.7.1 y Lune 0.11.2 en el PATH. Para repetir solo las pruebas nuevas, compila con `npm run build` y ejecuta `lune run tools/test-road`, `lune run tools/test-road-client` y `lune run tools/test-road-art`. La escena se monta durante Play y aparece como `Workspace.CincoMinutos`.
+Consulta [las decisiones](cinco-minutos-decisiones.md). Ejecuta `npm ci` y `npm test` con Rojo 7.7.1 y Lune 0.11.2 en el PATH. Para repetir solo las pruebas nuevas, compila con `npm run build` y ejecuta `lune run tools/test-road`, `lune run tools/test-road-client`, `lune run tools/test-road-walk` y `lune run tools/test-road-art`. La escena se monta durante Play y aparece como `Workspace.CincoMinutos`.
 
 ### Recorrido para validar en Studio
+
+Avanzar con el ratón quieto, caminar de lado, retroceder y detenerse contra una pared. Comprobar el ritmo de las pisadas y que el horizonte se mantiene horizontal. Al levantarse de la banca o volver de **Mirar la casa**, probar la rueda del ratón y el gesto de zoom. La cámara debe seguir en primera persona. Repetir con movimiento reducido y confirmar que solo cambia la oscilación. Comprobar que la luz cambia gradualmente al cruzar el puente y que los escalones y la hierba se ven nítidos al salir de la nube.
 
 En la vista de cliente, comprobar que aparece `Lighting.La mañana suspendida` y que los modelos cercanos contienen piezas `Blender`. Verificar la luz de la ventana, el reloj y la radio. Al acercarse a la cabina deben aparecer los pliegues del toldo. Girar el espejo dos veces y buscar una franja amarilla en la curva. Retroceder y volver para comprobar que las piezas cambian de detalle sin perder las colisiones.
 

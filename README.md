@@ -6,6 +6,8 @@ A las siete suena la alarma. Cuando te vuelves a dormir, el asfalto está bajo t
 
 Abre **`game.rbxlx`** en Roblox Studio y pulsa **Play**. El capítulo se construye durante la partida. También puedes elegir **Capítulo 1** en el vestíbulo de la experiencia publicada. Cada persona conserva su avatar de Roblox y juega en primera persona.
 
+La mirada acompaña las pisadas al caminar y al correr. Para mantener la cámara estable puedes activar **Reducir movimiento** en Roblox. En realidad virtual se omite el balanceo. El color y la luz cambian a lo largo del camino, desde el dormitorio cálido hasta la niebla fría de la persecución.
+
 Para ver el relieve de Blender, la textura del prado vertical, las nubes y los reflejos en la experiencia publicada, habilita **Allow Mesh & Image APIs** en la sección **Security** de la configuración de la experiencia. Los datos viajan dentro de `game.rbxlx`. Sin ese permiso o con memoria escasa, las piezas de Roblox mantienen el recorrido jugable. [Cómo comprobar el detalle en Studio](docs/cinco-minutos-progreso.md).
 
 | Acción | Teclado | Mando | Táctil |

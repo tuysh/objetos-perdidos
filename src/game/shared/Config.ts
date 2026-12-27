@@ -1516,6 +1516,9 @@ export const ROAD = {
   blink: 1.2,
   walk: 10,
   run: 18,
+  // Apoyos por segundo a la velocidad de marcha y de carrera (no está en el anexo).
+  walkCadence: 2.2,
+  runCadence: 3.1,
   pursuit: 16,
   lead: 75,
   warning: 3,

@@ -7,12 +7,16 @@ import { pursuit, type Effect, type Personal } from 'game/shared/road/Journey';
 import { distance, point, roomOffset, stageAt, type Stage } from 'game/shared/road/Route';
 
 import { Detail } from './Detail';
+import { Film } from './Film';
+import { FirstPerson } from './FirstPerson';
 import { Lens } from './Lens';
 import { Mirage } from './Mirage';
 import { Reflection } from './Reflection';
 import { installDaylight } from './Resources';
 
 export class Scene {
+  private readonly firstPerson = new FirstPerson();
+  private readonly film = new Film();
   private readonly reflection = new Reflection();
   private readonly detail = new Detail();
   private readonly sky = new Sky();
@@ -30,7 +34,7 @@ export class Scene {
   private readonly blades = new Map<BasePart, CFrame>();
 
   start() {
-    Players.LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson;
+    this.firstPerson.start();
     this.world = Workspace.WaitForChild('CincoMinutos');
     Lighting.FindFirstChildOfClass('Atmosphere')?.Destroy();
     this.sky.build();
@@ -40,22 +44,8 @@ export class Scene {
     });
     this.blur.Size = 0;
     this.blur.Parent = Lighting;
-    const grade = new Instance('ColorCorrectionEffect');
-    grade.Saturation = 0.12;
-    grade.Contrast = 0.045;
-    grade.TintColor = Color3.fromRGB(255, 247, 249);
-    grade.Parent = Lighting;
-    const glow = new Instance('BloomEffect');
-    glow.Size = 27;
-    glow.Threshold = 1.48;
-    glow.Intensity = 0.11;
-    glow.Parent = Lighting;
-    const rays = new Instance('SunRaysEffect');
-    rays.Intensity = 0.043;
-    rays.Spread = 0.76;
-    rays.Parent = Lighting;
+    this.film.start();
     Lighting.GeographicLatitude = 61;
-    Lighting.FogColor = Color3.fromRGB(211, 227, 251);
     Lighting.ShadowSoftness = 0.34;
     Lighting.EnvironmentSpecularScale = 0.47;
     Lighting.EnvironmentDiffuseScale = 0.54;
@@ -113,7 +103,6 @@ export class Scene {
     const inside = stage === 'Room';
     Lighting.ClockTime = inside ? 7.1 : 11.83;
     Lighting.Brightness = inside ? 0.85 : 2.45;
-    Lighting.ExposureCompensation = inside ? -0.085 : 0.025;
     Lighting.Ambient = inside ? Color3.fromRGB(76, 64, 68) : Color3.fromRGB(100, 106, 134);
     Lighting.OutdoorAmbient = inside ? Colors.peach : Color3.fromRGB(149, 166, 193);
     Lighting.FogStart = inside ? 40 : 165;
@@ -140,6 +129,7 @@ export class Scene {
     const cam = Workspace.CurrentCamera;
     if (!cam) return;
     const fixed = this.lens.update(cam, s, root, now);
+    this.firstPerson.follow(cam, root, s.phase, fixed);
     this.hideLocal(fixed ? Players.LocalPlayer.Character : undefined);
   }
 
@@ -161,6 +151,7 @@ export class Scene {
     const d = distance(pos);
     const stage = s.cp < 0 ? 'Room' : stageAt(d);
     if (stage !== this.stage) {
+      this.film.enter(stage, this.stage === undefined);
       this.stage = stage;
       this.light(stage);
     }

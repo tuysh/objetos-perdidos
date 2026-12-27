@@ -5,6 +5,7 @@ import { Colors } from 'common/shared/Theme';
 import { DREAM, DREAM_DAYLIGHT, type DreamFilm } from 'game/shared/Config';
 import type { SceneId } from 'game/shared/dream/Map';
 import { album } from 'game/shared/story/Dream';
+import { filmEdge } from '../fx/FilmEdge';
 import { Daylight } from './Daylight';
 
 const white = Color3.fromRGB(255, 255, 255);
@@ -110,37 +111,6 @@ function interlace(gui: ScreenGui) {
   return lines;
 }
 
-function edge(gui: ScreenGui, degrees: number) {
-  const frame = Ui.make(
-    'Frame',
-    {
-      Name: 'PaperEdge',
-      Size: UDim2.fromScale(1, 1),
-      BackgroundColor3: Colors.night,
-      BorderSizePixel: 0,
-      Active: false,
-      Interactable: false,
-    },
-    gui,
-  );
-  Ui.make(
-    'UIGradient',
-    {
-      Rotation: degrees,
-      Transparency: new NumberSequence([
-        new NumberSequenceKeypoint(0, 0),
-        new NumberSequenceKeypoint(0.11, 0.76),
-        new NumberSequenceKeypoint(0.29, 1),
-        new NumberSequenceKeypoint(0.71, 1),
-        new NumberSequenceKeypoint(0.89, 0.76),
-        new NumberSequenceKeypoint(1, 0),
-      ]),
-    },
-    frame,
-  );
-  return frame;
-}
-
 export class Film {
   readonly daylight = new Daylight();
   private readonly originalSpecular = Lighting.EnvironmentSpecularScale;
@@ -148,7 +118,7 @@ export class Film {
   private readonly glow = new Instance('BloomEffect');
   private readonly lens = new Instance('DepthOfFieldEffect');
   private readonly gui = Ui.screenGui('DreamFilm', true);
-  private readonly edges = [edge(this.gui, 0), edge(this.gui, 90)];
+  private readonly edges = [filmEdge(this.gui, 0), filmEdge(this.gui, 90)];
   private room: SceneId = 'Field';
   private stock = DREAM.film;
   private lines?: Frame;

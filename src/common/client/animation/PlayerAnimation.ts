@@ -1,4 +1,4 @@
-// El jugador (R15 o R6; el soñador del Avatar común es R15): pasitos con rebote, respirar, mirar
+// El jugador (R15 o R6): caminar, respirar, mirar
 // alrededor, saltar encogido, caer "flotando", aterrizar aplastado, sostener la herramienta, el
 // golpe de pala (atributo DigAt del personaje) y desplomarse al morir.
 //
@@ -13,9 +13,11 @@ const DREAMER_STRIDE = 4.2; // studs por paso del soñador (más corto que un pe
 const NORMAL_STRIDE = 5.5;
 
 // L = izquierda, R = derecha. hip/knee/arm/elbow giran hacia delante (X); roll abre el brazo (Z).
-interface Pose {
+export interface Pose {
   hipL: number;
   hipR: number;
+  sideL?: number;
+  sideR?: number;
   kneeL: number;
   kneeR: number;
   armL: number;
@@ -33,12 +35,27 @@ interface Pose {
   lookAround: number; // cabeza a los lados
 }
 
+// Un lugar puede elegir otra marcha sin reemplazar el avatar ni las capas
+// de herramientas, saltos y reposo. La fase marca el contacto de cada pie.
+export interface Gait {
+  readonly phase: number;
+  readonly amount: number;
+  step(dt: number, movingAllowed: boolean): Pose;
+}
+
+type GaitFactory = (root: BasePart, localPlayer: boolean) => Gait;
+let createGait: GaitFactory | undefined;
+export function setPlayerGait(factory: GaitFactory) {
+  createGait = factory;
+}
+
 export class PlayerAnimation extends RigAnimation {
   private readonly humanoid: Humanoid;
   private readonly isLocalPlayer: boolean;
   private readonly isR6: boolean;
   private readonly groundReach: number; // del centro de la raíz al suelo, para saber si pisa
   private readonly stride: number;
+  private gait?: Gait;
 
   // Cada mezcla va de 0 a 1 y se suaviza con approach()
   private walkAmount = 0;
@@ -73,18 +90,26 @@ export class PlayerAnimation extends RigAnimation {
 
   protected step(dt: number, now: number) {
     const isDead = this.humanoid.Health <= 0;
-    const speed = horizontalSpeed(this.velocity);
-    // De lejos no se mide el suelo: se supone que pisa
-    const isGrounded = this.isNearCamera ? this.isGrounded(this.groundReach) : true;
+    // El Animator puede arrancar antes de que el servidor comunique el destino.
+    this.gait ??= createGait?.(this.root, this.isLocalPlayer);
+    const isGrounded =
+      this.gait && this.isLocalPlayer
+        ? this.root.Anchored || this.humanoid.FloorMaterial !== Enum.Material.Air
+        : !this.isNearCamera || this.isGrounded(this.groundReach);
     this.trackJumpAndLanding(dt, isGrounded, isDead);
 
     this.airAmount = approach(this.airAmount, isGrounded ? 0 : 1, 12, dt);
-    this.walkAmount = approach(this.walkAmount, isGrounded ? math.clamp(speed / 15, 0, 1.25) : 0, 9, dt);
-    if (isGrounded) {
-      this.phase += ((dt * speed) / this.stride) * TAU;
+    let pose: Pose;
+    if (this.gait) {
+      pose = this.gait.step(dt, isGrounded && !isDead && !this.humanoid.Sit && !this.root.Anchored);
+      this.phase = this.gait.phase;
+      this.walkAmount = this.gait.amount;
+    } else {
+      const speed = horizontalSpeed(this.velocity);
+      this.walkAmount = approach(this.walkAmount, isGrounded ? math.clamp(speed / 15, 0, 1.25) : 0, 9, dt);
+      if (isGrounded) this.phase += ((dt * speed) / this.stride) * TAU;
+      pose = this.walkPose();
     }
-
-    const pose = this.walkPose();
     this.addIdle(pose, now, dt);
     this.blendAir(pose);
     this.addLanding(pose, dt);
@@ -94,7 +119,9 @@ export class PlayerAnimation extends RigAnimation {
     this.blendDeath(pose, dt, isDead);
     this.applyPose(pose);
 
-    if (isGrounded && this.walkAmount > 0.25 && !isDead && this.footTouchedGround()) {
+    const canStep = isGrounded && this.walkAmount > 0.25 && !isDead;
+    const contact = (this.gait || canStep) && this.footTouchedGround();
+    if (canStep && contact) {
       this.playFootstep(
         (this.isLocalPlayer ? 0.3 : 0.4) * math.clamp(this.walkAmount, 0.5, 1),
         this.isLocalPlayer,
@@ -283,8 +310,8 @@ export class PlayerAnimation extends RigAnimation {
   // R6 solo tiene caderas y hombros (y giran en Z); R15 tiene todo.
   private applyPose(pose: Pose) {
     if (this.isR6) {
-      this.setJoint('Left Hip', angles(0, 0, -pose.hipL));
-      this.setJoint('Right Hip', angles(0, 0, pose.hipR));
+      this.setJoint('Left Hip', angles(pose.sideL ?? 0, 0, -pose.hipL));
+      this.setJoint('Right Hip', angles(-(pose.sideR ?? 0), 0, pose.hipR));
       this.setJoint('Left Shoulder', angles(0, 0, -pose.armL));
       this.setJoint('Right Shoulder', angles(0, 0, pose.armR));
       return;
@@ -292,8 +319,8 @@ export class PlayerAnimation extends RigAnimation {
     this.setJoint('Root', new CFrame(0, pose.bob, 0).mul(angles(0, pose.twist * 0.3, pose.sway)));
     this.setJoint('Waist', angles(pose.lean + pose.waist, -pose.twist, 0));
     this.setJoint('Neck', angles(pose.nod, pose.lookAround - pose.twist * 0.5, this.headTilt));
-    this.setJoint('LeftHip', angles(pose.hipL, 0, 0));
-    this.setJoint('RightHip', angles(pose.hipR, 0, 0));
+    this.setJoint('LeftHip', angles(pose.hipL, 0, pose.sideL ?? 0));
+    this.setJoint('RightHip', angles(pose.hipR, 0, pose.sideR ?? 0));
     this.setJoint('LeftKnee', angles(pose.kneeL, 0, 0));
     this.setJoint('RightKnee', angles(pose.kneeR, 0, 0));
     // Los tobillos compensan para que el pie quede plano
