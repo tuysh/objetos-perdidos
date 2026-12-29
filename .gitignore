@@ -9,7 +9,17 @@
 
 sourcemap.json
 
-# roblox-ts: dependencias, Luau compilado y runtime copiado (los genera `npm run compile`)
+# Lunarc y Sloptor: dependencias, Luau, biblioteca de ejecución y cachés locales
 /node_modules
 /out
 /include
+/.rotor/
+/.lunarc/
+/.lunarc*.json
+/*.tsbuildinfo
+
+# Los clientes MCP guardan las rutas absolutas de cada equipo.
+/.codex/config.toml
+/.mcp.json
+/.cursor/mcp.json
+/.vscode/mcp.json

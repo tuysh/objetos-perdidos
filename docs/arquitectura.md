@@ -1,6 +1,6 @@
 # Arquitectura (mantenible por humanos)
 
-El proyecto está escrito en **TypeScript con `roblox-ts` 3.0.0**, siguiendo una filosofía **K.I.S.S. de estilo Go**: código explícito, descompactado, sin magia al importar y pensado para que cualquier persona pueda leerlo, editarlo y mantenerlo durante años sin depender de IA.
+El proyecto está escrito en **TypeScript con [Lunarc](../lunarc.toml) y Sloptor**, siguiendo una filosofía **K.I.S.S. de estilo Go**: código explícito, descompactado, sin magia al importar y pensado para que cualquier persona pueda leerlo, editarlo y mantenerlo durante años sin depender de IA.
 
 ---
 
@@ -20,7 +20,7 @@ El proyecto está escrito en **TypeScript con `roblox-ts` 3.0.0**, siguiendo una
    - Si una pantalla tiene varias partes independientes, cada parte es su propia clase en una subcarpeta (por ejemplo `client/hud/cards/` para las tarjetas del HUD o `client/world/moon/` para el modelo y el efecto de la Luna).
    - Nada se conecta a eventos de Roblox ni crea instancias en el `Workspace` al cargar el archivo: todo ocurre dentro de `start()`, invocado desde `main.server.ts` o `main.client.ts`.
 4. **Cero ciclos de imports (DAG estricto).**
-   - `TS.import` en `roblox-ts` falla en tiempo de ejecución si dos módulos se importan mutuamente.
+   - `TS.import` falla en tiempo de ejecución si dos módulos se importan mutuamente.
    - `npm run check` (`tools/check-imports.mjs`) analiza el Luau generado en `out/` y verifica que el grafo de dependencias sea un DAG sin ciclos.
    - Los `import type` desaparecen al compilar y no cuentan como dependencia en runtime.
 5. **Contratos de red y estado explícitos.**
@@ -35,9 +35,11 @@ El proyecto está escrito en **TypeScript con `roblox-ts` 3.0.0**, siguiendo una
 
 ---
 
-## 2. Dos places y cómo los compila Rojo
+## 2. Compilación de ambos lugares con Lunarc
 
-La experiencia tiene dos places (`lobby.project.json` y `game.project.json`) más un proyecto de unión (`default.project.json`) que solo usa `rbxtsc` para compilar todo `src/` hacia `out/` en una sola pasada:
+Sloptor compila `src/` a `out/` una vez con `tsconfig.json`. Usa `default.project.json` para resolver las importaciones de ambos lugares. El análisis de ciclos lee ese mismo árbol. Rojo empaqueta por separado `lobby.project.json` y `game.project.json`. Las reglas de `lunarc.toml` comprueban los puntos de entrada de cliente y servidor, los módulos comunes y el aislamiento entre lugares.
+
+Las pruebas de `tests/world/` y `tests/chapter/` comparten los simuladores de `tests/support/`. `npm test` prueba los archivos recién construidos. Con `lunarc test` o `lunarc verify`, el cargador empaqueta la salida actual en un archivo temporal por lugar y proceso. Cada partida deserializa instancias independientes.
 
 ```
 src/

@@ -4,12 +4,11 @@ Los tres diseños utilizan el mismo patrón en el capítulo y en Blender. La cor
 
 ## Editar en Blender
 
-Con Blender 4.3 o posterior, Lune, Rojo y las dependencias del proyecto disponibles, desde la raíz del repositorio, elige un directorio de trabajo fuera del árbol de fuentes.
+Con Blender 4.3 o posterior, [Lunarc](../README.md#instalar-en-linux) y las dependencias del proyecto disponibles, desde la raíz del repositorio, elige un directorio de trabajo fuera del árbol de fuentes.
 
 ```bash
-npm run build
 mkdir -p /tmp/vigilia
-lune run tools/test-figures /tmp/vigilia
+OP_FIGURES_DIR=/tmp/vigilia lunarc test --filter figures
 blender -b -t 3 --python-exit-code 1 -P tools/blender-figures.py -- /tmp/vigilia Sentinel
 blender -b -t 3 --python-exit-code 1 -P tools/blender-figures.py -- /tmp/vigilia Gardener
 blender -b -t 3 --python-exit-code 1 -P tools/blender-figures.py -- /tmp/vigilia Amanita

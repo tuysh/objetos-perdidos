@@ -1,6 +1,6 @@
 ---
 name: pantalla-cliente
-description: Agrega una pantalla de interfaz o un módulo de cliente nuevo (panel, menú, tarjeta del HUD, aviso, prompt) siguiendo los patrones del repo roblox-ts de Objetos Perdidos. Úsala cuando pidan "agrega un menú", "crea un panel", "nueva UI", "nueva ventana", "módulo de cliente", "startX en main.client.ts", "botón con soporte de mando", "que B cierre", "agrega un prompt E/R/F" o "icono en la interfaz".
+description: Agrega una pantalla de interfaz o un módulo de cliente nuevo (panel, menú, tarjeta del HUD, aviso, prompt) siguiendo los patrones del repo TypeScript con Lunarc de Objetos Perdidos. Úsala cuando pidan "agrega un menú", "crea un panel", "nueva UI", "nueva ventana", "módulo de cliente", "startX en main.client.ts", "botón con soporte de mando", "que B cierre", "agrega un prompt E/R/F" o "icono en la interfaz".
 ---
 
 # Pantalla o módulo de cliente
@@ -104,11 +104,11 @@ Para una tarjeta suelta (no modal) copia `VoteUi.ts`: `Ui.card(...)` + `Ui.fitTo
 ## Verificar
 
 ```bash
-npm run build   # rbxtsc + rojo build de game.rbxlx y lobby.rbxlx
+npm run build   # lunarc build de game.rbxlx y lobby.rbxlx
 npm run check   # tools/check-imports.mjs: sin ciclos de imports
 npx biome check <archivos tocados>  # sin --write; `npm run format` reescribe todo el repo, úsalo solo para formatear a propósito
 ```
 
-En Studio (`rojo serve game.project.json --port 34881`, puerto libre distinto al de la copia principal): abre el panel y revisa con teclado, con mando (B cierra, LB/RB pestañas, cruceta recorre, A acepta) y en pantalla pequeña. Para forzar el remote desde el servidor en Studio, dispara `Remotes.OpenX.fireClient`. Informa qué probaste y qué no.
+En Studio (`lunarc serve game 34881`, puerto libre distinto al de la copia principal): abre el panel y revisa con teclado, con mando (B cierra, LB/RB pestañas, cruceta recorre, A acepta) y en pantalla pequeña. Para forzar el remote desde el servidor en Studio, dispara `Remotes.OpenX.fireClient`. Informa qué probaste y qué no.
 
 Más detalle: `docs/direccion-arte.md` (§8 interfaz y tabla de controles, §10), `docs/arquitectura.md` §1 (principios: startX, buildX, start) y §3 (main.client.ts), `AGENTS.md` §4 y §5.

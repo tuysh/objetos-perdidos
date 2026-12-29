@@ -26,7 +26,7 @@ Varios agentes trabajan a la vez sobre este repo. La copia principal (`/home/tus
 ```bash
 git worktree add ../objetos-perdidos.worktrees/<tarea> -b <tipo>/<tarea> main
 cd ../objetos-perdidos.worktrees/<tarea>
-npm ci         # instala roblox-ts y tipos
+npm ci         # instala los tipos, servicios y Biome
 git lfs pull   # si los .ogg de assets/audio salen como punteros de texto de LFS
 ```
 
@@ -34,7 +34,7 @@ git lfs pull   # si los .ogg de assets/audio salen como punteros de texto de LFS
 
 Reglas:
 - **Una tarea, un worktree, una rama.** No toques los worktrees ni las ramas de otros (`git worktree list` te dice cuáles hay), no hagas checkout de sus ramas y no cambies de rama dentro de tu worktree.
-- **`rojo serve` con puertos propios:** la copia principal usa 34872 (lobby) y 34873 (juego). En un worktree usa otros (`--port 34880`, `34881`…); mira que estén libres con `ss -ltn`.
+- **Puertos de Lunarc y Rojo.** La copia principal usa 34872 (lobby) y 34873 (juego). En un worktree usa otros (`lunarc dev lobby 34880`, `lunarc dev game 34881`…). Mira que estén libres con `ss -ltn`.
 - **Commits solo cuando el usuario lo pida**, en tu rama (ver §7). Nada de `git push` salvo que lo pida.
 - **Integrar a `main`, solo si el usuario lo pide** (es la única escritura permitida en la copia principal): en tu worktree, `git rebase main` y resuelve ahí los conflictos; compila (§6); luego `git -C /home/tush/Documentos/Roblox/objetos-perdidos merge --ff-only <tipo>/<tarea>`. Si `main` tiene cambios sin commit del usuario, no integres: avisa.
 - **Al terminar** (ya integrada o descartada, y con permiso): `git worktree remove ../objetos-perdidos.worktrees/<tarea>` y `git branch -d <tipo>/<tarea>`.
@@ -53,7 +53,7 @@ Juego de Roblox "Objetos Perdidos". El capítulo 1 se describe en **`docs/mundo-
 
 Otros documentos: `docs/direccion-arte.md` (todo lo visual, sonoro y de controles), `docs/lore.md` (la historia), `docs/modo-dificil.md` (el modo difícil; sus decisiones y su avance están en `docs/modo-dificil-decisiones.md` y `docs/modo-dificil-progreso.md`), `docs/arquitectura.md` (dónde vive cada cosa y cómo se conectan los módulos), `assets/audio/README.md` (audio, créditos y moderación de Roblox).
 
-**Filosofía de código (K.I.S.S., estilo Go):** escrito en **TypeScript con `roblox-ts`**. Priorizamos código explícito, descompactado, fácil de leer y mantener durante años sin depender de IA, por encima de micro-optimizaciones o abstracciones ingeniosas.
+**Filosofía de código (K.I.S.S., estilo Go):** escrito en **TypeScript con Lunarc**. Priorizamos código explícito, descompactado, fácil de leer y mantener durante años sin depender de IA, por encima de micro-optimizaciones o abstracciones ingeniosas.
 
 **MVP de Roblox.** La geometría, la UI y los efectos de los dos places se crean con `new Instance(...)` desde scripts. En cambio, las fuentes editables de los escenarios de Blender viven en `mapas/`, fuera de la sincronización de Rojo.
 
@@ -61,21 +61,23 @@ Otros documentos: `docs/direccion-arte.md` (todo lo visual, sonoro y de controle
 
 ## 3. Comandos
 
-Proyecto escrito con [roblox-ts](https://roblox-ts.com/) 3.0.0 (`rbxtsc` compila `src/` hacia `out/`) y empaquetado con [Rojo](https://rojo.space) 7.7.1. La experiencia tiene **dos places** (`lobby.project.json` y `game.project.json`), más `default.project.json` (unión de ambos solo para el compilador `rbxtsc`):
+Usa [Lunarc con Sloptor](README.md#instalar-en-linux) y Node.js. El [manifiesto](lunarc.toml) empaqueta `lobby.project.json` y `game.project.json` con Rojo. `default.project.json` sirve al compilador y al análisis de imports.
 
 ```bash
-npm test                                       # compila y prueba los recorridos con Lune 0.11.2
-npm run build                                  # rbxtsc + rojo build de game.rbxlx y lobby.rbxlx
-npm run compile                                # solo rbxtsc (src/ → out/)
-npm run watch                                  # rbxtsc en modo watch
-npm run check                                  # verifica que no haya ciclos de imports en out/
-npm run format                                 # da formato a todo con Biome (biome.json)
-rojo serve lobby.project.json                  # sincronizar lobby con Studio (puerto 34872; en un worktree usa --port 34880)
-rojo serve game.project.json --port 34873      # sincronizar juego con Studio (en un worktree usa otro puerto libre, p. ej. 34881)
+npm test                                       # build y pruebas de Lune, incluidos ciclos
+npm run build                                  # lunarc build, genera game.rbxlx y lobby.rbxlx
+npm run compile                                # lunarc compile, src/ → out/
+npm run watch                                  # lunarc watch sin servidores
+npm run typecheck                              # lunarc check
+npm run check                                  # ciclos en out/ después de compilar
+npm run verify                                 # tipos, pruebas, inspección y contratos en copias temporales
+npm run format                                 # Biome
+lunarc dev lobby 34880 --build                 # un lugar con puerto propio
+lunarc dev game 34881 --build                  # alternativa para el juego
 python3 tools/gen_audio.py                     # regenerar el audio y SoundAtlas.ts (ver §5)
 ```
 
-Para probar: correr `npm run watch` (o `npm run compile`), abrir el `.rbxlx` en Studio, conectar el plugin de Rojo en el puerto correspondiente y usar Play. `out/`, `node_modules/`, los `.rbxlx` y `sourcemap.json` están en `.gitignore`. Tras cualquier cambio, verifica con `npm run build` y `npm run check`.
+Conecta el plugin de Rojo al puerto elegido y pulsa Play. Para servir el otro lugar a la vez usa `lunarc serve lobby 34880` si ya tienes el compilador del juego activo. Con `dev` o `watch` activo usa `lunarc test --no-compile`. Detén la sesión antes de ejecutar `npm run build` y `npm run check`. Las [instrucciones de MCP](README.md#skills-y-mcp-de-lunarc) explican la conexión de Studio por SSH.
 
 ---
 
@@ -94,7 +96,7 @@ src/lobby/{shared,server,client} → ReplicatedStorage.Lobby / ServerScriptServi
 
 Reglas de la separación y estilo:
 - **Aislamiento entre places:** el juego (`game/*`) y el lobby (`lobby/*`) nunca se importan entre sí; lo que usan los dos va en `src/common`. `src/common` nunca importa de `game/*` ni `lobby/*`.
-- **Cero ciclos de imports (DAG estricto):** `TS.import` de `roblox-ts` falla al cargar si hay dependencias circulares en runtime. `npm run check` (`tools/check-imports.mjs`) inspecciona el Luau compilado en `out/` y falla si existe algún ciclo. Los `import type` se borran al compilar y no crean aristas en runtime.
+- **Cero ciclos de imports (DAG estricto):** `TS.import` falla al cargar si hay dependencias circulares en runtime. `npm run check` (`tools/check-imports.mjs`) inspecciona el Luau compilado en `out/` y falla si existe algún ciclo. Los `import type` se borran al compilar y no crean aristas en runtime.
 - **Un módulo de servidor = clase + singleton con `start()`:** p. ej. `class SharedRun { ... } export const Run = new SharedRun();`. Nada se ejecuta ni se conecta al importar el archivo (salvo definir constantes); todo arranca explícitamente desde `main.server.ts` o `main.client.ts`.
 - **Arranque explícito (`main.server.ts` / `main.client.ts`):** en el servidor cada sistema se inicia en orden secuencial dentro de `pcall`; en el cliente cada módulo (`startHud`, `startMapUi`…) corre en su propio hilo con `task.spawn` + `pcall` para que uno lento o roto no bloquee a los demás. Lo preferido es que cada `startX()` del cliente solo haga `new LaClase().start()` (algunos módulos viejos todavía tienen lógica en `startX`; no los imites): la clase arma su interfaz en el constructor (un método `buildX()` por pieza) y conecta eventos en `start()`.
 - **Funciones cortas y con nombre:** ninguna pasa de ~100 líneas; si hace varias cosas, cada una es un método que dice qué hace. Los números con significado van en constantes con nombre (los de diseño, en `Config.ts`). El formato lo pone Biome (`npm run format`).
@@ -144,7 +146,7 @@ En Roblox, sigue `docs/direccion-arte.md` para el aspecto, el audio y los contro
 
 ## 6. Antes de entregar
 
-1. `npm run build` (`rbxtsc` + `rojo build` de `game.rbxlx` y `lobby.rbxlx`) sin errores en tu worktree.
+1. `npm run build` (`lunarc build` de `game.rbxlx` y `lobby.rbxlx`) sin errores en tu worktree.
 2. `npm run check` (`node tools/check-imports.mjs`) sin ciclos de imports.
 3. Si cambiaste el audio: `python3 tools/gen_audio.py` y revisa con `git status` qué `.ogg` cambiaron.
 4. Di qué probaste y qué no (casi nada se puede probar fuera de Studio).
@@ -164,6 +166,8 @@ En Roblox, sigue `docs/direccion-arte.md` para el aspecto, el audio y los contro
 ## 8. Skills: recetas para tareas frecuentes
 
 Las guías del repositorio viven en [`.agents/skills/`](.agents/skills/). Codex lee cada `SKILL.md` directamente y usa `agents/openai.yaml` para el nombre, la descripción breve y el ejemplo del selector. En Codex puedes invocar una guía escribiendo `$` y su nombre. Por ejemplo, `$direccion-dreamcore` orienta el trabajo en el nuevo mapa.
+
+Las 20 guías adicionales de Lunarc incluyen `lunarc-dev`, `lunarc-studio` y `lunarc-review`. Usa `lunarc skills search "tema"` para elegir una.
 
 Lee la guía de la tarea antes de empezar. Las rutas de los comandos parten de la raíz del worktree. Grok usa el enlace `.grok/skills`. Los demás agentes pueden seguir los enlaces de la tabla.
 

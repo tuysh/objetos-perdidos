@@ -113,12 +113,12 @@ Cada sistema se arranca con `startSafely('Nombre', () => Sistema.start())`: usa 
 ## Verificar
 
 ```bash
-npm run build   # rbxtsc + rojo build de game.rbxlx y lobby.rbxlx, sin errores
+npm run build   # lunarc build de game.rbxlx y lobby.rbxlx, sin errores
 npm run check   # tools/check-imports.mjs: falla si hay un ciclo en out/
 npm run format  # Biome: solo formatea, no ordena imports (usa npx biome check --write <archivo>)
 ```
 
-`npm run check` lee `out/`, asi que corre antes `npm run compile` (o `build`). Si falta `node_modules`, `npm ci`. La logica casi no se prueba fuera de Studio: en Studio sincroniza con `rojo serve game.project.json --port 34881` (puerto propio en worktree, revisa con `ss -ltn`), juega y mira Output buscando `[main] <Nombre> falló al arrancar`. Para cartas de eventos: `_G.forceEvent(id)`. Al entregar, di que compilaste y que no pudiste probar en Studio.
+`npm run check` lee `out/`, asi que corre antes `npm run compile` (o `build`). Si falta `node_modules`, `npm ci`. La logica casi no se prueba fuera de Studio: en Studio sincroniza con `lunarc serve game 34881` (puerto propio en worktree, revisa con `ss -ltn`), juega y mira Output buscando `[main] <Nombre> falló al arrancar`. Para cartas de eventos: `_G.forceEvent(id)`. Al entregar, di que compilaste y que no pudiste probar en Studio.
 
 ## Errores tipicos
 

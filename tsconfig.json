@@ -17,7 +17,8 @@
     "outDir": "out",
     "baseUrl": "src",
     "incremental": true,
-    "tsBuildInfoFile": "out/tsconfig.tsbuildinfo"
+    "tsBuildInfoFile": ".rotor/lunarc.tsbuildinfo",
+    "sourceMap": true
   },
   "include": ["src"]
 }

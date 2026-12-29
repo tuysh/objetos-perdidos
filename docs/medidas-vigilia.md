@@ -24,5 +24,5 @@ El Campo se extiende de X = −260 a X = 110. La senda del Vigía ocupa 92 studs
 ## Cómo comprobarlo
 
 - Revisar los suelos de [cada sala](../src/game/shared/appearances/dream). En `SideRoom.extend` el giro de 90 grados hace que `depth` aumente X y `width` ocupe una parte de Z. El invernadero y el cuarto oscuro se construyen por separado en `Glasshouse.ts` y `Darkroom.ts`.
-- Ejecutar `npm run build` y `lune run tools/test-scenes` para revisar las llegadas y las cámaras de seis planos.
+- Ejecutar `lunarc test --filter scenes` para revisar las llegadas y las cámaras de seis planos.
 - En Studio, comparar las distancias desde la mesa, entrar por las dos bocas de cada desvío y comprobar las pendientes con el avatar real. El área útil y el tiempo de recorrido dependen del camino elegido y de las colisiones.

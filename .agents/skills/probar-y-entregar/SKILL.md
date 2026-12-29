@@ -1,6 +1,6 @@
 ---
 name: probar-y-entregar
-description: Verifica y entrega un cambio en este repo roblox-ts (Objetos Perdidos) - corre format, build y check, interpreta los errores típicos de rbxtsc y de check-imports, prueba en Studio con rojo serve y dice qué reportar. Úsala cuando digas "compila", "verifica", "prueba esto", "falla npm run build", "hay un ciclo de imports", "cómo pruebo en Studio", "ya terminé", "entrega" o "commitea".
+description: Verifica y entrega un cambio en este repo TypeScript con Lunarc (Objetos Perdidos) - corre format, build y check, interpreta los errores típicos de Sloptor y de check-imports, prueba en Studio con Lunarc y dice qué reportar. Úsala cuando digas "compila", "verifica", "prueba esto", "falla npm run build", "hay un ciclo de imports", "cómo pruebo en Studio", "ya terminé", "entrega" o "commitea".
 ---
 
 # Probar y entregar un cambio
@@ -12,17 +12,18 @@ Detalles de comandos y worktrees: `AGENTS.md` (§1, §3, §6, §7). Arquitectura
 1. **Estás en tu worktree, no en la copia principal.**
    `[ "$(git rev-parse --git-dir)" != "$(git rev-parse --git-common-dir)" ] && echo worktree || echo PRINCIPAL`
    Si dice PRINCIPAL, no toques nada (`AGENTS.md` §1).
-2. **Dependencias:** si no existe `node_modules/`, corre `npm ci` (y `git lfs pull` si los `.ogg` son punteros de texto).
+2. **Dependencias:** comprueba la [instalación de Lunarc](../../../README.md#instalar-en-linux). Si falta `node_modules/`, corre `npm ci` (y `git lfs pull` si los `.ogg` son punteros de texto).
 3. **Formato:** `npm run format` (Biome, `biome.json`: comillas simples, 110 columnas, punto y coma). Revisa con `git diff --stat` que solo tocó tus archivos. Si aparecen `docs/arquitectura.md` o `docs/direccion-arte.md` sin que los hayas tocado, son del formateador (alinea tablas Markdown): restáuralos con `git restore <archivo>` en tu worktree antes de commitear.
-4. **Compilar los dos places:** `npm run build` = `rbxtsc` + `rojo build` de `game.rbxlx` y `lobby.rbxlx`. Debe acabar sin errores. Para iterar rápido: `npm run compile` o `npm run watch`.
+4. **Compilar los dos places:** `npm run build` = `lunarc build` de `game.rbxlx` y `lobby.rbxlx`. Debe acabar sin errores. Para iterar rápido: `npm run compile` o `npm run watch`.
 5. **Ciclos de imports:** `npm run check` (`tools/check-imports.mjs`) lee `out/`, así que corre después de compilar. Debe imprimir `Sin ciclos de imports (N módulos).`
-6. **Si cambiaste audio:** `python3 tools/gen_audio.py` y `git status` para ver qué `.ogg` cambiaron (hay que decirle al usuario cuáles re-subir).
-7. **Probar en Studio** si el cambio es jugable (abajo).
-8. **Reportar** (abajo). Commit solo si el usuario lo pide.
+6. **Pruebas locales.** `npm run verify` revisa los tipos, los casos de Lune y los contratos de ambos lugares. Con `dev` activo usa `lunarc test --no-compile`.
+7. **Si cambiaste audio:** `python3 tools/gen_audio.py` y `git status` para ver qué `.ogg` cambiaron (hay que decirle al usuario cuáles re-subir).
+8. **Probar en Studio** si el cambio es jugable (abajo).
+9. **Reportar** (abajo). Commit solo si el usuario lo pide.
 
-`out/`, `include/`, `node_modules/`, `game.rbxlx`, `lobby.rbxlx` (los que genera `npm run build`) y `sourcemap.json` están en `.gitignore`: no los añadas. Cualquier otro `.rbxlx` no está ignorado: tampoco lo añadas.
+`out/`, `include/`, `.rotor/`, `.lunarc/`, `.codex/config.toml`, `node_modules/`, `game.rbxlx`, `lobby.rbxlx` (los que genera `npm run build`) y `sourcemap.json` están en `.gitignore`: no los añadas. Cualquier otro `.rbxlx` no está ignorado: tampoco lo añadas.
 
-## Errores típicos de `rbxtsc`
+## Errores típicos de compilación
 
 `tsconfig.json` tiene `strict`, `noUnusedLocals` y `noUnusedParameters`: un import o variable sin usar **rompe el build**.
 
@@ -77,12 +78,12 @@ Casi nada se prueba fuera de Studio. Con tu worktree:
 1. `npm run build` y `npm run watch` (o `compile`) para tener `out/` al día.
 2. Elige puertos libres (la copia principal usa 34872 y 34873): `ss -ltn | grep 3488`
 3. Sirve el place que tocaste:
-   - `rojo serve game.project.json --port 34881`
-   - `rojo serve lobby.project.json --port 34880`
+   - `lunarc serve game 34881`
+   - `lunarc serve lobby 34880`
 4. Abre `game.rbxlx` (o `lobby.rbxlx`) en Studio, conecta el plugin de Rojo a ese puerto y pulsa Play.
 5. Para forzar una carta de evento, en la consola del servidor de Studio: `_G.forceEvent("Nido")` (ids en `Config.CARDS`, `src/game/shared/Config.ts`; código en `src/game/server/cycle/Deck.ts`).
 6. **No se puede probar en Studio:** el viaje lobby a juego (`TeleportService.TeleportAsync` en `src/lobby/server/Queue.ts`; los IDs están en `src/common/shared/Places.ts`) ni el audio subido. Dilo en el reporte.
-7. Cierra `rojo serve` al terminar para liberar el puerto.
+7. Cierra `lunarc serve` al terminar para liberar el puerto.
 
 ## Qué reportar al usuario
 

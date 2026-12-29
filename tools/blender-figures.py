@@ -1,6 +1,6 @@
 """Modelos editables de Vigilia. Usar Blender 4.3 o posterior en modo de fondo.
 
-lune run tools/test-figures /tmp
+OP_FIGURES_DIR=/tmp lunarc test --filter figures
 blender -b -t 3 -P tools/blender-figures.py -- /tmp Sentinel
 """
 import json

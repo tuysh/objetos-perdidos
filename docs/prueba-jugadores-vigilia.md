@@ -44,16 +44,16 @@ Al repetir la reunión con las ocho fotos abiertas en Caminos, cada cambio de sa
 
 ## Cómo repetir la prueba
 
-Tras compilar con `npm run build`, estos casos se pueden ejecutar con Lune 0.11.2. `npm test` también los incluye.
+Lunarc compila y ejecuta cada selección con Lune. `npm test` incluye todos los casos.
 
 | Comando | Situación |
 | --- | --- |
-| `lune run tools/test-vigils` | Entrar por un lado, perder el paso, contestar y reintentar |
-| `lune run tools/test-seams` | Los tres recorridos de la tabla |
-| `lune run tools/test-chapter 151 0 solo` | Elegir las ocho fotos, regresar a cada sala y terminar en solitario |
-| `lune run tools/test-chapter 67 1 photos` | Conseguir señales por las fotos en pareja |
-| `lune run tools/test-chapter 32 1 friends` | Seis llegadas, una vuelta compartida y la firma de quien se va |
-| `lune run tools/test-album` | Pistas de pantalla, control con mando, visitas, última foto y dos encuadres de la casa |
+| `lunarc test --filter vigils` | Entrar por un lado, perder el paso, contestar y reintentar |
+| `lunarc test --filter seams` | Los tres recorridos de la tabla |
+| `lunarc test --filter vigilia-151-solo` | Elegir las ocho fotos, regresar a cada sala y terminar en solitario |
+| `lunarc test --filter vigilia-67-photos` | Conseguir señales por las fotos en pareja |
+| `lunarc test --filter vigilia-32-friends` | Seis llegadas, una vuelta compartida y la firma de quien se va |
+| `lunarc test --filter album` | Pistas de pantalla, control con mando, visitas, última foto y dos encuadres de la casa |
 
 ## La próxima partida con personas
 

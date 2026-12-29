@@ -48,7 +48,7 @@ Para la experiencia publicada hay que habilitar **Allow Mesh & Image APIs** en *
 
 ### Regeneración
 
-Los datos de [baked](../src/game/client/road/baked/) se incluyen en el código fuente. Para compilar bastan Node, las dependencias de npm y Rojo. Para regenerar el arte, descargar primero el primer tramo con Git LFS y usar Blender 4.3, Python con Pillow y el ejecutable `zstd` desde el worktree. La carpeta temporal recibe los datos de geometría y las imágenes intermedias. La pared requiere la pasada de iluminación antes de exportar el relieve.
+Los datos de [baked](../src/game/client/road/baked/) se incluyen en el código fuente. Para compilar usa [Lunarc con Sloptor](../README.md#instalar-en-linux), Node y las dependencias de npm. Para regenerar el arte, descargar primero el primer tramo con Git LFS y usar Blender 4.3, Python con Pillow y el ejecutable `zstd` desde el worktree. La carpeta temporal recibe los datos de geometría y las imágenes intermedias. La pared requiere la pasada de iluminación antes de exportar el relieve.
 
 ```bash
 destino=$(mktemp -d)

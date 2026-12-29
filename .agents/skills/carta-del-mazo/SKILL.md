@@ -1,6 +1,6 @@
 ---
 name: carta-del-mazo
-description: Agrega una carta (evento) nueva al mazo de eventos del juego (roblox-ts) - archivo en server/cycle/events, registro en registry.ts, línea en Config.CARDS y Config.EVENT, textos en story/EventCopy, banderas del día/noche y prueba con _G.forceEvent. Úsala cuando pidan "agrega un evento", "carta nueva del mazo", "nuevo evento de día/noche", "crea una carta", "DeckEvent", "registrar un evento" o cuando haya que tocar Deck, registry.ts o Config.EVENT.
+description: Agrega una carta (evento) nueva al mazo de eventos del juego (TypeScript con Lunarc) - archivo en server/cycle/events, registro en registry.ts, línea en Config.CARDS y Config.EVENT, textos en story/EventCopy, banderas del día/noche y prueba con _G.forceEvent. Úsala cuando pidan "agrega un evento", "carta nueva del mazo", "nuevo evento de día/noche", "crea una carta", "DeckEvent", "registrar un evento" o cuando haya que tocar Deck, registry.ts o Config.EVENT.
 ---
 
 # Agregar una carta al mazo
@@ -94,13 +94,13 @@ Si la carta usa estado propio, hazlo como las demás: objeto con funciones suelt
 
 ```bash
 npm ci          # solo si el worktree no tiene node_modules (AGENTS.md §1)
-npm run build   # rbxtsc + rojo build de game.rbxlx y lobby.rbxlx, sin errores
+npm run build   # lunarc build de game.rbxlx y lobby.rbxlx, sin errores
 npm run check   # sin ciclos de imports
 ```
 
 Prueba en Studio (casi nada se prueba fuera):
 
-1. `npm run watch` (o `npm run compile`): Rojo sirve `out/`, sin compilar Studio no recibe tu carta. Luego `rojo serve game.project.json --port <libre>` (en un worktree no uses 34873; revisa `ss -ltn`), abre `game.rbxlx` en Studio, conecta el plugin de Rojo a ese puerto y Play.
+1. `lunarc dev game 34881 --build` (en un worktree no uses 34873; revisa `ss -ltn`), abre `game.rbxlx` en Studio, conecta el plugin de Rojo a ese puerto y Play.
 2. En la consola del servidor: `_G.forceEvent("MiCarta")`. Solo existe en Studio (`RunService.IsStudio()`).
 3. `force` busca el id en `Config.CARDS` (si no está, no hace nada en silencio), cierra la activa del mismo tipo y llama a `start` con la noche actual. **No** dispara la tarjeta de `Remotes.EventCard`, no comprueba `eligible` ni peso, y no avanza el reloj; si `stop`/`dusk` importan, pruébalos esperando al atardecer o al amanecer.
 4. Revisa Output: cualquier `[Deck] MiCarta.start falló: ...` es un error de tu carta.

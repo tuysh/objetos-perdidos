@@ -106,7 +106,7 @@ Todo lo del juego vive en `src/game/shared/WorldState.ts`. Hay tres interfaces: 
 ## Verificar
 
 ```bash
-npm run build   # rbxtsc + rojo build de game.rbxlx y lobby.rbxlx
+npm run build   # lunarc build de game.rbxlx y lobby.rbxlx
 npm run check   # sin ciclos de imports
 ```
 

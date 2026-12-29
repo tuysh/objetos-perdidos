@@ -114,7 +114,7 @@ grep -rnP '[^\x00-\x7F\p{L}—“”…•·«»¿¡–]' src/game/shared/story 
 # género con Sol (revisa a mano lo que salga)
 grep -rniE 'Sol (está|se siente|es) \w+(o|a)\b|\b(él|ella)\b' src/game/shared/story src/common/shared/Fragments.ts src/lobby/shared/Story.ts
 [ -d node_modules ] || npm ci   # worktree nuevo (AGENTS.md §1)
-npm run build   # rbxtsc + rojo: sin errores
+npm run build   # lunarc build sin errores
 npm run check   # sin ciclos de imports
 npm run format -- src/game/shared/story src/lobby/shared/Story.ts src/common/shared/Fragments.ts src/common/shared/CollectionCopy.ts  # Biome, solo lo tocado
 ```

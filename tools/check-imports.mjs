@@ -1,11 +1,12 @@
-// Busca ciclos de imports en el Luau compilado (out/). En roblox-ts un ciclo truena al arrancar
+// Busca ciclos de imports en el Luau compilado (out/). Un ciclo rompe el arranque
 // ("Requested module was required recursively"), así que el grafo tiene que ser un árbol sin vueltas.
 // Lee los TS.import(...) que quedaron en out/ (los imports de solo tipos ya no están ahí) y los
 // resuelve con las rutas de default.project.json. Uso: npm run compile && npm run check
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = join(ROOT, 'out');
 
 // Carpeta de out/ → ruta de instancias en Roblox, sacada del proyecto que usa el compilador.
@@ -52,7 +53,7 @@ function instancePathOf(file, mappings) {
     if (withoutExtension === folder) {
       return instancePath;
     }
-    if (withoutExtension.startsWith(folder + '/')) {
+    if (withoutExtension.startsWith(`${folder}/`)) {
       return [...instancePath, ...withoutExtension.slice(folder.length + 1).split('/')];
     }
   }
@@ -64,9 +65,7 @@ function importedPaths(source, ownPath) {
   const imports = [];
   for (const match of source.matchAll(/TS\.import\(script, ([^,]+), ([^)]*)\)/g)) {
     const [, base, rest] = match;
-    const names = [...rest.matchAll(/"([^"]+)"/g)].map((m) => {
-      return m[1];
-    });
+    const names = [...rest.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
     let basePath;
     const service = base.match(/^game:GetService\("(\w+)"\)$/);
     if (service) {
@@ -124,14 +123,7 @@ if (cycles.length === 0) {
   console.log(`Sin ciclos de imports (${modules.size} módulos).`);
 } else {
   for (const cycle of cycles) {
-    console.log(
-      'Ciclo: ' +
-        cycle
-          .map((path) => {
-            return modules.get(path)?.file ?? path;
-          })
-          .join('\n    -> '),
-    );
+    console.log(`Ciclo: ${cycle.map((path) => modules.get(path)?.file ?? path).join('\n    -> ')}`);
   }
   process.exit(1);
 }

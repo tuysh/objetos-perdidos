@@ -99,7 +99,7 @@ Primitivas disponibles en `LowPoly` (firmas reales): `part(props, extra?)`, `tri
 
 ## Verificar
 
-1. Si no hay `node_modules`, `npm ci` (AGENTS.md §1). Luego `npm run build` (rbxtsc + rojo de los dos places) sin errores y `npm run check` sin ciclos.
+1. Si no hay `node_modules`, `npm ci` (AGENTS.md §1). Luego `npm run build` (lunarc build de los dos places) sin errores y `npm run check` sin ciclos.
 2. `npm run format` si tocaste muchos archivos.
-3. Probar en Studio: `rojo serve game.project.json --port 34881` (en un worktree, puerto libre; revisa `ss -ltn`), Play, y comprueba que huesos giran donde deben, que la forma no flota y que el servidor solo mueve la raíz. Para criaturas del juego, `_G.forceEvent(id)` ayuda a provocarlas.
+3. Probar en Studio: `lunarc serve game 34881` (en un worktree, puerto libre; revisa `ss -ltn`), Play, y comprueba que huesos giran donde deben, que la forma no flota y que el servidor solo mueve la raíz. Para criaturas del juego, `_G.forceEvent(id)` ayuda a provocarlas.
 4. En el resumen final di qué se pudo probar (casi nada fuera de Studio) y qué no.

@@ -1,0 +1,86 @@
+[project]
+name = "objetos-perdidos"
+language = "typescript"
+tsconfig = "tsconfig.json"
+
+# Este árbol reúne las rutas de ambos lugares solo para resolver imports.
+[compiler]
+rojo = "default.project.json"
+
+[rojo]
+parallel = true
+
+[rojo.lobby]
+project = "lobby.project.json"
+output = "lobby.rbxlx"
+port = 34872
+
+[rojo.game]
+project = "game.project.json"
+output = "game.rbxlx"
+port = 34873
+
+# Arranque compartido y biblioteca de ejecución de TypeScript.
+[[contract.require]]
+path = ["ReplicatedFirst", "Loading"]
+class = "LocalScript"
+enabled = true
+
+[[contract.require]]
+path = ["ReplicatedStorage", "rbxts_include", "RuntimeLib"]
+class = "ModuleScript"
+
+[[contract.require]]
+path = ["ReplicatedStorage", "Common", "GameMode"]
+class = "ModuleScript"
+
+[[contract.require]]
+place = "lobby"
+path = ["ServerScriptService", "Lobby", "main"]
+class = "Script"
+enabled = true
+private = true
+
+[[contract.require]]
+place = "lobby"
+path = ["StarterPlayer", "StarterPlayerScripts", "Lobby", "main"]
+class = "LocalScript"
+enabled = true
+
+[[contract.require]]
+place = "game"
+path = ["ServerScriptService", "Game", "main"]
+class = "Script"
+enabled = true
+private = true
+
+[[contract.require]]
+place = "game"
+path = ["StarterPlayer", "StarterPlayerScripts", "Game", "main"]
+class = "LocalScript"
+enabled = true
+
+# Impide empaquetar por error el árbol de unión en cualquiera de los lugares.
+[[contract.forbid]]
+place = "lobby"
+path = ["ReplicatedStorage", "Game"]
+
+[[contract.forbid]]
+place = "lobby"
+path = ["ServerScriptService", "Game"]
+
+[[contract.forbid]]
+place = "lobby"
+path = ["StarterPlayer", "StarterPlayerScripts", "Game"]
+
+[[contract.forbid]]
+place = "game"
+path = ["ReplicatedStorage", "Lobby"]
+
+[[contract.forbid]]
+place = "game"
+path = ["ServerScriptService", "Lobby"]
+
+[[contract.forbid]]
+place = "game"
+path = ["StarterPlayer", "StarterPlayerScripts", "Lobby"]

@@ -1,6 +1,6 @@
 # Objetos Perdidos · Prueba del capítulo 1
 
-Con los archivos del repositorio, ejecuta `npm ci` y `npm run build`. Abre `game.rbxlx` en Studio y pulsa **Play**. Si habías seleccionado supervivencia, antes de Play escribe `workspace:SetAttribute("StudioMode", "dream")` en la barra de comandos. La geometría se crea al arrancar el servidor. El vestíbulo usa otro archivo y los viajes entre ambos places solo funcionan en Roblox publicado.
+Con [Lunarc](../README.md#instalar-en-linux) instalado, ejecuta `npm ci` y `npm run build`. Abre `game.rbxlx` en Studio y pulsa **Play**. Si habías seleccionado supervivencia, antes de Play escribe `workspace:SetAttribute("StudioMode", "dream")` en la barra de comandos. La geometría se crea al arrancar el servidor. El vestíbulo usa otro archivo y los viajes entre ambos places solo funcionan en Roblox publicado.
 
 Para repetir un recorrido, asigna `mapId: 2` y `variant: 0` en el bloque `DREAM` de [Config.ts](../src/game/shared/Config.ts). Compila de nuevo y abre el archivo generado. Con Rojo también puedes sincronizar el place antes de pulsar Play. Para volver al sorteo, restablece las dos líneas originales con `undefined`. El plano que eligió el servidor aparece en **Output**. En esta rama, el ejemplo debe mostrar `[Dream] Mapa 002 · Vigilia`.
 
@@ -73,7 +73,7 @@ Haz una pasada por la pradera y el invernadero sin sonido. El aviso de las alas 
 
 Si falta un sonido, busca `[Dream/Audio]` en **Output**. El aviso indica el nombre, el ID y el estado que devolvió Roblox al precargarlo. Comprueba el permiso del recurso para la experiencia de prueba y repite con buena conexión. El cruce funciona aunque falle la descarga. Los [archivos e IDs del proyecto](../assets/audio/README.md) se conservan.
 
-Para comprobar las órdenes de reproducción fuera de Studio, compila con `npm run build` y ejecuta `lune run tools/test-audio`. La prueba simula el reloj y la carga de recursos. Los permisos, la acústica y la posición que se oye en cada dispositivo requieren una prueba en Roblox.
+Para comprobar las órdenes de reproducción fuera de Studio, ejecuta `lunarc test --filter audio`. La prueba simula el reloj y la carga de recursos. Los permisos, la acústica y la posición que se oye en cada dispositivo requieren una prueba en Roblox.
 
 ## En grupo y en dispositivos
 

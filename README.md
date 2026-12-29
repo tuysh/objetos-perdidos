@@ -4,7 +4,7 @@
 
 A las siete suena la alarma. Cuando te vuelves a dormir, el asfalto está bajo tus pies y las nubes quedan debajo de la carretera. En la parada hay cuatro tornillos, una sombra y ningún lugar donde sentarse.
 
-Abre **`game.rbxlx`** en Roblox Studio y pulsa **Play**. El capítulo se construye durante la partida. También puedes elegir **Capítulo 1** en el vestíbulo de la experiencia publicada. Cada persona conserva su avatar de Roblox y juega en primera persona.
+[Compila el proyecto](#desarrollo), abre **`game.rbxlx`** en Roblox Studio y pulsa **Play**. El capítulo se construye durante la partida. También puedes elegir **Capítulo 1** en el vestíbulo de la experiencia publicada. Cada persona conserva su avatar de Roblox y juega en primera persona.
 
 La mirada acompaña las pisadas al caminar y al correr. Para mantener la cámara estable puedes activar **Reducir movimiento** en Roblox. En realidad virtual se omite el balanceo. El color y la luz cambian a lo largo del camino, desde el dormitorio cálido hasta la niebla fría de la persecución.
 
@@ -73,24 +73,67 @@ Con mando nada necesita cursor: los paneles eligen solo su primer botón y B sie
 
 ## Desarrollo
 
-Proyecto escrito en **TypeScript con [roblox-ts](https://roblox-ts.com/) 3.0.0** y empaquetado con [Rojo](https://rojo.space) 7.7.1. El código monta los escenarios a partir de datos exportados de Blender y genera la interfaz y los efectos. El estilo (dreamcore con escenarios low-poly y apariciones de detalle selectivo, paleta, fuentes, animación, sonido, mando) está en [`docs/direccion-arte.md`](docs/direccion-arte.md).
+[Lunarc](https://github.com/tuysh/lunarc) compila TypeScript con Sloptor y empaqueta los dos lugares con Rojo. [lunarc.toml](lunarc.toml) conserva los proyectos y puertos que utiliza Studio. Las fuentes de Blender quedan fuera de Rojo. El juego incluye los datos exportados para construir los escenarios durante la partida.
 
-La experiencia se divide en dos lugares de Roblox.
+| Lugar | Proyecto de Rojo | Archivo de Studio | Puerto local |
+| --- | --- | --- | --- |
+| Vestíbulo | `lobby.project.json` | `lobby.rbxlx` | 34872 |
+| Juego | `game.project.json` | `game.rbxlx` | 34873 |
 
-| Lugar | Proyecto | Contenido |
-| --- | --- | --- |
-| Vestíbulo | `lobby.project.json` | Tableros y dormitorios para grupos de 1, 2, 4 o 6 personas. |
-| Juego | `game.project.json` | Un servidor reservado ejecuta el recorrido que eligió el grupo. |
+### Instalar en Linux
+
+Usa la edición completa de Lunarc para TypeScript. La versión probada es [v0.32.0](https://github.com/tuysh/lunarc/tree/v0.32.0). Necesitas Node.js, npm y los [requisitos de compilación](https://github.com/tuysh/lunarc/blob/v0.32.0/docs/lunarc.md#preparar-el-entorno), incluidos Rust 1.100 o posterior y CMake. Si ya tienes Lunarc con Sloptor en tu PATH, pasa al segundo bloque.
 
 ```bash
-npm ci                                         # instala roblox-ts y dependencias
-npm run build                                  # compila TypeScript (out/) y construye game.rbxlx y lobby.rbxlx
-npm run watch                                  # recompila en vivo al guardar archivos .ts
-npm run check                                  # comprueba que no haya ciclos de imports en out/
-
-rojo serve lobby.project.json                  # sincroniza el lobby con Studio (puerto 34872)
-rojo serve game.project.json --port 34873      # sincroniza el juego a la vez, en otro puerto
+git clone --branch v0.32.0 --depth 1 https://github.com/tuysh/lunarc.git "$HOME/.local/share/lunarc"
+"$HOME/.local/share/lunarc/lunarc" setup --check
+"$HOME/.local/share/lunarc/lunarc" setup --link
+export PATH="$HOME/.local/bin:$PATH"
 ```
+
+Desde la raíz del juego ejecuta lo siguiente. El lanzador incluye Rojo y Lune.
+
+```bash
+npm ci
+lunarc doctor
+npm test
+```
+
+`npm test` genera ambos archivos de Studio, comprueba ciclos de imports y ejecuta las pruebas de [tests/](tests/). `lunarc verify` también comprueba los tipos, la sintaxis de los scripts empaquetados y las reglas de aislamiento. Usa lugares temporales y deja intactos los archivos de Studio.
+
+| Tarea | Comando |
+| --- | --- |
+| Compilar y sincronizar ambos lugares con un solo compilador | `lunarc dev --build` |
+| Sincronizar solo el juego en un puerto libre del worktree | `lunarc dev game 34881 --build` |
+| Generar ambos lugares o solo uno | `npm run build` o `lunarc build lobby` |
+| Compilar a Luau una vez o al guardar | `npm run compile` o `npm run watch` |
+| Revisar tipos y revisar ciclos después de compilar | `npm run typecheck` y `npm run check` |
+| Probar los mapas o el capítulo | `npm run test:world` o `npm run test:chapter` |
+| Probar el capítulo al guardar con dev activo | `lunarc test --no-compile --watch --filter road` |
+| Localizar una línea de Output en TypeScript | `lunarc trace 'ServerScriptService.Game.main:14' --place game` |
+
+Conecta el plugin de Rojo al puerto que indica la terminal. Detén `dev` o `watch` con Ctrl+C antes de arrancar otra compilación sobre `out/`. Puedes comprobar tipos y ejecutar `lunarc test --no-compile` durante una sesión.
+
+### Skills y MCP de Lunarc
+
+Las [20 guías](.agents/skills/) del paquete completo conviven con las del juego. Las copias de Lunarc conservan su [licencia MIT](.agents/skills/LICENSE-lunarc). Revisa su estado con `lunarc skills status --pack all` y actualiza las copias intactas con `lunarc skills install --pack all --update`.
+
+Para usar **Studio en Windows por SSH**, configura en Linux un alias de OpenSSH con acceso por clave a la cuenta que abre Studio. En Studio activa **Assistant → Manage MCP Servers → Enable Studio as MCP server**. En la raíz del juego, después del build, sustituye `ALIAS_SSH` por tu alias local.
+
+```bash
+npm run mcp:setup -- ALIAS_SSH
+npm run mcp:status
+lunarc mcp test --require-tool list_roblox_studios
+npm run dev:remote
+```
+
+La configuración de Codex se genera por worktree en `.codex/config.toml`, fuera de Git. Si el archivo ya existe, el asistente imprime las entradas para integrarlas sin sobrescribirlo. Recarga Codex tras configurar el cliente. El perfil SSH queda en la configuración privada de Lunarc.
+
+- `lunarc` consulta el proyecto y las guías. `lunarc-scene` y `lunarc-scene-lobby` leen las copias locales del juego y el vestíbulo. La geometría generada durante Play solo aparece en Studio.
+- `roblox-studio` usa SSH y puede modificar el lugar abierto. Confirma la ventana con `list_roblox_studios` antes de editar.
+- `dev:remote` abre el túnel de Rojo. En Windows conecta el plugin a `127.0.0.1` y al puerto del lugar. El túnel no transfiere los archivos de Studio. Para un solo lugar usa `lunarc dev game 34881 --build --tunnel`.
+
+Consulta las guías de [Studio remoto](https://github.com/tuysh/lunarc/blob/v0.32.0/docs/studio.md) y [otros clientes MCP](https://github.com/tuysh/lunarc/blob/v0.32.0/docs/agentes.md).
 
 ### Probar en Studio
 
@@ -104,7 +147,7 @@ workspace:SetAttribute("StudioMode", "dream")
 
 Abre **`lobby.rbxlx`** para probar los cuatro cuartos y el selector. Rojo permite sincronizar cambios durante el desarrollo. El viaje entre lugares requiere que ambos estén publicados en la misma experiencia. Los identificadores se encuentran en [Places.ts](src/common/shared/Places.ts).
 
-Con [Lune](https://lune-org.github.io/docs) 0.11.2 en el PATH, **`npm test`** compila ambos lugares, revisa los ciclos de imports y ejecuta las pruebas de mapas, modos, cooperación, álbum y audio. El [recorrido de comprobación](docs/cinco-minutos-progreso.md) cubre el nuevo capítulo. Las pruebas del álbum de Vigilia se mantienen por separado.
+El [recorrido de comprobación](docs/cinco-minutos-progreso.md) cubre el capítulo actual. Las pruebas de Vigilia conservan los recorridos del álbum anterior. Consulta la [dirección de arte](docs/direccion-arte.md) para revisar imagen, sonido y controles.
 
 ### Historial
 
