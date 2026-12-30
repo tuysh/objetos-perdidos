@@ -114,13 +114,17 @@ for _,speed in {config.walk,config.run} do
 	local tick = character(false, v.zero)
 	tick(1/120,v.zero)
 	hits = 0
-	local height = 0
+	local height, jump, last = 0, 0, v.zero
 	for i=1,1200 do
 		local offset = tick(1/120,forward*(math.floor(i/4)*speed/30))
 		height = math.max(height, offset.Y)
+		if i > 120 then jump = math.max(jump, (offset - last).Magnitude) end
+		last = offset
 	end
 	assert(hits==(if speed==config.walk then 22 else 31))
 	assert(height>(if speed==config.walk then .04 else .07))
+	assert(jump < (if speed==config.walk then .007 else .014))
+	print(string.format("Muestreo a 30 Hz y cámara a 120 Hz · salto máximo a %d studs/s de %.5f studs",speed,jump))
 end
 
 -- Cambio de avatar, movimiento lateral y marcha atrás en ambos esqueletos.

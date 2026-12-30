@@ -18,6 +18,8 @@ export class Walk implements Gait {
   offset = Vector3.zero;
   private last: Vector3;
   private elapsed = 0;
+  private viewPhase = 0;
+  private viewRate = 0;
   private speed = 0;
   private forward = 0;
   private across = 0;
@@ -42,23 +44,30 @@ export class Walk implements Gait {
       this.running = 0;
       this.elapsed = 0;
       this.speed = 0;
+      this.viewPhase = this.phase;
+      this.viewRate = 0;
     } else {
+      const interval = this.elapsed;
       const moved = distance > MIN_SPEED * dt;
       if (moved || this.elapsed >= SAMPLE_GAP) {
-        this.speed = moved ? distance / this.elapsed : 0;
+        this.speed = moved ? distance / interval : 0;
         this.elapsed = 0;
       }
       const run = math.clamp((this.speed - ROAD.walk) / (ROAD.run - ROAD.walk), 0, 1);
       const pace = math.min(1, this.speed / ROAD.walk);
       if (moved) {
         const direction = this.root.CFrame.VectorToObjectSpace(flat.div(distance));
-        const blend = this.amount === 0 ? 1 : 1 - math.exp(-RESPONSE * dt);
+        const blend = this.amount === 0 ? 1 : 1 - math.exp(-RESPONSE * interval);
         this.forward += (-direction.Z - this.forward) * blend;
         this.across += (direction.X - this.across) * blend;
         // Con el stick a medio recorrido también se acorta el paso.
         const length = WALK_STEP * (0.56 + 0.44 * pace) + (RUN_STEP - WALK_STEP) * run;
         this.phase += (math.pi * distance) / length;
+        this.viewRate = (this.phase - this.viewPhase) / interval;
       }
+      // Repartir cada muestra física entre cuadros de cámara. Nunca anticipar
+      // el próximo apoyo ni alterar la fase que dispara el sonido y la pose.
+      this.viewPhase = math.min(this.phase, this.viewPhase + this.viewRate * dt);
       this.running = approach(this.running, run, RESPONSE, dt);
       this.amount = approach(this.amount, math.sqrt(pace), RESPONSE, dt);
       if (this.amount < 0.002) this.amount = 0;
@@ -81,10 +90,11 @@ export class Walk implements Gait {
     const lateral = reach * this.across * (0.46 + 0.11 * run);
     const arm = reach * this.forward * (0.33 + 0.32 * run);
     const bend = 0.2 + weight * (0.17 + 0.63 * run);
+    const viewRise = math.cos(2 * this.viewPhase - 0.32) * weight;
     this.offset = new Vector3(
-      CAMERA.side * transfer - weight * this.across * 0.024,
-      rise * (CAMERA.rise + (CAMERA.runRise - CAMERA.rise) * run),
-      CAMERA.depth * this.forward * weight * math.sin(2 * this.phase),
+      CAMERA.side * math.cos(this.viewPhase) * weight - weight * this.across * 0.024,
+      viewRise * (CAMERA.rise + (CAMERA.runRise - CAMERA.rise) * run),
+      CAMERA.depth * this.forward * weight * math.sin(2 * this.viewPhase),
     );
     return {
       hipL: swing + 0.42 * kneeL,

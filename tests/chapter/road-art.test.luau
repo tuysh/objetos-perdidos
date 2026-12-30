@@ -37,13 +37,21 @@ r.implementMethod("EncodingService","DecompressBuffer",function(_,raw,format)
  return buffer.fromstring(serde.decompress("zstd",buffer.tostring(raw)))
 end)
 
+local pbr=0
 local mode="Enabled"
+function api:CreateSurfaceAppearanceAsync(maps)
+ if mode=="ColorOnly" then error("PBR no disponible") end
+ assert(maps.ColorMap and maps.NormalMap and maps.RoughnessMap and maps.MetalnessMap)
+ pbr+=1
+ return r.Instance.new("SurfaceAppearance")
+end
 local foliages,shaded,panels=0,0,0
 local dropPanel=false
 local made,images,released,alive,total,peak=0,0,0,0,0,0
 function api:CreateEditableImage(opts)
- assert(opts.Size.X==640 or opts.Size.X==320 or opts.Size.X==512 or opts.Size.X==1024 or opts.Size.X==384 or opts.Size.X==768)
+ assert(opts.Size.X==900 or opts.Size.X==1 or opts.Size.X==256 or opts.Size.X==640 or opts.Size.X==320 or opts.Size.X==512 or opts.Size.X==1024 or opts.Size.X==384 or opts.Size.X==768)
  if mode=="Disabled" then error("Imagen desactivada") end
+ if mode=="NoColor" and opts.Size.X==512 then return nil end
  if opts.Size.Y==1024 then
   if mode=="ImageDenied" then return nil end
   foliages+=1
@@ -53,10 +61,22 @@ function api:CreateEditableImage(opts)
  if mode=="Limited" and images==3 then return nil end
  return {WritePixelsBuffer=function(obj,origin,size,pixels)
   assert(origin==r.Vector2.zero and size.Y==opts.Size.Y and buffer.len(pixels)==size.X*size.Y*4)
-  if size.X==384 or size.X==768 or size.Y==256 or size.Y==384 then
+  if size.X==384 or size.X==768 or (size.X==1024 and size.Y==256) or size.Y==384 then
    assert(buffer.readu8(pixels,3)==0)
   else
    assert(buffer.readu8(pixels,3)==255)
+  end
+  if size.X==900 then
+   assert(size.Y==255)
+   local function green(x,y) return buffer.readu8(pixels,4*(x+y*900)+1) end
+   local dark,light=0,0
+   for row=80,100 do
+    for col=0,20 do
+     dark+=green(380+col,row)
+     light+=green(575+col,row)
+    end
+   end
+   assert(light-dark>441*20,"La sombra de la nube debe distinguirse sobre el prado")
   end
   if size.Y==1024 then
    local low,high=255,0
@@ -239,15 +259,31 @@ for _,p in room:GetChildren() do
 end
 made,total,peak=0,0,0
 mode="Enabled"
+local function countParts(model,prefix)
+ local count=0
+ for _,p in model:GetChildren() do
+  if string.sub(p.Name,1,#prefix)==prefix and p:IsA("BasePart") then count+=1 end
+ end
+ return count
+end
+local function checkCopy(owner,name,original)
+ local skin=assert(owner:FindFirstChild("Lunarc_"..name), name)
+ assert(skin.Anchored and not skin.CanQuery and not skin.CanCollide and not skin.CanTouch)
+ assert(skin:FindFirstChildOfClass("SurfaceAppearance") and skin.TextureContent)
+ assert(original.LocalTransparencyModifier==1 and original.Size==skin.Size and original.CFrame==skin.CFrame)
+end
 local job=Detail.new()
 tick(job,true,0,pos,14)
 assert(room:FindFirstChild("Blender") and room["Edredón_plisado"].LocalTransparencyModifier==1)
 assert(room.Blender.CFrame.Position.Y>200 and world.Wake.Car:FindFirstChild("Blender"))
+checkCopy(room,"Headboard",room.Cabecera)
+assert(countParts(room,"Lunarc_Wallpaper")==2)
 local samples={{0,world.Wake.Car},{490,world.Bench},{900,world.Rest.Phone},{1195,world.Crash.Crash},
  {1490,world.First},{1660,world.Second},{2010,world.Chase.Wreck},{2290,world.Chase},{2610,world.Wall.Ladder}}
 for _,sample in samples do
  local d,target=table.unpack(sample)
  tick(job,false,d,route.road(d).Position,26)
+ if d==0 then checkCopy(target,"Hood",target.Cofre) end
  local detail=target:FindFirstChild("Blender")
  assert(detail and not detail.CanCollide and not detail.CanTouch and not detail.CanQuery,target.Name)
 end
@@ -271,13 +307,26 @@ for _,p in world.Wall:GetChildren() do
  end
 end
 assert(verge,"Falta la hierba del arcén en la llegada")
+local ladder=world.Wall.Ladder
+local atFoot=countParts(ladder,"Lunarc_Rung")
+assert(atFoot>=28 and atFoot<=32 and ladder["Peldaño"].LocalTransparencyModifier==1,tostring(atFoot))
 tick(job,false,2620,route.foot+r.Vector3.new(0,316,0),20)
+local aloft=countParts(ladder,"Lunarc_Rung")
+assert(aloft>=58 and aloft<=78 and ladder["Peldaño"].LocalTransparencyModifier==0,tostring(aloft))
+for _,part in ladder:GetChildren() do
+ if part.Name=="Lunarc_Rung" then
+  assert(math.abs(part.CFrame.Y-316)<46)
+  local tint=part.SurfaceAppearance.Color
+  assert(tint.R==tint.G and tint.G==tint.B and tint.R>=.45 and tint.R<=1)
+ end
+end
 assert(#world.Wall.Blades:GetChildren()==5)
 for _,p in world.Wall.Blades:GetChildren() do
  assert(math.abs(p.CFrame.Y-316)<42 and math.abs(p.CFrame.Z+2523)<1 and not p.CastShadow)
 end
 tick(job,false,2620,route.door,24)
-assert(#world.Wall.Blades:GetChildren()==0)
+assert(#world.Wall.Blades:GetChildren()==0 and countParts(ladder,"Lunarc_Rung")==0)
+checkCopy(world.Wall.House,"Door",world.Wall.House.Puerta)
 assert(world.Wall.House:FindFirstChild("Blender") and world.Wall.Yard:FindFirstChild("Blender"))
 assert(world.First.Asphalt.CanCollide and world.Second.Asphalt.CanCollide)
 assert(not room:FindFirstChild("Blender") and room["Edredón_plisado"].LocalTransparencyModifier==0)
@@ -301,15 +350,38 @@ for _,batch in req(client.baked.Sculptures).sculptures do
   expected+=buffer.readu16(sky.unpackPage(pages),28)
  end
 end
+-- Los 16 prototipos conservan escala, biseles y UV. Los dos coches
+-- reutilizan el respaldo en momentos distintos del recorrido.
+local finishes=req(client.baked.finishes.Catalog).finishes
+local named,anchors={},0
+for _,batch in finishes do
+ local sample=batch.finish
+ local raw=sky.unpackPage(sample.geometry)
+ local nv,nf=buffer.readu16(raw,26),buffer.readu16(raw,28)
+ local uv=33+9*nv+8*nf
+ assert(buffer.len(raw)==uv+4*nv)
+ local lo,hi=65535,0
+ for i=uv,buffer.len(raw)-2,2 do
+  local n=buffer.readu16(raw,i)
+  lo,hi=math.min(lo,n),math.max(hi,n)
+ end
+ assert(hi-lo>32768,sample.name)
+ expected+=nf
+ local size=r.Vector3.new(buffer.readf32(raw,12),buffer.readf32(raw,16),buffer.readf32(raw,20))*65534
+ local owner=world
+ for _,key in string.split(batch.path,"/") do owner=owner[if key=="Room" then "Room1" else key] end
+ for _,name in string.split(batch.hide," ") do
+  local part=assert(owner:FindFirstChild(name),batch.path.." / "..name)
+  assert(not named[part] and part:IsA("BasePart"))
+  assert((part.Size-size).Magnitude<.01,name.." dimensión "..tostring(part.Size).." vs "..tostring(size))
+  named[part]=true
+  anchors+=1
+ end
+end
+assert(anchors==450 and pbr==#finishes,tostring(anchors).." posiciones, "..tostring(pbr).." materiales")
+print("Lunarc ·",anchors,"posiciones,",pbr,"montajes PBR. Peldaños cercanos al pie y en la subida",atFoot,aloft)
 assert(total==expected and peak<total/2, tostring(total).." esperado "..expected.." máximo "..peak)
 assert(world.Wall.Cliff.LocalTransparencyModifier==0)
-local function countParts(model,prefix)
- local count=0
- for _,p in model:GetChildren() do
-  if string.sub(p.Name,1,#prefix)==prefix and p:IsA("BasePart") then count+=1 end
- end
- return count
-end
 local function printed(model,text)
  for _,item in model:GetDescendants() do
   if item:IsA("TextLabel") and item.Text==text then return true end
@@ -332,15 +404,30 @@ local far=route.foot+r.Vector3.new(290,202,160)
 local exit=route.point(0,30,2600)
 tick(job,false,1,exit,4)
 assert(not bank:FindFirstChild("Blender") and bank.Loam.LocalTransparencyModifier==0)
+for _,case in {"ColorOnly","NoColor"} do
+ mode=case
+ local created,freed=images,released
+ local session=Detail.new()
+ tick(session,true,0,pos,18)
+ if case=="NoColor" then
+  assert(not room:FindFirstChild("Lunarc_Rug") and room.Alfombra.LocalTransparencyModifier==0)
+ else
+  assert(room.Lunarc_Rug.TextureContent and not room.Lunarc_Rug:FindFirstChildOfClass("SurfaceAppearance"))
+ end
+ tick(session,false,1,exit,4)
+ assert(images-created==released-freed and room.Alfombra.LocalTransparencyModifier==0,case)
+end
 local previous=released
 mode="DropPanel"
 tick(job,false,2510,far,7)
 assert(panels==1 and released==previous+1 and not bank:FindFirstChild("Blender"))
 assert(bank.Loam:FindFirstChild("CloudShade") and bank.Loam.LocalTransparencyModifier==0)
+assert(bank.Loam.CloudShade:FindFirstChild("Meadow") and #bank.Loam.CloudShade:GetChildren()==1)
+assert(bank.Loam.CloudShade.Meadow.ImageContent and bank.Loam.CloudShade.Meadow.ImageTransparency>0)
 mode="ImageDenied"
 tick(job,false,2510,far,80)
 assert(bank:FindFirstChild("Blender") and bank.Blender.Material==r.Enum.Material.Grass)
-assert(not bank.Loam:FindFirstChild("CloudShade"))
+assert(not bank.Loam:FindFirstChild("CloudShade") and released==previous+2)
 tick(job,false,1,exit,2)
 assert(bank.Loam.LocalTransparencyModifier==0)
 print("Detalle local · cielo, reflejos, calzadas, prado, cornisa y recuperación sin permisos o memoria.",measured,"triángulos cargados en el recorrido.",simultaneous,"simultáneos sin contar instancias.")

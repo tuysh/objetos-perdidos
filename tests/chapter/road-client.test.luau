@@ -139,6 +139,26 @@ req(common.animation.Animator).startAnimator()
 req(client.RoadClient).startRoad()
 render()
 assert(last=="ready" and player.CameraMode==r.Enum.CameraMode.LockFirstPerson)
+local function fog(start,finish)
+ assert(math.abs(game.Lighting.FogStart-start)<.001 and math.abs(game.Lighting.FogEnd-finish)<.001,
+   tostring(game.Lighting.FogStart).." a "..tostring(game.Lighting.FogEnd))
+end
+fog(40,185)
+local wall=chapter.root.Wall
+local loam=wall.Bank.Loam
+assert(wall.Wall.Transparency==1 and loam.Transparency==1 and loam.CanCollide)
+assert(wall.Asphalt.Transparency==0 and wall.Asphalt.CanCollide)
+-- Una malla y una proyección llegan mientras la pared queda detrás de la nube.
+local late=part("MeshPart","Later",wall.Bank)
+late.Transparency=.25
+local shade=part("SurfaceGui","Shade",loam)
+shade.Enabled=true
+wall.DescendantAdded:Fire(late)
+wall.DescendantAdded:Fire(shade)
+assert(late.Transparency==1 and not shade.Enabled)
+wall.DescendantRemoving:Fire(late)
+assert(late.Transparency==.25)
+wall.DescendantAdded:Fire(late)
 assert(root.LocalTransparencyModifier==1)
 local function single(kind)
  local result
@@ -291,13 +311,33 @@ for _,d in {850,1150,1500,1900,2450} do
  render()
  assert((game.Workspace.Vapor:FindFirstChild("Mask")~=nil)==(d==1900))
  if d==850 then assert(color.TintColor.R>color.TintColor.B) end
+ if d<2380 then assert(wall.Wall.Transparency==1 and loam.Transparency==1) end
+ if d<=1150 then fog(26,395) elseif d==1500 then fog(34,310) elseif d==2450 then fog(56,965.5) end
  if d==1900 then
+  fog(54,360)
   assert(color.TintColor.B>color.TintColor.R and color.Saturation<0 and depth.FarIntensity==0)
  end
 end
 assert(#colorChanges==8 and color.Saturation>0)
 assert(single("ColorCorrectionEffect")==color and single("BloomEffect")==glow)
 assert(single("DepthOfFieldEffect")==depth and single("SunRaysEffect")==rays)
+-- La distancia se recalcula también entre dos actualizaciones del cielo.
+for _,d in {1350,2380,2310,2380,2450} do
+ root.Position=route.road(d).Position
+ render(1/120)
+ if d>=2380 then
+  assert(loam.Transparency==0 and late.Transparency==.25 and shade.Enabled and wall.Wall.Transparency==0)
+ else
+  assert(loam.Transparency==1 and late.Transparency==1 and not shade.Enabled)
+ end
+ if d==1350 then fog(30,352.5) elseif d==2380 then fog(0,24) elseif d==2450 then fog(56,965.5)
+ else assert(game.Lighting.FogEnd>24 and game.Lighting.FogEnd<205) end
+end
+for _,height in {308,345,450,316,2} do
+ root.Position=route.foot+r.Vector3.new(0,height,0)
+ render(1/120)
+ if height==450 then fog(40,535) elseif height==2 then fog(64,1100) else fog(0,24) end
+end
 -- Activar la vista 34 solo al salir de la nube. La cámara es local y
 -- no manda otra intención, ni desplaza al personaje en el servidor.
 local bend=route.road(2480).Position+r.Vector3.new(0,3,0)
@@ -311,6 +351,7 @@ press(keys.ButtonX)
 framed(framing.wall)
 assert(last==nil and root.Position==standing and hat.LocalTransparencyModifier==1)
 assert(depth.FarIntensity==0 and depth.NearIntensity==0 and color.TintColor.G>.98)
+fog(620,745)
 assert(game.Lighting.FogStart>=600 and not game.Workspace.Vapor:FindFirstChild("Curtain"))
 -- Comprobar los dos extremos del prado en la posición del sensor 2:3.
 for _,height in {0,450} do
@@ -328,6 +369,7 @@ framed(framing.wall)
 press(keys.ButtonX)
 assert(camera.FieldOfView==75 and camera.CameraType==r.Enum.CameraType.Custom and camera.CFrame==prior)
 assert(game.Workspace.Vapor:FindFirstChild("Curtain") and hat.LocalTransparencyModifier==0)
+fog(64,1100)
 press(keys.E)
 framed(framing.wall)
 root.Position+=r.Vector3.new(0,0,-1)

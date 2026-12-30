@@ -60,6 +60,23 @@ path = ["StarterPlayer", "StarterPlayerScripts", "Game", "main"]
 class = "LocalScript"
 enabled = true
 
+# Puntos de entrada del destino dream y catálogo de materiales del capítulo.
+[[contract.require]]
+place = "game"
+path = ["ServerScriptService", "Game", "road", "RoadServer"]
+class = "ModuleScript"
+private = true
+
+[[contract.require]]
+place = "game"
+path = ["StarterPlayer", "StarterPlayerScripts", "Game", "road", "RoadClient"]
+class = "ModuleScript"
+
+[[contract.require]]
+place = "game"
+path = ["StarterPlayer", "StarterPlayerScripts", "Game", "road", "baked", "finishes", "Catalog"]
+class = "ModuleScript"
+
 # Impide empaquetar por error el árbol de unión en cualquiera de los lugares.
 [[contract.forbid]]
 place = "lobby"

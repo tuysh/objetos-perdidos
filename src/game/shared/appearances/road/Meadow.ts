@@ -41,10 +41,14 @@ export class Meadow {
     piece.Parent = parent;
     this.patches.set(key, piece);
   }
+  clear() {
+    for (const [, old] of this.patches) old.Destroy();
+    this.patches.clear();
+    this.source = undefined;
+  }
   update(parent: Instance, source: MeshPart | undefined, d: number, p: Vector3) {
     if (source !== this.source) {
-      for (const [, old] of this.patches) old.Destroy();
-      this.patches.clear();
+      this.clear();
       this.source = source;
     }
     this.wanted.clear();

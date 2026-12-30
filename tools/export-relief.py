@@ -46,6 +46,10 @@ def selection(col, key):
                    "Pie de lámpara","Rayo","Sol","Llavero","Llave","Diente","Anilla","Tirador"):
             return "Room", "SmoothPlastic"
     elif col.startswith(("Sedán","Auto atravesado")):
+        # El GLB de Lunarc conserva la tapicería y la laca del sedán.
+        # Las cajas originales siguen disponibles si falla la reserva de imágenes.
+        if key == "Respaldo" or (key == "Cofre" and col.startswith("Sedán")):
+            return None
         if key not in ("Radio","Placa","Sol","Rayo","Parabrisas","Medallón","Ventanillas","División","Luna","Azogue"):
             return ("Wake/Car" if col.startswith("Sedán") else "Chase/Wreck"), "SmoothPlastic"
     elif col.startswith("02   /") and key=="Bionda":

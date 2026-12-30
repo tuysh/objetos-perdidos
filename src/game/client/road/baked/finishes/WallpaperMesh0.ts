@@ -1,0 +1,3 @@
+// Generado por tools/pack-finishes.py a partir de la entrega GLB de Lunarc.
+export const WallpaperMesh0 =
+  'KLUv/WS5AD0HAHKMKC6AOWkM4DmkCggUF5qPTisyIo2rFrIPwALFLVcHihzQoAz8tuJ/kiDigf9JNpkCFUs14RqGa1jbCKltBq9k8AilmtpiIPiG4RhI2wpKwlJN+IXCJ1KEsmFtL1TbifQzDEEzNvgVfjwmOOBP2OF4YID/OYrG/xduNEb44L+dnQUueM3MzVzVdZ+qvy4193XNz123bnd/bvgeKC4cJBCnEoubOCkosFgoxzAKqpcDpGCprNi4TOyRcCs6P2fuROZUlsSAAAIJDFBwJ8MFDHmUP4bwKizbYlCaLL1MqpfgRxuWaE/gCqyniiQ=';

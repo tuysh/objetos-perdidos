@@ -11,6 +11,7 @@ import { Film } from './Film';
 import { FirstPerson } from './FirstPerson';
 import { Lens } from './Lens';
 import { Mirage } from './Mirage';
+import { CROSSING, mist, Reveal } from './Mist';
 import { Reflection } from './Reflection';
 import { installDaylight } from './Resources';
 
@@ -20,6 +21,7 @@ export class Scene {
   private readonly reflection = new Reflection();
   private readonly detail = new Detail();
   private readonly sky = new Sky();
+  private readonly reveal = new Reveal();
   private readonly mirage = new Mirage();
   private readonly blur = new Instance('BlurEffect');
   private stage?: Stage;
@@ -105,8 +107,10 @@ export class Scene {
     Lighting.Brightness = inside ? 0.85 : 2.45;
     Lighting.Ambient = inside ? Color3.fromRGB(76, 64, 68) : Color3.fromRGB(100, 106, 134);
     Lighting.OutdoorAmbient = inside ? Colors.peach : Color3.fromRGB(149, 166, 193);
-    Lighting.FogStart = inside ? 40 : 165;
-    Lighting.FogEnd = inside ? 185 : 510;
+    if (inside) {
+      Lighting.FogStart = 40;
+      Lighting.FogEnd = 185;
+    }
   }
 
   private hideLocal(avatar?: Model) {
@@ -155,6 +159,7 @@ export class Scene {
       this.stage = stage;
       this.light(stage);
     }
+    this.reveal.update(d < CROSSING ? this.world?.FindFirstChild('Wall') : undefined);
     if (this.world) this.detail.update(this.world, s.slot, stage === 'Room', d, pos, now);
     this.view(s, root, now);
     if (stage === 'Rest') {
@@ -179,23 +184,13 @@ export class Scene {
       Sfx.play('step.wood', { volume: 0.14, speed: 0.86, vary: 0.16 });
       this.nextClack = now + 0.59;
     }
+    const panorama = this.lens.observing();
+    if (stage !== 'Room') mist(d, pos.Y, panorama);
     if (now > this.next) {
       this.next = now + 0.075;
       this.reflection.update(stage === 'Crash' ? this.world?.FindFirstChild('Mirror') : undefined);
-      const panorama = this.lens.observing();
       this.sky.driftAt(now, stage === 'Bridge', pos.Y, panorama);
       this.mirage.update(d > ROAD.wall - 205 && pos.Y < 318, s.cp >= 7 && pos.Y < 305, pos);
-      if (stage !== 'Room') {
-        const fog = panorama ? 0 : math.max(0, 1 - math.abs(d - (ROAD.wall - 20)) / 80);
-        const high = math.clamp((pos.Y - 276) / 32, 0, 1) * math.clamp((415 - pos.Y) / 70, 0, 1);
-        const weight = math.max(fog, high);
-        const through = math.clamp((d - ROAD.wall) / 45, 0, 1);
-        const horizon = 505 - 300 * math.clamp((d - 2050) / 210, 0, 1) + 540 * through;
-        // El porche queda a más de 550 studs de la cámara elevada.
-        // Después del banco de niebla la sombra del prado debe seguir legible.
-        Lighting.FogStart = panorama ? 620 : (138 + 365 * through) * (1 - weight);
-        Lighting.FogEnd = horizon * (1 - weight) + 24 * weight;
-      }
     }
     return stage;
   }

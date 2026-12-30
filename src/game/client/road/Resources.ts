@@ -61,11 +61,12 @@ export class Tile {
   constructor(
     private readonly side: number,
     private readonly pages: string[],
+    private readonly height = side,
   ) {}
 
   acquire() {
     if (!this.content) {
-      const [ok, texture] = pcall(() => readImage(this.side, this.pages, this.images));
+      const [ok, texture] = pcall(() => readImage(this.side, this.pages, this.images, this.height));
       if (!ok) {
         this.clear();
         return;

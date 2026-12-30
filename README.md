@@ -8,7 +8,9 @@ A las siete suena la alarma. Cuando te vuelves a dormir, el asfalto está bajo t
 
 La mirada acompaña las pisadas al caminar y al correr. Para mantener la cámara estable puedes activar **Reducir movimiento** en Roblox. En realidad virtual se omite el balanceo. El color y la luz cambian a lo largo del camino, desde el dormitorio cálido hasta la niebla fría de la persecución.
 
-Para ver el relieve de Blender, la textura del prado vertical, las nubes y los reflejos en la experiencia publicada, habilita **Allow Mesh & Image APIs** en la sección **Security** de la configuración de la experiencia. Los datos viajan dentro de `game.rbxlx`. Sin ese permiso o con memoria escasa, las piezas de Roblox mantienen el recorrido jugable. [Cómo comprobar el detalle en Studio](docs/cinco-minutos-progreso.md).
+Los materiales de primer plano se exportan desde Blender con Lunarc. Acércate a la mesa tres, a la escalera de fresno o a la puerta rosa para ver las vetas y los cantos. La neblina se abre al salir de la nube para que puedas distinguir la casa desde la curva.
+
+Para ver estos materiales, el relieve de Blender, la textura del prado vertical, las nubes y los reflejos en la experiencia publicada, habilita **Allow Mesh & Image APIs** en la sección **Security** de la configuración de la experiencia. Los datos viajan dentro de `game.rbxlx`. Sin ese permiso o con memoria escasa, las piezas de Roblox mantienen el recorrido jugable. [Cómo comprobar el detalle en Studio](docs/cinco-minutos-progreso.md).
 
 | Acción | Teclado | Mando | Táctil |
 | --- | --- | --- | --- |

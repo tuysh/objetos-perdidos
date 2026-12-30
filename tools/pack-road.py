@@ -102,6 +102,11 @@ def texture(file, side, gain):
 
 
 manifest('Undergrowth', 'export const undergrowth = '+store(texture('Blades',1024,1.8),'Foliage'))
+# La vista frontal completa solo se usa si falta memoria para la malla.
+bank = Image.open(source/'Bank.png')
+assert bank.size == (1800, 510)
+print_data = bank.resize((900, 255), Image.Resampling.BOX).convert('RGBA').tobytes()
+manifest('BankPrint', 'export const bankPrint = '+store(print_data,'GrassPrint'))
 asphalt = store(texture('Bitumen',512,2.4),'Bitumen')
 gravel = store(texture('Gravel',512,2.1),'Gravel')
 manifest('Paving', 'export const paving = { asphalt: '+asphalt+', gravel: '+gravel+' }')
