@@ -1519,6 +1519,20 @@ export const ROAD = {
   cut: 11.1,
   control: 17,
   blink: 1.2,
+  // La_parada.blend, en fotogramas salvo la espera y el alcance (no está en el anexo).
+  stop: {
+    fps: 24,
+    wait: 2.5,
+    reach: 7,
+    horn: 60,
+    hit: 72,
+    ground: 104,
+    push: 184,
+    knee: 228,
+    foot: 255,
+    stand: 302,
+    end: 336,
+  },
   // Fotogramas de El_ultimo_intento.blend y zona frente a la manija (no está en el anexo).
   car: {
     fps: 24,

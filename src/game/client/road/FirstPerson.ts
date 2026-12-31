@@ -1,5 +1,6 @@
 import { GuiService, Players, RunService, VRService, Workspace } from '@rbxts/services';
 import { setPlayerGait } from 'common/client/animation/PlayerAnimation';
+import { ROAD } from 'game/shared/Config';
 import type { Phase } from 'game/shared/road/Journey';
 import { BodyView } from './BodyView';
 import { DriverHands } from './DriverHands';
@@ -95,7 +96,7 @@ export class FirstPerson {
     return chestFade;
   }
 
-  follow(camera: Camera, root: BasePart, phase: Phase, fixed: boolean, take?: Take) {
+  follow(camera: Camera, root: BasePart, phase: Phase, fixed: boolean, take?: Take, frame?: number) {
     const player = Players.LocalPlayer;
     const arms = this.hands.update(camera, player.Character, take);
     if (player.CameraMode !== Enum.CameraMode.LockFirstPerson) {
@@ -111,6 +112,11 @@ export class FirstPerson {
       if (camera.CameraType !== Enum.CameraType.Custom) camera.CameraType = Enum.CameraType.Custom;
     }
     const onFoot = phase === 'walk' || phase === 'run' || phase === 'warning';
+    if (phase === 'bench' || phase === 'boarding' || phase === 'impact') {
+      // Al apoyarse, el pecho cruza la mirada. Conservar las manos y los pies.
+      this.view.update(player.Character, false, frame !== undefined && frame >= ROAD.stop.ground ? 1 : 0);
+      return;
+    }
     if (fixed || !onFoot || !body || body.Health <= 0 || body.Sit || VRService.VREnabled) {
       this.view.update(fixed ? player.Character : undefined, fixed, 0, arms);
       return;

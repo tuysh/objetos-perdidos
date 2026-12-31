@@ -9,6 +9,7 @@ import {
   type Shadow,
 } from 'game/shared/road/Journey';
 import { checkpoints, distance, foot, point, roomOffset } from 'game/shared/road/Route';
+import { stopAt, stopFrame } from 'game/shared/road/Stop';
 import { Remotes } from 'game/shared/Remotes';
 
 const clock = () => Workspace.GetServerTimeNow();
@@ -30,6 +31,8 @@ export class Traveler {
     readonly root: BasePart,
     readonly body: Humanoid,
     private readonly sync: () => void,
+    private readonly moveCar: (cf: CFrame) => void,
+    private readonly finishStop: () => void,
   ) {
     this.body.WalkSpeed = ROAD.walk;
     this.body.JumpPower = 0;
@@ -104,6 +107,7 @@ export class Traveler {
     this.body.WalkSpeed = ROAD.walk;
     s.phase = 'walk';
     s.introAt = undefined;
+    s.stopAt = undefined;
     const dest = checkpoints[s.cp];
     this.place(new CFrame(dest.add(new Vector3(0, 3.6, 0))));
     if (s.cp === 6) {
@@ -217,19 +221,50 @@ export class Traveler {
   }
 
   sit() {
+    this.group.passenger = { id: this.player.UserId };
     this.state.phase = 'bench';
-    this.place(CFrame.lookAt(point(49.8, 456, 3.65), point(20, 470, 3.65)), true);
+    this.state.stopAt = clock();
+    this.body.AutoRotate = false;
     this.body.Sit = true;
-    if (this.seen.has('route')) this.once('bus');
-    else this.once('route');
+    this.place(stopAt(0).origin, true);
     this.sync();
   }
 
-  rise() {
-    this.body.Sit = false;
-    this.state.phase = 'walk';
-    this.place(CFrame.lookAt(point(46, 458, 4), point(23, 526, 4)));
+  closeEyes() {
+    const s = this.state;
+    if (s.phase !== 'bench' || s.stopAt === undefined || clock() - s.stopAt < ROAD.stop.wait) return;
+    s.phase = 'boarding';
+    s.stopAt = clock();
     this.send();
+  }
+
+  advance() {
+    const s = this.state;
+    const passenger = this.group.passenger;
+    if (passenger?.id !== this.player.UserId || s.phase !== 'boarding' || s.stopAt === undefined) return;
+    if (clock() - s.stopAt < ROAD.blink - ROAD.grace) return;
+    s.phase = 'impact';
+    s.stopAt = clock();
+    passenger.start = s.stopAt;
+    this.body.Sit = false;
+    this.sync();
+  }
+
+  private impact(frame: number) {
+    const take = stopAt(frame);
+    if (frame < ROAD.stop.end) {
+      this.moveCar(take.vehicle);
+      this.place(take.origin, true);
+      return;
+    }
+    this.state.phase = 'walk';
+    this.state.stopAt = undefined;
+    this.body.AutoRotate = true;
+    const height =
+      this.body.RigType === Enum.HumanoidRigType.R6 ? 3 : this.body.HipHeight + this.root.Size.Y / 2;
+    this.place(take.origin.add(new Vector3(0, height - take.origin.Y + 0.05, 0)));
+    this.finishStop();
+    this.send('route');
   }
 
   private chase() {
@@ -300,12 +335,12 @@ export class Traveler {
         });
         return;
       }
-      if (d >= 475 && d <= 513) this.once('spring');
       if (d > ROAD.exitDistance) {
         if (!this.group.route || p.X > ROAD.exitX) {
           this.transition('cloud', () => {
             this.place(CFrame.lookAt(point(38, 460, 3.6), point(51, 455, 3.6)));
-            this.once('loop');
+            if (this.group.route) this.send('route');
+            else this.once('loop');
           });
           return;
         }
@@ -349,6 +384,7 @@ export class Traveler {
     const now = clock(),
       s = this.state;
     if (s.phase === 'bed' || s.phase === 'waking') return this.intro(now);
+    if (s.phase === 'impact' && s.stopAt !== undefined) return this.impact(stopFrame(s.stopAt, now));
     const frame = carFrame(s, now);
     if (frame !== undefined) return this.drive(now, frame);
     if (s.phase === 'climb') {

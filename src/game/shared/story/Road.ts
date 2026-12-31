@@ -7,7 +7,11 @@ export const signs: Record<string, string> = {
 export const lines = {
   sleep: 'Cinco minutos más.',
   engine: 'Ándale… otra vez.',
-  loop: 'Hasta dejé mi lugar apartado.',
+  loop: 'Otra vez la misma parada. Voy a esperar sentado.',
+  wait: 'Espera el autobús.',
+  shut: 'Cierra los ojos para subir al autobús.',
+  board: 'Avanza con los ojos cerrados para subir al autobús.',
+  closeEyes: 'Cerrar los ojos',
   crash: 'Se siguió de frente…',
   phone: 'Lo dejé donde comimos.',
   soda: 'Solo acepta monedas de 1999.',
@@ -32,7 +36,7 @@ export const lines = {
 export const actions = {
   engine: 'Subirme al carro',
   sit: 'Sentarme',
-  rise: 'Levantarme',
+  advance: 'Avanzar',
   phone: 'Contestar',
   soda: 'Pulsar',
   slip: 'Leer el recibo',

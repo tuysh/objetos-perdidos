@@ -19,8 +19,64 @@ export class Audio {
   private active = false;
   private ended = false;
   private next = 0;
+  private lastFrame = -1;
+  private readonly horn: Sound[] = [];
+  private ringing?: Sound;
 
-  update(stage: Stage, s: Personal, pos: Vector3) {
+  private silenceHorn() {
+    for (const sound of this.horn) sound.Destroy();
+    this.horn.clear();
+  }
+
+  private crossing(f?: number) {
+    const c = ROAD.stop;
+    if (f === undefined) {
+      if (this.lastFrame < 0) return;
+      this.lastFrame = -1;
+      this.silenceHorn();
+      this.ringing?.Destroy();
+      this.ringing = undefined;
+      fade(this.wind, 0.29, 0.6);
+      if (this.music) fade(this.music, 0.28);
+      return;
+    }
+    const previous = this.lastFrame;
+    const crossed = (cue: number) => previous < cue && f >= cue;
+    this.lastFrame = f;
+    for (const step of [25, 35, 45, 55, 65]) {
+      if (crossed(step) && f - step < 5) Sfx.play('step.tile', { volume: 0.26 });
+    }
+    // El zumbido del atlas contiene una fundamental de 100 Hz.
+    if (crossed(c.horn) && f < c.hit) {
+      for (const speed of [4.05, 5.1])
+        this.horn.push(Sfx.loop('amb.hum', SoundService, { speed, volume: 0.28 }));
+    }
+    if (crossed(c.hit)) {
+      this.silenceHorn();
+      if (f < c.ground) {
+        Sfx.play('hammer', { speed: 0.56, volume: 0.74 });
+        Sfx.play('dig.hit', { speed: 0.72, volume: 0.62 });
+      }
+      fade(this.wind, 0.035, 0.18);
+      if (this.music) fade(this.music, 0.02, 0.18);
+    }
+    if (crossed(c.ground)) {
+      if (f - c.ground < 8) Sfx.play('dig.hit', { speed: 0.64, volume: 0.58 });
+      this.ringing = Sfx.loop('amb.hum', SoundService, { speed: 12, volume: 0 });
+    }
+    if (this.ringing) {
+      const decay = math.clamp((c.stand - f) / (c.stand - c.ground), 0, 1);
+      this.ringing.Volume = 0.058 * decay * math.min(1, (f - c.ground) / 5);
+      this.ringing.PlaybackSpeed = 11.8 + 0.45 * decay;
+      this.wind.Volume = 0.035 + 0.255 * (1 - decay);
+    }
+    for (const contact of [c.push, c.knee, c.foot, c.stand]) {
+      if (crossed(contact) && f - contact < 5)
+        Sfx.play(contact < c.foot ? 'dig.hit' : 'step.tile', { speed: 0.82, volume: 0.16 });
+    }
+  }
+
+  update(stage: Stage, s: Personal, pos: Vector3, frame?: number) {
     // El clic coincide con el contacto aunque la confirmación llegue más tarde.
     if (this.alarm && s.introAt !== undefined) {
       const elapsed = Workspace.GetServerTimeNow() - s.introAt;
@@ -34,6 +90,7 @@ export class Audio {
       this.alarm = undefined;
     }
     if (this.ended) return;
+    this.crossing(frame);
     if (s.phase === 'done') {
       this.ended = true;
       this.fan.Stop();
@@ -95,7 +152,6 @@ export class Audio {
     }
     if (id === 'ring')
       Sfx.at(point(-56, 878, 5), 'phone.ring', { looped: false, minDistance: 66, maxDistance: 140 });
-    if (id === 'spring') Sfx.at(point(50, 455, 1), 'door.open', { speed: 1.66, minDistance: 18 });
     if (id === 'splash') task.delay(1.8, () => Sfx.at(point(-9, 1135, -18), 'splash', { minDistance: 23 }));
     if (id === 'joint') {
       for (const side of [-1, 1])
@@ -107,6 +163,6 @@ export class Audio {
     if (id === 'stamp' || id === 'warning' || id === 'mirror')
       Sfx.play('hammer', { speed: id === 'warning' ? 0.45 : 1, volume: 0.48 });
     if (id === 'caught') Sfx.play('static', { volume: 0.32 });
-    if (id === 'plane' || id === 'bus') Sfx.play('ui.page', { speed: 0.55 });
+    if (id === 'plane') Sfx.play('ui.page', { speed: 0.55 });
   }
 }

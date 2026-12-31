@@ -4,13 +4,12 @@ import { Workspace } from '@rbxts/services';
 import { Colors } from 'common/shared/Theme';
 import { LoopMist } from './LoopMist';
 import { point } from 'game/shared/road/Route';
-import { assemble, block, model } from './Parts';
+import { block, model } from './Parts';
 
 export class Sky {
   private readonly group = model(undefined, 'Vapor');
   readonly loop = new LoopMist(this.group);
   private field?: CloudField;
-  private readonly reflection = model(undefined, 'Reflection');
   private readonly cut: Redaction;
   private readonly moon = block(
     undefined,
@@ -21,11 +20,8 @@ export class Sky {
     false,
     Enum.Material.Neon,
   );
-  private readonly bus = assemble(undefined, 'Bus');
-  private readonly busStart = this.bus.GetPivot();
   private plane?: Model;
   private started = 0;
-  private busAt = -100;
 
   constructor(layer: ScreenGui) {
     this.cut = new Redaction(layer);
@@ -35,27 +31,6 @@ export class Sky {
     this.moon.Shape = Enum.PartType.Ball;
     this.moon.Transparency = 0.07;
     this.moon.CastShadow = false;
-    const shell = this.bus.FindFirstChild('Autobús_•_casco') as Part;
-    for (let i = -3; i <= 3; i++) {
-      block(
-        this.bus,
-        'Window',
-        shell.CFrame.mul(new CFrame(0, 1.3, i * 4.45)),
-        new Vector3(8.82, 4.2, 4.12),
-        Colors.night,
-      );
-    }
-    for (let i = -2; i <= 2; i++) {
-      const glass = block(
-        this.reflection,
-        'Pane',
-        new CFrame(i * 1.6, 0, 0),
-        new Vector3(1.44, 1.13, 0.025),
-        Colors.night,
-      );
-      glass.Transparency = 0.48;
-      glass.CastShadow = false;
-    }
     this.figure();
     this.group.Parent = Workspace;
   }
@@ -82,7 +57,6 @@ export class Sky {
   }
 
   event(id: string) {
-    if (id === 'bus') this.busAt = os.clock();
     if (id === 'plane') {
       this.started = os.clock();
       this.plane = model(this.group, 'Airplane');
@@ -101,16 +75,6 @@ export class Sky {
 
   driftAt(t: number, bridge: boolean) {
     if (bridge !== (this.moon.Parent !== undefined)) this.moon.Parent = bridge ? this.group : undefined;
-    const pass = t - this.busAt;
-    if (pass < 2.4) {
-      const pane = new CFrame(point(53.64, 454.124, 7.09)).mul(CFrame.Angles(0, math.rad(-115.797), 0));
-      this.reflection.PivotTo(pane.mul(new CFrame((pass - 1.2) * 5.5, 0, 0.098)));
-      if (!this.reflection.Parent) this.reflection.Parent = this.group;
-    } else if (this.reflection.Parent) this.reflection.Parent = undefined;
-    if (pass < 8) {
-      if (!this.bus.Parent) this.bus.Parent = this.group;
-      this.bus.PivotTo(this.busStart.add(point(0, (pass - 4) * 23, -4)));
-    } else if (this.bus.Parent) this.bus.Parent = undefined;
     if (this.plane) {
       const age = t - this.started;
       this.plane.PivotTo(

@@ -141,7 +141,7 @@ function contact(group: Model, chassis: CFrame) {
 }
 
 function detail(p: Part) {
-  if (p.Name === 'Plano_de_rutas' || p.Name === 'Plano_de_rutas.001') {
+  if (p.Name === 'Plano_de_rutas.001') {
     // Unir las cuatro paradas sin tapar sus centros blancos.
     for (const [x, y, w, angle] of [
       [-1.12, 0.19, 1.22, 0],
@@ -157,10 +157,6 @@ function detail(p: Part) {
       );
     }
     return;
-  }
-  if (p.Name.sub(1, 20) === 'Tornillo_de_la_banca') {
-    p.Material = Enum.Material.Neon;
-    p.Color = Colors.butter;
   }
   if (p.Name === 'Mosquitero') {
     // El alambre de Blender mide menos de un píxel desde el camino.

@@ -85,8 +85,7 @@ const interactive = new Set(['Recibo', 'Sello', 'Mango', 'Contact']);
 
 const tablePieces = new Set(['Caballete', 'Banco', 'Travesaño', 'Mesa', 'Alambre', 'Número']);
 
-// El dibujo del plano, la sombra de la banca y el sello móvil
-// pertenecen al juego. Las formas sólidas siguen siendo las del recorrido.
+// Las colisiones y el sello móvil se conservan al instalar las mallas.
 export function landmark(parent: Model | undefined, name: keyof typeof counts) {
   const group = assemble(undefined, name);
   // Mesas_de_picnic.fbx incluye el barco, que debe faltar hasta el parpadeo.
@@ -105,12 +104,7 @@ export function landmark(parent: Model | undefined, name: keyof typeof counts) {
       )
         continue;
       if (name === 'Tables' && tablePieces.has(p.Name.split('.')[0])) continue;
-      if (
-        name === 'Stop' &&
-        (p.Name.match('^Tornillo_de_la_banca')[0] || p.Name.match('^Sombra_de_banca')[0])
-      )
-        continue;
-      if (p.CanCollide || p.Name === 'Plano_de_rutas') hide(p);
+      if (p.CanCollide) hide(p);
       else p.Destroy();
     }
     if (attached) attached.Parent = visual;

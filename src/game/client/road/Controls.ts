@@ -1,4 +1,4 @@
-import { Players, TweenService, UserInputService } from '@rbxts/services';
+import { Players, TweenService, UserInputService, Workspace } from '@rbxts/services';
 import { inputMode } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
@@ -57,6 +57,8 @@ export class Controls {
   private readonly buttons: TextButton[] = [];
   private readonly bindings: (Intent | 'panorama' | undefined)[] = [];
   private opening = false;
+  private atStop = false;
+  private sealed = false;
   private canBlink = false;
   private canRestore = false;
   private serverBlink = false;
@@ -105,10 +107,19 @@ export class Controls {
   start() {
     UserInputService.InputBegan.Connect((input, processed) => {
       if (processed) return;
+      if (input.KeyCode === Enum.KeyCode.W && this.bindings[0] === 'advance') return this.press(0, input);
       if (input.KeyCode === Enum.KeyCode.LeftShift && this.bindings[0] === 'sprint')
         return this.press(0, input);
       const idx = math.max(keys.indexOf(input.KeyCode), pads.indexOf(input.KeyCode));
       if (idx >= 0) this.press(idx, input);
+    });
+    UserInputService.InputChanged.Connect((input) => {
+      if (
+        this.bindings[0] === 'advance' &&
+        input.KeyCode === Enum.KeyCode.Thumbstick1 &&
+        input.Position.Y > 0.55
+      )
+        this.press(0, input);
     });
     UserInputService.InputEnded.Connect((input) => {
       if (
@@ -125,6 +136,10 @@ export class Controls {
     if (this.lens.intro || os.clock() < this.blockUntil || this.serverBlink) return;
     const op = this.bindings[i] ?? (i === 2 && this.canBlink ? 'close' : undefined);
     if (!op) return;
+    if (this.atStop) {
+      if (op === 'close' || op === 'advance') Remotes.RoadIntent.fireServer(op);
+      return;
+    }
     if (op === 'panorama') return this.lens.observe();
     if (op === 'close' || op === 'tap') {
       if (this.closedAt !== undefined) return;
@@ -132,7 +147,7 @@ export class Controls {
       this.closedAt = os.clock();
       this.input = this.automatic ? undefined : input;
       this.lids.close(this.closedAt);
-      // En la banca, la carrera y la escalera solo cambia la vista.
+      // En la carrera y la escalera solo cambia la vista.
       this.serverBlink = this.canRestore;
       if (!this.serverBlink) return;
     }
@@ -140,6 +155,7 @@ export class Controls {
   }
 
   private release(cancel: boolean) {
+    if (this.sealed) return;
     if (cancel && !this.lens.intro) this.lids.reset();
     if (this.closedAt === undefined) return;
     const now = os.clock();
@@ -206,7 +222,7 @@ export class Controls {
     }
   }
 
-  update(message: Message, pos: Vector3, now: number) {
+  update(message: Message, pos: Vector3, now: number, frame?: number) {
     const s = message.self;
     const intro = this.lens.intro;
     if (intro) {
@@ -219,6 +235,23 @@ export class Controls {
       this.veil.BackgroundTransparency = 1;
     }
     if (!this.opening && s.phase !== 'done' && s.cp >= 0) this.reveal();
+    const atStop = s.phase === 'bench' || s.phase === 'boarding' || s.phase === 'impact';
+    if (this.atStop !== atStop) {
+      this.atStop = atStop;
+      this.release(true);
+    }
+    const elapsed = Workspace.GetServerTimeNow() - (s.stopAt ?? 0);
+    const waiting = s.phase === 'bench' && elapsed < ROAD.stop.wait;
+    const sealed = s.phase === 'boarding' || (s.phase === 'impact' && (frame ?? 0) < ROAD.stop.hit);
+    if (sealed !== this.sealed) {
+      this.sealed = sealed;
+      if (sealed) this.lids.close(now);
+      else if (s.phase === 'impact') this.lids.reset();
+      else this.lids.release(now);
+    }
+    if (s.phase === 'bench') this.say(waiting ? lines.wait : lines.shut);
+    if (s.phase === 'boarding') this.say(lines.board);
+    if (s.phase === 'impact') this.caption.Text = '';
     const viewing = this.lens.observing();
     const ready = now >= this.blockUntil;
     const [first, second] = options(pos, s, message.shared);
@@ -228,12 +261,13 @@ export class Controls {
     const key = this.canRestore ? missing(pos, message.shared) : undefined;
     const shadow = key !== undefined && (key !== 'Sun' || s.phase === 'keys');
     const touch = inputMode() === 'touch';
-    this.canBlink = !intro && s.phase !== 'bed' && s.phase !== 'waking' && s.phase !== 'done';
+    this.canBlink = !atStop && !intro && s.phase !== 'bed' && s.phase !== 'waking' && s.phase !== 'done';
     const atCar = s.phase === 'car' || s.phase === 'ignition' || (s.phase === 'walk' && besideDriver(pos));
     const blinking = this.canBlink && (shadow || (touch && !atCar));
     this.bindings[0] = first ?? (this.lens.canObserve(s, pos) ? 'panorama' : undefined);
+    if (s.phase === 'boarding' && elapsed < ROAD.blink) this.bindings[0] = undefined;
     this.bindings[1] = second;
-    this.bindings[2] = blinking ? 'close' : undefined;
+    this.bindings[2] = (s.phase === 'bench' && !waiting) || blinking ? 'close' : undefined;
     this.bindings[3] = shadow ? 'tap' : undefined;
     this.bindings[4] = canJoin(s, message.shared) ? 'join' : undefined;
     if (this.closedAt !== undefined && (!this.canBlink || (this.serverBlink && !this.canRestore)))
@@ -241,6 +275,7 @@ export class Controls {
     const complete = this.closedAt !== undefined && now - this.closedAt >= ROAD.blink;
     if (this.automatic && complete) this.release(false);
     if (intro) this.lids.reset(intro.aperture);
+    else if (sealed && (s.phase === 'impact' || elapsed >= 0.2)) this.lids.hold(now);
     else this.lids.update(now);
     if (now > this.hideAt) this.caption.Text = '';
     for (let i = 0; i < 5; i++) {
@@ -251,11 +286,13 @@ export class Controls {
       const prefix = touch ? '' : (inputMode() === 'gamepad' ? padText[i] : keys[i].Name) + '   ';
       const label =
         op === 'close'
-          ? !shadow
-            ? lines.quickBlink
-            : complete
-              ? lines.release
-              : lines.blink
+          ? atStop
+            ? lines.closeEyes
+            : !shadow
+              ? lines.quickBlink
+              : complete
+                ? lines.release
+                : lines.blink
           : op === 'tap'
             ? lines.tap
             : op === 'join'

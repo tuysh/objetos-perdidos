@@ -10,12 +10,14 @@ export type Phase =
   | 'keys'
   | 'ignition'
   | 'bench'
+  | 'boarding'
+  | 'impact'
   | 'warning'
   | 'run'
   | 'climb'
   | 'pause'
   | 'done';
-export type Shadow = 'Sun' | 'Bench' | 'Boat' | 'Mirror' | 'First' | 'Second';
+export type Shadow = 'Sun' | 'Boat' | 'Mirror' | 'First' | 'Second';
 export type Intent = Action | 'ready' | 'close' | 'open' | 'cancel' | 'tap' | 'join';
 export type Effect =
   | Line
@@ -23,13 +25,11 @@ export type Effect =
   | 'fall'
   | 'caught'
   | 'alarm'
-  | 'bus'
   | 'plane'
   | 'ring'
   | 'splash'
   | 'motor'
-  | 'joint'
-  | 'spring';
+  | 'joint';
 export interface Driver {
   id: number;
   origin: CFrame;
@@ -39,6 +39,7 @@ export interface Driver {
 }
 export interface Shared {
   driver?: Driver;
+  passenger?: { id: number; start?: number };
   engine: boolean;
   route: boolean;
   stamp: boolean;
@@ -52,6 +53,7 @@ export interface Personal {
   quiet: boolean;
   // Hora del servidor correspondiente al fotograma cero de la toma.
   introAt?: number;
+  stopAt?: number;
   cp: number;
   fails: number;
   help: boolean;
@@ -85,7 +87,6 @@ export function newPlayer(slot: number): Personal {
 
 export const shadows: Record<Shadow, Vector3> = {
   Sun: point(6.58, 25.85, 3.4),
-  Bench: point(50, 455, 1),
   Boat: point(15.19, 887.64, 3.8),
   Mirror: point(-20, 1159.34, 0),
   First: road(1486).Position,
@@ -121,7 +122,7 @@ export function carFrame(s: Personal | Driver, now: number) {
 // El servidor vuelve a calcular la misma lista que se muestra junto a los controles.
 export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   const near = (p: Vector3, r = ROAD.radius) => pos.sub(p).Magnitude <= r;
-  if (s.phase === 'bench') return ['rise'];
+  if (s.phase === 'boarding') return ['advance'];
   if (s.phase === 'climb') return ['pause'];
   if (s.phase === 'pause') return ['resume'];
   if (s.phase === 'done') return ['lobby'];
@@ -132,7 +133,15 @@ export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   }
   if (s.phase !== 'walk') return [];
   if (!s.entered && !group.driver && besideDriver(pos)) return ['engine'];
-  if (group.restored.Bench && near(shadows.Bench, 10)) return ['sit'];
+  if (
+    s.cp === 0 &&
+    group.engine &&
+    !group.route &&
+    !group.passenger &&
+    near(point(50, 456, 2.66), ROAD.stop.reach) &&
+    pos.X < 52
+  )
+    return ['sit'];
   if (near(point(-56, 878, 5)) && !s.answered) return ['phone'];
   if (near(point(-5, 889, 4), 6)) return ['soda'];
   if (near(point(-19.5, 889, 4.5)) && !group.stamp) return group.restored.Boat ? ['stamp', 'slip'] : ['slip'];

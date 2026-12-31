@@ -28,6 +28,7 @@ class Session {
     Players.PlayerAdded.Connect((p) => this.join(p));
     Players.PlayerRemoving.Connect((p) => {
       this.people.delete(p);
+      this.releaseStop(p);
       if (this.group.driver?.id === p.UserId) {
         this.group.driver = undefined;
         this.broadcast();
@@ -63,6 +64,7 @@ class Session {
     if (p.Parent !== Players) return;
     const ready = this.people.get(p)?.ready;
     this.people.delete(p);
+    this.releaseStop(p);
     const [ok] = pcall(() => p.LoadCharacterAsync());
     if (p.Parent !== Players) return;
     const avatar = p.Character;
@@ -79,9 +81,29 @@ class Session {
     avatar.DescendantAdded.Connect(assign);
     for (const obj of avatar.GetDescendants()) assign(obj);
     body.Died.Once(retry);
-    const traveler = new Traveler(p, state, this.group, root, body, () => this.broadcast());
+    const traveler = new Traveler(
+      p,
+      state,
+      this.group,
+      root,
+      body,
+      () => this.broadcast(),
+      (cf) => this.map.moveTraffic(cf),
+      () => {
+        this.map.openRoute();
+        this.group.route = true;
+        this.releaseStop(p);
+      },
+    );
     this.people.set(p, traveler);
     if (ready) traveler.start();
+  }
+
+  private releaseStop(p: Player) {
+    if (this.group.passenger?.id !== p.UserId) return;
+    this.map.clearTraffic();
+    this.group.passenger = undefined;
+    this.broadcast();
   }
 
   private broadcast() {
@@ -125,6 +147,7 @@ class Session {
     if (!t.canAct()) return;
     const s = t.state;
     const pos = t.root.Position;
+    if (op === 'close' && s.phase === 'bench') return t.closeEyes();
     if (op === 'close' || op === 'tap') {
       if ((s.phase !== 'walk' && s.phase !== 'keys') || t.closed) return;
       const key = missing(pos, this.group);
@@ -157,11 +180,11 @@ class Session {
       case 'engine':
         return t.enterCar();
       case 'sit':
-        if (!this.group.route) this.map.openRoute();
-        this.group.route = true;
         return t.sit();
-      case 'rise':
-        return t.rise();
+      case 'advance':
+        t.advance();
+        if (s.phase === 'impact') this.map.traffic();
+        return;
       case 'phone':
         s.answered = true;
         t.send('phone');

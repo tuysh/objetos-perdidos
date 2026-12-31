@@ -330,7 +330,7 @@ local chapter=art.RoadWorld.new()
 chapter:build().Parent=game.Workspace
 local world=chapter.root
 local room=art.bedroom(world,1)
-for _,id in {"First","Second","Bench"} do chapter:restore(id) end
+for _,id in {"First","Second"} do chapter:restore(id) end
 for _,p in world:GetDescendants() do
  if p:IsA("BasePart") then p.LocalTransparencyModifier=0 end
 end
@@ -622,7 +622,7 @@ local imported=art.RoadWorld.new()
 world=imported:build()
 world.Parent=game.Workspace
 local bedroom=art.bedroom(world,1)
-for _,id in {"First","Second","Bench"} do imported:restore(id) end
+for _,id in {"First","Second"} do imported:restore(id) end
 for _,p in world:GetDescendants() do
  if p:IsA("BasePart") then p.LocalTransparencyModifier=0 end
 end

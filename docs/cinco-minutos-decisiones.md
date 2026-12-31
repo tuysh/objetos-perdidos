@@ -8,7 +8,7 @@ La cámara es personal y en primera persona. El vestíbulo y el juego cargan la 
 
 ## Primera persona y fotografía
 
-[FirstPerson](../src/game/client/road/FirstPerson.ts) mantiene la cámara ligada al avatar local. Al reaparecer recupera la primera persona y la altura propia del personaje. [Lens](../src/game/client/road/Lens.ts) coordina la toma de Despertar y los planos de la banca y el prado. La marcha conserva el campo de visión. El cabeceo y la inclinación se aplican a la cámara y a su foco después del control de Roblox. Antes de leer el siguiente movimiento se recupera la mirada original. El ajuste de movimiento reducido de Roblox y la realidad virtual desactivan el balanceo sin silenciar las pisadas.
+[FirstPerson](../src/game/client/road/FirstPerson.ts) mantiene la cámara ligada al avatar local. Al reaparecer recupera la primera persona y la altura propia del personaje. [Lens](../src/game/client/road/Lens.ts) coordina la toma de Despertar y la mirada desde el asiento y la vista del prado. La marcha conserva el campo de visión. El cabeceo y la inclinación se aplican a la cámara y a su foco después del control de Roblox. Antes de leer el siguiente movimiento se recupera la mirada original. El ajuste de movimiento reducido de Roblox y la realidad virtual desactivan el balanceo sin silenciar las pisadas.
 
 [BodyView](../src/game/client/road/BodyView.ts) muestra las extremidades y la ropa del avatar local al caminar. Oculta la cabeza y los adornos que cruzarían la mirada. Al mirar hacia los pies, los ojos se adelantan según el grosor del torso. Una esfera de 0,3 studs de radio limita el avance contra las paredes y el pecho se desvanece si falta espacio. En las tomas fijas se oculta el avatar completo para que solo se vea el brazo animado cuando corresponde.
 
@@ -18,7 +18,7 @@ La cámara es personal y en primera persona. El vestíbulo y el juego cargan la 
 
 [Eyelids](../src/game/client/road/Eyelids.ts) toma la apertura y el desenfoque del último parpadeo de `Despertar.blend` (fotogramas 448 a 483). Un toque de F, LT o **Parpadear** recorre el cierre completo aunque se suelte entre dos cuadros. Mantener la pulsación prolonga el fotograma 453. Al soltar, primero se abren los ojos y después se recupera el enfoque. Con movimiento reducido o realidad virtual se conserva el gesto sin desenfoque.
 
-El gesto se puede hacer durante todo el recorrido jugable, incluso al correr, al sentarse y al subir. En el inicio manda la toma de Blender. Durante los acertijos se conserva el requisito de 1,2 segundos antes de soltar y la alternativa **Un toque**. El servidor sigue comprobando el tiempo y la posición. Perder el foco cancela el intento.
+El gesto se puede hacer durante todo el recorrido jugable, incluso al correr y al subir. En la parada, el aviso de embarque y el impacto controlan los párpados. En el inicio manda la toma de Blender. Durante los acertijos se conserva el requisito de 1,2 segundos antes de soltar y la alternativa **Un toque**. El servidor sigue comprobando el tiempo y la posición. Perder el foco cancela un parpadeo voluntario. Durante el embarque y el atropello mantiene los ojos cerrados.
 
 [Film](../src/game/client/road/Film.ts) comparte los efectos de imagen entre los ocho escenarios y cambia sus valores al cruzar de tramo. La mañana gana calidez en el descanso y se enfría en el puente y la carrera. El filtro respeta el primer plano, conserva el contraste de la sombra del prado y deja la casa rosa enfocada desde la curva. La viñeta queda debajo de los controles táctiles y los subtítulos. El grano es una muestra monocroma de 160 × 160 generada una vez por cliente. Si Roblox deniega las imágenes editables, este efecto se omite.
 
@@ -66,12 +66,12 @@ Los arcenes conservan el relieve FBX y reciben el material Grass en las copias d
 
 **Entrada en la nube.** En la recta, el vapor cruza primero la pintura y después oculta el horizonte. En los últimos 44 studs (unos 4,4 segundos a pie), el alcance de la vista baja de 505 a 5 studs. Si alguien se detiene, el viento continúa sin cerrar más la vista. Retroceder la despeja. Al abrir la salida, la izquierda conserva su visibilidad. Con movimiento reducido o en realidad virtual se detiene el desplazamiento del vapor superpuesto a la cámara. El servidor conserva los 0,48 segundos de transición. **A confirmar en móvil** quedan el contraste y el coste de las transparencias.
 
-**Lectura del cruce.** Antes de consultar el plano, la doble línea se pierde en la nube que devuelve a la banca. Tras sentarse, el rayado y los reflectores separan la línea amarilla de la izquierda. Al pasar el guardarraíl se descubre la cabina y después las mesas. El ángulo del separador coincide con el corte del servidor. Las medidas de ambientación quedan **a confirmar** con más jugadores.
+**Lectura del cruce.** Antes del atropello, la doble línea se pierde en la nube que devuelve a la banca. Cuando el pasajero recupera el equilibrio, el rayado y los reflectores separan la línea amarilla de la izquierda. Al pasar el guardarraíl se descubre la cabina y después las mesas. El ángulo del separador coincide con el corte del servidor. Las medidas de ambientación quedan **a confirmar** con más jugadores.
 
 ```text
                                         estación y mesa 3
                                       / X −40, avance 785
-banca → plano → salida amarilla izquierda
+banca → atropello → salida amarilla izquierda
                    ╲  guardarraíl en X −27, avance 747,2
                     ╲ doble línea → nube → regreso a la banca
 ```
@@ -116,7 +116,7 @@ El FBX de las mesas incluye el barco. Por eso solo se usa el techo importado y s
 
 El [exportador de detalle](../tools/export-relief.py) conserva caras, normales de esquina y colores del modelo. Separa los materiales para que cada superficie responda a la luz de Roblox. Las posiciones usan 16 bits por eje dentro de cada malla, con un máximo de 15 500 triángulos por pieza. Las coordenadas UV se proyectan en el espacio de la escena. Las dos muestras de asfalto de Blender quedan como referencia fuera de la selección de detalle, también cuando faltan plantillas. Cada sector libera su referencia al salir de la zona. En el arcén y en el jardín se reutilizan matas de avena y bromos. Los materiales de nodos, la iluminación y la densidad de la vegetación son aproximaciones en el motor de Roblox.
 
-Las vistas del contacto del coche y del plano de la banca proceden de las cámaras 6 y 9. El desplazamiento de la lente modifica la dirección de la mirada. El campo de visión vertical se ajusta al tamaño de pantalla y vuelve al valor del jugador al salir de cada toma. Los rótulos se proyectan a partir del texto, la orientación y la posición de los objetos de Blender. Los segmentos del reloj y las divisiones del tablero conservan su iluminación.
+La vista desde el asiento mira hacia el carril y deja ver el cuerpo del avatar. El desplazamiento de la lente modifica la dirección de la mirada. El campo de visión vertical se ajusta al tamaño de pantalla y vuelve al valor del jugador al salir de cada toma. Los rótulos se proyectan a partir del texto, la orientación y la posición de los objetos de Blender. Los segmentos del reloj y las divisiones del tablero conservan su iluminación.
 
 ### Acabados de Lunarc
 
@@ -136,7 +136,7 @@ La textura de 1024 × 1024 cubre una muestra de 24 studs de lado. Solo aporta el
 
 Si la textura no cabe, se mantienen los colores por vértice con el material Grass. Si falla la malla, el cliente intenta proyectar sobre LeafyGrass una copia de la pasada ortográfica con la sombra de la nube. Cuando tampoco se pueden crear imágenes, usa sombras con texturas locales de Roblox y hasta tres franjas de hojas hechas con piezas. **A confirmar** en dispositivos con poca memoria, la copia ligera usa 900 × 255 píxeles, transparencia de 0,18 e influencia de luz de 0,26. El servidor conserva las colisiones de la pared y los descansos. Las dos placas de apoyo son invisibles para que se vean los listones y el paso de la escalera.
 
-[Detail.ts](../src/game/client/road/Detail.ts) añade el detalle por proximidad. Las piezas originales siguen sosteniendo al personaje. Se ocultan localmente al completar el grupo de mallas y reaparecen cuando se libera su memoria. La habitación anticipa el primer tramo exterior. La banca y los dos vanos esperan la recuperación que controla el servidor. La carga de una malla no concede acceso a un objeto ni añade suelo.
+[Detail.ts](../src/game/client/road/Detail.ts) añade el detalle por proximidad. Las piezas originales siguen sosteniendo al personaje. Se ocultan localmente al completar el grupo de mallas y reaparecen cuando se libera su memoria. La habitación anticipa el primer tramo exterior. La banca está disponible al llegar. Los dos vanos esperan la recuperación que controla el servidor. La carga de una malla no concede acceso a un objeto ni añade suelo.
 
 El cielo sale de seis tomas de 90° en el fotograma 5, cada una de 640 × 640. El sol y las nubes lejanas de las colecciones 09a a 09d forman parte del fondo. Los volúmenes próximos se excluyen de estas caras para evitar duplicarlos. El vapor cercano se desplaza y la niebla reacciona al ascenso. La [proyección de la cornisa](../tools/bake-horizon.py) usa la óptica del portal de la cámara 34. El cielo, el porche y los bancos de vapor están a distinta profundidad. Un segundo plano prolonga el vapor fuera de la vista vertical para pantallas anchas. Cerca de la escalera se desvanece el cielo proyectado. La casa completa está a 80 studs del borde. Con las imágenes deshabilitadas se usa una cámara secundaria sobre una copia de la casa, sin añadir colisiones al mundo. Las tres vistas del espejo son imágenes de 320 × 320 preparadas en el accidente. La última muestra la línea amarilla del paso de servicio. El paso existe incluso antes de recuperar el espejo.
 
@@ -197,9 +197,36 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/ex
 npm test
 ```
 
+## La parada
+
+La carretera conserva el regreso por la nube. La banca está a la vista y el grupo comparte la salida. El servidor reserva el asiento a quien lo usa primero. Al desconectarse o reaparecer esa persona, se libera la plaza y se retira el coche. El aviso para cerrar los ojos llega tras la espera. El cierre se mantiene solo y el jugador debe dar la orden de avanzar. El jugador avanza a ciegas. Los ojos se abren de golpe cuando lo alcanza el carro y permanecen abiertos hasta que recupera el control.
+
+[La parada](../mapas/capitulo-1/01-cinco-minutos-mas/La_parada.blend) contiene el cuerpo de referencia, el sedán, las curvas, una cámara exterior para revisar los apoyos y la cámara en primera persona `Pasajero`. [El exportador](../tools/export-stop.py) entrega la posición, la orientación y la flexión de las articulaciones a [Stop.ts](../src/game/shared/road/Stop.ts). La raíz y el sedán siguen la misma trayectoria en el servidor y en los clientes. Las articulaciones se aplican a cada avatar mediante Motor6D. R6 conserva los segmentos rígidos que permite su esqueleto.
+
+Al pasajero se le ocultan la cabeza y sus accesorios. Desde el contacto con el asfalto se oculta también el pecho para dejar a la vista las manos y los pies. La mirada sigue la trayectoria de la cabeza con el giro lateral limitado. Con movimiento reducido o realidad virtual se elimina la inclinación lateral. Los demás jugadores conservan su cámara y ven el cuerpo completo.
+
+| Fotograma a 24 fps | Acción |
+| --- | --- |
+| 0–59 | El pasajero se incorpora y camina hacia el carril. |
+| 60–71 | Suena el claxon con los ojos aún cerrados. |
+| 72 | El frente del coche alcanza al pasajero. Los párpados se abren sin desenfoque y aparece el capó. |
+| 73–103 | La cadera impulsa el giro sobre el capó. El torso se retuerce y los brazos y las piernas se recogen a destiempo. La mirada sigue al coche y baja hacia el asfalto. |
+| 104–122 | El pasajero toca el asfalto y se desliza hasta quedar tendido. Al golpear el suelo se atenúa el ambiente y entra el pitido. |
+| 123–228 | El pasajero respira, busca apoyo con las palmas y cede antes del segundo esfuerzo. |
+| 229–336 | Apoya el pie derecho, transfiere el peso y endereza la espalda. Recupera el control y el grupo puede seguir la línea amarilla. |
+
+**A confirmar en Studio.** Los 7 studs de alcance, la espera de 2,5 segundos, la altura de la mirada, el ajuste de cada cuerpo y los niveles del claxon y el acúfeno. El cierre previo al avance usa los 1,2 segundos habituales. El golpe sigue una trayectoria animada, sin daño ni impulso sobre los demás. El sonido usa el zumbido de 100 Hz y los efectos de contacto ya publicados.
+
+Para actualizar las curvas, conserva los marcadores de `ROAD.stop` y ejecuta desde la raíz del proyecto
+
+```bash
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-stop.py
+npm test
+```
+
 ## Juego compartido
 
-El servidor controla la distancia, la fase, la duración del cierre de ojos, los objetos recuperados y los puntos de regreso. Los dos vanos del puente se arman con colisión antes de entrar en el mundo. El motor, el plano de la banca, el barco, la pluma y el puente persisten durante la sesión. Cualquier integrante puede entregar el barco recuperado.
+El servidor controla la distancia, la fase, la duración del cierre de ojos, los objetos recuperados y los puntos de regreso. Los dos vanos del puente se arman con colisión antes de entrar en el mundo. El motor, el desvío de la parada, el barco, la pluma y el puente persisten durante la sesión. Cualquier integrante puede entregar el barco recuperado.
 
 Los participantes pueden reunirse hasta el inicio de la persecución. A partir de ahí cada uno supera su carrera y su escalera. Una reconexión al mismo servidor conserva el progreso individual, con recuperación desde el último apoyo seguro. No se escribe en DataStore.
 

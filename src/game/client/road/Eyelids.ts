@@ -97,6 +97,13 @@ export class Eyelids {
     this.fromBlur = this.blur.Size;
   }
 
+  hold(now: number) {
+    // Mantener la muestra cerrada aun al perder el foco o soltar el botón.
+    this.started = now - (RELEASE - START) / fps;
+    this.reopen = math.huge;
+    this.open(0);
+  }
+
   release(now: number) {
     // Hasta un toque entre dos cuadros recorre el cierre completo.
     if (this.started !== undefined) this.reopen = math.max(now, this.started + (RELEASE - START) / fps);

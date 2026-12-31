@@ -188,7 +188,7 @@ def inscriptions(scene):
 
 def cameras(scene):
     """La óptica de la toma 34 usa el alto del sensor, las demás usan el ancho."""
-    shots = {2: "clock", 5: "wake", 6: "ignition", 9: "bench", 34: "wall"}
+    shots = {2: "clock", 5: "wake", 6: "ignition", 34: "wall"}
     lines = ["// Generado por tools/export-road.py. Encuadres de la escena 01.",
              "export const framing = {"]
     for frame, name in shots.items():

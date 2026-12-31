@@ -235,12 +235,12 @@ export class RoadWorld {
   readonly office = landmark(this.zones.rest, 'Office');
   private readonly pieces: Record<Shadow, Model> = {
     Sun: assemble(undefined, 'Sun'),
-    Bench: landmark(undefined, 'Bench'),
     Boat: boat(),
     Mirror: motorwayMirror(0),
     First: this.zones.first,
     Second: this.zones.second,
   };
+  private movingCar?: Model;
   private readonly marks: Partial<Record<Shadow, Model>> = {};
 
   build() {
@@ -257,6 +257,7 @@ export class RoadWorld {
     assemble(wake, 'Wake');
     assemble(path, 'Road');
     landmark(path, 'Stop');
+    landmark(this.root, 'Bench');
     assemble(fork, 'Exit');
     const parking = assemble(rest, 'Rest').FindFirstChild('Estacionamiento');
     if (parking?.IsA('BasePart')) parking.Color = asphalt;
@@ -325,6 +326,41 @@ export class RoadWorld {
     const piece = this.pieces[key];
     // La colisión del puente ya está armada antes de publicar el tramo.
     piece.Parent = this.root;
+  }
+
+  traffic() {
+    const car = this.zones.wake.FindFirstChild('Car') as Model;
+    const source = car.FindFirstChild('FBX') ?? car;
+    const vehicle = source.Clone() as Model;
+    vehicle.Name = 'PassingSedan';
+    // WorldPivot no se replica. Todos los clientes usan el mismo eje del chasís.
+    const pivot = collider(
+      vehicle,
+      'Axle',
+      new CFrame(point(6.45, 24)).mul(CFrame.Angles(0, math.rad(-3.896), 0)),
+      Vector3.one,
+    );
+    vehicle.PrimaryPart = pivot;
+    for (const p of vehicle.GetDescendants()) {
+      if (!p.IsA('BasePart')) continue;
+      p.Anchored = true;
+      p.CanCollide = false;
+      p.CanQuery = false;
+      p.CanTouch = false;
+    }
+    vehicle.ModelStreamingMode = Enum.ModelStreamingMode.Atomic;
+    vehicle.PivotTo(new CFrame(point(-23, 330)));
+    this.movingCar = vehicle;
+    vehicle.Parent = this.root;
+  }
+
+  moveTraffic(cf: CFrame) {
+    this.movingCar?.PivotTo(cf);
+  }
+
+  clearTraffic() {
+    this.movingCar?.Destroy();
+    this.movingCar = undefined;
   }
 
   openRoute() {

@@ -532,7 +532,10 @@ do
 end
 press(keys.ButtonL2,1.25)
 assert(last=="open")
-root.Position=route.point(46,457,3)
+msg.shared.restored.Sun=nil
+root.Position=route.point(6,25,4)
+msg.self.phase="keys"
+update()
 render()
 press(keys.C)
 assert(last=="tap")
@@ -554,45 +557,100 @@ button.InputBegan:Fire({UserInputType=r.Enum.UserInputType.Touch})
 assert(last=="tap")
 render(1.5)
 inputMode="gamepad"
-msg.self.phase="bench"
+msg.shared.restored.Sun=true
+root.Position=route.point(46,457,3)
+msg.self.phase="walk"
+msg.shared.engine=true
+msg.self.cp=0
 update()
 render()
-framed(framing.bench)
--- Al levantarse de la banca sí se necesita la acción. El parpadeo
--- voluntario en este plano sigue siendo local, incluso a pocos FPS.
-assert(visibleActions()[1]:find("Levantarme",1,true))
-do
- local before=last
- for _,rate in {30,60,120} do
-  local key={KeyCode=keys.F}
-  user.InputBegan:Fire(key,false)
-  user.InputEnded:Fire(key)
-  render(1/rate)
-  assert(mask.Visible and mask.BackgroundTransparency==1 and camera.BlinkFocus.Size>0)
-  render(.125-1/rate)
-  assert(mask.Visible and mask.BackgroundTransparency==0)
-  render(.175)
-  assert(mask.Visible and mask.BackgroundTransparency==1 and math.abs(camera.BlinkFocus.Size-3)<.001)
-  render(.5)
-  assert(not mask.Visible and camera.BlinkFocus.Size>0)
-  render(.4)
-  assert(not camera:FindFirstChild("BlinkFocus") and last==before)
+assert(visibleActions()[1]:find("Sentarme",1,true))
+msg.self.phase="bench"
+msg.self.stopAt=game.Workspace:GetServerTimeNow()
+msg.shared.passenger={id=player.UserId}
+update()
+render()
+assert(camera.CFrame.Position.X>49 and camera.CFrame.LookVector.X<-.8)
+assert(#visibleActions()==0)
+render(2.6)
+assert(visibleActions()[1]:find("Cerrar los ojos",1,true))
+press(keys.ButtonL2)
+assert(last=="close")
+msg.self.phase="boarding"
+msg.self.stopAt=game.Workspace:GetServerTimeNow()
+update()
+render(.03)
+render(.31)
+assert(mask.Visible and mask.BackgroundTransparency==0 and #visibleActions()==0)
+user.WindowFocusReleased:Fire()
+assert(mask.Visible and mask.BackgroundTransparency==0)
+render(1)
+assert(visibleActions()[1]:find("Avanzar",1,true))
+user.InputChanged:Fire({KeyCode=keys.Thumbstick1,Position=r.Vector3.new(0,.9,0)})
+assert(last=="advance")
+last=nil
+inputMode="touch"
+frame()
+for _,button in gui.FiveMinutes:GetChildren() do
+ if button:IsA("TextButton") and button.Visible and button.Text=="Avanzar" then
+  button.InputBegan:Fire({UserInputType=r.Enum.UserInputType.Touch})
  end
 end
-do
- local before=last
- test.services.GuiService.ReducedMotionEnabled=true
- press(keys.ButtonL2,.23)
- assert(mask.Visible and mask.BackgroundTransparency==0 and not camera:FindFirstChild("BlinkFocus"))
- render(1.1)
- assert(not mask.Visible and last==before)
- test.services.GuiService.ReducedMotionEnabled=false
+assert(last=="advance")
+last=nil
+inputMode="gamepad"
+press(keys.W)
+assert(last=="advance")
+msg.self.phase="impact"
+msg.self.stopAt=game.Workspace:GetServerTimeNow()
+msg.shared.passenger.start=msg.self.stopAt
+chapter:traffic()
+local function tones()
+ local n=0
+ for _,sound in game.SoundService:GetChildren() do
+  if sound:IsA("Sound") and sound.Name=="amb.hum" and sound.PlaybackSpeed>2 then n+=1 end
+ end
+ return n
 end
-msg.self.phase="walk"
 update()
+for _,f in {1,60,71,72,87,104,122,184,199,206,228,255,302,335} do
+ render(msg.self.stopAt+f/24-game.Workspace:GetServerTimeNow())
+ test.services.RunService.PreSimulation:Fire(.016)
+ local shut=f<72
+ assert(mask.Visible==shut and (not shut or mask.BackgroundTransparency==0) and #visibleActions()==0)
+ assert(camera.CameraType==r.Enum.CameraType.Scriptable)
+ if not shut then
+  assert(not camera:FindFirstChild("BlinkFocus") and hand.LocalTransparencyModifier==0)
+  local view=camera.CFrame
+  if f==72 then
+   local hood=chapter.root.PassingSedan.PrimaryPart.CFrame.Position
+   assert(view.LookVector:Dot((hood-view.Position).Unit)>.95)
+  end
+  if f==87 then assert(view.Y>7 and view.LookVector.Y<-.5) end
+  if f==122 then assert(view.Y<.6 and view.Y>.3 and view.LookVector.X>.6 and view.LookVector.Z<-.65) end
+  if f==199 then assert(view.Y>2.2 and view.LookVector.Y<-.9) end
+  if f==206 then assert(view.Y<2) end
+  if f==255 then assert(view.Y>3 and view.LookVector.Y<-.85) end
+  if f==335 then assert(view.Y>4.5 and view.LookVector.Z<-.98) end
+ end
+ user.WindowFocusReleased:Fire()
+ user.InputBegan:Fire({KeyCode=keys.F},false)
+ assert(last=="advance" and mask.Visible==shut)
+ if f==60 then assert(tones()==2) end
+ if f==72 then assert(tones()==0) end
+ if f==122 then assert(tones()==1) end
+ if f==72 then assert(math.abs(chapter.root.PassingSedan.PrimaryPart.CFrame.X-30.45)<.1) end
+end
+chapter:clearTraffic()
+msg.shared.passenger=nil
+msg.self.phase="walk"
+msg.self.stopAt=nil
+update("route")
 render()
-assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
-for _,name in {"bus","ring","joint","splash","motor","warning","caught","plane","stamp"} do
+render(1.2)
+assert(tones()==0)
+assert(not mask.Visible and camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
+for _,name in {"ring","joint","splash","motor","warning","caught","plane","stamp"} do
  update(name)
  render(1)
 end

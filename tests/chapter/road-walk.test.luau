@@ -259,7 +259,11 @@ for _,r6 in {true,false} do
 	restore()
 	assert(camera.CFrame==cut,"No se debe deshacer un cambio de plano ajeno")
 	eyes:follow(camera,body,"bench",true)
-	assert(leg.LocalTransparencyModifier==1)
+	assert(leg.LocalTransparencyModifier==0 and head.LocalTransparencyModifier==1)
+	eyes:follow(camera,body,"impact",true,nil,72)
+	assert(leg.LocalTransparencyModifier==0 and head.LocalTransparencyModifier==1 and chest.LocalTransparencyModifier==0)
+	eyes:follow(camera,body,"impact",true,nil,104)
+	assert(leg.LocalTransparencyModifier==0 and chest.LocalTransparencyModifier==1 and handle.LocalTransparencyModifier==1)
 	player.CharacterRemoving:Fire(avatar)
 	assert(head.LocalTransparencyModifier==0 and leg.LocalTransparencyModifier==1 and face.LocalTransparencyModifier==0)
 end

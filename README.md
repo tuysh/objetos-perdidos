@@ -2,7 +2,7 @@
 
 ## Capítulo 1 · Cinco minutos más
 
-A las siete suena la alarma. Cuando te vuelves a dormir, el asfalto está bajo tus pies y las nubes quedan debajo de la carretera. En la parada hay cuatro tornillos, una sombra y ningún lugar donde sentarse.
+A las siete suena la alarma. Cuando te vuelves a dormir, el asfalto está bajo tus pies y las nubes quedan debajo de la carretera. Si la carretera te devuelve a la parada, siéntate a esperar el autobús.
 
 [Compila el proyecto](#desarrollo), abre **`game.rbxlx`** en Roblox Studio y pulsa **Play**. El capítulo se construye durante la partida. También puedes elegir **Capítulo 1** en el vestíbulo de la experiencia publicada. Cada persona conserva su avatar de Roblox y juega en primera persona.
 
@@ -23,6 +23,8 @@ Para ver estos materiales, el relieve de Blender, la textura del prado vertical,
 | Reunirse con el grupo | G | Cruceta arriba | Reunirme |
 
 Cierra los ojos durante 1,2 segundos junto a una sombra. Puedes soltar antes para cancelar. Los cambios del camino se comparten durante la sesión. La alarma, la persecución, el ascenso y la puerta final son personales.
+
+En la parada, espera sentado hasta que aparezca **Cerrar los ojos**. Pulsa F, LT o el botón táctil una vez. Cuando aparezca **Avanzar**, usa W, el stick izquierdo hacia delante o la acción principal. Los ojos se abren solos al recibir el golpe. Recuperas el control cuando vuelves a estar de pie.
 
 Tras la persecución, detente en la curva y elige **Mirar la casa** para ver el prado desde la cámara 34 de Blender. Camina para volver a la vista en primera persona.
 

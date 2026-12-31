@@ -1,3 +1,4 @@
+import { AvatarJoints } from './AvatarJoints';
 // Las manos de Blender marcan blancos para las articulaciones del avatar de Roblox.
 import type { Driver } from 'game/shared/road/Journey';
 import { point } from 'game/shared/road/Route';
@@ -91,47 +92,7 @@ function align(from: Vector3, to: Vector3) {
   return CFrame.fromAxisAngle(axis.Unit, math.atan2(axis.Magnitude, from.Dot(to)));
 }
 
-export class DriverPose {
-  private readonly bones = new Map<string, Motor6D>();
-  private readonly added: RBXScriptConnection;
-  constructor(readonly avatar: Model) {
-    const find = (item: Instance) => {
-      if (item.IsA('Motor6D')) this.bones.set(item.Name, item);
-    };
-    for (const item of avatar.GetDescendants()) find(item);
-    this.added = avatar.DescendantAdded.Connect(find);
-  }
-
-  release() {
-    this.added.Disconnect();
-    // La marcha puede estar suspendida si quien mira está lejos del coche.
-    for (const name of [
-      'Root',
-      'RootJoint',
-      'Waist',
-      'Neck',
-      'LeftWrist',
-      'RightWrist',
-      'LeftElbow',
-      'RightElbow',
-      'LeftShoulder',
-      'RightShoulder',
-      'Left Shoulder',
-      'Right Shoulder',
-      'Left Hip',
-      'Right Hip',
-      'LeftHip',
-      'RightHip',
-      'LeftKnee',
-      'RightKnee',
-      'LeftAnkle',
-      'RightAnkle',
-    ]) {
-      const motor = this.bones.get(name);
-      if (motor?.Parent) motor.Transform = CFrame.identity;
-    }
-  }
-
+export class DriverPose extends AvatarJoints {
   private rotate(parent: CFrame, name: string, rotation: CFrame) {
     const motor = this.bones.get(name);
     if (!motor) return parent;

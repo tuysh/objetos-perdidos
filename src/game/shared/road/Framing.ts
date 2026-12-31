@@ -15,11 +15,6 @@ export const framing = {
     look: new Vector3(0.355059, -0.205362, -0.912009),
     horizontal: 86.903687,
   },
-  bench: {
-    origin: new Vector3(41.71312, 4.225, -454.380402),
-    look: new Vector3(0.997414, -0.067689, -0.024156),
-    horizontal: 57.220921,
-  },
   wall: {
     origin: new Vector3(-11.195796, 22.889999, -2174.613525),
     look: new Vector3(0.0, 0.232004, -0.972715),

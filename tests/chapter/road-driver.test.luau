@@ -91,6 +91,46 @@ local function check(classic, scale)
  assert(#camera:GetChildren()==0)
  pose:release()
  assert(neck.Transform==cf.identity and (not wrist or wrist.Transform==cf.identity))
+ local stop=rt.req(game.ReplicatedStorage.Game.road.Stop)
+ local passenger=rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.Passenger).PassengerPose.new(avatar)
+ local lastBank
+ for frame=0,336,.5 do
+  local sample=stop.stopAt(frame)
+  local eyes=sample.eyes(false)
+  local steady=sample.eyes(true)
+  assert(eyes.Y>=.4 and (eyes.Position-sample.origin.Position).Magnitude<3)
+  assert(math.abs(steady.RightVector.Y)<.001 and (eyes.LookVector-steady.LookVector).Magnitude<.001)
+  root.CFrame=sample.origin
+  passenger:apply(sample)
+  local body=after(root.CFrame,base)
+  assert(math.abs(body.Position.Y-sample.origin.Y)<.4)
+  if frame==0 then assert(math.abs(leg.Transform.LookVector.Y)>.95) end
+  if frame>=72 and frame<=104 then
+   -- La cadera sigue girando hasta tocar el suelo, sin frenarse ni invertir el giro.
+   local bank=sample.angle(5)
+   if lastBank then assert(bank>lastBank and bank-lastBank<math.rad(12)) end
+   lastBank=bank
+   if frame==83 or frame==92 then
+    -- Ejes mundiales de La_parada.blend al pasar sobre el techo y al salir del giro.
+    local torso=if waist then after(body,waist) else body
+    local arm=after(torso,shoulder)
+    local thigh=after(body,leg)
+    local armUp=if frame==83 then v.new(.224,.091,.970) else v.new(.104,.003,-.995)
+    local thighUp=if frame==83 then v.new(-.987,.122,.108) else v.new(.007,.968,-.249)
+    assert((arm.UpVector-armUp).Magnitude<.002 and (thigh.UpVector-thighUp).Magnitude<.002)
+    if elbow then
+     local forearm=after(arm,elbow)
+     local up=if frame==83 then v.new(.619,.755,-.217) else v.new(-.290,-.539,-.791)
+     assert((forearm.UpVector-up).Magnitude<.002)
+    end
+   end
+  end
+  if frame==122 then assert(body.UpVector.Z<-.99 and body.Y<.6) end
+  if frame==199 and elbow then assert(elbow.Transform.LookVector.Y>.95) end
+  if frame==336 then assert(body.UpVector.Y>.999 and body.Y>2.6) end
+ end
+ passenger:release()
+ assert(leg.Transform==cf.identity and base.Transform==cf.identity and neck.Transform==cf.identity)
 end
 
 check(false,1)

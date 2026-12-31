@@ -7,6 +7,8 @@ import { ROAD } from 'game/shared/Config';
 import { pursuit, type Effect, type Message, type Personal } from 'game/shared/road/Journey';
 import { distance, point, roomOffset, stageAt, type Stage } from 'game/shared/road/Route';
 
+import type { StopSample } from 'game/shared/road/Stop';
+import { PassengerScene } from './Passenger';
 import { DriverScene } from './Driver';
 import { Detail } from './Detail';
 import { Film } from './Film';
@@ -19,6 +21,7 @@ import { installDaylight, Tile } from './Resources';
 import { vapor } from './baked/Vapor';
 
 export class Scene {
+  private readonly passenger = new PassengerScene();
   private readonly driver = new DriverScene();
   private readonly firstPerson = new FirstPerson();
   private readonly film = new Film();
@@ -41,6 +44,7 @@ export class Scene {
   start() {
     this.firstPerson.start();
     this.driver.start();
+    this.passenger.start();
     this.world = Workspace.WaitForChild('CincoMinutos');
     Lighting.FindFirstChildOfClass('Atmosphere')?.Destroy();
     this.sky.build();
@@ -103,13 +107,14 @@ export class Scene {
     }
   }
 
-  private view(s: Personal, root: BasePart, now: number, shared: Message['shared']) {
+  private view(s: Personal, root: BasePart, now: number, shared: Message['shared'], crossing?: StopSample) {
     const cam = Workspace.CurrentCamera;
     if (!cam) return;
+    this.passenger.update(this.world, shared, crossing);
     const take = this.world ? this.driver.update(this.world, shared) : undefined;
-    const fixed = this.lens.update(cam, s, root, now) || take !== undefined;
+    const fixed = this.lens.update(cam, s, root, now, crossing) || take !== undefined;
     this.driver.view(cam, take);
-    this.firstPerson.follow(cam, root, s.phase, fixed, take);
+    this.firstPerson.follow(cam, root, s.phase, fixed, take, crossing?.frame);
   }
 
   private room(s: Personal, t: number) {
@@ -125,7 +130,7 @@ export class Scene {
     for (const [part, cf] of this.blades) if (part.Parent) part.CFrame = turn.mul(pivot.ToObjectSpace(cf));
   }
 
-  update(message: Message, root: BasePart, now: number) {
+  update(message: Message, root: BasePart, now: number, crossing?: StopSample) {
     const s = message.self;
     const pos = root.Position;
     const d = distance(pos);
@@ -134,7 +139,7 @@ export class Scene {
     this.sunlight.update(stage, s.slot, false, pos.Y);
     this.reveal.update(d < CROSSING ? this.world?.FindFirstChild('Wall') : undefined);
     if (this.world) this.detail.update(this.world, s.slot, stage === 'Room', d, pos, now);
-    this.view(s, root, now, message.shared);
+    this.view(s, root, now, message.shared, crossing);
     const panorama = this.lens.observing();
     this.sky.cloudsAt(now, stage === 'Room' ? undefined : Workspace.CurrentCamera?.CFrame.Position, panorama);
     if (this.panorama !== panorama || stage !== this.stage) {

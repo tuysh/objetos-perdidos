@@ -294,7 +294,7 @@ export function highway(parent: Model) {
       block(bridge, 'Seam', road(d), new Vector3(20, 0.13, 0.42), metal, false, Enum.Material.DiamondPlate);
     span(bridge, 'Shadow', road(a).Position, road(b).Position, 20, -30, 0.05, stone).Transparency = 0.34;
   }
-  // La derivación solo se materializa cuando alguien ha visto el plano desde la banca.
+  // La derivación solo se materializa cuando el pasajero vuelve a ponerse de pie.
   exitLane(fork);
   divider(fork);
   block(

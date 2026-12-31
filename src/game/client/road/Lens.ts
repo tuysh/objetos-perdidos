@@ -1,5 +1,7 @@
+import { GuiService, VRService } from '@rbxts/services';
 import { framing } from 'game/shared/road/Framing';
 import type { Personal, Phase } from 'game/shared/road/Journey';
+import { stopAt, type StopSample } from 'game/shared/road/Stop';
 import { road } from 'game/shared/road/Route';
 
 import { Awakening } from './Awakening';
@@ -60,10 +62,9 @@ export class Lens {
       const duration = 6;
       if (!moved && now - start < duration) return shot;
     }
-    if (s.phase === 'bench') return framing.bench;
   }
 
-  update(cam: Camera, s: Personal, root: BasePart, now: number) {
+  update(cam: Camera, s: Personal, root: BasePart, now: number, crossing?: StopSample) {
     const before = this.phase;
     this.phase = s.phase;
     if (s.introAt !== undefined) {
@@ -75,6 +76,21 @@ export class Lens {
     if (this.intro) {
       this.intro.destroy();
       this.intro = undefined;
+    }
+    if (s.phase === 'bench' || s.phase === 'boarding') {
+      // Desde el asiento se ve el carril, con las rodillas en primer plano.
+      const seat = stopAt(0).origin;
+      const view = seat.mul(new CFrame(0, 1.64, -0.36)).mul(CFrame.Angles(-0.25, 0, 0));
+      cam.CameraType = Enum.CameraType.Scriptable;
+      cam.CFrame = view;
+      cam.Focus = view.mul(new CFrame(0, 0, -12));
+      return true;
+    }
+    if (crossing) {
+      cam.CameraType = Enum.CameraType.Scriptable;
+      cam.CFrame = crossing.eyes(GuiService.ReducedMotionEnabled || VRService.VREnabled);
+      cam.Focus = cam.CFrame.mul(new CFrame(0, 0, -6));
+      return true;
     }
     const shot = this.choose(cam, s, root.Position, now);
     const eye = root.Position.add(new Vector3(0, 1.6, 0));
@@ -94,7 +110,7 @@ export class Lens {
       else if (this.insert) cam.CFrame = CFrame.lookAt(eye, eye.add(this.insert.shot.look));
       this.insert = undefined;
     }
-    if (before !== s.phase && (before === 'bench' || before === 'climb' || s.phase === 'climb')) {
+    if (before !== s.phase && (before === 'impact' || before === 'climb' || s.phase === 'climb')) {
       const look = s.phase === 'climb' ? new Vector3(0, 1.4, -1) : new Vector3(0, -0.06, -1);
       cam.CFrame = CFrame.lookAt(eye, eye.add(look));
     }
