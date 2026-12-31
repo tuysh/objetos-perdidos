@@ -110,7 +110,7 @@ export class FirstPerson {
       if (camera.CameraSubject !== body) camera.CameraSubject = body;
       if (camera.CameraType !== Enum.CameraType.Custom) camera.CameraType = Enum.CameraType.Custom;
     }
-    const onFoot = phase === 'walk' || phase === 'room' || phase === 'run' || phase === 'warning';
+    const onFoot = phase === 'walk' || phase === 'run' || phase === 'warning';
     if (fixed || !onFoot || !body || body.Health <= 0 || body.Sit || VRService.VREnabled) {
       this.view.update(fixed ? player.Character : undefined, fixed, 0, arms);
       return;

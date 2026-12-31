@@ -130,7 +130,8 @@ export class Scene {
     const pos = root.Position;
     const d = distance(pos);
     const stage = s.cp < 0 ? 'Room' : stageAt(d);
-    this.sunlight.update(stage, s.slot, s.curtains, pos.Y);
+    // En la toma de Despertar las cortinas permanecen cerradas.
+    this.sunlight.update(stage, s.slot, false, pos.Y);
     this.reveal.update(d < CROSSING ? this.world?.FindFirstChild('Wall') : undefined);
     if (this.world) this.detail.update(this.world, s.slot, stage === 'Room', d, pos, now);
     this.view(s, root, now, message.shared);

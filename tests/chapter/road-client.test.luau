@@ -222,6 +222,13 @@ local function at(t)
  assert(dt>=0,t)
  render(dt)
 end
+local function visibleActions()
+ local texts={}
+ for _,obj in gui.FiveMinutes:GetChildren() do
+  if obj:IsA("TextButton") and obj.Visible then table.insert(texts,obj.Text) end
+ end
+ return texts
+end
 local mask=gui.FiveMinutes.Eyelids
 assert(mask.Visible and camera.CameraType==r.Enum.CameraType.Scriptable)
 at(1.55)
@@ -272,45 +279,19 @@ local low=tip.Y-(math.abs(cf.RightVector.Y)*sz.X+math.abs(cf.LookVector.Y)*sz.Z)
 assert(math.abs(low-face)<.003,"La mano no apoya en la tecla del FBX")
 msg.self.quiet=true
 update()
-at(8.99)
-assert(not camera:FindFirstChild("AlarmArm") and button.CFrame==rest)
-press(keys.R)
-assert(last=="stand")
-player.CameraMode=r.Enum.CameraMode.Classic
-msg.self.phase="room"
-msg.self.introAt=nil
-update()
-render()
-assert(camera.FieldOfView==75 and camera.CameraType==r.Enum.CameraType.Custom and root.LocalTransparencyModifier==0 and hat.LocalTransparencyModifier==0)
-assert(player.CameraMode==r.Enum.CameraMode.LockFirstPerson and camera.CameraSubject==hp)
-assert(#colorChanges==1)
--- Un toque muy corto conserva el cierre completo de Blender. Al despertar en
--- el cuarto, parpadear solo cambia la vista y no envía acciones del mapa.
-do
- local before=last
- for _,rate in {30,60,120} do
-  local key={KeyCode=keys.F}
-  user.InputBegan:Fire(key,false)
-  user.InputEnded:Fire(key)
-  render(1/rate)
-  assert(mask.Visible and mask.BackgroundTransparency==1 and camera.BlinkFocus.Size>0)
-  render(.125-1/rate)
-  assert(mask.Visible and mask.BackgroundTransparency==0)
-  render(.175)
-  assert(mask.Visible and mask.BackgroundTransparency==1 and math.abs(camera.BlinkFocus.Size-3)<.001)
-  render(.5)
-  assert(not mask.Visible and camera.BlinkFocus.Size>0)
-  render(.4)
-  assert(not camera:FindFirstChild("BlinkFocus") and last==before)
- end
+-- La pausa entre la alarma y el cierre de ojos ya no ofrece una elección.
+for _,mode in {"keyboard","gamepad","touch"} do
+ inputMode=mode
+ render()
+ assert(#visibleActions()==0)
 end
+for _,code in {keys.E,keys.R,keys.ButtonX,keys.ButtonY,keys.F} do press(code) end
+at(8.99)
+assert(last=="ready" and camera.CameraType==r.Enum.CameraType.Scriptable)
+assert(not camera:FindFirstChild("AlarmArm") and button.CFrame==rest)
+assert(#visibleActions()==0 and #colorChanges==1)
 local closed=game.Workspace.Sunlight
 assert(not closed:FindFirstChildWhichIsA("Beam",true))
-msg.self.curtains=true
-update()
-render()
-local open=game.Workspace.Sunlight
-assert(open~=closed and open:FindFirstChildWhichIsA("Beam",true))
 -- Repetir la toma en otra habitación con un avatar R6 y movimiento reducido.
 hp.RigType=r.Enum.HumanoidRigType.R6
 local classic=limb("Right Arm")
@@ -324,6 +305,7 @@ at(7.2)
 assert(camera.AlarmArm["Right Arm"].Color==classic.Color and not camera.AlarmArm:FindFirstChild("RightHand"))
 assert(camera.CFrame.Position.Y>210 and camera.BlurEffect.Size==0)
 at(9.2)
+assert(#visibleActions()==0)
 update("sleep")
 at(10.6)
 assert(mask.Visible and mask.BackgroundTransparency==0 and not camera:FindFirstChild("AlarmArm"))
@@ -332,7 +314,8 @@ msg.self.cp=0
 root.Position=route.point(-4.5,0,3.6)
 update()
 at(11.2)
-assert(game.Workspace.Sunlight~=open and not game.Workspace.Sunlight:FindFirstChildWhichIsA("Beam",true))
+assert(#visibleActions()==0)
+assert(game.Workspace.Sunlight~=closed and not game.Workspace.Sunlight:FindFirstChildWhichIsA("Beam",true))
 assert(gui.FiveMinutes.Veil.BackgroundTransparency==1)
 assert(camera.CFrame.Position.X>-6 and mask.Visible)
 test.services.GuiService.ReducedMotionEnabled=false
@@ -348,11 +331,16 @@ at(14.8)
 assert(camera.CFrame.LookVector.X<-.4)
 at(17)
 local release=camera.CFrame
+assert(#visibleActions()==0)
+inputMode="gamepad"
+player.CameraMode=r.Enum.CameraMode.Classic
 msg.self.introAt=nil
 msg.self.phase="walk"
 hp.RigType=r.Enum.HumanoidRigType.R15
 update()
 render()
+assert(player.CameraMode==r.Enum.CameraMode.LockFirstPerson and camera.CameraSubject==hp)
+assert(root.LocalTransparencyModifier==0 and hat.LocalTransparencyModifier==0)
 assert(camera.CFrame==release and not camera:FindFirstChildOfClass("BlurEffect") and not mask.Visible)
 assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
 -- Cincuenta studs a pie. Se observa la petición de sonido después de que
@@ -383,13 +371,6 @@ do
  assert(flex and peak>.06 and peak<.1 and hp.CameraOffset==r.Vector3.zero)
 end
 root.Position=route.point(1,25,3)
-local function visibleActions()
- local texts={}
- for _,obj in gui.FiveMinutes:GetChildren() do
-  if obj:IsA("TextButton") and obj.Visible then table.insert(texts,obj.Text) end
- end
- return texts
-end
 for _,mode in {"keyboard","touch","gamepad"} do
  inputMode=mode
  render()
@@ -577,6 +558,27 @@ msg.self.phase="bench"
 update()
 render()
 framed(framing.bench)
+-- Al levantarse de la banca sí se necesita la acción. El parpadeo
+-- voluntario en este plano sigue siendo local, incluso a pocos FPS.
+assert(visibleActions()[1]:find("Levantarme",1,true))
+do
+ local before=last
+ for _,rate in {30,60,120} do
+  local key={KeyCode=keys.F}
+  user.InputBegan:Fire(key,false)
+  user.InputEnded:Fire(key)
+  render(1/rate)
+  assert(mask.Visible and mask.BackgroundTransparency==1 and camera.BlinkFocus.Size>0)
+  render(.125-1/rate)
+  assert(mask.Visible and mask.BackgroundTransparency==0)
+  render(.175)
+  assert(mask.Visible and mask.BackgroundTransparency==1 and math.abs(camera.BlinkFocus.Size-3)<.001)
+  render(.5)
+  assert(not mask.Visible and camera.BlinkFocus.Size>0)
+  render(.4)
+  assert(not camera:FindFirstChild("BlinkFocus") and last==before)
+ end
+end
 do
  local before=last
  test.services.GuiService.ReducedMotionEnabled=true

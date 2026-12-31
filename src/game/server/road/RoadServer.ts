@@ -79,16 +79,9 @@ class Session {
     avatar.DescendantAdded.Connect(assign);
     for (const obj of avatar.GetDescendants()) assign(obj);
     body.Died.Once(retry);
-    if (state.curtains) this.openCurtains(p);
     const traveler = new Traveler(p, state, this.group, root, body, () => this.broadcast());
     this.people.set(p, traveler);
     if (ready) traveler.start();
-  }
-
-  private openCurtains(p: Player) {
-    for (const obj of this.rooms.get(p)?.GetChildren() ?? []) {
-      if (obj.Name === 'Curtain') obj.Destroy();
-    }
   }
 
   private broadcast() {
@@ -161,14 +154,6 @@ class Session {
   private act(t: Traveler, op: Action) {
     const s = t.state;
     switch (op) {
-      case 'stand':
-        return t.stand();
-      case 'sleep':
-        return t.wake();
-      case 'curtains':
-        s.curtains = true;
-        this.openCurtains(t.player);
-        break;
       case 'engine':
         return t.enterCar();
       case 'sit':

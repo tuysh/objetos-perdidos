@@ -42,7 +42,6 @@ export class Awakening {
   private button?: { part: BasePart; rest: CFrame };
   aperture = 0;
   flash = 0;
-  choosing = false;
 
   private release() {
     this.view?.model.Destroy();
@@ -107,13 +106,11 @@ export class Awakening {
     const { pose, value } = sample(this.gaze, frame);
     this.aperture = value(10);
     this.flash = reduced ? 0 : math.sqrt(math.clamp(value(12), 0, 1));
-    this.choosing = s.phase === 'bed' && s.quiet && elapsed < ROAD.sleep;
     this.blur.Size = reduced ? 0 : value(11);
     if (this.blur.Parent !== cam) this.blur.Parent = cam;
     if (root.Parent?.IsA('Model')) this.press(cam, root.Parent, s.slot, frame - reach);
 
     cam.CameraType = Enum.CameraType.Scriptable;
-    if (s.phase === 'room') return;
     let view = pose;
     let fov = value(9);
     if (reduced) {

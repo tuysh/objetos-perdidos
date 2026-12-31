@@ -94,14 +94,7 @@ export class Lens {
       else if (this.insert) cam.CFrame = CFrame.lookAt(eye, eye.add(this.insert.shot.look));
       this.insert = undefined;
     }
-    if (
-      before !== s.phase &&
-      (before === 'bed' ||
-        before === 'bench' ||
-        before === 'room' ||
-        before === 'climb' ||
-        s.phase === 'climb')
-    ) {
+    if (before !== s.phase && (before === 'bench' || before === 'climb' || s.phase === 'climb')) {
       const look = s.phase === 'climb' ? new Vector3(0, 1.4, -1) : new Vector3(0, -0.06, -1);
       cam.CFrame = CFrame.lookAt(eye, eye.add(look));
     }

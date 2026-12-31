@@ -78,7 +78,7 @@ export class Traveler {
   }
 
   canAct() {
-    return this.ready && !this.busy && this.alive() && this.state.phase !== 'waking';
+    return this.ready && !this.busy && this.alive() && this.state.introAt === undefined;
   }
 
   private place(cf: CFrame, anchored = false) {
@@ -114,13 +114,6 @@ export class Traveler {
     else this.send();
   }
 
-  stand() {
-    this.state.phase = 'room';
-    this.state.introAt = undefined;
-    this.place(new CFrame(point(-572, 190, 93.6).add(roomOffset(this.state.slot))));
-    this.send();
-  }
-
   transition(effect: Effect, finish: () => void) {
     this.busy = true;
     this.closed = undefined;
@@ -133,8 +126,7 @@ export class Traveler {
     });
   }
 
-  wake() {
-    // También se puede volver a la almohada después de explorar el cuarto.
+  private wake() {
     this.state.introAt = clock() - ROAD.sleep;
     this.transition('sleep', () => {
       this.state.phase = 'waking';

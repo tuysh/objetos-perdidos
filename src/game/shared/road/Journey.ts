@@ -1,11 +1,10 @@
 import { ROAD } from 'game/shared/Config';
 import type { Action, Line } from 'game/shared/story/Road';
-import { door, foot, point, road, roomOffset } from './Route';
+import { door, foot, point, road } from './Route';
 
 export type Phase =
   | 'bed'
   | 'waking'
-  | 'room'
   | 'walk'
   | 'car'
   | 'keys'
@@ -53,7 +52,6 @@ export interface Personal {
   quiet: boolean;
   // Hora del servidor correspondiente al fotograma cero de la toma.
   introAt?: number;
-  curtains: boolean;
   cp: number;
   fails: number;
   help: boolean;
@@ -73,7 +71,6 @@ export function newPlayer(slot: number): Personal {
     slot,
     phase: 'bed',
     quiet: false,
-    curtains: false,
     cp: -1,
     fails: 0,
     help: false,
@@ -124,12 +121,6 @@ export function carFrame(s: Personal | Driver, now: number) {
 // El servidor vuelve a calcular la misma lista que se muestra junto a los controles.
 export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   const near = (p: Vector3, r = ROAD.radius) => pos.sub(p).Magnitude <= r;
-  if (s.phase === 'bed') return s.quiet ? ['sleep', 'stand'] : [];
-  if (s.phase === 'room') {
-    const relative = pos.sub(roomOffset(s.slot));
-    if (!s.curtains && relative.sub(point(-566, 183, 95)).Magnitude < 6) return ['curtains'];
-    return relative.sub(point(-577.6, 194, 93)).Magnitude < 9 ? ['sleep'] : [];
-  }
   if (s.phase === 'bench') return ['rise'];
   if (s.phase === 'climb') return ['pause'];
   if (s.phase === 'pause') return ['resume'];

@@ -186,15 +186,17 @@ send(a,"stand")
 assert(status[a].self.phase=="bed")
 step(2.5)
 assert(status[a].self.quiet and not status[b].self.quiet)
-send(a,"stand")
-assert(status[a].self.phase=="room" and status[a].self.introAt==nil)
-move(a,point(-568,183,94))
-send(a,"curtains")
-assert(not world.Room0:FindFirstChild("Curtain"))
-move(a,point(-572,191,94))
-send(a,"sleep")
--- B completa la secuencia sin tocar nada.
-step(3.5)
+-- Los antiguos botones no interrumpen la toma ni adelantan el traslado.
+local started=status[a].self.introAt
+for _,op in {"stand","sleep","curtains"} do
+ send(a,op)
+ assert(status[a].self.phase=="bed" and status[a].self.introAt==started)
+ assert(a.Character.PrimaryPart.Anchored and effects[a]=="alarm")
+end
+step(.9)
+assert(effects[a]=="sleep" and status[a].self.cp==-1)
+-- B completa la misma secuencia sin tocar nada.
+step(2.7)
 assert(effects[b]=="sleep" and status[b].self.quiet)
 step(2)
 assert(status[a].self.cp==0 and status[b].self.cp==0)

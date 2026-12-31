@@ -157,7 +157,7 @@ for _, r6 in {true,false} do
 	camera.CameraSubject = ground
 	tick(1/60,v.zero)
 	assert(player.CameraMode==enum.CameraMode.LockFirstPerson and camera.CameraSubject==hp)
-	for i=1,13 do tick(1/60,across*(i/6),"room") end
+	for i=1,13 do tick(1/60,across*(i/6),"walk") end
 	local a,b = left.Transform, right.Transform
 	if r6 then
 		assert(a.LookVector.Y>.3 and b.LookVector.Y>.3)

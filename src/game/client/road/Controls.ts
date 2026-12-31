@@ -122,8 +122,7 @@ export class Controls {
   }
 
   private press(i: number, input: InputObject) {
-    if (this.lens.intro && !this.lens.intro.choosing) return;
-    if (os.clock() < this.blockUntil || this.serverBlink) return;
+    if (this.lens.intro || os.clock() < this.blockUntil || this.serverBlink) return;
     const op = this.bindings[i] ?? (i === 2 && this.canBlink ? 'close' : undefined);
     if (!op) return;
     if (op === 'panorama') return this.lens.observe();
@@ -133,7 +132,7 @@ export class Controls {
       this.closedAt = os.clock();
       this.input = this.automatic ? undefined : input;
       this.lids.close(this.closedAt);
-      // En el cuarto, la banca, la carrera y la escalera solo cambia la vista.
+      // En la banca, la carrera y la escalera solo cambia la vista.
       this.serverBlink = this.canRestore;
       if (!this.serverBlink) return;
     }
@@ -214,12 +213,12 @@ export class Controls {
       this.opening = true;
       this.veil.BackgroundColor3 = Colors.paper;
       this.veil.BackgroundTransparency = 1 - intro.flash;
-      this.blockUntil = intro.choosing ? 0 : math.huge;
+      this.blockUntil = math.huge;
     } else if (this.opening && this.blockUntil === math.huge) {
       this.blockUntil = 0;
       this.veil.BackgroundTransparency = 1;
     }
-    if (!this.opening && s.phase !== 'done' && (s.quiet || s.cp >= 0)) this.reveal();
+    if (!this.opening && s.phase !== 'done' && s.cp >= 0) this.reveal();
     const viewing = this.lens.observing();
     const ready = now >= this.blockUntil;
     const [first, second] = options(pos, s, message.shared);

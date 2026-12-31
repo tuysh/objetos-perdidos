@@ -41,7 +41,7 @@
 - [x] Afinar la fotografía del capítulo en Play.
   - Se contrastaron el dormitorio y el sedán con las vistas 01 y 05 ya renderizadas en Blender. La panorámica 34 y el porche se comprobaron en Studio. La fuente de Blender quedó intacta.
   - En `ChapterFBX.rbxmx` las dos cortinas se ven también del reverso. `Imported.ts` conserva la luz de los segmentos del reloj. `Film.ts` mantiene un grano fino inmóvil y un tono frío en las sombras por debajo de los controles.
-  - En Play comprobar que `Workspace.Sunlight` solo tiene haces de luz tras abrir las cortinas. Al volver a dormir, el grupo deja sitio a las manchas de luz del asfalto. En el jardín, revisar el borde del césped al mirar de lado y el contraste del porche.
+  - En Play comprobar que `Workspace.Sunlight` mantiene la luz cálida del dormitorio con las cortinas cerradas. Al volver a dormir, el grupo deja sitio a las manchas de luz del asfalto. En el jardín, revisar el borde del césped al mirar de lado y el contraste del porche.
 - [x] Corregir el desvío y los arcenes, añadir bancos de nubes y probar la persecución manual.
   - `Highway.ts`, `Meadow.ts` e `Imported.ts` conservan los arcenes del FBX. La salida de la banca usa losas que siguen el relieve hasta el estacionamiento. En Studio el avatar recorrió desde Z −712 hasta −805 sin perder el contacto con el suelo.
   - `CloudField.ts` y `Sky.ts` mantienen el vapor por debajo del suelo y el paso de nubes a mayor altura. Probar la vista lateral en el puente. `Mist.ts` restaura solo las proyecciones que aún pertenecen al muro al cruzar el banco cerrado.
@@ -63,6 +63,7 @@
   - `Traveler.ts` y `Journey.ts` controlan el inicio y la vuelta a pie. `Lens.ts`, `Awakening.ts`, `Eyelids.ts` y `AvatarArm.ts` reproducen la toma. `Imported.ts` conserva una tecla móvil sobre el FBX y `Audio.ts` sincroniza el clic.
   - Blender comprobó los dos tramos y la nueva toma. Las 511 muestras de cámara y 90 poses de brazo coinciden con la exportación. Lune comprobó el contacto, la retirada, las dos salidas del cuarto, los avatares R6 y R15 y el movimiento reducido.
   - Pasaron las 22 pruebas, la compilación de los dos lugares, los contratos y la revisión de ciclos. En Play se comprobaron el despertador, la copia del brazo, las opciones y la vuelta a pie junto al sedán con el cielo y las nubes activos. Los 324 módulos del capítulo coincidieron con la compilación después de detener Play. Queda revisar las mangas en distintos avatares, el sonido de la tecla y el rendimiento en móvil.
+  - Se retiraron «Volver a dormir» y «Levantarme» del inicio y la exploración opcional del cuarto. La alarma y el paso a la carretera siguen los tiempos de Blender. El servidor ignora las acciones antiguas. La banca conserva «Levantarme».
 - [x] Incorporar la cámara de `Cinco-minutos-camara-v2.rbxlx` al capítulo actual.
   - `FirstPerson.ts`, `BodyView.ts`, `Walk.ts` y `PlayerAnimation.ts` reproducen la vista y los brazos de la versión recibida. `Scene.ts` delega la visibilidad en un único controlador. Se conservan el despertar de Blender, las nubes y la carrera a 26 studs por segundo.
   - Las 22 pruebas, los contratos de ambos lugares y la comprobación de ciclos pasaron. Se midieron 22 apoyos al caminar y 38 al correr en diez segundos a 30, 60 y 120 FPS. Se comprobaron el foco, la pared, la ropa, el cambio de plano y la reaparición con Lune.
@@ -117,7 +118,7 @@ Comparar los permisos de **Allow Mesh & Image APIs** activados y desactivados en
 
 | Escenario | Comprobación |
 | --- | --- |
-| Habitación | Abrir `game.rbxlx` y pulsar Play. Sin tocar nada, comprobar el apagado a los 7,2 s y la entrega de la cámara junto al coche a los 17 s. En otra partida elegir Levantarme entre 7,2 y 9,2 s, abrir las cortinas y volver a la almohada. |
+| Habitación | Abrir `game.rbxlx` y pulsar Play. Sin tocar nada, comprobar el apagado a los 7,2 s y la entrega de la cámara junto al coche a los 17 s. Repetir pulsando E, R, X o Y entre 7,2 y 9,2 s. La toma debe continuar sin botones ni saltos. |
 | Despertar | Probar desde el lado del pasajero y desde atrás. Subir por la puerta del conductor con E y esperar la búsqueda. Cerrar los ojos con F durante 1,2 segundos y soltar. Comprobar el encendido accidental de la luz, el sobresalto, el fallo del motor, la salida y el bloqueo de otra entrada. En otra sesión recuperar el llavero antes de subir y comprobar que omite la búsqueda. Observar desde un segundo avatar y comprobar que el asiento ocupado no ofrece otra entrada. |
 | Carretera | Ir de frente para volver a la parada. Mantener F 1,2 segundos y soltar junto a los tornillos. Sentarse, levantarse y seguir la línea amarilla a la izquierda. Probar una segunda visita a la banca. |
 | Descanso | Contestar el teléfono o leer el recibo. Recuperar el barco en la mesa 3. Hacer que otra persona lo entregue y cruzar la pluma. |

@@ -30,9 +30,6 @@ export const lines = {
   early: 'Mantén hasta que aparezca “Soltar”.',
 };
 export const actions = {
-  sleep: 'Volver a dormir',
-  stand: 'Levantarme',
-  curtains: 'Abrir las cortinas',
   engine: 'Subirme al carro',
   sit: 'Sentarme',
   rise: 'Levantarme',

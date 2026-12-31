@@ -26,7 +26,7 @@ El gesto se puede hacer durante todo el recorrido jugable, incluso al correr, al
 
 | Momento | Punto de atención | Detalle de profundidad |
 | --- | --- | --- |
-| Antes de volver a dormir | El reloj y la luz cálida de la lámpara | Al abrir las cortinas, los tres paños de la ventana proyectan luz en la alfombra y se ve polvo suspendido. |
+| Antes de volver a dormir | El reloj y la luz cálida de la lámpara | Las cortinas permanecen cerradas durante la toma. |
 | Despertar en la calzada | La silueta roja y la doble línea amarilla | El asfalto recibe luz rasante y el vapor se reparte entre los dos arcenes. |
 | Último peldaño | La casa rosa contra el cielo | La luz se interrumpe en el césped, con sombra delante del porche y bruma detrás de la casa. |
 
@@ -88,8 +88,8 @@ El croquis usa studs de avance sobre −Z. Los 747,2 studs corresponden a 794 me
 | --- | --- |
 | 0 a 4 | Se abren los párpados y aparece el ventilador. |
 | 4 a 7,2 | Suena la alarma. La mirada gira y la mano derecha pulsa la tecla. |
-| 7,2 a 9,2 | Se puede elegir levantarse o volver a dormir. Sin intervención se vuelve a dormir. |
-| 9,2 a 11,1 | Se cierra la mirada y el traslado queda oculto. Al volver de explorar el cuarto se retoma aquí. |
+| 7,2 a 9,2 | La mano se retira del despertador. La toma continúa sin botones ni intervención. |
+| 9,2 a 11,1 | Se cierran los ojos y el traslado a la carretera queda oculto. |
 | 11,1 a 17 | La mirada recorre la carretera y el coche. Se recuperan la altura y el campo de visión del avatar antes de caminar. |
 
 [AvatarArm](../src/game/shared/appearances/road/AvatarArm.ts) copia el brazo derecho R6 o las tres piezas R15 sin uniones, física ni consultas. La tecla del FBX sobresale 0,08 studs para cubrir la fija durante los 0,064 studs de pulsación. [Awakening](../src/game/client/road/Awakening.ts) ajusta el apoyo de la mano y libera la copia al retirarse. Con movimiento reducido o en realidad virtual se usan encuadres estables sin destello ni desenfoque. **A confirmar en Studio** quedan el ajuste con avatares de distintas proporciones y la ropa clásica. La copia parcial excluye accesorios y prendas por capas.
