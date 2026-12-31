@@ -1,5 +1,6 @@
 """Empaqueta los datos de Blender para Rojo sin publicar assets.
-python3 tools/pack-road.py <carpeta temporal>
+python3 tools/pack-road.py <carpeta temporal> [--clouds]
+Con --clouds basta con las salidas de bake-sky.py y bake-clouds.py.
 Requiere Pillow para leer el PNG y zstd. No se usan al compilar el juego.
 """
 import base64
@@ -48,6 +49,49 @@ def manifest(name, data):
     imports.clear()
 
 
+def report(prefixes=()):
+    for path in target.glob('*.ts'):
+        if prefixes and not path.name.startswith(prefixes):
+            continue
+        if path not in used and path.read_text(encoding='utf8').startswith(header):
+            print('Página anterior fuera del manifiesto', path)
+    print(len(used), 'módulos,', sum(p.stat().st_size for p in used), 'bytes')
+
+
+def clouds():
+    data = json.loads((source / 'clouds.json').read_text())
+    atlas = Image.new('RGBA', (1024, 1024))
+    for key, (x, y, width, height) in data['tiles'].items():
+        frame = Image.open(source / (key + '.png'))
+        assert frame.mode == 'RGBA' and frame.size == (width, height)
+        left, top, right, bottom = frame.getchannel('A').getbbox()
+        assert left > 1 and top > 1 and right < width - 1 and bottom < height - 1, key
+        atlas.paste(frame, (x, y))
+    manifest('Vapor', 'export const vapor = ' + store(atlas.tobytes(), 'Vapor'))
+    # La disposición también sirve al cliente sin imágenes editables.
+    layout = data['layout']
+    layers = sorted({row[0] for row in layout})
+    rows = ',\n'.join(json.dumps(row) for row in layout)
+    write(target.parents[2] / 'shared/road/CloudData.ts',
+          'export const tiles = ' + json.dumps(data['tiles']) + ';\n'
+          + 'export type Layer = ' + ' | '.join(map(repr, layers)) + ';\n'
+          + '// Capa, volumen, X, avance, altura del centro, ancho, fondo y alto en studs.\n'
+          + 'export const formations: [Layer, keyof typeof tiles, number, number, number, number, number, number][] = [\n'
+          + rows + ',\n];\n')
+
+
+clouds()
+sky=[]
+for side in ['Front','Right','Back','Left','Up','Down']:
+    frame = Image.open(source/(side+'.png'))
+    assert frame.size==(640,640)
+    raw = frame.convert('RGBA').tobytes()
+    sky.append('  '+side+': '+store(raw,'Sky'+side)+',\n')
+manifest('Daylight','export const daylight = {\n'+''.join(sky)+'}')
+if '--clouds' in sys.argv:
+    report(('Sky', 'Vapor'))
+    sys.exit(0)
+
 models = json.loads((source/'mesh.json').read_text())
 meshes=[]
 for group in models:
@@ -68,13 +112,6 @@ for group in models:
     meshes.append("  { path: '"+group['path']+"', material: Enum.Material."+group['material']+
                   ", lo: new Vector3("+', '.join(map(str,low))+"), hi: new Vector3("+', '.join(map(str,high))+"), hide: '"+mask+"', pages: ["+', '.join(parts)+'] },\n')
 manifest('Sculptures','export const sculptures = [\n'+''.join(meshes)+']')
-sky=[]
-for side in ['Front','Right','Back','Left','Up','Down']:
-    frame = Image.open(source/(side+'.png'))
-    assert frame.size==(640,640)
-    raw = frame.convert('RGBA').tobytes()
-    sky.append('  '+side+': '+store(raw,'Sky'+side)+',\n')
-manifest('Daylight','export const daylight = {\n'+''.join(sky)+'}')
 mirrors=[]
 for i in range(3):
     label='Mirror'+str(i)
@@ -147,7 +184,4 @@ rim = Image.frombytes('L',sunrise.size,bytes(
 sunrise.putalpha(rim)
 panels.append('  Dawn: '+store(sunrise.tobytes(),'Dawn')+',\n')
 manifest('Horizon', 'export const horizon = {\n'+''.join(panels)+'}')
-for path in target.glob('*.ts'):
-    if path not in used and path.read_text(encoding='utf8').startswith(header):
-        print('Página anterior fuera del manifiesto',path)
-print(len(used),'módulos,',sum(p.stat().st_size for p in used),'bytes')
+report()

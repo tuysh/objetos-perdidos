@@ -8,7 +8,7 @@ const RUN_STEP = ROAD.run / ROAD.runCadence;
 const MIN_SPEED = 0.12;
 const SAMPLE_GAP = 0.05;
 const RESPONSE = 12;
-const CAMERA = { side: 0.063, rise: 0.047, runRise: 0.078, depth: 0.014 };
+const CAMERA = { side: 0.063, rise: 0.047, runRise: 0.145, runSide: 0.119, depth: 0.014, runDepth: 0.081 };
 
 // Un ciclo por cada dos apoyos, compartido por piernas, sonido y ojos.
 // La fase se conserva al parar. Empujar una pared no hace avanzar el paso.
@@ -92,9 +92,13 @@ export class Walk implements Gait {
     const bend = 0.2 + weight * (0.17 + 0.63 * run);
     const viewRise = math.cos(2 * this.viewPhase - 0.32) * weight;
     this.offset = new Vector3(
-      CAMERA.side * math.cos(this.viewPhase) * weight - weight * this.across * 0.024,
+      (CAMERA.side + (CAMERA.runSide - CAMERA.side) * run) * math.cos(this.viewPhase) * weight -
+        weight * this.across * 0.024,
       viewRise * (CAMERA.rise + (CAMERA.runRise - CAMERA.rise) * run),
-      CAMERA.depth * this.forward * weight * math.sin(2 * this.viewPhase),
+      (CAMERA.depth + (CAMERA.runDepth - CAMERA.depth) * run) *
+        this.forward *
+        weight *
+        math.sin(2 * this.viewPhase),
     );
     return {
       hipL: swing + 0.42 * kneeL,

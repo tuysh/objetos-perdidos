@@ -4,11 +4,11 @@ import { ROAD } from 'game/shared/Config';
 // Distancias en studs desde la cámara hasta el comienzo y el final del
 // fundido. Ajuste de fotografía por tramo (no está en el anexo).
 export const CROSSING = ROAD.wall - 20;
-const morning = { start: 26, far: 395 };
+const morning = { start: 138, far: 505 };
 const bridge = { start: 34, far: 310 };
 const chase = { start: 54, far: 360 };
 const wall = { start: 64, far: 1100 };
-const porch = { start: 40, far: 535 };
+const porch = { start: 65, far: 275 };
 
 function blend(from: number, to: number, time: number) {
   const t = math.clamp(time, 0, 1);
@@ -17,7 +17,7 @@ function blend(from: number, to: number, time: number) {
 
 // Depender del recorrido permite detenerse, retroceder o reaparecer sin
 // arrastrar el fundido anterior. Los dos bancos cerrados conservan su alcance.
-export function mist(d: number, height: number, panorama: boolean) {
+export function mist(d: number, height: number, panorama: boolean, immersion: number) {
   if (panorama) {
     // El porche queda a más de 550 studs de la cámara 34.
     Lighting.FogStart = 620;
@@ -38,6 +38,13 @@ export function mist(d: number, height: number, panorama: boolean) {
   start = blend(blend(start, wall.start, opening), porch.start, summit);
   far = blend(blend(far, wall.far, opening), porch.far, summit);
 
+  // Una progresión geométrica hace que primero se pierda el fondo, luego
+  // los postes cercanos y al final las líneas a los pies del jugador.
+  if (immersion > 0) {
+    const attenuation = (5 / far) ** immersion;
+    start *= (1 - immersion) * attenuation;
+    far *= attenuation;
+  }
   const crossing = math.max(0, 1 - math.abs(d - CROSSING) / 80);
   const cloud = math.clamp((height - 276) / 32, 0, 1) * math.clamp((415 - height) / 70, 0, 1);
   const weight = math.max(crossing, cloud);
@@ -86,8 +93,11 @@ export class Reveal {
     if (wall === this.target) return;
     this.added?.Disconnect();
     this.removed?.Disconnect();
-    for (const [part, alpha] of this.hidden) part.Transparency = alpha;
-    for (const gui of this.screens) gui.Enabled = true;
+    // Detail puede retirar una proyección antes de que llegue DescendantRemoving.
+    // Al cruzar la nube solo se restauran los objetos que siguen en el muro.
+    if (this.target) {
+      for (const item of this.target.GetDescendants()) this.show(item);
+    }
     this.hidden.clear();
     this.screens.clear();
     this.target = wall;

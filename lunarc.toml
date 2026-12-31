@@ -77,6 +77,31 @@ place = "game"
 path = ["StarterPlayer", "StarterPlayerScripts", "Game", "road", "baked", "finishes", "Catalog"]
 class = "ModuleScript"
 
+# El catálogo de materiales por sí solo no garantiza la presencia del escenario.
+[[contract.require]]
+place = "game"
+path = ["ReplicatedStorage", "Game", "appearances", "road", "Imported"]
+class = "ModuleScript"
+
+[[contract.require]]
+place = "game"
+path = ["ServerStorage", "ChapterFBX", "Room", "Cuarto_Cuerpo_001"]
+class = "MeshPart"
+
+[[contract.require]]
+place = "game"
+path = ["ServerStorage", "ChapterFBX", "Car", "Llavero_001"]
+class = "MeshPart"
+
+[[contract.require]]
+place = "game"
+path = ["ServerStorage", "ChapterFBX", "Road", "Asfalto_001"]
+class = "MeshPart"
+
+[[contract.forbid]]
+place = "lobby"
+path = ["ServerStorage", "ChapterFBX"]
+
 # Impide empaquetar por error el árbol de unión en cualquiera de los lugares.
 [[contract.forbid]]
 place = "lobby"

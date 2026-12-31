@@ -29,7 +29,6 @@ export const lines = {
   early: 'Mantén hasta que se cierre.',
 };
 export const actions = {
-  alarm: 'Apagar la alarma',
   sleep: 'Volver a dormir',
   stand: 'Levantarme',
   curtains: 'Abrir las cortinas',
@@ -47,6 +46,7 @@ export const actions = {
   resume: 'Continuar',
   knock: 'Tocar la puerta',
   lobby: 'Volver al vestíbulo',
+  sprint: 'Correr',
   help: 'Más distancia',
 };
 export type Action = keyof typeof actions;

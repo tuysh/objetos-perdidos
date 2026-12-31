@@ -29,7 +29,6 @@ class RoadClient {
             break;
           }
         }
-        if (message.self.quiet && !previous.self.quiet) Sfx.play('switch');
       }
       if (message.effect) {
         this.controls.effect(message.effect);
@@ -42,7 +41,7 @@ class RoadClient {
       const message = this.message;
       if (!message || !root?.IsA('BasePart')) return;
       const now = os.clock();
-      const stage = this.scene.update(message.self, root, now);
+      const stage = this.scene.update(message, root, now);
       this.audio.update(stage, message.self, root.Position);
       this.controls.update(message, root.Position, now);
     });

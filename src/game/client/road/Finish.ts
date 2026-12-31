@@ -77,11 +77,11 @@ export class Finish {
         const skin = this.template!.Clone();
         skin.Size = original.Size;
         skin.CFrame = original.CFrame;
-        // Mantener la sombra de la nube que ya modula cada pieza de fresno.
+        // Teñir la pieza. En Studio, oscurecer SurfaceAppearance.Color sobre
+        // los mapas editables recortaba a negro la veta bajo la nube.
         if (original.Material === Enum.Material.Wood && parent.Name === 'Ladder') {
           const light = math.clamp(original.Color.G / ASH_GREEN, MIN_LIGHT, 1);
-          const painted = skin.FindFirstChildOfClass('SurfaceAppearance') ?? skin;
-          painted.Color = new Color3(light, light, light);
+          skin.Color = new Color3(light, light, light);
         }
         skin.Parent = parent;
         this.copies.set(original, { skin, alpha: original.LocalTransparencyModifier });

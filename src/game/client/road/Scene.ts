@@ -1,9 +1,11 @@
+import { screenGui } from 'common/client/ui';
+import { Sunlight } from 'game/shared/appearances/road/Sunlight';
 import { Lighting, Players, TweenService, Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
 import { Colors } from 'common/shared/Theme';
 import { Sky } from 'game/shared/appearances/road/Sky';
 import { ROAD } from 'game/shared/Config';
-import { pursuit, type Effect, type Personal } from 'game/shared/road/Journey';
+import { pursuit, type Effect, type Message, type Personal } from 'game/shared/road/Journey';
 import { distance, point, roomOffset, stageAt, type Stage } from 'game/shared/road/Route';
 
 import { Detail } from './Detail';
@@ -13,18 +15,21 @@ import { Lens } from './Lens';
 import { Mirage } from './Mirage';
 import { CROSSING, mist, Reveal } from './Mist';
 import { Reflection } from './Reflection';
-import { installDaylight } from './Resources';
+import { installDaylight, Tile } from './Resources';
+import { vapor } from './baked/Vapor';
 
 export class Scene {
   private readonly firstPerson = new FirstPerson();
   private readonly film = new Film();
   private readonly reflection = new Reflection();
   private readonly detail = new Detail();
-  private readonly sky = new Sky();
+  private readonly sunlight = new Sunlight();
+  private readonly sky = new Sky(screenGui('Redaction', true));
+  private readonly clouds = new Tile(1024, vapor);
   private readonly reveal = new Reveal();
   private readonly mirage = new Mirage();
-  private readonly blur = new Instance('BlurEffect');
   private stage?: Stage;
+  private panorama = false;
   private next = 0;
   readonly lens = new Lens();
   private hiding?: Model;
@@ -41,26 +46,16 @@ export class Scene {
     Lighting.FindFirstChildOfClass('Atmosphere')?.Destroy();
     this.sky.build();
     task.defer(() => {
-      if (installDaylight()) this.sky.usePanorama();
-      else this.sky.useClouds();
+      // Cada recurso tiene su propia alternativa si el dispositivo rechaza la imagen.
+      const daylight = installDaylight();
+      this.sky.installClouds(daylight, this.clouds.acquire());
     });
-    this.blur.Size = 0;
-    this.blur.Parent = Lighting;
     this.film.start();
-    Lighting.GeographicLatitude = 61;
     Lighting.ShadowSoftness = 0.34;
-    Lighting.EnvironmentSpecularScale = 0.47;
-    Lighting.EnvironmentDiffuseScale = 0.54;
   }
 
   effect(id: Effect) {
     this.sky.event(id);
-    if (id === 'sleep') {
-      task.delay(1.94, () => {
-        this.blur.Size = 25;
-        TweenService.Create(this.blur, new TweenInfo(2.6), { Size: 0 }).Play();
-      });
-    }
     if (id === 'loop' || id === 'motor') {
       const cam = Workspace.CurrentCamera;
       if (cam) {
@@ -103,13 +98,26 @@ export class Scene {
 
   private light(stage: Stage) {
     const inside = stage === 'Room';
-    Lighting.ClockTime = inside ? 7.1 : 11.83;
-    Lighting.Brightness = inside ? 0.85 : 2.45;
-    Lighting.Ambient = inside ? Color3.fromRGB(76, 64, 68) : Color3.fromRGB(100, 106, 134);
-    Lighting.OutdoorAmbient = inside ? Colors.peach : Color3.fromRGB(149, 166, 193);
+    // Ajustes de iluminación (no está en el anexo).
+    // El sol de la toma 5 está al frente (-Z), bajo en el horizonte.
+    // La ventana del dormitorio, en cambio, da al este (+X).
+    Lighting.GeographicLatitude = inside ? 61 : -48;
+    Lighting.ClockTime = inside ? 7.1 : 11.5;
+    Lighting.Brightness = inside ? 0.52 : 3.35;
+    Lighting.Ambient = inside ? Color3.fromRGB(48, 44, 51) : Color3.fromRGB(82, 89, 108);
+    Lighting.OutdoorAmbient = inside ? Color3.fromRGB(113, 118, 132) : Color3.fromRGB(143, 149, 157);
+    Lighting.EnvironmentSpecularScale = inside ? 0.26 : 0.45;
+    Lighting.EnvironmentDiffuseScale = inside ? 0.23 : 0.51;
     if (inside) {
       Lighting.FogStart = 40;
       Lighting.FogEnd = 185;
+    }
+    if (this.panorama) {
+      // La vista elevada ya lleva la sombra de Cycles. La luz rasante
+      // proyectaba rectángulos sobre el prado al cambiar el nivel de detalle.
+      Lighting.Brightness = 0;
+      Lighting.Ambient = Color3.fromRGB(186, 189, 193);
+      Lighting.OutdoorAmbient = Lighting.Ambient;
     }
   }
 
@@ -150,18 +158,24 @@ export class Scene {
     for (const [part, cf] of this.blades) if (part.Parent) part.CFrame = turn.mul(pivot.ToObjectSpace(cf));
   }
 
-  update(s: Personal, root: BasePart, now: number) {
+  update(message: Message, root: BasePart, now: number) {
+    const s = message.self;
     const pos = root.Position;
     const d = distance(pos);
     const stage = s.cp < 0 ? 'Room' : stageAt(d);
-    if (stage !== this.stage) {
-      this.film.enter(stage, this.stage === undefined);
-      this.stage = stage;
-      this.light(stage);
-    }
+    this.sunlight.update(stage, s.slot, s.curtains, pos.Y);
     this.reveal.update(d < CROSSING ? this.world?.FindFirstChild('Wall') : undefined);
     if (this.world) this.detail.update(this.world, s.slot, stage === 'Room', d, pos, now);
     this.view(s, root, now);
+    const panorama = this.lens.observing();
+    this.sky.cloudsAt(now, stage === 'Room' ? undefined : Workspace.CurrentCamera?.CFrame.Position, panorama);
+    if (this.panorama !== panorama || stage !== this.stage) {
+      if (stage !== this.stage) this.film.enter(stage, this.stage === undefined);
+      this.panorama = panorama;
+      this.stage = stage;
+      this.light(stage);
+      this.next = 0;
+    }
     if (stage === 'Rest') {
       if (!this.boat) {
         const mark = this.world?.FindFirstChild('Rest')?.FindFirstChild('WakeOnTable');
@@ -179,19 +193,21 @@ export class Scene {
     if (stage === 'Room') this.room(s, now);
     else this.blades.clear();
     const chase = s.phase === 'warning' || s.phase === 'run';
-    this.sky.figure(chase ? pursuit(s, Workspace.GetServerTimeNow()) : undefined);
+    this.sky.figure(chase ? pursuit(s, Workspace.GetServerTimeNow()) : undefined, d);
     if (s.phase === 'climb' && now > this.nextClack) {
       Sfx.play('step.wood', { volume: 0.14, speed: 0.86, vary: 0.16 });
       this.nextClack = now + 0.59;
     }
-    const panorama = this.lens.observing();
-    if (stage !== 'Room') mist(d, pos.Y, panorama);
     if (now > this.next) {
       this.next = now + 0.075;
       this.reflection.update(stage === 'Crash' ? this.world?.FindFirstChild('Mirror') : undefined);
-      this.sky.driftAt(now, stage === 'Bridge', pos.Y, panorama);
-      this.mirage.update(d > ROAD.wall - 205 && pos.Y < 318, s.cp >= 7 && pos.Y < 305, pos);
+      this.sky.driftAt(now, stage === 'Bridge');
+      this.mirage.update(d > ROAD.wall - 205 && pos.Y < 318, s.cp >= 7 && pos.Y < 305, pos, panorama);
     }
+    const returning = s.cp === 0 && s.phase === 'walk';
+    const immersion = this.sky.loop.update(now, d, pos, returning, message.shared.route);
+    if (stage !== 'Room') mist(d, pos.Y, panorama, immersion);
+    this.film.immerse(immersion, now);
     return stage;
   }
 }

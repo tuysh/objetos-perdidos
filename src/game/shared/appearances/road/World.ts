@@ -4,7 +4,8 @@ import { Colors } from 'common/shared/Theme';
 import { paper } from 'game/shared/road/Paper';
 import { shadows, type Shadow } from 'game/shared/road/Journey';
 import { foot, point, road, roomOffset } from 'game/shared/road/Route';
-import { highway } from './Highway';
+import { furnish, landmark, pavement, sedan, servicePath } from './Imported';
+import { asphalt, highway } from './Highway';
 import { assemble, block, collider, model } from './Parts';
 
 const ink = Color3.fromRGB(36, 28, 45);
@@ -14,7 +15,8 @@ const moss = Color3.fromRGB(101, 139, 43);
 
 export function bedroom(parent: Model, slot: number) {
   const offset = roomOffset(slot);
-  const room = assemble(parent, 'Room', offset);
+  const room = assemble(undefined, 'Room', offset);
+  furnish(room, offset);
   room.Name = 'Room' + slot;
   // La moldura de la ventana y los aros se conservan al recoger las cortinas.
   for (const side of [-1, 1]) {
@@ -42,6 +44,7 @@ export function bedroom(parent: Model, slot: number) {
       Enum.Material.Metal,
     );
   }
+  room.Parent = parent;
   return room;
 }
 
@@ -228,10 +231,10 @@ export class RoadWorld {
   readonly zones = highway(this.root);
   private readonly barrier = model(this.zones.rest, 'Barrier');
   private readonly closed = gate(this.barrier);
-  readonly office = assemble(this.zones.rest, 'Office');
+  readonly office = landmark(this.zones.rest, 'Office');
   private readonly pieces: Record<Shadow, Model> = {
     Sun: assemble(undefined, 'Sun'),
-    Bench: assemble(undefined, 'Bench'),
+    Bench: landmark(undefined, 'Bench'),
     Boat: boat(),
     Mirror: motorwayMirror(0),
     First: this.zones.first,
@@ -241,17 +244,26 @@ export class RoadWorld {
 
   build() {
     const { wake, path, rest, crash, bridge, chase, wall, fork } = this.zones;
-    assemble(wake, 'Car');
+    pavement(this.root, this.zones);
+    const car = assemble(undefined, 'Car');
+    const sun = sedan(car);
+    if (sun) {
+      this.pieces.Sun.Destroy();
+      this.pieces.Sun = sun;
+    }
+    car.Parent = wake;
     assemble(wake, 'Wake');
     assemble(path, 'Road');
-    assemble(path, 'Stop');
+    landmark(path, 'Stop');
     assemble(fork, 'Exit');
-    assemble(rest, 'Rest');
-    assemble(rest, 'Phone');
-    assemble(rest, 'Tables');
+    const parking = assemble(rest, 'Rest').FindFirstChild('Estacionamiento');
+    if (parking?.IsA('BasePart')) parking.Color = asphalt;
+    landmark(rest, 'Phone');
+    landmark(rest, 'Tables');
+    servicePath(crash);
     assemble(crash, 'Crash');
     assemble(bridge, 'Bridge');
-    assemble(chase, 'Wreck');
+    landmark(chase, 'Wreck');
     assemble(chase, 'Chase');
     buildWall(wall);
     this.marks.Boat = boatShadow(rest);

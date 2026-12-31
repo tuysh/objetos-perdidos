@@ -1,8 +1,8 @@
 import { AssetService } from '@rbxts/services';
-import { unpackPage } from './Resources';
+import { freezeContent, unpackPage } from './Resources';
 
 export interface Drawing {
-  mesh: EditableMesh;
+  mesh?: EditableMesh;
   part?: MeshPart;
 }
 
@@ -113,12 +113,21 @@ export function sculpt(
   const mapping = projection ?? (material === Enum.Material.Grass ? 'grass' : 'road');
   const center = draw(unpackPage(pages), mesh, current, surface ? mapping : undefined);
   assert(current());
-  const part = AssetService.CreateMeshPartAsync(Content.fromObject(mesh), {
+  // El prado ocupa cuatro mallas. Liberar cada panel terminado antes de
+  // abrir el siguiente deja espacio para la escalera y el porche en el cliente.
+  const source = Content.fromObject(mesh);
+  const fixed = freezeContent(source);
+  assert(current());
+  const part = AssetService.CreateMeshPartAsync(fixed ?? source, {
     CollisionFidelity: Enum.CollisionFidelity.Box,
     RenderFidelity: Enum.RenderFidelity.Precise,
   });
   assert(part);
   drawing.part = part;
+  if (fixed) {
+    mesh.Destroy();
+    drawing.mesh = undefined;
+  }
   part.Name = 'Blender';
   part.Anchored = true;
   part.CanCollide = false;

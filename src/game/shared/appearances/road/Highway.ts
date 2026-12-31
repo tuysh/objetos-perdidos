@@ -1,13 +1,14 @@
+import { slab } from 'common/shared/LowPoly';
 import { ROAD } from 'game/shared/Config';
 import { axis, point, road, trace } from 'game/shared/road/Route';
 import { Survey } from 'game/shared/road/Survey';
 import { block, collider, model } from './Parts';
 
-const asphalt = Color3.fromRGB(73, 70, 78);
-const gravel = Color3.fromRGB(116, 110, 109);
+// Un único árido para los tramos, los vanos, el desvío y el estacionamiento.
+export const asphalt = Color3.fromRGB(30, 27, 34);
 const paint = Color3.fromRGB(253, 186, 62);
 const stone = Color3.fromRGB(85, 80, 84);
-const grass = Color3.fromRGB(115, 151, 51);
+export const grass = Color3.fromRGB(99, 125, 56);
 const chalk = Color3.fromRGB(234, 230, 204);
 const metal = Color3.fromRGB(155, 168, 174);
 
@@ -94,20 +95,13 @@ function section(parent: Model, i: number) {
   const length = b.p.sub(a.p).Magnitude;
   const half = deck ? 10 : 14;
   const cf = CFrame.lookAt(a.p.Lerp(b.p, 0.5), b.p);
-  // El asfalto se solapa en las curvas. Los dos cantos de las juntas conservan el corte.
-  span(
-    parent,
-    'Asphalt',
-    a.p,
-    b.p,
-    half * 2,
-    -0.6,
-    1.2,
-    asphalt.Lerp(gravel, math.clamp((d - 2095) / 305, 0, 1)),
-    true,
-    Enum.Material.Asphalt,
-    deck ? 0.1 : 1.6,
-  );
+  // En el borde exterior, cada tramo debe alcanzar la bisectriz del giro.
+  // Los máximos medidos son 0.23 studs en el puente y 1.232 en la carretera.
+  // El solape se reparte entre ambos extremos. No invadir los vanos móviles.
+  const joint =
+    deck && ROAD.gaps.some(([from, to]) => a.d === from || b.d === from || a.d === to || b.d === to);
+  const overlap = joint ? 0.1 : deck ? 0.62 : 2.56;
+  span(parent, 'Asphalt', a.p, b.p, half * 2, -0.6, 1.2, asphalt, true, Enum.Material.Asphalt, overlap);
   if (!deck) {
     const narrow = (d > 1145 && d < 1220) || (d >= 770 && d < 830);
     const width = narrow ? 34 : d < 47 ? 54 : 47 + math.sin(d * 0.07) * 3;
@@ -173,6 +167,105 @@ function section(parent: Model, i: number) {
   }
 }
 
+// La loma de Arcen_006 llega a 0.82 studs. Cada corte une el talud con
+// el carril derecho a ras del FBX. Compartir vértices evita escalones en curva.
+function crossSection(z: number, left: number, right: number, height: number) {
+  return [
+    point(left - 1.7, z, -0.14),
+    point(left, z, height),
+    point((left + right) / 2, z, height * 0.95),
+    point(right, z, 0.037),
+  ];
+}
+
+// El separador atraviesa exactamente el punto donde se decide el regreso a
+// la banca. La franja de la izquierda sigue despejada hasta el estacionamiento.
+function divider(fork: Model) {
+  const center = point(ROAD.exitX, -road(ROAD.exitDistance).Z);
+  const start = center.add(point(2.1, -13.2));
+  const tipOfRail = center.add(point(-5.6, 35.2));
+  const cf = CFrame.lookAt(start, tipOfRail);
+  const rail = model(fork, 'Divider');
+  span(rail, 'Guard', start, tipOfRail, 0.36, 1.8, 1.1, metal, true, Enum.Material.Metal);
+  for (let i = 0; i <= 8; i++) {
+    const foot = cf.add(start.Lerp(tipOfRail, i / 8).sub(start));
+    block(
+      rail,
+      'Post',
+      foot.mul(new CFrame(0, 1, 0)),
+      new Vector3(0.3, 2, 0.3),
+      metal,
+      false,
+      Enum.Material.Metal,
+    );
+    block(
+      rail,
+      'Reflector',
+      foot.mul(new CFrame(0, 2.39, 0)),
+      new Vector3(0.47, 0.18, 0.22),
+      paint,
+      false,
+      Enum.Material.Neon,
+    );
+  }
+  for (let i = 0; i < 3; i++) {
+    block(
+      rail,
+      'Marker',
+      cf.mul(new CFrame(0, 0.39 + 0.63 * i, 0.22)),
+      new Vector3(1.32, 0.63, 0.34),
+      i === 1 ? stone : paint,
+      true,
+    );
+  }
+  // Rayado en el lado plano para que la pintura no se hunda en la rampa.
+  const tip = point(-19.91, 716);
+  const left = point(-24.55, 745);
+  const right = point(-19.91, 745);
+  for (const side of [left, right]) {
+    span(rail, 'Stripe', tip, side, 0.24, 0.086, 0.02, chalk).CastShadow = false;
+  }
+  for (let i = 3; i <= 9; i++) {
+    const a = tip.Lerp(left, i / 9);
+    const b = tip.Lerp(right, (i - 0.48) / 9);
+    span(rail, 'Stripe', a, b, 0.31, 0.09, 0.02, chalk).CastShadow = false;
+  }
+}
+
+function exitLane(fork: Model) {
+  const sections = [
+    crossSection(701, -32, -20, 0.028),
+    crossSection(712, -33, -20, 0.082),
+    crossSection(724, -36, -21, 0.5),
+    crossSection(735, -40, -23, 0.97),
+    crossSection(746, -44, -26, 1.02),
+    crossSection(758, -46, -29, 0.84),
+    crossSection(771, -47, -32, 0.53),
+    crossSection(785, -47, -33, 0.025),
+  ];
+  const surface = {
+    Parent: fork,
+    Name: 'Exit',
+    Material: Enum.Material.Asphalt,
+    Color: asphalt,
+    CastShadow: false,
+    CanCollide: true,
+    CanQuery: true,
+  };
+  for (let i = 1; i < sections.size(); i++) {
+    const a = sections[i - 1],
+      b = sections[i];
+    for (let j = 0; j < 3; j++) {
+      slab(a[j], a[j + 1], b[j], 0.42, surface);
+      slab(a[j + 1], b[j + 1], b[j], 0.42, surface);
+    }
+    const edge = span(fork, 'Line', a[1], b[1], 0.29, 0.042, 0.025, Color3.fromRGB(217, 210, 190));
+    edge.CFrame = edge.CFrame.mul(new CFrame(0.45, 0, 0));
+    edge.CastShadow = false;
+    span(fork, 'Line', a[2], b[2], 0.29, 0.042, 0.025, Color3.fromRGB(203, 144, 35)).CastShadow = false;
+  }
+}
+
 export function highway(parent: Model) {
   const groups = ['Wake', 'Road', 'Rest', 'Crash', 'Bridge', 'Chase', 'Wall'].map((name) =>
     model(parent, name),
@@ -202,10 +295,8 @@ export function highway(parent: Model) {
     span(bridge, 'Shadow', road(a).Position, road(b).Position, 20, -30, 0.05, stone).Transparency = 0.34;
   }
   // La derivación solo se materializa cuando alguien ha visto el plano desde la banca.
-  span(fork, 'Exit', point(-22, 723), point(-37, 748), 18, -0.46, 1, asphalt, true, Enum.Material.Asphalt, 4);
-  span(fork, 'Exit', point(-37, 748), point(-40, 785), 20, -0.46, 1, asphalt, true, Enum.Material.Asphalt, 3);
-  span(fork, 'Line', point(-19, 719), point(-37, 748), 0.45, 0.075, 0.035, paint);
-  span(fork, 'Line', point(-37, 748), point(-40, 785), 0.45, 0.075, 0.035, paint);
+  exitLane(fork);
+  divider(fork);
   block(
     path,
     'StopBase',
@@ -229,9 +320,9 @@ export function highway(parent: Model) {
     'Throat',
     new CFrame(point(-18.87, 989, -2)),
     new Vector3(25, 3.96, 29),
-    stone,
+    asphalt,
     true,
-    Enum.Material.Concrete,
+    Enum.Material.Asphalt,
   );
   for (const side of [-1, 1]) {
     block(rest, 'Rail', new CFrame(point(-18.87 + side * 12, 989, 1)), new Vector3(0.4, 2, 29), chalk, true);

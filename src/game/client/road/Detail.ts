@@ -4,7 +4,6 @@ import { finishes } from './baked/finishes/Catalog';
 import { Finish } from './Finish';
 import { undergrowth } from './baked/Undergrowth';
 import { Tile } from './Resources';
-import { paving } from './baked/Paving';
 import { quilt } from 'game/shared/appearances/road/Quilt';
 import { Meadow } from 'game/shared/appearances/road/Meadow';
 import { foot, roomOffset } from 'game/shared/road/Route';
@@ -12,7 +11,23 @@ import { sculptures } from './baked/Sculptures';
 import { type Drawing, sculpt } from './Sculpt';
 
 type Batch = (typeof sculptures)[number] | (typeof finishes)[number];
-const batches: Batch[] = [...sculptures, ...finishes];
+// También sin plantillas FBX, la calzada conserva la misma superficie hasta la pluma.
+const batches: Batch[] = [
+  ...sculptures.filter((batch) => batch.material !== Enum.Material.Asphalt),
+  ...finishes,
+];
+// Las grietas y los guardarraíles fuera del puente siguen siendo capas independientes.
+const roadMasks = new Set(['Asphalt', 'Axis', 'Shoulder', 'Verge', 'Cliff', 'Cornisa']);
+const roadLayers = new Set<Batch>(
+  sculptures.filter((batch) => batch.hide.split(' ').some((name) => roadMasks.has(name.split('.')[0]))),
+);
+
+function replacedByImport(target: Instance, batch: Batch) {
+  // En las mesas solo se importó el techo. Conservar la madera de las tablas.
+  if (batch.path === 'Rest/Tables' && 'finish' in batch) return false;
+  return target.FindFirstChild('FBX') !== undefined;
+}
+
 // Preparar los moldes unos pasos antes de ver las copias (no está en el anexo).
 const FINISH_NEAR = 75;
 const FINISH_FAR = 105;
@@ -38,7 +53,7 @@ function release(layer: Layer) {
   for (const [part, alpha] of layer.replaced) if (part.Parent) part.LocalTransparencyModifier = alpha;
   for (const d of layer.drawings) {
     d.part?.Destroy();
-    d.mesh.Destroy();
+    d.mesh?.Destroy();
   }
   layer.tile?.release();
   layer.finish?.releaseImages();
@@ -59,8 +74,6 @@ export class Detail {
   // Media resolución de la proyección ortográfica (no está en el anexo).
   private readonly print = new Tile(900, bankPrint, 255);
   private readonly leaves = new Tile(1024, undergrowth);
-  private readonly road = new Tile(512, paving.asphalt);
-  private readonly arrival = new Tile(512, paving.gravel);
   private readonly meadow = new Meadow();
   private readonly layers = new Map<Batch, Layer>();
   private readonly cooldown = new Map<Batch, number>();
@@ -86,8 +99,6 @@ export class Detail {
             batch.material === Enum.Material.Grass && (batch.path === 'Chase' || batch.path === 'Wall');
           let tile: Tile | undefined;
           if (bank || verge) tile = this.leaves;
-          if (batch.material === Enum.Material.Asphalt)
-            tile = batch.path === 'Wall' ? this.arrival : this.road;
           const surface = tile?.acquire();
           if (surface) layer.tile = tile;
           for (const pages of batch.pages) {
@@ -141,7 +152,8 @@ export class Detail {
     this.next = now + 0.16;
     if (inside) {
       const room = resolve(world, 'Room', slot);
-      if (room && room !== this.bed && quilt(room, roomOffset(slot))) this.bed = room;
+      if (room && !room.FindFirstChild('FBX') && room !== this.bed && quilt(room, roomOffset(slot)))
+        this.bed = room;
     }
     this.wanted.clear();
     let best: Batch | undefined,
@@ -152,6 +164,7 @@ export class Detail {
       bankReady = false;
     let flatBank = this.retry === math.huge;
     const wallDistance = math.abs(p.Z - foot.Z);
+    const importedRoad = world.GetAttribute('ImportedRoad') === true;
     for (const batch of batches) {
       let layer = this.layers.get(batch);
       const room = batch.path === 'Room';
@@ -165,7 +178,9 @@ export class Detail {
       // en coordenadas locales, centradas sobre el peldaño actual.
       const radius = loadingRadius(batch, layer !== undefined);
       const near = room ? inside : (!inside && range < radius) || warm;
-      const target = near ? resolve(world, batch.path, slot) : undefined;
+      const covered = importedRoad && roadLayers.has(batch);
+      let target = near && !covered ? resolve(world, batch.path, slot) : undefined;
+      if (target && replacedByImport(target, batch)) target = undefined;
       if (layer && (!target || target !== layer.target)) {
         release(layer);
         this.layers.delete(batch);
@@ -184,7 +199,7 @@ export class Detail {
         if (bank) flatBank = true;
         continue;
       }
-      const rank = warm ? 70 : range;
+      const rank = bank ? -1 : warm ? 70 : range;
       if (rank < nearest) {
         best = batch;
         owner = target;

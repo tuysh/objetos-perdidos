@@ -2,6 +2,9 @@
   "name": "objetos-perdidos-juego",
   "tree": {
     "$className": "DataModel",
+    "ServerStorage": {
+      "ChapterFBX": { "$path": "assets/ChapterFBX.rbxmx" }
+    },
     "ReplicatedFirst": {
       "Loading": {
         "$path": "out/common/first/Loading.client.luau"
@@ -73,7 +76,8 @@
         "Brightness": 2,
         "GlobalShadows": true,
         "Outlines": false,
-        "Technology": "Future",
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
         "ExposureCompensation": -0.1,
         "EnvironmentSpecularScale": 0,
         "EnvironmentDiffuseScale": 0.3

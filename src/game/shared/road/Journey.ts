@@ -2,7 +2,17 @@ import { ROAD } from 'game/shared/Config';
 import type { Action, Line } from 'game/shared/story/Road';
 import { door, foot, point, road, roomOffset } from './Route';
 
-export type Phase = 'bed' | 'room' | 'walk' | 'bench' | 'warning' | 'run' | 'climb' | 'pause' | 'done';
+export type Phase =
+  | 'bed'
+  | 'waking'
+  | 'room'
+  | 'walk'
+  | 'bench'
+  | 'warning'
+  | 'run'
+  | 'climb'
+  | 'pause'
+  | 'done';
 export type Shadow = 'Sun' | 'Bench' | 'Boat' | 'Mirror' | 'First' | 'Second';
 export type Intent = Action | 'ready' | 'close' | 'open' | 'cancel' | 'tap' | 'join';
 export type Effect =
@@ -31,10 +41,13 @@ export interface Personal {
   slot: number;
   phase: Phase;
   quiet: boolean;
+  // Hora del servidor correspondiente al fotograma cero de la toma.
+  introAt?: number;
   curtains: boolean;
   cp: number;
   fails: number;
   help: boolean;
+  sprinting: boolean;
   chaseStart: number;
   horn: boolean;
   answered: boolean;
@@ -52,6 +65,7 @@ export function newPlayer(slot: number): Personal {
     cp: -1,
     fails: 0,
     help: false,
+    sprinting: false,
     chaseStart: 0,
     horn: false,
     answered: false,
@@ -80,7 +94,7 @@ export function missing(pos: Vector3, shared: Shared) {
 // El servidor vuelve a calcular la misma lista que se muestra junto a los controles.
 export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   const near = (p: Vector3, r = ROAD.radius) => pos.sub(p).Magnitude <= r;
-  if (s.phase === 'bed') return s.quiet ? ['sleep', 'stand'] : ['alarm'];
+  if (s.phase === 'bed') return s.quiet ? ['sleep', 'stand'] : [];
   if (s.phase === 'room') {
     const relative = pos.sub(roomOffset(s.slot));
     if (!s.curtains && relative.sub(point(-566, 183, 95)).Magnitude < 6) return ['curtains'];
@@ -90,7 +104,11 @@ export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   if (s.phase === 'climb') return ['pause'];
   if (s.phase === 'pause') return ['resume'];
   if (s.phase === 'done') return ['lobby'];
-  if (s.phase === 'warning' && s.fails >= 2 && !s.help) return ['help'];
+  if (s.phase === 'warning' || s.phase === 'run') {
+    const choices: Action[] = s.sprinting ? [] : ['sprint'];
+    if (s.phase === 'warning' && s.fails >= 2 && !s.help) choices.push('help');
+    return choices;
+  }
   if (s.phase !== 'walk') return [];
   if (near(point(6.5, 24, 3), 12)) return s.horn ? ['engine'] : ['engine', 'horn'];
   if (group.restored.Bench && near(shadows.Bench, 10)) return ['sit'];

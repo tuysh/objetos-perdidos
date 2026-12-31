@@ -91,7 +91,7 @@ for _, rate in {30, 60, 120} do
 		for i = 1, rate*10 do
 			local prior = hits
 			local offset = tick(dt, forward * (i * dt * speed), phase)
-			assert(offset.Magnitude <= .105 and camera.CameraSubject == hp)
+			assert(offset.Magnitude <= (if run then .207 else .105) and camera.CameraSubject == hp)
 			if hits > prior then assert(offset.Y < -.024, "El apoyo debe coincidir con el descenso") end
 			peak, minY = math.max(peak, offset.Y), math.min(minY, offset.Y)
 			side = math.max(side, math.abs(offset.X))
@@ -100,8 +100,8 @@ for _, rate in {30, 60, 120} do
 				and arm.Transform.LookVector.Y < -.2)
 		end
 		assert(raised and swung and side>.05)
-		assert(peak>(if run then .07 else .04) and minY<-.04)
-		assert(hits==(if run then 31 else 22), tostring(hits))
+		assert(peak>(if run then .13 else .04) and minY<-.04)
+		assert(hits==(if run then 38 else 22), tostring(hits))
 		print(string.format("%s · %d FPS · %d apoyos en 10 s · altura de %.3f a %.3f studs",phase,rate,hits,minY,peak))
 		local before = hits
 		for i=1,rate do tick(dt,root.Position,phase) end
@@ -121,9 +121,9 @@ for _,speed in {config.walk,config.run} do
 		if i > 120 then jump = math.max(jump, (offset - last).Magnitude) end
 		last = offset
 	end
-	assert(hits==(if speed==config.walk then 22 else 31))
-	assert(height>(if speed==config.walk then .04 else .07))
-	assert(jump < (if speed==config.walk then .007 else .014))
+	assert(hits==(if speed==config.walk then 22 else 38))
+	assert(height>(if speed==config.walk then .04 else .13))
+	assert(jump < (if speed==config.walk then .007 else .034))
 	print(string.format("Muestreo a 30 Hz y cámara a 120 Hz · salto máximo a %d studs/s de %.5f studs",speed,jump))
 end
 

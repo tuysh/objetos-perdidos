@@ -1,6 +1,8 @@
 import { framing } from 'game/shared/road/Framing';
 import type { Personal, Phase } from 'game/shared/road/Journey';
-import { road, roomOffset } from 'game/shared/road/Route';
+import { road } from 'game/shared/road/Route';
+
+import { Awakening } from './Awakening';
 
 type Shot = (typeof framing)[keyof typeof framing];
 
@@ -20,9 +22,8 @@ interface Insert {
   previous?: CFrame;
 }
 
-// Las vistas del tablero y del despertar solo duran el sonido y el fundido.
-// Al caminar se recupera inmediatamente el control, incluso si cambia la fase.
 export class Lens {
+  intro?: Awakening;
   private freeAngle?: number;
   private phase?: Phase;
   private insert?: Insert;
@@ -57,9 +58,6 @@ export class Lens {
         this.insert = { shot: framing.wall, start: now, anchor: pos, previous: cam.CFrame };
       }
     }
-    if (s.phase === 'walk' && (this.phase === 'bed' || this.phase === 'room') && s.cp === 0) {
-      this.insert = { shot: framing.wake, start: now, anchor: pos };
-    }
     if (this.motor) {
       this.motor = false;
       if (s.phase === 'walk' && pos.sub(framing.ignition.origin).Magnitude < 15) {
@@ -75,31 +73,32 @@ export class Lens {
       const { anchor, shot, start } = this.insert;
       const delta = pos.sub(anchor);
       const moved = delta.X ** 2 + delta.Z ** 2 > 0.5;
-      const duration = shot === framing.wall ? 6 : shot === framing.wake ? 2.15 : 1.45;
+      const duration = shot === framing.wall ? 6 : 1.45;
       if (!moved && now - start < duration) return shot;
     }
-    if (s.phase === 'bed') return framing.clock;
     if (s.phase === 'bench') return framing.bench;
   }
 
   update(cam: Camera, s: Personal, root: BasePart, now: number) {
     const before = this.phase;
-    const shot = this.choose(cam, s, root.Position, now);
     this.phase = s.phase;
+    if (s.introAt !== undefined) {
+      this.freeAngle ??= cam.FieldOfView;
+      this.intro ??= new Awakening();
+      this.intro.update(cam, s, root, this.freeAngle);
+      return true;
+    }
+    if (this.intro) {
+      this.intro.destroy();
+      this.intro = undefined;
+    }
+    const shot = this.choose(cam, s, root.Position, now);
     const eye = root.Position.add(new Vector3(0, 1.6, 0));
     if (shot) {
       this.freeAngle ??= cam.FieldOfView;
-      const origin = shot === framing.clock ? shot.origin.add(roomOffset(s.slot)) : shot.origin;
-      const view = CFrame.lookAt(origin, origin.add(shot.look));
-      const fov = vertical(shot, cam.ViewportSize);
-      let blend = 0;
-      if (this.insert?.shot === framing.wake) {
-        const t = math.clamp((now - this.insert.start - 1.1) / 1.05, 0, 1);
-        blend = t * t * (3 - 2 * t);
-      }
       cam.CameraType = Enum.CameraType.Scriptable;
-      cam.FieldOfView = fov + (this.freeAngle - fov) * blend;
-      cam.CFrame = view.add(eye.sub(origin).mul(blend));
+      cam.FieldOfView = vertical(shot, cam.ViewportSize);
+      cam.CFrame = CFrame.lookAt(shot.origin, shot.origin.add(shot.look));
       cam.Focus = cam.CFrame.mul(new CFrame(0, 0, -5));
       return true;
     }

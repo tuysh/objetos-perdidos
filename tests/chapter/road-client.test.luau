@@ -34,6 +34,10 @@ camera.ViewportSize = r.Vector2.new(1280, 720)
 camera.Focus = r.CFrame.new(4, 5, 6)
 camera.FieldOfView = 75
 camera.CameraSubject = root
+local cutDepth=48
+r.implementMethod("Camera","WorldToViewportPoint",function()
+ return r.Vector3.new(640,360,cutDepth),cutDepth>0
+end)
 game.Workspace.CurrentCamera = camera
 local keys = r.Enum.KeyCode
 test.services.GuiService = { GetPropertyChangedSignal = rt.signal, ReducedMotionEnabled = false }
@@ -108,7 +112,7 @@ local function update(effect)
 end
 r.implementMethod("RemoteEvent","FireServer",function(_,op)
  last=op
- if op=="ready" then update() end
+ if op=="ready" then msg.self.introAt=game.Workspace:GetServerTimeNow() update() end
 end)
 local frame
 r.implementMethod("RunService","BindToRenderStep",function(_,_,_,fn) frame=fn end)
@@ -136,8 +140,18 @@ r.implementMethod("Workspace","Raycast",function()
  return {Instance=ground,Material=hp.FloorMaterial}
 end)
 req(common.animation.Animator).startAnimator()
+local template={}
+for _,kind in {"BloomEffect","DepthOfFieldEffect","SunRaysEffect"} do
+ local effect=part(kind,"Plantilla",game.Lighting)
+ effect.Enabled=true
+ table.insert(template,effect)
+end
 req(client.RoadClient).startRoad()
 render()
+for _,effect in template do
+ assert(effect.Parent==game.Lighting and not effect.Enabled)
+ effect:Destroy()
+end
 assert(last=="ready" and player.CameraMode==r.Enum.CameraMode.LockFirstPerson)
 local function fog(start,finish)
  assert(math.abs(game.Lighting.FogStart-start)<.001 and math.abs(game.Lighting.FogEnd-finish)<.001,
@@ -147,7 +161,7 @@ fog(40,185)
 local wall=chapter.root.Wall
 local loam=wall.Bank.Loam
 assert(wall.Wall.Transparency==1 and loam.Transparency==1 and loam.CanCollide)
-assert(wall.Asphalt.Transparency==0 and wall.Asphalt.CanCollide)
+assert(wall.Asphalt.Transparency==0 and wall.Asphalt.CanCollide and not chapter.root.RoadFBX:FindFirstChild("Asfalto_002"))
 -- Una malla y una proyección llegan mientras la pared queda detrás de la nube.
 local late=part("MeshPart","Later",wall.Bank)
 late.Transparency=.25
@@ -171,10 +185,10 @@ local function single(kind)
  return assert(result,kind)
 end
 assert(gui.RoadFilm.DisplayOrder < gui.FiveMinutes.DisplayOrder)
-assert(#gui.RoadFilm:GetChildren() == 2)
+assert(#gui.RoadFilm:GetChildren() == 4 and gui.RoadFilm.Shadows and not gui.RoadFilm.InCloud.Visible)
 for _,edge in gui.RoadFilm:GetChildren() do
  assert(not edge.Active and not edge.Interactable and edge.BackgroundTransparency>.9)
- assert(edge:FindFirstChildOfClass("UIGradient").Transparency.Keypoints[3].Value==1)
+ if edge.Name=="PaperEdge" then assert(edge:FindFirstChildOfClass("UIGradient").Transparency.Keypoints[3].Value==1) end
 end
 local color=single("ColorCorrectionEffect")
 local glow=single("BloomEffect")
@@ -196,42 +210,123 @@ local function framed(shot)
  local aspect=camera.ViewportSize.X/camera.ViewportSize.Y
  assert(math.abs(tan*math.min(aspect,16/9)-math.tan(math.rad(shot.horizontal/2)))<.001)
 end
-framed(framing.clock)
-camera.ViewportSize=r.Vector2.new(720,1280)
-render()
-framed(framing.clock)
-camera.ViewportSize=r.Vector2.new(1280,720)
+local function at(t)
+ local dt=msg.self.introAt+t-game.Workspace:GetServerTimeNow()
+ assert(dt>=0,t)
+ render(dt)
+end
+local mask=gui.FiveMinutes.Eyelids
+assert(mask.Visible and camera.CameraType==r.Enum.CameraType.Scriptable)
+at(1.55)
+assert(mask.Visible and camera.BlurEffect.Size>20)
+at(3.6)
+assert(camera.CFrame.LookVector.Y>.65 and camera.BlurEffect.Size<3)
+at(4)
+update("alarm")
+press(keys.ButtonX)
+assert(last=="ready")
 local hat=part("Part","Hat",avatar)
 hat.LocalTransparencyModifier=0
 avatar.DescendantAdded:Fire(hat)
 assert(hat.LocalTransparencyModifier==1)
-update("alarm")
-render(.5)
-press(keys.ButtonX)
-assert(last=="alarm")
+local function limb(name)
+ local obj=part("MeshPart",name,avatar)
+ obj.Size=r.Vector3.new(.6,.7,.5)
+ obj.Color=r.Color3.fromRGB(52,88,130)
+ obj.LocalTransparencyModifier=1
+ obj.Archivable=true
+ return obj
+end
+local hand=limb("RightHand")
+local wrist=part("Motor6D","RightWrist",hand)
+local forearm=limb("RightLowerArm")
+limb("RightUpperArm")
+camera.ViewportSize=r.Vector2.new(720,1280)
+at(6.1)
+assert(camera.FieldOfView>60)
+camera.ViewportSize=r.Vector2.new(1280,720)
+local button=chapter.root.Room0["Cinco_minutos_más"]
+local rest=button.CFrame
+assert(not button.CanCollide and not button.CanTouch and not button.CanQuery)
+local clock=chapter.root.Room0.FBX.Despertador_Cuerpo_001
+at(7.2)
+local arm=camera.AlarmArm
+assert(arm.RightHand.Color==hand.Color and arm.RightHand.LocalTransparencyModifier==0)
+assert(arm.RightLowerArm.Anchored and not arm.RightLowerArm.CanCollide and not arm.RightLowerArm.CanQuery)
+assert(not arm.RightHand:FindFirstChild("RightWrist") and wrist.Parent==hand)
+assert(hand.LocalTransparencyModifier==1 and forearm.Size.Y<1)
+assert(math.abs(button.CFrame.Position.Y-rest.Position.Y+.064)<.001)
+local tip=arm.RightHand.CFrame:PointToWorldSpace(r.Vector3.new(0,-hand.Size.Y/2,0))
+assert((tip-button.CFrame.Position).Magnitude<.5)
+local face=button.CFrame.Y+button.Size.Y/2
+assert(face>clock.CFrame.Y+clock.Size.Y/2)
+local cf,sz=arm.RightHand.CFrame,arm.RightHand.Size
+local low=tip.Y-(math.abs(cf.RightVector.Y)*sz.X+math.abs(cf.LookVector.Y)*sz.Z)/2
+assert(math.abs(low-face)<.003,"La mano no apoya en la tecla del FBX")
 msg.self.quiet=true
 update()
-render()
+at(8.99)
+assert(not camera:FindFirstChild("AlarmArm") and button.CFrame==rest)
 press(keys.R)
 assert(last=="stand")
 player.CameraMode=r.Enum.CameraMode.Classic
 msg.self.phase="room"
+msg.self.introAt=nil
 update()
 render()
 assert(camera.FieldOfView==75 and camera.CameraType==r.Enum.CameraType.Custom and root.LocalTransparencyModifier==0 and hat.LocalTransparencyModifier==0)
 assert(player.CameraMode==r.Enum.CameraMode.LockFirstPerson and camera.CameraSubject==hp)
 assert(#colorChanges==1)
+local closed=game.Workspace.Sunlight
+assert(not closed:FindFirstChildWhichIsA("Beam",true))
+msg.self.curtains=true
+update()
+render()
+local open=game.Workspace.Sunlight
+assert(open~=closed and open:FindFirstChildWhichIsA("Beam",true))
+-- Repetir la toma en otra habitación con un avatar R6 y movimiento reducido.
+hp.RigType=r.Enum.HumanoidRigType.R6
+local classic=limb("Right Arm")
+art.bedroom(chapter.root,1)
+msg.self.slot=1
+msg.self.phase="bed"
+msg.self.introAt=game.Workspace:GetServerTimeNow()
+test.services.GuiService.ReducedMotionEnabled=true
+update()
+at(7.2)
+assert(camera.AlarmArm["Right Arm"].Color==classic.Color and not camera.AlarmArm:FindFirstChild("RightHand"))
+assert(camera.CFrame.Position.Y>210 and camera.BlurEffect.Size==0)
+at(9.2)
 update("sleep")
-msg.self.phase="walk"
+at(10.6)
+assert(mask.Visible and mask.BackgroundTransparency==0 and not camera:FindFirstChild("AlarmArm"))
+msg.self.phase="waking"
 msg.self.cp=0
 root.Position=route.point(-4.5,0,3.6)
 update()
-render(.2)
-framed(framing.wake)
+at(11.2)
+assert(game.Workspace.Sunlight~=open and not game.Workspace.Sunlight:FindFirstChildWhichIsA("Beam",true))
+assert(gui.FiveMinutes.Veil.BackgroundTransparency==1)
+assert(camera.CFrame.Position.X>-6 and mask.Visible)
+test.services.GuiService.ReducedMotionEnabled=false
+at(11.3)
+assert(gui.FiveMinutes.Veil.BackgroundTransparency<.1)
+assert(camera.BlurEffect.Size>20)
 assert(colorChanges[2]>0 and glow.Intensity>0 and rays.Intensity>0)
 assert(depth.NearIntensity==0 and depth.FarIntensity>0 and depth.FarIntensity<.1)
 assert(depth.FocusDistance+depth.InFocusRadius>=120)
-render(2.8)
+at(13.6)
+assert(camera.CFrame.LookVector.X>.2)
+at(14.8)
+assert(camera.CFrame.LookVector.X<-.4)
+at(17)
+local release=camera.CFrame
+msg.self.introAt=nil
+msg.self.phase="walk"
+hp.RigType=r.Enum.HumanoidRigType.R15
+update()
+render()
+assert(camera.CFrame==release and not camera:FindFirstChildOfClass("BlurEffect") and not mask.Visible)
 assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
 -- Cincuenta studs a pie. Se observa la petición de sonido después de que
 -- RoadClient y Footsteps han escogido la suela y la capa del material.
@@ -303,18 +398,99 @@ for _,name in {"bus","ring","joint","splash","horn","motor","warning","caught","
  update(name)
  render(1)
 end
+-- La misma recta se cierra antes de regresar. Detenerse conserva la
+-- distancia óptica mientras el viento sigue moviendo el borde de la nube.
+local bank=game.Workspace.Vapor.LoopMist
+local overlay=gui.RoadFilm.InCloud
+local function approach(x,z,dt)
+ root.Position=route.point(x,z,3)
+ render(dt)
+ return game.Lighting.FogEnd
+end
+msg.shared.route=true
+update()
+approach(-19,700)
+fog(138,505)
+assert(not overlay.Visible)
+local far=approach(-19,716)
+local mid=approach(-19,730)
+local pin=bank.Drift
+local at=pin.CFrame.Position
+assert(#bank:GetChildren()==23 and overlay.Visible)
+for _,part in bank:GetChildren() do
+ assert(not part.CanCollide and part.CFrame.X>-27)
+ if part.Name~="GroundMist" then
+  local card=part.BillboardGui
+  assert(part.CFrame.Y>=.249*card.Size.Y.Scale and card.ImageLabel.UIGradient.Rotation==90)
+ end
+end
+render(1)
+assert((at-pin.CFrame.Position).Magnitude>0.2 and math.abs(game.Lighting.FogEnd-mid)<.01)
+local near=approach(-19,747)
+assert(505>far and far>mid and mid>near and near<5.1)
+assert(overlay.BackgroundTransparency<.1 and gui.RoadFilm.DisplayOrder<gui.FiveMinutes.DisplayOrder)
+for _,rate in {30,60,120} do
+ assert(math.abs(approach(-19,730,1/rate)-mid)<.01)
+ approach(-34,742,1/rate)
+ fog(138,505)
+ assert(not overlay.Visible)
+end
+msg.shared.route=false
+update()
+assert(approach(-34,742)<10)
+approach(38,460)
+fog(138,505)
+assert(not overlay.Visible)
 for _,d in {850,1150,1500,1900,2450} do
  root.Position=route.road(d).Position
+ camera.CFrame=r.CFrame.new(root.Position+r.Vector3.new(0,1.5,0))
  msg.self.phase=if d==1900 then "run" else "walk"
  msg.self.chaseStart=game.Workspace:GetServerTimeNow()-4
  update()
  render()
  assert((game.Workspace.Vapor:FindFirstChild("Mask")~=nil)==(d==1900))
+ local banks=game.Workspace.Vapor.Banks:GetChildren()
+ assert(#banks>0 and #banks<100)
+ for _,bank in banks do
+  assert(not bank.CanCollide and bank.SurfaceGui and not bank.CastShadow)
+ end
+ if d~=1900 then assert(not gui.Redaction.Enabled) end
  if d==850 then assert(color.TintColor.R>color.TintColor.B) end
  if d<2380 then assert(wall.Wall.Transparency==1 and loam.Transparency==1) end
- if d<=1150 then fog(26,395) elseif d==1500 then fog(34,310) elseif d==2450 then fog(56,965.5) end
+ if d<=1150 then fog(138,505) elseif d==1500 then fog(34,310) elseif d==2450 then fog(56,965.5) end
  if d==1900 then
   fog(54,360)
+  local cut=gui.Redaction.Tracking
+  assert(gui.Redaction.Enabled and cut.Visible and #cut:GetChildren()==60)
+  local width=cut.Size.X.Offset
+  cutDepth=24
+  render()
+  assert(cut.Size.X.Offset>=width*2-1)
+  cutDepth=-24
+  render()
+  assert(not cut.Visible)
+  press(keys.ButtonX)
+  assert(last=="sprint")
+  last=nil
+  press(keys.LeftShift)
+  assert(last=="sprint")
+  inputMode="touch"
+  render()
+  last=nil
+  for _,btn in gui.FiveMinutes:GetChildren() do
+   if btn:IsA("TextButton") and btn.Visible and btn.Text=="Correr" then
+    btn.InputBegan:Fire({UserInputType=r.Enum.UserInputType.Touch})
+   end
+  end
+  assert(last=="sprint")
+  inputMode="gamepad"
+  msg.self.sprinting=true
+  update()
+  render()
+  last=nil
+  press(keys.ButtonX)
+  assert(last==nil)
+  msg.self.sprinting=false
   assert(color.TintColor.B>color.TintColor.R and color.Saturation<0 and depth.FarIntensity==0)
  end
 end
@@ -330,13 +506,13 @@ for _,d in {1350,2380,2310,2380,2450} do
  else
   assert(loam.Transparency==1 and late.Transparency==1 and not shade.Enabled)
  end
- if d==1350 then fog(30,352.5) elseif d==2380 then fog(0,24) elseif d==2450 then fog(56,965.5)
+ if d==1350 then fog(86,407.5) elseif d==2380 then fog(0,24) elseif d==2450 then fog(56,965.5)
  else assert(game.Lighting.FogEnd>24 and game.Lighting.FogEnd<205) end
 end
 for _,height in {308,345,450,316,2} do
  root.Position=route.foot+r.Vector3.new(0,height,0)
  render(1/120)
- if height==450 then fog(40,535) elseif height==2 then fog(64,1100) else fog(0,24) end
+ if height==450 then fog(65,275) elseif height==2 then fog(64,1100) else fog(0,24) end
 end
 -- Activar la vista 34 solo al salir de la nube. La cámara es local y
 -- no manda otra intención, ni desplaza al personaje en el servidor.
@@ -347,8 +523,10 @@ update()
 render()
 local prior,standing=camera.CFrame,root.Position
 last=nil
+local sunlight=game.Lighting.Brightness
 press(keys.ButtonX)
 framed(framing.wall)
+assert(game.Lighting.Brightness==0 and game.Lighting.Ambient==game.Lighting.OutdoorAmbient)
 assert(last==nil and root.Position==standing and hat.LocalTransparencyModifier==1)
 assert(depth.FarIntensity==0 and depth.NearIntensity==0 and color.TintColor.G>.98)
 fog(620,745)
@@ -370,6 +548,7 @@ press(keys.ButtonX)
 assert(camera.FieldOfView==75 and camera.CameraType==r.Enum.CameraType.Custom and camera.CFrame==prior)
 assert(game.Workspace.Vapor:FindFirstChild("Curtain") and hat.LocalTransparencyModifier==0)
 fog(64,1100)
+assert(sunlight>0 and game.Lighting.Brightness==sunlight)
 press(keys.E)
 framed(framing.wall)
 root.Position+=r.Vector3.new(0,0,-1)

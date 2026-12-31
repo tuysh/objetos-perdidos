@@ -98,6 +98,39 @@ assert(not game.StarterPlayer:FindFirstChild("StarterCharacter") and not game.Wo
 assert(#route.checkpoints==11 and #route.axis>200)
 for i=1,2620 do assert(math.abs(route.distance(road(i).Position)-i)<.01) end
 assert(world.Room0.Despertador and world.Room1.Despertador and world.Room2 and world.Room3)
+local meshes=0
+for _,mesh in game.ServerStorage.ChapterFBX:GetDescendants() do
+ if mesh:IsA("MeshPart") then
+  meshes+=1
+  assert(mesh.Anchored and not mesh.CanCollide and not mesh.CanTouch and not mesh.CanQuery)
+  assert(mesh.MeshContent.Uri and mesh.TextureContent.Uri,mesh.Name)
+ end
+end
+assert(meshes==98 and world:GetAttribute("ImportedRoad"))
+assert(world.Wake.Car.FBX.Cristal_001.Transparency>.6 and world.Wake.Car.FBX.Cristal_001.Transparency<.8)
+assert((world.Wake.Car.FBX.Cuerpo_001.CFrame.Position-point(6.55,24,3)).Magnitude<2)
+for _,car in {world.Wake.Car,world.Chase.Wreck} do
+ assert(#car.Contact.SurfaceGui:GetChildren()==6 and not car.Contact.CanCollide)
+end
+assert(world.Room0.FBX.Cortinas_Cuerpo_001.DoubleSided and world.Room0.FBX.Cortinas_Cuerpo_002.DoubleSided)
+assert(world.Room0.LED_horizontal.Material==r.Enum.Material.Neon and world.Room0["LED_horizontal.002"].Transparency==1)
+assert(#world.Room0.FBX:GetChildren()==30 and world.Room0.AspaFBX:IsA("MeshPart"))
+assert(math.abs(world.Room1.FBX.Cuarto_Cuerpo_001.CFrame.Y-world.Room0.FBX.Cuarto_Cuerpo_001.CFrame.Y-120)<0.01)
+assert(#world.Wake.Car.FBX:GetChildren()==7 and not world:FindFirstChild("Sun"))
+assert(world.RoadFBX.Arcen_006.Material==r.Enum.Material.Grass)
+assert(#world.RoadFBX:GetChildren()==37 and world.Wake.Asphalt.Transparency==0 and world.Wake.Asphalt.CanCollide)
+local ink=0
+for _,p in world.Rest.Office:GetChildren() do
+ if p.Name=="Print" then ink+=1 end
+end
+assert(ink==2 and not world.Wake.Car:FindFirstChild("Print"))
+local pane=world.Wall.House.Mosquitero.Pane
+assert(not pane.CanCollide and not pane.CanQuery and not pane.CastShadow)
+assert(world.Rest.Office.FBX.Soda and world.Rest.Office.Recibo and world.Rest.Office.Mango)
+assert(world.Rest.Tables.FBX.Cuerpo_001 and world.Rest.Tables.Mesa and world.Rest.Tables["Número"]:FindFirstChildOfClass("SurfaceGui"))
+assert(world.Crash.Stripe.Transparency==0 and world.Crash.Stripe.CFrame.Y>0.723)
+assert(world.Crash.Maintenance and world.Crash.Service.CanCollide and world.Crash.Service.Transparency==1)
+assert(world.Road.Stop.FBX and world.Rest.Phone.FBX and #world.Chase.Wreck.FBX:GetChildren()==6)
 assert(not world:FindFirstChild("First") and not world:FindFirstChild("Second"))
 -- Prueba los tableros reales de la escena ensamblada, independientemente de las posiciones simuladas.
 local function floors()
@@ -138,23 +171,39 @@ for i=2,#service do
  end
 end
 assert(game.StarterPlayer.LoadCharacterAppearance)
-for _,p in people do send(p,"ready") end
+-- Distintos instantes de carga. El tercero aún no ha iniciado el reloj.
+send(a,"ready")
 send(a,"alarm")
 assert(not status[a].self.quiet)
-step(4)
-assert(effects[a]=="alarm")
-send(a,"alarm")
+step(2)
+send(b,"ready")
+send(people[4],"ready")
+step(1)
+assert(effects[a]=="alarm" and not effects[b])
+send(a,"sleep")
 send(a,"stand")
-assert(status[a].self.phase=="room" and not status[b].self.quiet)
+assert(status[a].self.phase=="bed")
+step(2.5)
+assert(status[a].self.quiet and not status[b].self.quiet)
+send(a,"stand")
+assert(status[a].self.phase=="room" and status[a].self.introAt==nil)
 move(a,point(-568,183,94))
 send(a,"curtains")
 assert(not world.Room0:FindFirstChild("Curtain"))
 move(a,point(-572,191,94))
-send(b,"alarm")
 send(a,"sleep")
-send(b,"sleep")
+-- B completa la secuencia sin tocar nada.
+step(3.5)
+assert(effects[b]=="sleep" and status[b].self.quiet)
 step(2)
 assert(status[a].self.cp==0 and status[b].self.cp==0)
+assert(status[b].self.phase=="waking" and b.Character.Humanoid.WalkSpeed==0)
+send(b,"close")
+send(b,"join")
+assert(status[b].self.phase=="waking" and not b.Character.Humanoid.AutoRotate)
+step(6)
+assert(status[b].self.phase=="walk" and status[b].self.introAt==nil)
+assert(b.Character.Humanoid.WalkSpeed==10 and b.Character.Humanoid.AutoRotate)
 for _,bad in {true,42,{},0/0,"stamp","knock","engine","open"} do send(a,bad) end
 assert(not status[a].shared.engine and not status[a].shared.stamp)
 move(a,road(162).Position)
@@ -163,6 +212,7 @@ assert(effects[a]=="motor")
 send(a,"engine")
 assert(status[b].shared.engine)
 blink(a,"Sun",point(1,25,3))
+assert(world.Sun.Llavero_001:IsA("MeshPart"))
 move(b,road(797).Position)
 step(.62)
 assert(math.abs(b.Character.PrimaryPart.Position.X-38)<.1)
@@ -172,9 +222,25 @@ send(a,"open")
 assert(not status[a].shared.restored.Bench)
 send(a,"tap")
 step(1.25)
-assert(world.Bench)
+assert(world.Bench.FBX and world.Bench.Plano_de_rutas.Route)
 send(a,"sit")
 assert(status[b].shared.route and world.Road.Fork)
+local paving=0
+for _,p in world.Road.Fork:GetChildren() do
+ if p:IsA("WedgePart") and p.Name=="Exit" then
+  paving+=1
+  assert(p.CanCollide and p.Color==world.Rest.Rest.Estacionamiento.Color and p.Color==world.Rest.Throat.Color)
+ end
+end
+assert(paving==84)
+local guard=world.Road.Fork.Divider.Guard
+assert(guard.CanCollide)
+local gate=point(-27, -road(794).Z, 1.8)
+assert(math.abs(guard.CFrame:PointToObjectSpace(gate).X)<.01)
+-- Incluso con la salida abierta, la línea doble sigue devolviendo a la banca.
+move(b,road(798).Position)
+step(.62)
+assert(status[b].self.cp==0 and math.abs(b.Character.PrimaryPart.Position.X-38)<.1)
 send(a,"rise")
 move(a,point(-38,755,3))
 move(a,road(844).Position)
@@ -201,13 +267,52 @@ assert(status[b].self.cp==4 and b.Character.PrimaryPart.Position.Y>0)
 blink(b,"First",road(1486).Position)
 move(b,road(1578).Position)
 blink(b,"Second",point(-5,1532,3))
+assert(#world.First.FBX:GetChildren()==2 and #world.Second.FBX:GetChildren()==2)
+local parking=world.Rest.Rest.Estacionamiento
+for _,p in world:GetDescendants() do
+ if p:IsA("BasePart") then
+  assert(not p.Name:match("^Asfalto_"),p.Name)
+  if p.Name=="Asphalt" or p.Name=="Exit" or p.Name=="Throat" or p==parking then
+   assert(p.Material==r.Enum.Material.Asphalt and p.Color==parking.Color and p.Transparency==0,p:GetFullName())
+  end
+ end
+end
 assert(world.First.Asphalt.CanCollide and world.Second.Asphalt.CanCollide)
+-- Muestrear el exterior de cada giro sobre la bisectriz. Los soportes del
+-- arcén o la plataforma bajo el puente no deben ocultar grietas del asfalto.
+local sections={}
+for _,p in world:GetDescendants() do
+ if p.Name=="Asphalt" and p:IsA("Part") then table.insert(sections,p) end
+end
+for i=2,#route.axis-1 do
+ local node=route.axis[i]
+ if node.d~=830 and node.d~=1050 then
+  local before=(node.p-route.axis[i-1].p).Unit
+  local after=(route.axis[i+1].p-node.p).Unit
+  local right=(before+after).Unit:Cross(r.Vector3.yAxis)
+  local radius=if node.d>=1452 and node.d<=1720 then 9.95 else 13.95
+  for _,side in {-1,1} do
+   local sample=node.p+right*(radius*side)
+   local covered=false
+   for _,piece in sections do
+    local localPos=piece.CFrame:PointToObjectSpace(sample)
+    if math.abs(localPos.X)<=piece.Size.X/2 and math.abs(localPos.Z)<=piece.Size.Z/2 then
+     covered=true
+     break
+    end
+   end
+   assert(covered,"Grieta en curva "..node.d.." lado "..side)
+  end
+ end
+end
 support=floors()
 for i=1452*4,1720*4 do
  for _,x in {-8,0,8} do
   assert(support(road(i/4)*point(x,0)), "Falta colisión en puente "..(i/4).." x "..x)
  end
 end
+send(b,"sprint")
+assert(not status[b].self.sprinting and b.Character.Humanoid.WalkSpeed==10)
 move(b,road(1801).Position)
 assert(status[b].self.phase=="warning")
 players.PlayerRemoving:Fire(b)
@@ -219,12 +324,25 @@ step(12)
 send(b,"ready")
 assert(status[b].self.phase=="warning" and status[b].self.fails==0)
 step(3.1)
-assert(status[b].self.phase=="run" and b.Character.Humanoid.WalkSpeed==18)
+assert(status[b].self.phase=="run" and b.Character.Humanoid.WalkSpeed==10)
+send(b,"sprint")
+assert(status[b].self.sprinting and b.Character.Humanoid.WalkSpeed==26)
 step(5)
 step(.6)
 assert(status[b].self.fails==1 and status[b].self.phase=="warning")
-step(2)
-for i=1,340 do move(b,road(1800+i*1.8).Position) end
+assert(not status[b].self.sprinting)
+step(1.6)
+step(3)
+step(.6)
+assert(status[b].self.fails==2 and status[b].self.phase=="warning")
+net:Fire(b,"help")
+send(b,"sprint")
+assert(status[b].self.help)
+assert(status[b].self.sprinting and b.Character.Humanoid.WalkSpeed==10)
+step(1.2)
+assert(b.Character.Humanoid.WalkSpeed==26)
+for i=1,232 do move(b,road(1800+i*2.6).Position) end
+assert(not status[b].self.sprinting)
 assert(status[b].self.cp==7 and b.Character.Humanoid.WalkSpeed==10)
 move(b,route.foot+point(0,0,3))
 assert(status[b].self.phase=="climb")
@@ -241,5 +359,6 @@ step(25)
 assert(status[b].self.cp==10 and not b.Character.PrimaryPart.Anchored)
 move(b,point(-11,2581,455))
 send(b,"knock")
+send(people[3],"ready")
 assert(status[b].self.phase=="done" and status[people[3]].self.phase=="bed")
 print("Cinco minutos más · ocho escenarios, cuatro avatares, desvío, barco compartido, puente, huida y ascenso.")

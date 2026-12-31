@@ -5,7 +5,7 @@
   - En `src/game/shared/appearances/road/` están las piezas, la carretera y las nubes. Se revisaron encuadres de la geometría montada con vistas de diagnóstico en Cycles. Se despejó el paso de mantenimiento, se estrechó el acceso a la pluma y se separó la revelación del muro de la huida.
 - [x] Sustituir el inicio de Vigilia por el sueño del padre.
   - `main.server.ts` y `main.client.ts` seleccionan `RoadServer` y `RoadClient` para el destino `dream`. El selector del vestíbulo conserva los otros dos modos.
-  - Ambos lugares cargan el avatar personal. La cámara fija del despertar y del plano oculta localmente los accesorios mientras dura la vista.
+  - Ambos lugares cargan el avatar personal. Las tomas del despertar y del plano ocultan localmente los accesorios mientras dura la vista.
 - [x] Comprobar la progresión y el juego compartido.
   - `tests/chapter/road.test.luau` comprueba el arranque del servidor compilado, cuatro participantes simulados, ambas salidas del cuarto, el desvío, el barco tras una desconexión, los tres ángulos del espejo y la llegada individual a la puerta.
   - Se muestrearon los 11 apoyos de regreso, el paso lateral y tres líneas del puente cada cuarto de stud después de restaurarlo. Antes de recuperarlos, los dos vanos carecen de piso.
@@ -30,7 +30,40 @@
   - Con muestras físicas de 30 Hz y cámara de 120 Hz el salto máximo entre cuadros pasó de 0,02473 a 0,00623 studs caminando y de 0,05256 a 0,01335 corriendo. Se mantuvieron los apoyos de cada avatar. La prueba mide el desplazamiento local de la cámara con Lune.
   - La reconstrucción desde el puente mostró el contorno de la pared contra el cielo. `Reveal` en `Mist.ts` lo oculta hasta la nube, también si el detalle termina de cargar antes de llegar. Se repitieron las tomas 15 y 17 en Cycles. `road-client.test.luau` cubre el cruce en los dos sentidos, el cambio de altura, la calzada visible y el regreso desde la panorámica.
   - Compilaron ambos lugares con Sloptor 3.0.3 y Rojo 7.8.1. `npm run check` dio 698 módulos sin ciclos, `npm run typecheck` comprobó 716 archivos y `npm test` pasó 22 pruebas. `npm run verify` inspeccionó 65 scripts en el vestíbulo y 692 en el juego. Pasaron las 8 y 11 reglas de los contratos respectivos.
-- [ ] Probar en Roblox Studio, escuchar los efectos en la experiencia y medir rendimiento en móvil.
+- [x] Recuperar las mallas del capítulo tras el cambio a Lunarc.
+  - La rama de la migración carecía del montaje FBX que se conservaba en `fix/calidad-capitulo` y en Capítulo I de Studio. La restauración sobre la base de Lunarc está en `fix/restaurar-capitulo-lunarc`. Mantener juntos `assets/ChapterFBX.rbxmx`, `game.project.json`, `Imported.ts` y los cambios de `World.ts`. El archivo XML usa los identificadores existentes de Roblox.
+  - El juego carga 98 mallas en 13 plantillas. `Detail.ts` evita duplicar la calzada, el dormitorio y los coches. Las mesas conservan la madera de Lunarc y el barco separado. `Scene.ts`, `Film.ts`, `Mirage.ts`, `Mist.ts` y `Sky.ts` coordinan el sol, la bruma y la vista de la casa.
+  - En Studio, los paneles del prado agotaban la reserva editable antes de cargar la escalera. `Sculpt.ts` fija cada malla y libera el molde. `Finish.ts` aplica la sombra del prado a la pieza. Se comprobó la veta con el personaje en pausa dentro de la sombra y se observaron 68 peldaños de detalle a la vez durante el ascenso.
+  - Lunarc 0.33.0 con Sloptor 3.0.3 compiló ambos lugares. Pasaron `npm run check` con 700 módulos sin ciclos, `npm test` con 22 pruebas y `npm run verify` con 718 archivos de TypeScript y 24 reglas de contrato. Las pruebas contemplan la ausencia de las plantillas, las API denegadas, un solo molde editable disponible, las colisiones de los vanos y el progreso compartido.
+- [x] Comprobar el montaje en Play con el MCP de Studio.
+  - Se compararon con la compilación de Lunarc los 111 módulos de la actualización del capítulo. Se usó el lugar de Capítulo I abierto en Studio, con un jugador y desplazamientos asistidos entre escenas. La prueba de Play es independiente de la prueba instrumentada descrita más abajo.
+  - Se probaron las dos salidas del cuarto, la apertura de cortinas, el motor, el claxon, la banca, la mesa, el sello, el espejo, los dos parpadeos del puente, la entrada y salida de la carrera, la panorámica, la pausa en la escalera y el final al tocar la puerta. Se compararon los gráficos al mínimo y al nivel alto en el dormitorio y el coche y se devolvió la calidad al nivel 1.
+- [x] Afinar la fotografía del capítulo en Play.
+  - Se contrastaron el dormitorio y el sedán con las vistas 01 y 05 ya renderizadas en Blender. La panorámica 34 y el porche se comprobaron en Studio. La fuente de Blender quedó intacta.
+  - En `ChapterFBX.rbxmx` las dos cortinas se ven también del reverso. `Imported.ts` conserva la luz de los segmentos del reloj. `Film.ts` mantiene un grano fino inmóvil y un tono frío en las sombras por debajo de los controles.
+  - En Play comprobar que `Workspace.Sunlight` solo tiene haces de luz tras abrir las cortinas. Al volver a dormir, el grupo deja sitio a las manchas de luz del asfalto. En el jardín, revisar el borde del césped al mirar de lado y el contraste del porche.
+- [x] Corregir el desvío y los arcenes, añadir bancos de nubes y probar la persecución manual.
+  - `Highway.ts`, `Meadow.ts` e `Imported.ts` conservan los arcenes del FBX. La salida de la banca usa losas que siguen el relieve hasta el estacionamiento. En Studio el avatar recorrió desde Z −712 hasta −805 sin perder el contacto con el suelo.
+  - `CloudField.ts` y `Sky.ts` mantienen el vapor por debajo del suelo y el paso de nubes a mayor altura. Probar la vista lateral en el puente. `Mist.ts` restaura solo las proyecciones que aún pertenecen al muro al cruzar el banco cerrado.
+  - `Journey.ts`, `Traveler.ts`, `RoadServer.ts` y `Controls.ts` aceptan Correr durante el aviso o al huir. Las pruebas simulan teclado, botón X y toque, dos capturas y la ayuda. `Walk.ts` conserva 38 apoyos en diez segundos a 30, 60 y 120 FPS.
+  - En Play se comprobó la carrera con movimiento dirigido por script a 26 studs por segundo y vuelta a 10 al cruzar el muro. Al mirar hacia atrás se ven las franjas de `Redaction.ts`. Al llegar desaparecen la copia y la sombra. Queda valorar la dificultad con jugadores y mando físico.
+- [x] Unificar el asfalto y distinguir las dos rutas de la estación.
+  - `Highway.ts`, `Imported.ts`, `World.ts` y `Detail.ts` usan el mismo pavimento desde el sedán hasta el muro. Las plantillas siguen en ServerStorage. Se omiten cuatro capas de asfalto FBX al montar las copias y se conservan las franjas. El recorrido de prueba sin las plantillas cargó 602 410 triángulos, con 169 590 simultáneos sin contar instancias.
+  - `Sky.ts` marca el retorno con una nube. El separador se revela junto con la salida de la banca. En Play con movimiento guiado desde Z −697, seguir recto devolvió al avatar a X 38, Z −460. Por la izquierda recorrió desde Z −711 hasta −805 sin perder apoyo. La entrega del barco abrió la pluma y los dos vanos volvieron a aparecer tras resolver las pistas.
+  - La vista elevada del puente reveló pequeñas aberturas en el borde exterior. Se ajustó el solape en las curvas conservando los cortes de las juntas móviles. `road.test.luau` comprueba ambos bordes de cada giro con las piezas visibles del pavimento.
+- [x] Entrar en la nube del desvío antes de volver a la banca.
+  - `LoopMist.ts` y `Sky.ts` mueven el vapor a tres alturas. `Scene.ts`, `RoadClient.ts`, `Mist.ts` y `Film.ts` ajustan la visibilidad según el avance y la ruta personal, sin cambiar el disparador del servidor.
+  - En Play con movimiento guiado, la recta desde Z −697 redujo el alcance hasta 5 studs y devolvió al avatar a la banca (X 38, Z −461). El alcance volvió a 505 y la capa de cámara desapareció. Por la izquierda se llegó a Z −795 sin perder apoyo.
+  - `road-client.test.luau` cubre la pausa, el retorno, el carril abierto y el avance a 30, 60 y 120 FPS. Pasaron las 22 pruebas de Lunarc. Revisar en móvil el borde del vapor sobre la doble línea.
+- [x] Integrar el cielo y las nubes locales de Blender en el mapa jugable de Lunarc.
+  - `CloudField.ts`, `Sky.ts` y `Scene.ts` separan el fondo de seis caras, los bancos de vapor y el paso de hebras altas. `LoopMist.ts` usa la misma imagen compartida para el desvío. Se conservaron la banca, la salida de la estación y el descenso al tocar el claxon.
+  - `road-art.test.luau` recorre las 180 posiciones y comprueba las doce siluetas, la alternativa sin imágenes, las capas superiores, el despeje de la escalera y la reutilización. Se midieron hasta 91 superficies de Banks en la muestra.
+  - Se reconstruyeron en Cycles las vistas 07, 13 y 34 con posiciones y transparencias calculadas por el cliente compilado. Falta contrastar iluminación, solape y rendimiento en Studio y móvil.
+- [x] Sustituir el inicio por la toma personal de `Despertar.blend`.
+  - `Traveler.ts` y `Journey.ts` controlan el inicio y la vuelta a pie. `Lens.ts`, `Awakening.ts`, `Eyelids.ts` y `AvatarArm.ts` reproducen la toma. `Imported.ts` conserva una tecla móvil sobre el FBX y `Audio.ts` sincroniza el clic.
+  - Blender comprobó los dos tramos y la nueva toma. Las 511 muestras de cámara y 90 poses de brazo coinciden con la exportación. Lune comprobó el contacto, la retirada, las dos salidas del cuarto, los avatares R6 y R15 y el movimiento reducido.
+  - Pasaron las 22 pruebas, la compilación de los dos lugares, los contratos y la revisión de ciclos. En Play se comprobaron el despertador, la copia del brazo, las opciones y la vuelta a pie junto al sedán con el cielo y las nubes activos. Los 324 módulos del capítulo coincidieron con la compilación después de detener Play. Queda revisar las mangas en distintos avatares, el sonido de la tecla y el rendimiento en móvil.
+- [ ] Comprobar la experiencia con varios clientes reales, escuchar los efectos y perfilar el rendimiento en móvil.
 - [ ] Conectar los identificadores de la nueva música cuando estén disponibles.
 
 ## Comprobación con Lunarc y Studio
@@ -64,19 +97,19 @@ Consulta [las decisiones](cinco-minutos-decisiones.md). Con [Lunarc](../README.m
 
 Avanzar con el ratón quieto, caminar de lado, retroceder y detenerse contra una pared. Comprobar el ritmo de las pisadas y que el horizonte se mantiene horizontal. Al levantarse de la banca o volver de **Mirar la casa**, probar la rueda del ratón y el gesto de zoom. La cámara debe seguir en primera persona. Repetir con movimiento reducido y confirmar que solo cambia la oscilación. Comprobar que la luz cambia gradualmente al cruzar el puente y que los escalones y la hierba se ven nítidos al salir de la nube.
 
-En la vista de cliente, comprobar que aparece `Lighting.La mañana suspendida` y que los modelos cercanos contienen piezas `Blender`. Verificar la luz de la ventana, el reloj y la radio. Al acercarse a la cabina deben aparecer los pliegues del toldo. Girar el espejo dos veces y buscar una franja amarilla en la curva. Retroceder y volver para comprobar que las piezas cambian de detalle sin perder las colisiones.
+En edición comprobar `ServerStorage.ChapterFBX`. En Play buscar `Room0.FBX`, `Wake.Car.FBX` y `RoadFBX` en `Workspace.CincoMinutos`. En el cliente comprobar `Lighting.La mañana suspendida`, `Rest.Tables.Lunarc_Table` al acercarse y cuatro piezas `Blender` en `Wall.Bank` tras la nube. Verificar la luz de la ventana, el reloj y la radio. Al acercarse a la cabina deben aparecer los pliegues del toldo. Girar el espejo dos veces y buscar una franja amarilla en la curva. Retroceder y volver para comprobar que las piezas cambian de detalle sin perder las colisiones.
 
 Comparar los permisos de **Allow Mesh & Image APIs** activados y desactivados en una experiencia de prueba. El modo sin mallas debe conservar un edredón con pliegues y un cielo de nubes. Antes de publicar en Roblox, revisar costuras del fondo, uso de memoria, cambios de detalle y tiempos de fotograma en móvil con el MicroProfiler.
 
 | Escenario | Comprobación |
 | --- | --- |
-| Habitación | Abrir `game.rbxlx` y pulsar Play. Esperar la alarma de las siete. Probar dormir directamente y, en otra partida, levantarse, abrir las cortinas y volver a la almohada. |
+| Habitación | Abrir `game.rbxlx` y pulsar Play. Sin tocar nada, comprobar el apagado a los 7,2 s y la entrega de la cámara junto al coche a los 17 s. En otra partida elegir Levantarme entre 7,2 y 9,2 s, abrir las cortinas y volver a la almohada. |
 | Despertar | Caminar sin encender el auto hasta regresar. Probar el motor, tocar el claxon y recuperar el Sol. |
 | Carretera | Ir de frente para volver a la parada. Mantener F 1,2 segundos y soltar junto a los tornillos. Sentarse, levantarse y seguir la línea amarilla a la izquierda. Probar una segunda visita a la banca. |
 | Descanso | Contestar el teléfono o leer el recibo. Recuperar el barco en la mesa 3. Hacer que otra persona lo entregue y cruzar la pluma. |
 | Accidente | Girar el espejo hasta ver la franja amarilla. Repetir sin restaurarlo y comprobar el paso de nueve studs por la izquierda. |
 | Carretera imposible | Caer antes de cada vano. Recuperar la junta del asfalto y después la sombra de la pared junto a los remaches. Cruzar por los bordes. |
-| Persecución | Probar un intento sin detenerse y dos fallos. Comprobar la opción de distancia adicional. Esquivar el auto por la derecha y la barrera por la izquierda. |
+| Persecución | Probar un intento caminando, otro pulsando Correr durante el aviso y otro pulsando después del aviso. Tras dos fallos probar la opción de distancia adicional. Esquivar el auto por la derecha y la barrera por la izquierda. |
 | Muro y casa | Detenerse en ambos descansos, reanudar y caminar hasta la puerta. Una persona puede terminar mientras las demás siguen en la escalera. El regreso al vestíbulo requiere los dos lugares publicados. |
 
 Repetir con un avatar R6 y otro R15, con accesorios y a calidad gráfica baja y alta. Revisar las transiciones de niebla y el volumen de los efectos. Medir por separado el tiempo de recorrido, los acertijos y los reintentos. El segundo mapa queda reservado.

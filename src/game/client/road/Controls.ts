@@ -6,6 +6,7 @@ import { ROAD } from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
 import { canJoin, missing, options, type Message, type Intent, type Effect } from 'game/shared/road/Journey';
 import { actions, lines } from 'game/shared/story/Road';
+import { Eyelids } from './Eyelids';
 import type { Lens } from './Lens';
 
 const keys: Enum.KeyCode[] = [Enum.KeyCode.E, Enum.KeyCode.R, Enum.KeyCode.F, Enum.KeyCode.C, Enum.KeyCode.G];
@@ -22,15 +23,16 @@ export class Controls {
   private readonly gui = Ui.screenGui('FiveMinutes', true);
   private readonly veil = Ui.make(
     'Frame',
-    { Size: UDim2.fromScale(1, 1), BackgroundColor3: Colors.void, BorderSizePixel: 0, ZIndex: 4 },
+    {
+      Name: 'Veil',
+      Size: UDim2.fromScale(1, 1),
+      BackgroundColor3: Colors.void,
+      BorderSizePixel: 0,
+      ZIndex: 4,
+    },
     this.gui,
   );
-  private readonly lid = Ui.make(
-    'Frame',
-    { Size: UDim2.fromScale(1, 0), BackgroundColor3: Colors.void, BorderSizePixel: 0, ZIndex: 3 },
-    this.gui,
-  );
-  private readonly lower = this.lid.Clone();
+  private readonly lids = new Eyelids(this.gui);
   private readonly caption = Ui.label(
     {
       Position: UDim2.fromScale(0.1, 0.66),
@@ -58,9 +60,6 @@ export class Controls {
 
   constructor(private readonly lens: Lens) {
     this.gui.DisplayOrder = 500;
-    this.lower.Position = UDim2.fromScale(0, 1);
-    this.lower.AnchorPoint = new Vector2(0, 1);
-    this.lower.Parent = this.gui;
     Ui.make('UITextSizeConstraint', { MaxTextSize: 26 }, this.caption);
     for (let i = 0; i < 5; i++) {
       const button = Ui.make(
@@ -97,6 +96,8 @@ export class Controls {
   start() {
     UserInputService.InputBegan.Connect((input, processed) => {
       if (processed) return;
+      if (input.KeyCode === Enum.KeyCode.LeftShift && this.bindings[0] === 'sprint')
+        return this.press(0, input);
       const idx = math.max(keys.indexOf(input.KeyCode), pads.indexOf(input.KeyCode));
       if (idx >= 0) this.press(idx, input);
     });
@@ -111,6 +112,7 @@ export class Controls {
   }
 
   private press(i: number, input: InputObject) {
+    if (this.lens.intro && !this.lens.intro.choosing) return;
     if (os.clock() < this.blockUntil || this.closedAt !== undefined) return;
     const op = this.bindings[i] ?? (i === 2 && this.canBlink ? 'close' : undefined);
     if (!op) return;
@@ -152,20 +154,16 @@ export class Controls {
   }
 
   effect(id: Effect) {
-    if (id === 'alarm') {
-      this.reveal();
-      return;
-    }
+    if (id === 'alarm' || id === 'sleep') return;
     if (id in lines) this.say(lines[id as keyof typeof lines]);
-    if (id === 'sleep' || id === 'fall' || id === 'cloud' || id === 'caught' || id === 'end') {
+    if (id === 'fall' || id === 'cloud' || id === 'caught' || id === 'end') {
       this.release(true);
       const stamp = os.clock();
       this.lastEffect = stamp;
-      const sleep = id === 'sleep',
-        finale = id === 'end';
-      this.blockUntil = stamp + (finale ? 5 : sleep ? 2.5 : 0.85);
+      const finale = id === 'end';
+      this.blockUntil = stamp + (finale ? 5 : 0.85);
       this.veil.BackgroundColor3 = id === 'cloud' || id === 'fall' ? Colors.paper : Colors.void;
-      this.fade(0, sleep ? 1.2 : 0.3);
+      this.fade(0, 0.3);
       if (finale) {
         task.delay(3, () => {
           this.say(lines.title, math.huge);
@@ -184,14 +182,24 @@ export class Controls {
           );
         });
       } else
-        task.delay(sleep ? 2.05 : 0.59, () => {
-          if (this.lastEffect === stamp) this.fade(1, sleep ? 1.65 : 0.74);
+        task.delay(0.59, () => {
+          if (this.lastEffect === stamp) this.fade(1, 0.74);
         });
     }
   }
 
   update(message: Message, pos: Vector3, now: number) {
     const s = message.self;
+    const intro = this.lens.intro;
+    if (intro) {
+      this.opening = true;
+      this.veil.BackgroundColor3 = Colors.paper;
+      this.veil.BackgroundTransparency = 1 - intro.flash;
+      this.blockUntil = intro.choosing ? 0 : math.huge;
+    } else if (this.opening && this.blockUntil === math.huge) {
+      this.blockUntil = 0;
+      this.veil.BackgroundTransparency = 1;
+    }
     if (!this.opening && s.phase !== 'done' && (s.quiet || s.cp >= 0)) this.reveal();
     const viewing = this.lens.observing();
     const ready = now >= this.blockUntil && !viewing;
@@ -211,7 +219,7 @@ export class Controls {
         ? math.clamp((now - this.closedAt) / ROAD.blink, 0, 1)
         : math.clamp(1 - (now - this.lastUse) / 0.36, 0, 1);
     if (this.automatic && this.closedAt !== undefined && progress >= 1) this.release(false);
-    this.lid.Size = this.lower.Size = UDim2.fromScale(1, 0.501 * progress);
+    this.lids.open(intro?.aperture ?? 1 - progress);
     if (now > this.hideAt) this.caption.Text = '';
     for (let i = 0; i < 5; i++) {
       const btn = this.buttons[i],

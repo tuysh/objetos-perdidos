@@ -1512,20 +1512,29 @@ export const DREAM = {
 
 // Cinco minutos más, guía de construcción 0.1. Las distancias siguen la curva del modelo.
 export const ROAD = {
+  // Marcadores de Despertar.blend en segundos (no está en el anexo).
   alarm: 4,
+  press: 7.2,
+  sleep: 9.2,
+  cut: 11.1,
+  control: 17,
   blink: 1.2,
   walk: 10,
-  run: 18,
+  run: 26,
   // Apoyos por segundo a la velocidad de marcha y de carrera (no está en el anexo).
   walkCadence: 2.2,
-  runCadence: 3.1,
-  pursuit: 16,
-  lead: 75,
+  runCadence: 3.8,
+  // En 600 studs se pierden unos 23 de ventaja aun corriendo en línea recta.
+  pursuit: 27,
+  lead: 61,
   warning: 3,
   climb: 6,
   height: 450,
   landing: 150,
   reminder: 120,
+  // Corte de la carretera a la altura del guardarraíl del desvío.
+  exitDistance: 794,
+  exitX: -27,
   chase: 1800,
   wall: 2400,
   gaps: [

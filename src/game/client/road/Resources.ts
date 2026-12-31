@@ -1,6 +1,20 @@
 import { AssetService, Lighting } from '@rbxts/services';
 import { daylight } from './baked/Daylight';
 
+// La firma generada aún devuelve unknown. Roblox entrega (resultado, contenido).
+interface ContentService {
+  CreateDataModelContentAsync(content: Content): LuaTuple<[Enum.CreateContentResult, Content]>;
+}
+
+// Solo para superficies terminadas. Si el dispositivo rechaza la conversión,
+// el dueño conserva el recurso editable hasta que salga de la zona.
+export function freezeContent(source: Content) {
+  const service = AssetService as unknown as ContentService;
+  const [ok, result, content] = pcall(() => service.CreateDataModelContentAsync(source));
+  if (ok && result === Enum.CreateContentResult.Success) return content;
+  return undefined;
+}
+
 // Las páginas se guardan separadas para respetar el límite de cada ModuleScript.
 // Un único bloque Zstd por malla o imagen evita mantener el atlas entero descomprimido.
 export function unpackPage(pages: string[]) {
@@ -20,6 +34,16 @@ export function readImage(side: number, data: string[], images: EditableImage[],
   return Content.fromObject(image);
 }
 
+// El cielo y las texturas del suelo duran muchos fotogramas. Liberar cada
+// imagen antes de abrir la siguiente deja sitio para el espejo y la cornisa.
+function staticImage(side: number, data: string[], images: EditableImage[], height = side) {
+  const source = readImage(side, data, images, height);
+  const fixed = freezeContent(source);
+  if (!fixed) return source;
+  images.pop()!.Destroy();
+  return fixed;
+}
+
 const side = 640;
 export function installDaylight() {
   const images: EditableImage[] = [];
@@ -28,16 +52,19 @@ export function installDaylight() {
   sky.CelestialBodiesShown = false;
   sky.StarCount = 0;
   const read = (data: string[]) => {
-    const content = readImage(side, data, images);
+    const content = staticImage(side, data, images);
     task.wait();
     return content;
   };
   // Preparar las seis caras antes del cambio. El sol ya está en la exposición de Cycles.
   const [ok] = pcall(() => {
-    sky.SkyboxFrontContent = read(daylight.Front);
-    sky.SkyboxRightContent = read(daylight.Right);
-    sky.SkyboxBackContent = read(daylight.Back);
-    sky.SkyboxLeftContent = read(daylight.Left);
+    // Roblox mira el cubo desde dentro. Un cuarto de vuelta alinea ambos
+    // polos de Cycles sin rotar sus píxeles ni duplicar los búferes.
+    sky.SkyboxOrientation = new Vector3(0, -90, 0);
+    sky.SkyboxRightContent = read(daylight.Front);
+    sky.SkyboxFrontContent = read(daylight.Right);
+    sky.SkyboxLeftContent = read(daylight.Back);
+    sky.SkyboxBackContent = read(daylight.Left);
     sky.SkyboxUpContent = read(daylight.Up);
     sky.SkyboxDownContent = read(daylight.Down);
     const previous = Lighting.FindFirstChildOfClass('Sky');
@@ -66,7 +93,7 @@ export class Tile {
 
   acquire() {
     if (!this.content) {
-      const [ok, texture] = pcall(() => readImage(this.side, this.pages, this.images, this.height));
+      const [ok, texture] = pcall(() => staticImage(this.side, this.pages, this.images, this.height));
       if (!ok) {
         this.clear();
         return;

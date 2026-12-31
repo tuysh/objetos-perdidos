@@ -14,6 +14,12 @@ bpy.context.window.scene=s
 s.frame_set(5)
 bpy.context.view_layer.update()
 for m in list(s.timeline_markers): s.timeline_markers.remove(m)
+# La visibilidad de los VDB está animada. Excluirlos de la copia en memoria
+# evita que Cycles los vuelva a activar al evaluar el fotograma.
+bpy.data.batch_remove(ids=[o for o in s.objects if o.type == 'VOLUME'
+                           and not any(g.name.startswith(('09a', '09b', '09c', '09d'))
+                                       for g in o.users_collection)])
+bpy.context.view_layer.update()
 for o in s.objects:
  if o.type not in ('CAMERA','VOLUME','LIGHT'):o.hide_render=True
  if o.type=='LIGHT' and o.data.type!='SUN':o.hide_render=True

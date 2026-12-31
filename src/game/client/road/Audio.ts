@@ -1,8 +1,9 @@
-import { SoundService, TweenService } from '@rbxts/services';
+import { SoundService, TweenService, Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
-import type { Effect, Personal } from 'game/shared/road/Journey';
+import { ROAD } from 'game/shared/Config';
+import { pursuit, type Effect, type Personal } from 'game/shared/road/Journey';
 import { tracks } from 'game/shared/road/Music';
-import { point, type Stage } from 'game/shared/road/Route';
+import { distance, point, type Stage } from 'game/shared/road/Route';
 
 function fade(sound: Sound, volume: number, time = 1) {
   TweenService.Create(sound, new TweenInfo(time), { Volume: volume }).Play();
@@ -20,7 +21,15 @@ export class Audio {
   private next = 0;
 
   update(stage: Stage, s: Personal, pos: Vector3) {
-    if (s.quiet && this.alarm) {
+    // El clic coincide con el contacto aunque la confirmación llegue más tarde.
+    if (this.alarm && s.introAt !== undefined) {
+      const elapsed = Workspace.GetServerTimeNow() - s.introAt;
+      if (elapsed < ROAD.alarm || elapsed >= ROAD.press || s.quiet) {
+        if (elapsed >= ROAD.press || s.quiet) Sfx.play('switch');
+        this.alarm.Destroy();
+        this.alarm = undefined;
+      }
+    } else if (this.alarm) {
       this.alarm.Destroy();
       this.alarm = undefined;
     }
@@ -38,8 +47,11 @@ export class Audio {
       fade(this.pulse, running ? 0.4 : 0, 0.6);
     }
     if (running && os.clock() > this.next) {
-      this.next = os.clock() + 0.95;
-      Sfx.play('son.step', { speed: 0.82, volume: 0.24, vary: 0.17 });
+      const gap = distance(pos) - pursuit(s, Workspace.GetServerTimeNow());
+      const pressure = math.clamp(1 - gap / ROAD.lead, 0, 1);
+      this.next = os.clock() + 0.67 - 0.4 * pressure;
+      fade(this.pulse, 0.38 + pressure * 0.34, 0.24);
+      Sfx.play('son.step', { speed: 0.76 + 0.25 * pressure, volume: 0.26 + 0.44 * pressure, vary: 0.08 });
     }
     if (stage === 'Wall') {
       this.fan.Volume = math.clamp((-pos.Z - 2550) / 34, 0, 1) * 0.46;
@@ -69,7 +81,7 @@ export class Audio {
   }
 
   effect(id: Effect) {
-    if (id === 'alarm') this.alarm = Sfx.loop('alarm', SoundService, { volume: 0.47 });
+    if (id === 'alarm' && !this.alarm) this.alarm = Sfx.loop('alarm', SoundService, { volume: 0.47 });
     if (id === 'sleep') {
       fade(this.fan, 0, 1.3);
       fade(this.wind, 0.32, 1.6);

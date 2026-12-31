@@ -43,25 +43,54 @@ function api:CreateSurfaceAppearanceAsync(maps)
  if mode=="ColorOnly" then error("PBR no disponible") end
  assert(maps.ColorMap and maps.NormalMap and maps.RoughnessMap and maps.MetalnessMap)
  pbr+=1
- return r.Instance.new("SurfaceAppearance")
+ local surface=r.Instance.new("SurfaceAppearance")
+ surface.Color=r.Color3.new(1,1,1)
+ return surface
 end
 local foliages,shaded,panels=0,0,0
 local dropPanel=false
 local made,images,released,alive,total,peak=0,0,0,0,0,0
+local function checkAtlas(pixels)
+ local count=0
+ for name,rect in req(shared.road.CloudData).tiles do
+  local x,y,w,h=table.unpack(rect)
+  local dense,soft,shade,light=0,0,255,0
+  for row=y,y+h-1,3 do
+   for col=x,x+w-1,3 do
+    local offset=(row*1024+col)*4
+    local opacity=buffer.readu8(pixels,offset+3)
+    if row==y or col==x or col==x+w-1 or row==y+h-1 then assert(opacity==0,name) end
+    if opacity>10 and opacity<240 then soft+=1 end
+    if opacity>200 then
+     local red=buffer.readu8(pixels,offset)
+     shade,light=math.min(shade,red),math.max(light,red)
+     dense+=1
+    end
+   end
+  end
+  assert(soft>100,name)
+  if name:sub(1,1)~="W" then assert(dense>500 and light-shade>45,name) end
+  count+=1
+ end
+ assert(count==12)
+end
 function api:CreateEditableImage(opts)
  assert(opts.Size.X==900 or opts.Size.X==1 or opts.Size.X==256 or opts.Size.X==640 or opts.Size.X==320 or opts.Size.X==512 or opts.Size.X==1024 or opts.Size.X==384 or opts.Size.X==768)
  if mode=="Disabled" then error("Imagen desactivada") end
  if mode=="NoColor" and opts.Size.X==512 then return nil end
  if opts.Size.Y==1024 then
   if mode=="ImageDenied" then return nil end
-  foliages+=1
+  if mode~="Vapor" then foliages+=1 end
   if mode=="DropPanel" then dropPanel=true end
  end
  images+=1
  if mode=="Limited" and images==3 then return nil end
  return {WritePixelsBuffer=function(obj,origin,size,pixels)
   assert(origin==r.Vector2.zero and size.Y==opts.Size.Y and buffer.len(pixels)==size.X*size.Y*4)
-  if size.X==384 or size.X==768 or (size.X==1024 and size.Y==256) or size.Y==384 then
+  if mode=="Vapor" then
+   assert(size.X==1024 and size.Y==1024)
+   checkAtlas(pixels)
+  elseif size.X==384 or size.X==768 or (size.X==1024 and size.Y==256) or size.Y==384 then
    assert(buffer.readu8(pixels,3)==0)
   else
    assert(buffer.readu8(pixels,3)==255)
@@ -78,7 +107,7 @@ function api:CreateEditableImage(opts)
    end
    assert(light-dark>441*20,"La sombra de la nube debe distinguirse sobre el prado")
   end
-  if size.Y==1024 then
+  if size.Y==1024 and mode~="Vapor" then
    local low,high=255,0
    for i=0,buffer.len(pixels)-4,508 do
     local v=buffer.readu8(pixels,i)
@@ -153,6 +182,139 @@ mode="Enabled"
 images=0
 assert(sky.installDaylight() and images==6 and not game.Lighting:FindFirstChildOfClass("Sky").CelestialBodiesShown)
 
+local cube=game.Lighting:FindFirstChildOfClass("Sky")
+assert(cube.SkyboxOrientation==r.Vector3.new(0,-90,0))
+assert(cube.SkyboxRightContent==r.Content.fromUri("rbxasset://test/1"))
+assert(cube.SkyboxBackContent==r.Content.fromUri("rbxasset://test/4"))
+
+-- Las doce siluetas comparten una imagen en todo el recorrido. Sin acceso
+-- a la API se conservan las posiciones con la textura de humo de Roblox.
+local function cloudField()
+ local route=req(shared.road.Route)
+ local CloudField=req(shared.appearances.road.CloudField).CloudField
+ local data=req(shared.road.CloudData)
+ assert(#data.formations==180)
+ for _,row in data.formations do
+  assert(data.tiles[row[2]] and row[6]>0 and row[7]>0 and row[8]>0)
+ end
+ local page=sky.Tile.new(1024,req(client.baked.Vapor).vapor)
+ local most=0
+ for _,setting in {"Vapor","Disabled","ImageDenied"} do
+  mode=setting
+  local before=images
+  local atlas=page:acquire()
+  local enabled=setting=="Vapor"
+  assert((atlas~=nil)==enabled)
+  local parent=r.Instance.new("Model")
+  local field=CloudField.new(parent,atlas)
+  local eye=route.point(0,5,5)
+  field:update(0,nil,false)
+  assert(#parent:GetChildren()==0)
+  field:update(0,eye,false)
+  local banks=parent.Banks
+  local horn=banks.horn
+  local origin=horn.CFrame.Position
+  field:horn(0)
+  field:update(2,eye,false)
+  assert(horn.CFrame.Y==origin.Y and horn.CFrame.X~=origin.X)
+  field:update(4.5,eye,false)
+  assert(math.abs(horn.CFrame.Y-origin.Y+24)<0.01)
+  field:update(6,eye,false)
+  assert(horn.CFrame.Y==origin.Y)
+  -- El eje vertical no debe hacer girar la nube encima del ojo.
+  local center=horn.CFrame.Position
+  field:update(6,center+r.Vector3.new(0,31,0),false)
+  assert(not horn.Parent)
+  field:update(6,center+r.Vector3.new(0,0,180),false)
+  local fade=horn.SurfaceGui.ImageLabel.ImageTransparency
+  assert(horn.Parent==banks and fade>0.1 and fade<0.9)
+  field:update(6,center+r.Vector3.new(0,0,223),false)
+  assert(not horn.Parent)
+  local seen={}
+  for d=0,2600,40 do
+   local pos=route.road(d).Position+r.Vector3.new(0,5,0)
+   field:update(d/10,pos,false)
+   local active=banks:GetChildren()
+   most=math.max(most,#active)
+   assert(#active>0 and #active<100)
+   for _,cloud in active do
+    seen[cloud.Name]=true
+    assert(cloud.Anchored and not cloud.CanCollide and not cloud.CanTouch and not cloud.CanQuery)
+    assert(cloud.Transparency==1 and not cloud.CastShadow)
+    local screen=cloud.SurfaceGui
+    assert(not screen.AlwaysOnTop and screen.Face==r.Enum.NormalId.Back)
+    local toward=pos-cloud.CFrame.Position
+    assert(toward.Magnitude>3 and cloud.CFrame.LookVector:Dot(toward.Unit)<0)
+    local label=screen.ImageLabel
+    assert(label.ImageTransparency>=0 and label.ImageTransparency<1)
+    if enabled then
+     local edge=label.ImageRectOffset+label.ImageRectSize
+     assert(edge.X<=1024 and edge.Y<=1024 and label.ImageRectSize==screen.CanvasSize)
+     assert(#screen:GetChildren()==1 and label.ImageContent==atlas)
+    else
+     assert(#screen:GetChildren()>=2 and label:FindFirstChild("UIGradient"))
+     assert(label.Image=="rbxasset://textures/particles/smoke_main.dds")
+    end
+   end
+  end
+  assert(seen.tower and seen.ribbon and seen.sea and seen.shadow and seen.foam and seen.bank)
+  assert(horn.Parent==nil and seen.cirrus and seen.crosswind)
+  -- Desde la curva y el espejo hay mar inferior y vapor a ras de carretera.
+  for _,eye in {route.point(38.306,170.94,44),route.point(-15.098,1096.73,5.63)} do
+   field:update(25,eye,false)
+   assert(banks:FindFirstChild("sea") and banks:FindFirstChild("tower"))
+   local ribbon=banks:FindFirstChild("ribbon")
+   local high=banks:FindFirstChild("cirrus")
+   assert(ribbon and high and high.CFrame.Y>eye.Y)
+   local x=ribbon.CFrame.X
+   field:update(27,eye,false)
+   assert(math.abs(ribbon.CFrame.X-x)>.01)
+  end
+  field:update(270,route.point(-11,2316,5),false)
+  assert(#parent.Curtain:GetChildren()>0)
+  field:update(271,req(shared.road.Framing).framing.wall.origin,true)
+  assert(not parent:FindFirstChild("Curtain"))
+  -- Ningún extremo de los bancos altos cruza el eje de la escalera.
+  for t=0,200,10 do
+   field:update(t,req(shared.road.Framing).framing.wall.origin,true)
+   local sides={}
+   for _,card in banks:GetChildren() do
+    if card.Name=="crosswind" then
+     local x=card.CFrame.X-route.foot.X
+     assert(math.abs(x)>card.Size.X/2+5)
+     sides[math.sign(x)]=true
+    end
+   end
+   assert(sides[-1] and sides[1])
+  end
+  field:update(300,route.foot+r.Vector3.new(0,315,0),false)
+  assert(banks:FindFirstChild("upper"))
+  field:update(315,eye,false)
+  assert(banks.horn==horn and not banks:FindFirstChild("upper"))
+  field:update(316,nil,false)
+  assert(#parent:GetChildren()==0)
+  field:update(317,eye,false)
+  assert(parent.Banks.horn==horn)
+  assert(images==before+(if enabled then 1 else 0))
+  local loop=req(shared.appearances.road.LoopMist).LoopMist.new(parent)
+  if atlas then loop:useAtlas(atlas) end
+  loop:update(1,770,route.point(-19,725,3),true,true)
+  local drift=parent.LoopMist.Drift.BillboardGui.ImageLabel
+  local crown=parent.LoopMist.Crown.BillboardGui.ImageLabel
+  if atlas then
+   assert(drift.ImageContent==atlas and crown.ImageContent==atlas)
+   assert(drift.ImageRectSize.Y==96 and crown.ImageRectSize.Y==288)
+  else
+   assert(drift.Image=="rbxasset://textures/particles/smoke_main.dds")
+  end
+  parent:Destroy()
+  if atlas then page:release() end
+ end
+ mode="Enabled"
+ print("Bancos del capítulo · viento, carretera, bocina, pared y ascenso.",most,"superficies como máximo en la muestra.")
+end
+cloudField()
+
 -- Dos sectores del mismo firme comparten una imagen hasta salir del último.
 local asphalt=sky.Tile.new(512,req(client.baked.Paving).paving.asphalt)
 local initial,freed=images,released
@@ -163,6 +325,10 @@ asphalt:release()
 assert(released==freed+1)
 local art=req(shared.appearances.road.World)
 local route=req(shared.road.Route)
+-- El recorrido y la prueba del cliente usan los FBX. Ejercitar aquí también el
+-- montaje completo de reserva en un lugar sin las plantillas de ServerStorage.
+local templates=game.ServerStorage.ChapterFBX
+templates.Parent=nil
 local chapter=art.RoadWorld.new()
 chapter:build().Parent=game.Workspace
 local world=chapter.root
@@ -212,7 +378,14 @@ for _,setting in {"Disabled","Enabled"} do
   assert(ridge.CloudSea.CFrame.Y < ridge.Crosswind.CFrame.Y-ridge.Crosswind.Size.Y/2)
   local cloud=ridge.Crosswind.SurfaceGui.ImageLabel
   assert(cloud.ImageTransparency==0 and front.SurfaceGui:FindFirstChild("ImageLabel"))
+  local frame,size=front.CFrame,front.Size
+  mirage:update(true,true,route.road(2480).Position,true)
+  assert(front.Size.X<size.X and front.CFrame.Z>frame.Z)
+  local zoom=front.CFrame
+  mirage:update(true,true,route.road(2480).Position,true)
+  assert(front.CFrame==zoom)
   mirage:update(true,true,route.foot)
+  assert(front.CFrame==frame and front.Size==size)
   assert(cloud.ImageTransparency==1 and ridge.FirstLight.SurfaceGui.ImageLabel.ImageTransparency==1)
   assert(ridge.OuterClouds.SurfaceGui.ImageLabel.ImageTransparency==1)
   assert(views[1].ImageTransparency==1 and views[2].ImageTransparency==1)
@@ -267,7 +440,14 @@ local function countParts(model,prefix)
  return count
 end
 local function checkCopy(owner,name,original)
- local skin=assert(owner:FindFirstChild("Lunarc_"..name), name)
+ local skin
+ for _,copy in owner:GetChildren() do
+  if copy.Name=="Lunarc_"..name and copy.CFrame==original.CFrame then
+   assert(not skin, "Copia duplicada en "..original.Name)
+   skin=copy
+  end
+ end
+ assert(skin,original.Name)
  assert(skin.Anchored and not skin.CanQuery and not skin.CanCollide and not skin.CanTouch)
  assert(skin:FindFirstChildOfClass("SurfaceAppearance") and skin.TextureContent)
  assert(original.LocalTransparencyModifier==1 and original.Size==skin.Size and original.CFrame==skin.CFrame)
@@ -284,6 +464,9 @@ for _,sample in samples do
  local d,target=table.unpack(sample)
  tick(job,false,d,route.road(d).Position,26)
  if d==0 then checkCopy(target,"Hood",target.Cofre) end
+ if target:FindFirstChild("Asphalt") then
+  assert(target.Asphalt.Transparency==0 and target.Asphalt.LocalTransparencyModifier==0)
+ end
  local detail=target:FindFirstChild("Blender")
  assert(detail and not detail.CanCollide and not detail.CanTouch and not detail.CanQuery,target.Name)
 end
@@ -316,7 +499,8 @@ assert(aloft>=58 and aloft<=78 and ladder["Peldaño"].LocalTransparencyModifier=
 for _,part in ladder:GetChildren() do
  if part.Name=="Lunarc_Rung" then
   assert(math.abs(part.CFrame.Y-316)<46)
-  local tint=part.SurfaceAppearance.Color
+  assert(part.SurfaceAppearance.Color==r.Color3.new(1,1,1))
+  local tint=part.Color
   assert(tint.R==tint.G and tint.G==tint.B and tint.R>=.45 and tint.R<=1)
  end
 end
@@ -347,7 +531,8 @@ for _,batch in req(client.baked.Sculptures).sculptures do
   end
  end
  for _,pages in batch.pages do
-  expected+=buffer.readu16(sky.unpackPage(pages),28)
+  local faces=buffer.readu16(sky.unpackPage(pages),28)
+  if batch.material~=r.Enum.Material.Asphalt then expected+=faces end
  end
 end
 -- Los 16 prototipos conservan escala, biseles y UV. Los dos coches
@@ -431,3 +616,75 @@ assert(not bank.Loam:FindFirstChild("CloudShade") and released==previous+2)
 tick(job,false,1,exit,2)
 assert(bank.Loam.LocalTransparencyModifier==0)
 print("Detalle local · cielo, reflejos, calzadas, prado, cornisa y recuperación sin permisos o memoria.",measured,"triángulos cargados en el recorrido.",simultaneous,"simultáneos sin contar instancias.")
+
+
+-- Con el catálogo y las plantillas a la vez, el cliente no debe dibujar
+-- una segunda carretera, ni tapar la tapicería o las piezas del dormitorio.
+templates.Parent=game.ServerStorage
+local imported=art.RoadWorld.new()
+world=imported:build()
+world.Parent=game.Workspace
+local bedroom=art.bedroom(world,1)
+for _,id in {"First","Second","Bench"} do imported:restore(id) end
+for _,p in world:GetDescendants() do
+ if p:IsA("BasePart") then p.LocalTransparencyModifier=0 end
+end
+-- El cliente puede conservar un solo molde editable. Tras crear la pieza
+-- fija, debe quedar sitio para el panel siguiente y los acabados de cerca.
+local frozen,baseline=0,alive
+local editable=api.CreateEditableMesh
+function api:CreateEditableMesh()
+ if mode=="Enabled" and alive>baseline then return nil end
+ return editable(self)
+end
+function api:CreateDataModelContentAsync(source)
+ if type(source)~="table" or not source.nf then error("Solo mallas") end
+ frozen+=1
+ return r.Enum.CreateContentResult.Success,table.clone(source)
+end
+for _,setting in {"Enabled","Disabled"} do
+ mode=setting
+ local detail=Detail.new()
+ tick(detail,true,0,pos,15)
+ assert(not bedroom:FindFirstChild("Quilt") and not bedroom:FindFirstChild("Blender"))
+ assert(countParts(bedroom,"Lunarc_")==0 and bedroom.FBX.Cama_Cuerpo_001.Transparency==0)
+ tick(detail,false,24,route.point(1,24,3),16)
+ assert(countParts(world.Wake.Car,"Lunarc_")==0 and not world.Wake.Car:FindFirstChild("Blender"))
+ assert(world.Wake.Car.Contact.SurfaceGui and world.Wake.Car.FBX.Cuerpo_001.LocalTransparencyModifier==0)
+ for _,part in world.Wake:GetChildren() do
+  if part.Name=="Blender" then assert(part.Material==r.Enum.Material.Metal) end
+ end
+ tick(detail,false,490,route.point(47,456,3),18)
+ assert(not world.Bench:FindFirstChild("Blender") and not world.Road:FindFirstChild("Blender"))
+ tick(detail,false,900,route.point(15,883,4),20)
+ assert(not world.Rest.Tables:FindFirstChild("Blender") and not world:FindFirstChild("Boat"))
+ if setting=="Enabled" then
+  assert(countParts(world.Rest.Tables,"Lunarc_Table")==15,"Mallas fijas "..frozen..", triángulos editables "..(alive-baseline))
+  for _,p in world.Rest.Tables:GetChildren() do
+   if string.match(p.Name,"^Mesa") then checkCopy(world.Rest.Tables,"Table",p) end
+  end
+ else
+  assert(world.Rest.Tables.Mesa.LocalTransparencyModifier==0)
+ end
+ tick(detail,false,1490,route.road(1490).Position,16)
+ assert(not world.First:FindFirstChild("Blender") and world.First.Asphalt.Transparency==0 and world.First.FBX.Pintura_001.Transparency==0)
+ assert(world.Rest.Tables.Mesa.LocalTransparencyModifier==0)
+ if setting=="Enabled" then
+  tick(detail,false,2620,route.foot,24)
+  assert(countParts(world.Wall.Bank,"Blender")==4 and alive==baseline)
+  assert(frozen>4 and countParts(world.Wall.Ladder,"Lunarc_Rung")>=28)
+  tick(detail,false,2620,route.foot+r.Vector3.new(0,105,0),10)
+  local shade=false
+  for _,part in world.Wall.Ladder:GetChildren() do
+   if part.Name=="Lunarc_Rung" and part.Color.G<.8 then
+    assert(part.SurfaceAppearance.Color==r.Color3.new(1,1,1))
+    shade=true
+   end
+  end
+  assert(shade,"Falta la sombra del prado sobre la madera")
+  tick(detail,false,2620,route.door,24)
+  checkCopy(world.Wall.House,"Door",world.Wall.House.Puerta)
+  assert(alive==baseline)
+ end
+ tick(detail,true,0,pos,3)
+end

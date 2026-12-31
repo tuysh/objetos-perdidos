@@ -33,9 +33,20 @@ export class Meadow {
     this.wanted.add(key);
     if (this.patches.has(key)) return;
     const piece = this.source ? this.source.Clone() : this.native.Clone();
-    const target = cf.mul(CFrame.Angles(0, math.sin(cf.X + cf.Z) > 0.2 ? math.pi : 0, 0));
+    const patch = math.noise(cf.X / 18, cf.Z / 29, 1.7);
+    const angle = (math.sin(cf.X + cf.Z) > 0.2 ? math.pi : 0) + 0.33 * patch;
+    const target = cf.mul(CFrame.Angles(0, angle, 0));
     if (piece.IsA('MeshPart')) {
-      piece.CFrame = target.mul(this.source!.CFrame);
+      const height = math.clamp(1.15 + patch, 0.78, 1.64);
+      piece.Material = Enum.Material.Grass;
+      piece.Color = Color3.fromRGB(173, 192, 130).Lerp(
+        Color3.fromRGB(242, 216, 137),
+        math.clamp(0.48 + patch, 0, 1),
+      );
+      piece.Size = piece.Size.mul(new Vector3(1.15, height, 1));
+      piece.CFrame = target
+        .mul(this.source!.CFrame)
+        .add(new Vector3(0, (height - 1) * this.source!.CFrame.Y, 0));
       piece.CastShadow = false;
     } else piece.PivotTo(target);
     piece.Parent = parent;
@@ -59,10 +70,16 @@ export class Meadow {
         const a = i * 12;
         if (a < -27 || a >= 2618 || (a > 770 && a < 1054) || (a > 1445 && a < 1725)) continue;
         for (const side of [-1, 1]) {
+          if (side < 0 && a >= 708 && a < 787) continue;
           if (side === 1 && a > 480 && a < 520) continue;
           if (a > 1140 && a < 1230) continue;
-          const cf = road(a).mul(new CFrame(side * (19.9 + 0.66 * math.sin(i * 0.6)), 0.12, 0));
+          // Hundir las raíces en los valles de la malla ondulada del arcén (no está en el anexo).
+          const cf = road(a).mul(new CFrame(side * (19.6 + 0.55 * math.sin(i * 0.6)), -0.11, 0));
           this.place(parent, 'A' + side + '_' + i, cf);
+          if (source && math.noise(i * 0.42, side, 0.6) > -0.18) {
+            const outer = road(a + 4).mul(new CFrame(side * (22.5 + math.sin(i)), -0.08, 0));
+            this.place(parent, 'B' + side + '_' + i, outer);
+          }
         }
       }
     }

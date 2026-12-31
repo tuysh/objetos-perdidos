@@ -8,9 +8,11 @@ A las siete suena la alarma. Cuando te vuelves a dormir, el asfalto está bajo t
 
 La mirada acompaña las pisadas al caminar y al correr. Para mantener la cámara estable puedes activar **Reducir movimiento** en Roblox. En realidad virtual se omite el balanceo. El color y la luz cambian a lo largo del camino, desde el dormitorio cálido hasta la niebla fría de la persecución.
 
+El dormitorio, el sedán y la calzada usan las mallas importadas de Blender. [ChapterFBX.rbxmx](assets/ChapterFBX.rbxmx) conserva las referencias a las mallas y texturas de Roblox. Lunarc las incluye en `ServerStorage.ChapterFBX` al compilar el juego. Mantén este archivo junto con [el montaje de las escenas](src/game/shared/appearances/road/Imported.ts) al sincronizar Studio.
+
 Los materiales de primer plano se exportan desde Blender con Lunarc. Acércate a la mesa tres, a la escalera de fresno o a la puerta rosa para ver las vetas y los cantos. La neblina se abre al salir de la nube para que puedas distinguir la casa desde la curva.
 
-Para ver estos materiales, el relieve de Blender, la textura del prado vertical, las nubes y los reflejos en la experiencia publicada, habilita **Allow Mesh & Image APIs** en la sección **Security** de la configuración de la experiencia. Los datos viajan dentro de `game.rbxlx`. Sin ese permiso o con memoria escasa, las piezas de Roblox mantienen el recorrido jugable. [Cómo comprobar el detalle en Studio](docs/cinco-minutos-progreso.md).
+Para ver estos materiales, el relieve de Blender, la textura del prado vertical, las nubes y los reflejos en la experiencia publicada, habilita **Allow Mesh & Image APIs** en la sección **Security** de la configuración de la experiencia. Los mapas de detalle viajan en `game.rbxlx`. Las mallas FBX se cargan mediante sus identificadores de Roblox. Sin ese permiso o con memoria escasa, las piezas de Roblox mantienen el recorrido jugable. [Cómo comprobar el detalle en Studio](docs/cinco-minutos-progreso.md).
 
 | Acción | Teclado | Mando | Táctil |
 | --- | --- | --- | --- |
@@ -139,7 +141,7 @@ Consulta las guías de [Studio remoto](https://github.com/tuysh/lunarc/blob/v0.3
 
 ### Probar en Studio
 
-Al pulsar Play en el juego, Output muestra `[main] Servidor iniciado en modo DREAM`. La primera escena empieza a oscuras. La alarma suena cuatro segundos después de la carga. Para probar otro recorrido, detén Play y escribe una de estas órdenes en la barra de comandos de Studio, en modo edición.
+Al pulsar Play en el juego, Output muestra `[main] Servidor iniciado en modo DREAM`. La primera escena empieza a oscuras. La alarma suena cuatro segundos después de la carga. La mano la apaga automáticamente. Durante dos segundos se puede elegir **Levantarme** para explorar el dormitorio. Si no se pulsa nada, se recupera el control junto al coche a los 17 segundos. Para probar otro recorrido, detén Play y escribe una de estas órdenes en la barra de comandos de Studio, en modo edición.
 
 ```lua
 workspace:SetAttribute("StudioMode", "normal")

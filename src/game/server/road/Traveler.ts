@@ -11,7 +11,6 @@ export class Traveler {
   busy = false;
   next = 0;
   closed?: { start: number; key?: Shadow; tap: boolean };
-  private alarmAt = math.huge;
   private climbHeight = 0;
   private reminder = math.huge;
   private readonly seen = new Set<Effect>();
@@ -50,7 +49,10 @@ export class Traveler {
   start() {
     if (!this.ready) {
       this.ready = true;
-      this.alarmAt = clock() + ROAD.alarm;
+      if (this.state.phase === 'bed') {
+        this.state.introAt = clock();
+        this.state.quiet = false;
+      }
       if (this.state.cp === 6) return this.chase();
       if (this.state.phase === 'done') return this.send('end');
     }
@@ -65,7 +67,7 @@ export class Traveler {
   }
 
   canAct() {
-    return this.ready && !this.busy && this.alive() && (this.state.quiet || clock() >= this.alarmAt);
+    return this.ready && !this.busy && this.alive() && this.state.phase !== 'waking';
   }
 
   private place(cf: CFrame, anchored = false) {
@@ -87,8 +89,10 @@ export class Traveler {
   reset() {
     const s = this.state;
     this.closed = undefined;
+    s.sprinting = false;
     this.body.WalkSpeed = ROAD.walk;
     s.phase = 'walk';
+    s.introAt = undefined;
     const dest = checkpoints[s.cp];
     this.place(new CFrame(dest.add(new Vector3(0, 3.6, 0))));
     if (s.cp === 6) {
@@ -101,6 +105,7 @@ export class Traveler {
 
   stand() {
     this.state.phase = 'room';
+    this.state.introAt = undefined;
     this.place(new CFrame(point(-572, 190, 93.6).add(roomOffset(this.state.slot))));
     this.send();
   }
@@ -110,7 +115,7 @@ export class Traveler {
     this.closed = undefined;
     this.root.Anchored = true;
     this.send(effect);
-    task.delay(effect === 'sleep' ? 1.9 : 0.48, () => {
+    task.delay(effect === 'sleep' ? ROAD.cut - ROAD.sleep : 0.48, () => {
       if (!this.alive()) return;
       this.busy = false;
       finish();
@@ -118,12 +123,37 @@ export class Traveler {
   }
 
   wake() {
+    // También se puede volver a la almohada después de explorar el cuarto.
+    this.state.introAt = clock() - ROAD.sleep;
     this.transition('sleep', () => {
-      this.state.phase = 'walk';
+      this.state.phase = 'waking';
+      this.state.introAt = clock() - ROAD.cut;
+      // Dejar que la gravedad ajuste la altura de cada avatar antes del relevo.
+      this.body.WalkSpeed = 0;
+      this.body.AutoRotate = false;
       this.place(new CFrame(point(-4.5, 0, 3.6)));
       this.mark(0);
-      this.send();
     });
+  }
+
+  private intro(now: number) {
+    const s = this.state;
+    if (s.introAt === undefined) return;
+    const t = now - s.introAt;
+    if (s.phase === 'waking') {
+      if (t < ROAD.control) return;
+      this.body.WalkSpeed = ROAD.walk;
+      this.body.AutoRotate = true;
+      s.phase = 'walk';
+      s.introAt = undefined;
+      this.send();
+      return;
+    }
+    if (!s.quiet && t >= ROAD.press) {
+      s.quiet = true;
+      this.send();
+    } else if (!s.quiet && t >= ROAD.alarm) this.once('alarm');
+    if (t >= ROAD.sleep) this.wake();
   }
 
   sit() {
@@ -155,7 +185,7 @@ export class Traveler {
     if (s.phase === 'warning') {
       if (now < s.chaseStart) return;
       this.root.Anchored = false;
-      this.body.WalkSpeed = ROAD.run;
+      this.body.WalkSpeed = s.sprinting ? ROAD.run : ROAD.walk;
       s.phase = 'run';
       this.send('run');
     }
@@ -163,6 +193,7 @@ export class Traveler {
       s.fails++;
       this.transition('caught', () => this.reset());
     } else if (d >= ROAD.wall) {
+      s.sprinting = false;
       this.body.WalkSpeed = ROAD.walk;
       s.phase = 'walk';
       this.mark(7);
@@ -210,8 +241,8 @@ export class Traveler {
         return;
       }
       if (d >= 475 && d <= 513) this.once('spring');
-      if (d > 794) {
-        if (!this.group.route || p.X > -27) {
+      if (d > ROAD.exitDistance) {
+        if (!this.group.route || p.X > ROAD.exitX) {
           this.transition('cloud', () => {
             this.place(CFrame.lookAt(point(38, 460, 3.6), point(51, 455, 3.6)));
             this.once('loop');
@@ -257,10 +288,7 @@ export class Traveler {
     if (!this.ready || this.busy || !this.alive()) return;
     const now = clock(),
       s = this.state;
-    if (s.phase === 'bed') {
-      if (!s.quiet && now >= this.alarmAt) this.once('alarm');
-      return;
-    }
+    if (s.phase === 'bed' || s.phase === 'waking') return this.intro(now);
     if (s.phase === 'climb') {
       this.climb(dt);
       return;

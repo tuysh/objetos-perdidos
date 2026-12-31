@@ -147,16 +147,14 @@ class Session {
     const action = options(pos, s, this.group).find((entry) => entry === op);
     if (!action) return;
     t.closed = undefined;
-    t.next = os.clock() + (action === 'lobby' ? 3 : 0.28);
+    // Ambas acciones son de un solo uso. Permitir que se pulsen seguidas en el aviso.
+    if (action !== 'help' && action !== 'sprint') t.next = os.clock() + (action === 'lobby' ? 3 : 0.28);
     this.act(t, action);
   }
 
   private act(t: Traveler, op: Action) {
     const s = t.state;
     switch (op) {
-      case 'alarm':
-        s.quiet = true;
-        break;
       case 'stand':
         return t.stand();
       case 'sleep':
@@ -196,6 +194,10 @@ class Session {
         this.group.angle = (this.group.angle + 1) % 3;
         this.map.rotate(this.group.angle);
         if (this.group.angle === 2) t.send('mirror');
+        break;
+      case 'sprint':
+        s.sprinting = true;
+        if (s.phase === 'run') t.body.WalkSpeed = ROAD.run;
         break;
       case 'help':
         s.help = true;

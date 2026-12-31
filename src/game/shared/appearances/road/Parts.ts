@@ -86,6 +86,60 @@ function printSigns(group: Model, name: string, offset: Vector3) {
   }
 }
 
+// Acabados y luz local contrastados con las vistas de Cycles (no está en el anexo).
+function wallpaper(p: Part) {
+  if (p.Name.sub(1, 5) === 'Rayas') {
+    // La tira original apenas sobresalía del muro y se cortaba al alejarse.
+    p.Size = new Vector3(p.Size.X, p.Size.Y, 0.045);
+    p.Color = Color3.fromRGB(30, 47, 45);
+    p.CastShadow = false;
+  } else if (
+    p.Name.sub(1, 6) === 'Pared_' ||
+    p.Name.sub(1, 13) === 'Muro_del_este' ||
+    p.Name.sub(1, 9) === 'Antepecho'
+  ) {
+    p.Material = Enum.Material.Fabric;
+    p.Color = Color3.fromRGB(62, 90, 86);
+  }
+}
+
+// Sombra de contacto para los dos coches inmóviles. A baja calidad el motor
+// omite las sombras de las ruedas. El plano nunca interviene en la física.
+function contact(group: Model, chassis: CFrame) {
+  const floor = chassis.add(Vector3.yAxis.mul(0.025 - chassis.Y));
+  const pad = block(group, 'Contact', floor, new Vector3(13, 0.01, 29), Colors.void);
+  pad.CastShadow = false;
+  pad.Transparency = 1;
+  const screen = new Instance('SurfaceGui');
+  screen.Face = Enum.NormalId.Top;
+  screen.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize;
+  screen.CanvasSize = new Vector2(256, 512);
+  screen.MaxDistance = 185;
+  function shadow(position: UDim2, size: UDim2, alpha: number) {
+    const shade = new Instance('ImageLabel');
+    shade.AnchorPoint = new Vector2(0.5, 0.5);
+    shade.Position = position;
+    shade.Size = size;
+    shade.BackgroundTransparency = 1;
+    shade.Image = 'rbxasset://textures/particles/smoke_main.dds';
+    shade.ImageTransparency = alpha;
+    shade.ImageColor3 = Colors.void;
+    shade.Parent = screen;
+  }
+  for (const scale of [1, 0.86]) {
+    shadow(UDim2.fromScale(0.5, 0.5), UDim2.fromScale(scale, scale), 0.1);
+  }
+  // En la cara superior, el ancho del lienzo sigue el eje Z local.
+  // Huella difusa del neumático en studs (no está en el anexo).
+  const footprint = UDim2.fromScale(4.9 / pad.Size.Z, 3.2 / pad.Size.X);
+  for (const tire of group.GetChildren()) {
+    if (!tire.IsA('BasePart') || tire.Name.split('.')[0] !== 'Neumático') continue;
+    const at = floor.PointToObjectSpace(tire.CFrame.Position);
+    shadow(UDim2.fromScale(0.5 + at.Z / pad.Size.Z, 0.5 + at.X / pad.Size.X), footprint, 0.07);
+  }
+  screen.Parent = pad;
+}
+
 function detail(p: Part) {
   if (p.Name === 'Plano_de_rutas' || p.Name === 'Plano_de_rutas.001') {
     // Unir las cuatro paradas sin tapar sus centros blancos.
@@ -108,21 +162,36 @@ function detail(p: Part) {
     p.Material = Enum.Material.Neon;
     p.Color = Colors.butter;
   }
-  if (p.Name === 'Pantalla_plisada') lamp(p, Color3.fromRGB(255, 184, 103), 22, 1.96);
+  if (p.Name === 'Mosquitero') {
+    // El alambre de Blender mide menos de un píxel desde el camino.
+    // El cristal atenúa el parpadeo de la trama al acercarse al porche.
+    const pane = block(
+      p,
+      'Pane',
+      p.CFrame.mul(new CFrame(0, 0, 0.1)),
+      new Vector3(p.Size.X, p.Size.Y, 0.025),
+      Color3.fromRGB(31, 49, 71),
+    );
+    pane.Transparency = 0.12;
+    pane.CastShadow = false;
+  }
+  if (p.Name === 'Pantalla_plisada') lamp(p, Color3.fromRGB(255, 184, 103), 11, 1.75);
   if (p.Name === 'Tulipa') lamp(p, Color3.fromRGB(255, 202, 143), 13, 1.2);
   if (p.Name === 'Vidrio.003') {
     const dawn = new Instance('SurfaceLight');
     dawn.Face = Enum.NormalId.Left;
     dawn.Color = Color3.fromRGB(255, 219, 174);
     dawn.Angle = 108;
-    dawn.Brightness = 2.8;
-    dawn.Range = 28;
+    dawn.Brightness = 1.15;
+    dawn.Range = 23;
     dawn.Shadows = true;
     dawn.Parent = p;
   }
   if (p.Name === 'Ventana' || p.Name === 'Cristal' || p.Name === 'Ventanilla') p.Reflectance = 0.16;
   if (p.Name === 'Azogue' || p.Name === 'Luna' || p.Name.sub(1, 5) === 'Luna.') p.Reflectance = 0.63;
-  if (p.Name === 'Despertador') lamp(p, Color3.fromRGB(255, 51, 20), 4, 0.5);
+  if (p.Name === 'Despertador') lamp(p, Color3.fromRGB(255, 51, 20), 4, 0.16);
+  // El segmento inferior del siete aparece en el plano de montaje, apagado en la foto.
+  if (p.Name === 'LED_horizontal.002') p.Transparency = 1;
   const caption = signs[p.Name];
   if (caption) lettering(p, caption, Colors.paper, p.Size.Y);
 }
@@ -140,6 +209,7 @@ function ash(color: Color3, height: number) {
 type Collection = Exclude<keyof typeof Survey, 'Axis' | 'BrakeL' | 'BrakeR' | 'Service' | 'Checkpoints'>;
 export function assemble(parent: Instance | undefined, name: Collection, offset = Vector3.zero) {
   const group = model(parent, name);
+  let chassis: CFrame | undefined;
   for (const line of Survey[name].split('\n')) {
     const fields = line.split(' ');
     const [label, shape, finish, hex] = fields;
@@ -171,6 +241,16 @@ export function assemble(parent: Instance | undefined, name: Collection, offset 
     const p = block(group, label, cf, size, col, solid === 1, material);
     if ((name === 'Ladder' || name === 'Landings') && material === Enum.Material.Wood) p.Color = ash(col, z);
     p.Transparency = alpha;
+    if (name === 'Room') wallpaper(p);
+    if (name === 'Car' || name === 'Wreck') {
+      const pane = label.split('.')[0];
+      if (pane === 'Chasís') chassis = cf;
+      if (pane === 'Medallón' || pane === 'Parabrisas' || pane === 'Ventanillas') {
+        p.Color = Color3.fromRGB(41, 56, 77);
+        p.Transparency = 0.72;
+        p.Reflectance = 0.09;
+      }
+    }
     if (shape === 'disc') {
       p.Shape = Enum.PartType.Cylinder;
       p.Size = new Vector3(size.Y, size.X, size.Z);
@@ -178,6 +258,7 @@ export function assemble(parent: Instance | undefined, name: Collection, offset 
     } else if (shape === 'ball') p.Shape = Enum.PartType.Ball;
     detail(p);
   }
+  if (chassis) contact(group, chassis);
   printSigns(group, name, offset);
   return group;
 }
