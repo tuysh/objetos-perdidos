@@ -16,11 +16,15 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Usar semanas completas y mantener las tablas de cada modo separadas.
   - `Daily`, `Collection`, `HardTables` y `Records` fijan la fecha del amanecer, descartan el puntaje semanal vencido y permiten volver a consultar tras un fallo de red.
   - `calendar.test.luau` falló antes del arreglo y ahora cubre cambios de año, febrero bisiesto y una escritura que cruza la medianoche. Pasaron `modes`, tipos, compilación y ciclos. Una comparación local adicional con el calendario ISO coincidió en los 47 847 días de 1970 a 2100.
+- [x] Mantener las preferencias al quitar un cosmético y al reconectar.
+  - `Collection` valida las ranuras de `Catalog`, descarta cambios repetidos y guarda solo las preferencias editadas. Un cambio durante un guardado queda en la cola del mismo perfil.
+  - `collection.test.luau` cubre lecturas y escrituras fallidas, confirmación perdida, cambios paralelos, salida y cierre. Pasaron además calendario, billete, tipos, compilación y ciclos.
 
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
 - [ ] Consultar los dos diarios y la tabla semanal con cuentas de prueba. Verificar que el récord normal queda intacto después de una noche difícil.
+- [ ] En un entorno de prueba, equipar y quitar un cosmético. Cambiar de lugar y comprobar que sigue desbloqueado y se quedó sin poner.
 
 ## Cómo retomar
 

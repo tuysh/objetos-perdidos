@@ -28,6 +28,7 @@ export interface Modifier {
 }
 
 export type SkinSlot = 'eco' | 'lamp' | 'wallpaper' | 'hat';
+export const SKIN_SLOTS: SkinSlot[] = ['eco', 'lamp', 'wallpaper', 'hat'];
 
 export interface Skin {
   id: string;

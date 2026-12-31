@@ -9,3 +9,9 @@ El punto de control pertenece a la partida. La confirmación de que el cliente t
 ## Récords
 
 La semana empieza el lunes a las 00:00 UTC. La clave conserva el formato y los prefijos anteriores. Cada amanecer usa la misma fecha para todas sus tablas aunque una escritura se demore. Se conservan los máximos históricos. Las claves semanales antiguas no incluyen la fecha de la partida, por lo que no se puede redistribuir lo ya grabado por día.
+
+## Guardado
+
+Se mantiene `ObjetosPerdidos_Coleccion_v1`, sin migración. Se conservan campos de primer nivel de otras versiones. Los cosméticos válidos pertenecen al jugador y a la ranura indicada. Las preferencias solo se escriben cuando cambian. Quitar un objeto elimina la entrada de esa ranura.
+
+A confirmar, las escrituras usan el mismo máximo de tres intentos que las lecturas, con esperas de dos y cuatro segundos. Si fallan los tres se conserva el cambio en memoria para volver a intentarlo al siguiente cambio, salida o cierre. Una lectura fallida deja el perfil sin permisos de escritura. No se garantiza la persistencia ante una caída prolongada del servicio.

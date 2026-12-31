@@ -11,7 +11,7 @@ import {
   COLLECTIBLES,
   modifiersFor,
   SKINS,
-  type SkinSlot,
+  SKIN_SLOTS,
 } from 'common/shared/Catalog';
 import { CollectionCopy } from 'common/shared/CollectionCopy';
 import { CollectionRemotes, type CollectionSnapshot } from 'common/shared/CollectionRemotes';
@@ -31,7 +31,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'skins', label: COPY.tabs.skins },
   { id: 'records', label: COPY.tabs.records },
 ];
-const SKIN_SLOTS: SkinSlot[] = ['eco', 'lamp', 'wallpaper', 'hat'];
 const FRAGMENT_ROW_HEIGHT = 84;
 
 function countKeys(set: object): number {

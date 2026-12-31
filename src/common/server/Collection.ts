@@ -19,6 +19,7 @@ import {
   COLLECTIBLES,
   COLLECTION_DATASTORE,
   collectibleById,
+  SKIN_SLOTS,
   type SkinSlot,
   skinById,
 } from 'common/shared/Catalog';
@@ -29,6 +30,7 @@ import type { GameMode } from 'common/shared/GameMode';
 import { Signal } from 'common/shared/Signal';
 
 const SAVE_DELAY = 5;
+const STORE_ATTEMPTS = 3; // El mismo límite de la lectura para las escrituras (no está en el anexo).
 const GHOST_MAX_BYTES = 60000; // la ruta del fantasma no pasa de esto
 const CLIENT_ACHIEVEMENT_COOLDOWN = 1;
 const COLLECTOR_THRESHOLD = 5;
@@ -89,7 +91,7 @@ interface SavedData {
     money: number;
     at: number;
   };
-  equipped: Map<string, string>;
+  equipped: Map<SkinSlot, string>;
 }
 
 function emptyRecords(): SavedRecords {
@@ -221,8 +223,9 @@ function sanitize(raw: unknown): SavedData {
     }
   }
   if (typeIs(saved.equipped, 'table')) {
-    for (const [slot, id] of pairs(saved.equipped as Record<string, unknown>)) {
-      if (typeIs(slot, 'string') && typeIs(id, 'string')) {
+    for (const slot of SKIN_SLOTS) {
+      const id = (saved.equipped as Record<string, unknown>)[slot];
+      if (typeIs(id, 'string') && data.skins.has(id) && skinById.get(id)?.slot === slot) {
         data.equipped.set(slot, id);
       }
     }
@@ -230,8 +233,13 @@ function sanitize(raw: unknown): SavedData {
   return data;
 }
 
-// Une lo guardado con lo de esta sesión: nunca se pierde nada ni baja un récord.
-function merge(saved: unknown, mine: SavedData): SavedData {
+// Solo se reemplazan las preferencias que el jugador cambió desde el último guardado.
+class Edits {
+  readonly slots = new Set<SkinSlot>();
+  ghostOff = false;
+}
+
+function merge(saved: unknown, mine: SavedData, edits: Edits, currentWeek: string): SavedData {
   const out = sanitize(saved);
   for (const name of SET_NAMES) {
     for (const [id] of mine[name]) {
@@ -241,25 +249,36 @@ function merge(saved: unknown, mine: SavedData): SavedData {
   for (const [key, value] of mine.counters) {
     out.counters.set(key, math.max(out.counters.get(key) ?? 0, value));
   }
-  const currentWeek = weekKey();
   mergeRecords(out.records, mine.records, currentWeek);
   mergeRecords(out.hardRecords, mine.hardRecords, currentWeek);
-  if (mine.hardGhost !== undefined && mine.hardGhostNights >= out.hardGhostNights) {
+  if (
+    mine.hardGhost !== undefined &&
+    (out.hardGhost === undefined || mine.hardGhostNights > out.hardGhostNights)
+  ) {
     out.hardGhost = mine.hardGhost;
     out.hardGhostNights = mine.hardGhostNights;
   }
-  out.hardGhostOff = mine.hardGhostOff;
+  if (edits.ghostOff) {
+    out.hardGhostOff = mine.hardGhostOff;
+  }
   if (mine.lastRun && (!out.lastRun || mine.lastRun.at >= out.lastRun.at)) {
     out.lastRun = mine.lastRun;
   }
-  for (const [slot, id] of mine.equipped) {
-    out.equipped.set(slot, id);
+  for (const slot of edits.slots) {
+    const id = mine.equipped.get(slot);
+    if (id === undefined) {
+      out.equipped.delete(slot);
+    } else {
+      out.equipped.set(slot, id);
+    }
   }
   return out;
 }
 
-function toPlainTable(data: SavedData): object {
+function toPlainTable(data: SavedData, previous?: unknown): object {
+  // Un servidor antiguo sigue pudiendo escribir v1 sin borrar campos nuevos de otro lugar.
   const plain: Record<string, unknown> = {
+    ...(typeIs(previous, 'table') ? (previous as Record<string, unknown>) : {}),
     counters: data.counters,
     records: data.records,
     hardRecords: data.hardRecords,
@@ -288,6 +307,8 @@ class PlayerCollection {
   loaded = false;
   canSave = false; // false si no se pudo leer lo guardado: así nunca se pisa con un perfil vacío
   dirty = false;
+  saving = false;
+  edits = new Edits();
   saveScheduled = false;
   lastClientAchievement = 0;
   readonly pending: Array<() => void> = []; // cambios que llegaron antes de cargar
@@ -303,6 +324,7 @@ class CollectionService {
   private store?: DataStore;
   private readonly profiles = new Map<Player, PlayerCollection>();
   private savesInProgress = 0;
+  private closing = false;
 
   start() {
     const [ok, store] = pcall(() => DataStoreService.GetDataStore(COLLECTION_DATASTORE));
@@ -329,6 +351,7 @@ class CollectionService {
       }
     });
     game.BindToClose(() => {
+      this.closing = true;
       for (const [, profile] of this.profiles) {
         task.spawn(() => this.save(profile));
       }
@@ -351,7 +374,12 @@ class CollectionService {
       this.award(player, id);
     });
     CollectionRemotes.Equip.onServer((player, slot, id) => {
-      if (typeIs(slot, 'string') && typeIs(id, 'string')) {
+      if (
+        this.isLoaded(player) &&
+        typeIs(slot, 'string') &&
+        SKIN_SLOTS.includes(slot as SkinSlot) &&
+        typeIs(id, 'string')
+      ) {
         this.equip(player, slot as SkinSlot, id);
       }
     });
@@ -441,6 +469,9 @@ class CollectionService {
   // Ponerse un cosmético (debe estar desbloqueado; "" = quitárselo).
   equip(player: Player, slot: SkinSlot, skinId: string) {
     this.whenLoaded(player, (profile) => {
+      if ((profile.data.equipped.get(slot) ?? '') === skinId) {
+        return;
+      }
       if (skinId === '') {
         profile.data.equipped.delete(slot);
       } else {
@@ -450,6 +481,7 @@ class CollectionService {
         }
         profile.data.equipped.set(slot, skinId);
       }
+      profile.edits.slots.add(slot);
       this.markDirty(profile);
     });
   }
@@ -524,7 +556,11 @@ class CollectionService {
 
   setGhostOff(player: Player, off: boolean) {
     this.whenLoaded(player, (profile) => {
+      if (profile.data.hardGhostOff === off) {
+        return;
+      }
       profile.data.hardGhostOff = off;
+      profile.edits.ghostOff = true;
       this.markDirty(profile);
     });
   }
@@ -553,7 +589,7 @@ class CollectionService {
     }
     const equipped: Partial<Record<SkinSlot, string>> = {};
     for (const [slot, id] of data.equipped) {
-      equipped[slot as SkinSlot] = id;
+      equipped[slot] = id;
     }
     return {
       achievements: setToRecord(data.achievements),
@@ -617,31 +653,76 @@ class CollectionService {
   private markDirty(profile: PlayerCollection) {
     profile.dirty = true;
     this.pushSnapshot(profile.player);
-    if (profile.saveScheduled || !profile.canSave) {
+    this.scheduleSave(profile);
+  }
+
+  private scheduleSave(profile: PlayerCollection) {
+    if (profile.saving || profile.saveScheduled || !profile.canSave || this.closing) {
       return;
     }
     profile.saveScheduled = true;
-    task.delay(SAVE_DELAY, () => this.save(profile));
+    task.delay(SAVE_DELAY, () => {
+      profile.saveScheduled = false;
+      if (this.profiles.get(profile.player) === profile && !this.closing) {
+        this.save(profile);
+      }
+    });
   }
 
   private save(profile: PlayerCollection) {
-    profile.saveScheduled = false;
     const store = this.store;
-    if (!profile.canSave || !profile.dirty || !store) {
+    if (!profile.canSave || profile.saving || !profile.dirty || !store) {
       return;
     }
-    profile.dirty = false;
+    profile.saving = true;
     this.savesInProgress += 1;
-    const [ok, err] = pcall(() =>
-      store.UpdateAsync(`u_${profile.player.UserId}`, (saved) =>
-        $tuple(toPlainTable(merge(saved, profile.data))),
-      ),
-    );
-    this.savesInProgress -= 1;
-    if (!ok) {
-      profile.dirty = true;
-      warn('[Collection] no se pudo guardar:', err);
+    let failed = false;
+    while (profile.dirty) {
+      // UpdateAsync puede repetir la transformación. Mantener sus entradas estables mientras espera.
+      const edits = profile.edits;
+      profile.edits = new Edits();
+      profile.dirty = false;
+      const mine = sanitize(toPlainTable(profile.data));
+      if (!this.write(store, profile.player.UserId, mine, edits)) {
+        for (const slot of edits.slots) {
+          profile.edits.slots.add(slot);
+        }
+        profile.edits.ghostOff = profile.edits.ghostOff || edits.ghostOff;
+        profile.dirty = true;
+        failed = true;
+        break;
+      }
+      // Al salir no habrá otro temporizador. Vaciar también lo que llegó durante la escritura.
+      if (!this.closing && this.profiles.get(profile.player) === profile) {
+        break;
+      }
     }
+    this.savesInProgress -= 1;
+    profile.saving = false;
+    // Tras agotar los intentos se conserva la deuda hasta el próximo cambio, salida o cierre.
+    if (profile.dirty && !failed && !this.closing && this.profiles.get(profile.player) === profile) {
+      this.scheduleSave(profile);
+    }
+  }
+
+  private write(store: DataStore, userId: number, mine: SavedData, edits: Edits): boolean {
+    const week = weekKey();
+    for (let attempt = 1; attempt <= STORE_ATTEMPTS; attempt++) {
+      const [ok, err] = pcall(() =>
+        store.UpdateAsync(`u_${userId}`, (saved) =>
+          $tuple(toPlainTable(merge(saved, mine, edits, week), saved)),
+        ),
+      );
+      if (ok) {
+        return true;
+      }
+      if (attempt === STORE_ATTEMPTS) {
+        warn('[Collection] no se pudo guardar:', err);
+      } else {
+        task.wait(2 * attempt);
+      }
+    }
+    return false;
   }
 
   private load(player: Player) {
@@ -649,21 +730,24 @@ class CollectionService {
     this.profiles.set(player, profile);
     const store = this.store;
     if (store) {
-      for (let attempt = 1; attempt <= 3; attempt++) {
+      for (let attempt = 1; attempt <= STORE_ATTEMPTS; attempt++) {
+        if (this.profiles.get(player) !== profile) {
+          return;
+        }
         const [ok, saved] = pcall(() => store.GetAsync(`u_${player.UserId}`)[0]);
         if (ok) {
           profile.data = sanitize(saved);
           profile.canSave = true;
           break;
         }
-        if (attempt === 3) {
+        if (attempt === STORE_ATTEMPTS) {
           warn('[Collection] no se pudo cargar a', player.Name, saved);
         } else {
           task.wait(2 * attempt);
         }
       }
     }
-    if (!player.Parent) {
+    if (!player.Parent || this.profiles.get(player) !== profile) {
       return;
     }
     profile.loaded = true;
