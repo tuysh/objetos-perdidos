@@ -1,0 +1,10 @@
+numero,titulo,ubicacion,tipo,duracion_s,muestras_por_canal,hz,bits,lufs_i,rango_lu,pico_real_dbtp,sha256
+01,Cinco minutos más,Dormitorio,sueño,168.0,8064000,48000,24,-19.8,8.0,-3.9,a5dea6de101c413a1332bd57119a77f49ea7cf70eef6ea0089bbb6c1d07dd45b
+02,Kilómetros de cielo,Carretera sobre las nubes,sueño,258.0,12384000,48000,24,-19.6,6.1,-5.7,fe8046e7ddff9fe63acd01c4bf4031dda08b53e59f44fc5e8fda90e148f52cd9
+03,La parada del 07,Marquesina,sueño,197.0,9456000,48000,24,-19.9,5.0,-3.1,239a5b15d978206cc6d778b134e4200326497aef746431320859b7344609f122
+04,Mesa tres,Área de descanso,sueño,166.0,7968000,48000,24,-20.2,7.1,-6.0,1c14665aa44a9ba83a2a7084730ed5006b2700f6d9450e3b253bc2ec32dc021e
+05,El retrovisor,Persecución,pesadilla,136.0,6528000,48000,24,-20.3,8.0,-5.9,ef1122d21358767e5bd41e6757464a6d7700e420f2266784b101fd0d0e1dfb88
+06,Fresno y latón,Escalera del muro,sueño,224.0,10752000,48000,24,-19.9,5.9,-4.4,4a64bc1244ebf63972f42375cdc7bd1e84cdba73d6a4709f5ade1690ea5ddb09
+07,El otro lado,Recorrido a pie,sueño,250.0,12000000,48000,24,-19.3,7.5,-5.5,ad4e5929d7919cf2187b5ace3229111182fb740659aaa9e84078f93b4b3202c3
+08,Donde acaba la valla,Barrio y torre de agua,sueño,258.0,12384000,48000,24,-19.7,4.3,-3.7,8cfa75586fee867c881bd26ceecff5f7d6dd774fa46de6fcf5f8077784a92265
+09,Todas las casas,Mirador,sueño,264.0,12672000,48000,24,-19.9,5.5,-3.3,b4b70653e06296e338b84d410c78adf4749cc69ae248fe75311ec27274df40cd

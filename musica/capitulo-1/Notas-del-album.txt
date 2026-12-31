@@ -1,0 +1,82 @@
+OBJETOS PERDIDOS
+Capítulo 1   /   Banda sonora original
+
+Nueve piezas instrumentales     32:01
+Ocho sueños                    29:45
+Una pesadilla                   2:16
+
+Para una primera escucha con la imagen de las colinas, elige
+08, Donde acaba la valla. Para empezar por el dormitorio, abre
+01-Album-completo.m3u8. La lista 02-Solo-suenos.m3u8 salta
+de la mesa del restaurante a la escalera.
+
+CINCO NOTAS
+
+En la ventana hay un intervalo que se abre y vuelve despacio.
+Mi, si, la, fa sostenido. Falta el do sostenido. El teclado lo
+encuentra medio minuto después. En el mirador, esa misma
+pregunta se oye a tres alturas, como las casas en los anillos.
+
+01   Cinco minutos más   /   2:48
+Dormitorio
+La luz llega hasta la manta. El piano deja una frase a medias.
+Cuando la repite el teclado, por fin se oye la quinta nota.
+
+02   Kilómetros de cielo   /   4:18
+Carretera sobre las nubes
+La radio del sedán está en 97.9 FM. Los acordes de guitarra se
+hinchan y se disuelven como las nubes que tapan el asfalto.
+
+03   La parada del 07   /   3:17
+Marquesina
+El letrero promete servicio cada cinco minutos. Una segunda
+fila de notas se queda un poco atrás, como un reflejo en el
+vidrio.
+
+04   Mesa tres   /   2:46
+Área de descanso
+Un barco de papel espera sobre la mesa tres. El clarinete
+marca un vals lento desde un altavoz pequeño. Su eco ocupa
+toda la sala.
+
+05   El retrovisor   /   2:16
+Persecución   ·   Única pesadilla
+Un rectángulo negro se acerca por la carretera. Las cuerdas
+desafinan y cada vuelta dura menos. Después del corte queda
+una campana torcida.
+
+06   Fresno y latón   /   3:44
+Escalera del muro
+Las cuerdas pulsadas suben el muro de 126 metros. El latón
+suena en los descansos. A la altura de la última nube vuelve
+el piano.
+
+07   El otro lado   /   4:10
+Recorrido a pie
+La melodía se interrumpe al aparecer la figura en la colina.
+Dos notas graves a la derecha señalan el desvío. El registro
+alto regresa al salir al campo.
+
+08   Donde acaba la valla   /   4:18
+Barrio y torre de agua
+Quince casas blancas detrás de una valla. El bajo de la
+guitarra se aleja. Por un momento se escucha la melodía como
+si viniera de otra calle.
+
+09   Todas las casas   /   4:24
+Mirador
+Una caja de música, una ventana. Las respuestas se multiplican
+hasta que asoma la ciudad hundida. Vuelve el piano de la
+habitación, ahora con la frase entera.
+
+SOBRE LA GRABACIÓN
+
+Música original para los dos tramos de Blender del capítulo 1.
+Las bases instrumentales se crearon con Sound. Las melodías
+adicionales, los instrumentos de síntesis, los arreglos y la
+mezcla se prepararon para estos escenarios. Las referencias
+musicales sirvieron como guía de atmósfera. No se usaron
+grabaciones, muestras ni partituras de esas obras.
+
+Imagen de portada   /   El otro lado, vista 03
+Sonido estéreo      /   48 kHz
