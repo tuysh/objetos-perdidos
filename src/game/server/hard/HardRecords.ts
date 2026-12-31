@@ -5,6 +5,7 @@
 import { HardTables } from 'common/server/HardTables';
 import { Run } from 'game/server/run/Run';
 import { RunRecords } from 'game/server/run/RunRecords';
+import { Ghost } from './retry/Ghost';
 
 class HardRecordsSystem {
   private started = false;
@@ -14,7 +15,11 @@ class HardRecordsSystem {
       return;
     }
     this.started = true;
-    RunRecords.hardSink = (player, nights) => this.submit(player, nights);
+    RunRecords.hardSink = (player, nights, previousBest) => {
+      // La ruta pertenece al récord personal, aunque la partida no entre a la tabla pública.
+      Ghost.saveIfBest(player, nights, previousBest);
+      this.submit(player, nights);
+    };
   }
 
   private submit(player: Player, nights: number) {

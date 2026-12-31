@@ -7,13 +7,13 @@ import { Run } from './Run';
 
 class RunRecordsSystem {
   // Lo asigna HardRecords.start(): sube las noches a las tablas duras (si la partida es válida).
-  hardSink?: (player: Player, nights: number) => void;
+  hardSink?: (player: Player, nights: number, previousBest: number) => void;
 
   // Al amanecer: récord personal y tablas del modo.
-  dawn(player: Player, nights: number) {
+  dawn(player: Player, nights: number, previousBest: number) {
     Collection.submitRecord(player, nights, Run.score(nights), Run.mode());
     if (Run.isHard()) {
-      this.hardSink?.(player, nights);
+      this.hardSink?.(player, nights, previousBest);
     } else {
       Records.submit(player, nights);
     }

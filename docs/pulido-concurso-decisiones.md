@@ -53,3 +53,9 @@ A confirmar en dispositivo, el billete mide hasta 520 por 348 unidades en el cap
 ## Avisos de interacción
 
 Se conserva la tecla que cada objeto presenta a Roblox. El contacto táctil usa dos círculos de tinta en un marco de 29 unidades, a confirmar en teléfono. La opción `ClickablePrompt` limita los clics de ratón. El gesto táctil sigue disponible como en la presentación nativa de Roblox. El progreso de mantener la pulsación sigue visible en movimiento reducido.
+
+## Fantasma de la mejor partida
+
+La [sección 11](modo-dificil.md) vincula la ruta con el récord personal. Esa marca sube al amanecer, antes del resumen final. Se archiva al superarla, sin reemplazarla al empatar. El filtro de partidas de las tablas públicas sigue en vigor. Se conserva el formato establecido en la decisión 35 del modo difícil, con un máximo de 60 000 bytes y sin partes de noches antiguas cortadas por la mitad.
+
+El día y el reinicio usan una lista vacía para retirar la silueta. La noche cero sigue indicando que la persona apagó el fantasma. Un recorrido dañado o de un récord anterior no se reproduce.

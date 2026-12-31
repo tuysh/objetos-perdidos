@@ -222,7 +222,7 @@ class NightConditions {
       // Cada modo tiene sus récords: una partida dura nunca toca los normales (RunRecords).
       const best = Collection.records(player, Run.mode()).best;
       if (survivedTo > 0) {
-        RunRecords.dawn(player, survivedTo);
+        RunRecords.dawn(player, survivedTo, best);
       }
       summary.record = math.max(best, survivedTo);
       summary.newBest = survivedTo > best;

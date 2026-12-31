@@ -59,6 +59,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `PromptUi` conserva un globo por objeto y escucha el dedo que empezó la acción. El glifo sigue al último dispositivo, el control de consola se amplía una sola vez y los avisos respetan la preferencia de movimiento.
   - `prompts.test.luau` reprodujo la tecla fija en táctil y comprobó dos dedos, ratón fuera de la tarjeta, cancelación, pérdida de foco y 80 reaperturas sin acumular oyentes. Pasaron ventanas, mando, billete, tipos, compilación y ciclos.
 
+## Supervivencia difícil
+
+- [x] Guardar el recorrido que acompaña a un récord personal.
+  - `Nights`, `RunRecords` y `HardRecords` pasan la marca anterior al fantasma en el amanecer. `Ghost` conserva la muestra cada dos segundos, archiva las noches completas y vacía la reproducción al volver de día. `Collection` descarta rutas inferiores y no reenvía todo el álbum por un cambio privado.
+  - `ghost.test.luau` reprodujo el récord sin recorrido. Pasaron dueño, empate, salida antes del final, reintento, estado apagado y 80 noches con 8 000 muestras en los extremos del rango. También colección, calendario, destinos, viajes, tipos, compilación y ciclos.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
@@ -67,6 +73,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] Girar el dispositivo durante la carga. Verificar la nitidez del texto y el paso a la habitación con gráficos bajos, movimiento reducido y VR.
 - [ ] En el sedán y la carrera, mantener un dedo en el control de dirección y el otro en el parpadeo. Probar también mando de PlayStation y Xbox. Comprobar el contraste en la rotura de la escalera.
 - [ ] En una copia publicada de prueba, viajar de la parada al capítulo y volver desde el mirador. Studio no realiza el traslado real.
+- [ ] En difícil, terminar una noche, superar el récord y elegir **Otra vez**. Buscar la silueta en la noche correspondiente y comprobar que desaparece al amanecer sin cambiar la preferencia.
 
 ## Cómo retomar
 

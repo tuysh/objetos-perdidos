@@ -6,7 +6,7 @@
 //   counters  { visitorBelieved, sewerVisits, runsFinished, ... }  números (al unir: el mayor)
 //   records   { best, bestScore, week, weekBest }                 noches; bestScore = con modificadores
 //   hardRecords  lo mismo para el modo difícil (nunca se mezcla con `records`)
-//   hardGhost    JSON de la ruta del fantasma (la mejor partida dura)
+//   hardGhost    ruta cuantizada por noche del fantasma (la mejor partida dura)
 //   hardGhostNights  noches de esa ruta (al unir, se queda la más larga)
 //   hardGhostOff     el jugador apagó el fantasma
 //   lastRun   { money, at }                                       para «El cuerpo con tu ropa»
@@ -545,12 +545,16 @@ class CollectionService {
 
   setGhost(player: Player, route: string, nights: number) {
     this.whenLoaded(player, (profile) => {
-      if (route.size() > GHOST_MAX_BYTES || nights < profile.data.hardGhostNights) {
+      if (
+        route.size() > GHOST_MAX_BYTES ||
+        nights < profile.data.hardRecords.best ||
+        (profile.data.hardGhost !== undefined && nights <= profile.data.hardGhostNights)
+      ) {
         return;
       }
       profile.data.hardGhost = route;
       profile.data.hardGhostNights = nights;
-      this.markDirty(profile);
+      this.markDirty(profile, false);
     });
   }
 
@@ -561,7 +565,7 @@ class CollectionService {
       }
       profile.data.hardGhostOff = off;
       profile.edits.ghostOff = true;
-      this.markDirty(profile);
+      this.markDirty(profile, false);
     });
   }
 
@@ -650,9 +654,9 @@ class CollectionService {
     }
   }
 
-  private markDirty(profile: PlayerCollection) {
+  private markDirty(profile: PlayerCollection, notify = true) {
     profile.dirty = true;
-    this.pushSnapshot(profile.player);
+    if (notify) this.pushSnapshot(profile.player);
     this.scheduleSave(profile);
   }
 
