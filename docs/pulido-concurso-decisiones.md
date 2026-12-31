@@ -15,3 +15,9 @@ La semana empieza el lunes a las 00:00 UTC. La clave conserva el formato y los p
 Se mantiene `ObjetosPerdidos_Coleccion_v1`, sin migración. Se conservan campos de primer nivel de otras versiones. Los cosméticos válidos pertenecen al jugador y a la ranura indicada. Las preferencias solo se escriben cuando cambian. Quitar un objeto elimina la entrada de esa ranura.
 
 A confirmar, las escrituras usan el mismo máximo de tres intentos que las lecturas, con esperas de dos y cuatro segundos. Si fallan los tres se conserva el cambio en memoria para volver a intentarlo al siguiente cambio, salida o cierre. Una lectura fallida deja el perfil sin permisos de escritura. No se garantiza la persistencia ante una caída prolongada del servicio.
+
+## Portada
+
+ReplicatedFirst conserva la excepción de colores y fuentes locales porque arranca antes que los módulos del tema. Se usa Josefin Sans, Special Elite y la paleta del juego. La pista sobre Eco depende del viaje. Los tiempos de espera y el momento de entregar el control se mantienen.
+
+A confirmar, la composición de 420 por 338 unidades ocupa como máximo el 94 por ciento del ancho y el 92 por ciento del alto, con un aumento máximo de 1,25. Las orillas se ajustan aparte para que el centro quede libre.

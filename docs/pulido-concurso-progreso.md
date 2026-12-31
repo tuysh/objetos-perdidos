@@ -20,11 +20,18 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `Collection` valida las ranuras de `Catalog`, descarta cambios repetidos y guarda solo las preferencias editadas. Un cambio durante un guardado queda en la cola del mismo perfil.
   - `collection.test.luau` cubre lecturas y escrituras fallidas, confirmación perdida, cambios paralelos, salida y cierre. Pasaron además calendario, billete, tipos, compilación y ciclos.
 
+## Primera impresión
+
+- [x] Adaptar la portada de ambos lugares a la pantalla.
+  - `Loading` compone el amanecer, la nube, el título y los puntos con formas locales. Mantiene el nombre que espera el capítulo y omite el rebote y el balanceo en movimiento reducido o VR.
+  - `loading.test.luau` ejecutó el script compilado sin ReplicatedStorage, en seis tamaños, con y sin personaje y con Sin Eco. Pasaron tipos, compilación, ciclos y billete. Se revisó también una representación aproximada de las formas y letras a partir del árbol creado en Lune.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
 - [ ] Consultar los dos diarios y la tabla semanal con cuentas de prueba. Verificar que el récord normal queda intacto después de una noche difícil.
 - [ ] En un entorno de prueba, equipar y quitar un cosmético. Cambiar de lugar y comprobar que sigue desbloqueado y se quedó sin poner.
+- [ ] Girar el dispositivo durante la carga. Verificar la nitidez del texto y el paso a la habitación con gráficos bajos, movimiento reducido y VR.
 
 ## Cómo retomar
 
