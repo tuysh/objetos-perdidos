@@ -129,7 +129,24 @@ Comparar los permisos de **Allow Mesh & Image APIs** activados y desactivados en
 | Descanso | Contestar el teléfono o leer el recibo. Recuperar el barco en la mesa 3. Hacer que otra persona lo entregue y cruzar la pluma. |
 | Accidente | Girar el espejo hasta ver la franja amarilla. Repetir sin restaurarlo y comprobar el paso de nueve studs por la izquierda. |
 | Carretera imposible | Caer antes de cada vano. Recuperar la junta del asfalto y después la sombra de la pared junto a los remaches. Cruzar por los bordes. |
-| Persecución | Probar un intento caminando, otro pulsando Correr durante el aviso y otro pulsando después del aviso. Tras dos fallos probar la opción de distancia adicional. Esquivar el auto por la derecha y la barrera por la izquierda. |
+| Persecución | Probar la marcha y activar Correr antes y después del aviso en intentos distintos. Esquivar el auto, recuperar el asfalto sin parar y pasar la barrera. Levantarse con cinco pulsaciones. Fallar dos veces, comprobar que cambian los carriles y probar «Más distancia» con tres pulsaciones. |
 | Muro y casa | Detenerse en ambos descansos, reanudar y caminar hasta la puerta. Una persona puede terminar mientras las demás siguen en la escalera. El regreso al vestíbulo requiere los dos lugares publicados. |
 
 Repetir con un avatar R6 y otro R15, con accesorios y a calidad gráfica baja y alta. Revisar las transiciones de niebla y el volumen de los efectos. Medir por separado el tiempo de recorrido, los acertijos y los reintentos. El segundo mapa queda reservado.
+
+## Persecución en la carretera
+
+- [Traveler](../src/game/server/road/Traveler.ts) y [RoadServer](../src/game/server/road/RoadServer.ts) controlan cada carrera. [Journey](../src/game/shared/road/Journey.ts) comparte con el cliente el cálculo de distancia y las acciones disponibles.
+- [Chase](../src/game/client/road/Chase.ts) mueve los obstáculos, oculta temporalmente un tramo de asfalto y cambia la luz. [Redaction](../src/game/shared/appearances/road/Redaction.ts) proyecta la sombra en las curvas. Los latidos y pasos aprovechan los efectos ya publicados.
+- [ChaseMotion](../src/game/client/road/ChaseMotion.ts) adapta las tomas en primera persona de [Persecucion.blend](../assets/animation/Persecucion.blend) a los brazos del avatar. La caída y el impulso ocupan los fotogramas 1 a 56 a 30 fps. Las pulsaciones modulan el apoyo entre el 16 y el 34. La mano aparta la niebla del 61 al 105. El vistazo hacia atrás ocupa los fotogramas 111 a 195. El sobresalto comienza en el 171. Con movimiento reducido se conserva la mirada del jugador. En RV se omite la toma.
+- Las pruebas de [servidor](../tests/chapter/road.test.luau) y [cliente](../tests/chapter/road-client.test.luau) comprueban el giro a 30, 60 y 120 fps, los reintentos, la captura al caer, ambos tipos de cierre, pulsaciones, cambio de carril y vuelta a la mañana. Hay recorridos completos con y sin ayuda.
+- En Studio queda comprobar el margen al girar con el pulgar, la altura de los ojos al caer con distintos avatares, la visibilidad de las balizas de noche y el paso de dos jugadores que estén en intentos diferentes. Repetir con la carga de mallas desactivada y con «Reducir movimiento». Véanse los [valores de partida](cinco-minutos-decisiones.md#la-carretera-durante-la-persecución).
+
+### Reeditar las tomas
+
+En Blender, ajustar las curvas de Montura, Palma.L, Palma.R, Codo.L y Codo.R. Para cambiar el contorno de la criatura, editar los puntos y radios de Espalda, Pierna, Brazo y Dedos en la colección 04. El exportador vuelve a generar ChaseMotion.ts y Pursuer.ts. El valor de `peso` en cada palma regula su visibilidad en el juego. Las mangas y el asfalto de referencia solo aparecen en el render de Blender. Para regenerar los datos del cliente desde la raíz del proyecto se necesita el archivo de Blender completo de Git LFS.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-chase.py
+npm run build
+```

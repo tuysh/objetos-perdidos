@@ -147,7 +147,7 @@ export class Detail {
     });
   }
 
-  update(world: Instance, slot: number, inside: boolean, d: number, p: Vector3, now: number) {
+  update(world: Instance, slot: number, inside: boolean, d: number, p: Vector3, now: number, broken = false) {
     if (now < this.next) return;
     this.next = now + 0.16;
     if (inside) {
@@ -178,7 +178,8 @@ export class Detail {
       // en coordenadas locales, centradas sobre el peldaño actual.
       const radius = loadingRadius(batch, layer !== undefined);
       const near = room ? inside : (!inside && range < radius) || warm;
-      const covered = importedRoad && roadLayers.has(batch);
+      // Las mallas de detalle abarcan toda la curva. Retirar solo los tramos nativos del hueco.
+      const covered = (importedRoad && roadLayers.has(batch)) || (broken && batch.path === 'Chase');
       let target = near && !covered ? resolve(world, batch.path, slot) : undefined;
       if (target && replacedByImport(target, batch)) target = undefined;
       if (layer && (!target || target !== layer.target)) {

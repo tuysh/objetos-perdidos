@@ -4,7 +4,16 @@ import { Lighting, TweenService, Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
 import { Sky } from 'game/shared/appearances/road/Sky';
 import { ROAD } from 'game/shared/Config';
-import { pursuit, type Effect, type Message, type Personal } from 'game/shared/road/Journey';
+import { Chase } from './Chase';
+import { ChaseMotion, type Gesture } from './ChaseMotion';
+import {
+  chasing,
+  resting,
+  pursuit,
+  type Effect,
+  type Message,
+  type Personal,
+} from 'game/shared/road/Journey';
 import { distance, point, roomOffset, stageAt, type Stage } from 'game/shared/road/Route';
 
 import type { StopSample } from 'game/shared/road/Stop';
@@ -23,9 +32,11 @@ import { vapor } from './baked/Vapor';
 export class Scene {
   private readonly passenger = new PassengerScene();
   private readonly driver = new DriverScene();
+  private readonly motion = new ChaseMotion();
   private readonly firstPerson = new FirstPerson();
   private readonly film = new Film();
   private readonly reflection = new Reflection();
+  private readonly chase = new Chase();
   private readonly detail = new Detail();
   private readonly sunlight = new Sunlight();
   private readonly sky = new Sky(screenGui('Redaction', true));
@@ -34,6 +45,7 @@ export class Scene {
   private readonly mirage = new Mirage();
   private stage?: Stage;
   private panorama = false;
+  private running = false;
   private next = 0;
   readonly lens = new Lens();
   private boat?: { mark: Model; home: CFrame };
@@ -107,14 +119,21 @@ export class Scene {
     }
   }
 
-  private view(s: Personal, root: BasePart, now: number, shared: Message['shared'], crossing?: StopSample) {
+  private view(
+    s: Personal,
+    root: BasePart,
+    now: number,
+    shared: Message['shared'],
+    crossing?: StopSample,
+    gesture?: Gesture,
+  ) {
     const cam = Workspace.CurrentCamera;
     if (!cam) return;
     this.passenger.update(this.world, shared, crossing);
     const take = this.world ? this.driver.update(this.world, shared) : undefined;
     const fixed = this.lens.update(cam, s, root, now, crossing) || take !== undefined;
     this.driver.view(cam, take);
-    this.firstPerson.follow(cam, root, s.phase, fixed, take, crossing?.frame);
+    this.firstPerson.follow(cam, root, s.phase, fixed, take, crossing?.frame, gesture);
   }
 
   private room(s: Personal, t: number) {
@@ -134,16 +153,21 @@ export class Scene {
     const s = message.self;
     const pos = root.Position;
     const d = distance(pos);
+    const active = chasing(s);
+    const clock = Workspace.GetServerTimeNow();
     const stage = s.cp < 0 ? 'Room' : stageAt(d);
     // En la toma de Despertar las cortinas permanecen cerradas.
     this.sunlight.update(stage, s.slot, false, pos.Y);
     this.reveal.update(d < CROSSING ? this.world?.FindFirstChild('Wall') : undefined);
-    if (this.world) this.detail.update(this.world, s.slot, stage === 'Room', d, pos, now);
-    this.view(s, root, now, message.shared, crossing);
+    if (this.world)
+      this.detail.update(this.world, s.slot, stage === 'Room', d, pos, now, active && !s.repaired);
+    const gesture = this.motion.update(s, d, clock);
+    this.view(s, root, now, message.shared, crossing, gesture);
     const panorama = this.lens.observing();
     this.sky.cloudsAt(now, stage === 'Room' ? undefined : Workspace.CurrentCamera?.CFrame.Position, panorama);
-    if (this.panorama !== panorama || stage !== this.stage) {
-      if (stage !== this.stage) this.film.enter(stage, this.stage === undefined);
+    const stopped = this.running && !active;
+    if (this.panorama !== panorama || stage !== this.stage || stopped) {
+      if (stage !== this.stage || stopped) this.film.enter(stage, this.stage === undefined);
       this.panorama = panorama;
       this.stage = stage;
       this.light(stage);
@@ -165,8 +189,10 @@ export class Scene {
     }
     if (stage === 'Room') this.room(s, now);
     else this.blades.clear();
-    const chase = s.phase === 'warning' || s.phase === 'run';
-    this.sky.figure(chase ? pursuit(s, Workspace.GetServerTimeNow()) : undefined, d);
+    this.running = active;
+    this.chase.update(this.world, s, d, clock);
+    const visible = active && !resting(s, clock, d);
+    this.sky.figure(visible ? pursuit(s, clock) : undefined, d);
     if (s.phase === 'climb' && now > this.nextClack) {
       Sfx.play('step.wood', { volume: 0.14, speed: 0.86, vary: 0.16 });
       this.nextClack = now + 0.59;
@@ -179,7 +205,7 @@ export class Scene {
     }
     const returning = s.cp === 0 && s.phase === 'walk';
     const immersion = this.sky.loop.update(now, d, pos, returning, message.shared.route);
-    if (stage !== 'Room') mist(d, pos.Y, panorama, immersion);
+    if (stage !== 'Room') mist(d, pos.Y, panorama, immersion, gesture?.disperse);
     this.film.immerse(immersion, now);
     return stage;
   }

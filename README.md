@@ -20,11 +20,15 @@ Para ver estos materiales, el relieve de Blender, la textura del prado vertical,
 | Segunda opción | R | Y | Segundo botón |
 | Cerrar los ojos | Mantener F y soltar | Mantener LT y soltar | Mantener y soltar |
 | Cierre automático junto a una sombra | C | B | Un toque |
+| Correr durante la persecución | E o Mayús izquierda | X | Correr |
+| Levantarse durante la persecución | Pulsar E varias veces | Pulsar X varias veces | Tocar varias veces «¡Levántate!» |
 | Reunirse con el grupo | G | Cruceta arriba | Reunirme |
 
 Cierra los ojos durante 1,2 segundos junto a una sombra. Puedes soltar antes para cancelar. Los cambios del camino se comparten durante la sesión. La alarma, la persecución, el ascenso y la puerta final son personales.
 
 En la parada, espera sentado hasta que aparezca **Cerrar los ojos**. Pulsa F, LT o el botón táctil una vez. Cuando aparezca **Avanzar**, usa W, el stick izquierdo hacia delante o la acción principal. Los ojos se abren solos al recibir el golpe. Recuperas el control cuando vuelves a estar de pie.
+
+Durante la carrera, fíjate en el carril que deja libre cada obstáculo. Cuando falte el asfalto, cierra los ojos sin dejar de correr. Si tropiezas, pulsa cinco veces para levantarte y sigue corriendo durante el impulso. Después de dos fallos, puedes elegir **Más distancia** durante el aviso inicial y levantarte con tres pulsaciones.
 
 Tras la persecución, detente en la curva y elige **Mirar la casa** para ver el prado desde la cámara 34 de Blender. Camina para volver a la vista en primera persona.
 

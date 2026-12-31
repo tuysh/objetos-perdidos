@@ -17,7 +17,7 @@ function blend(from: number, to: number, time: number) {
 
 // Depender del recorrido permite detenerse, retroceder o reaparecer sin
 // arrastrar el fundido anterior. Los dos bancos cerrados conservan su alcance.
-export function mist(d: number, height: number, panorama: boolean, immersion: number) {
+export function mist(d: number, height: number, panorama: boolean, immersion: number, disperse = 0) {
   if (panorama) {
     // El porche queda a más de 550 studs de la cámara 34.
     Lighting.FogStart = 620;
@@ -49,7 +49,7 @@ export function mist(d: number, height: number, panorama: boolean, immersion: nu
   const cloud = math.clamp((height - 276) / 32, 0, 1) * math.clamp((415 - height) / 70, 0, 1);
   const weight = math.max(crossing, cloud);
   Lighting.FogStart = start * (1 - weight);
-  Lighting.FogEnd = far * (1 - weight) + 24 * weight;
+  Lighting.FogEnd = far * (1 - weight) + 24 * weight + 12 * crossing * disperse;
 }
 
 // Más allá de FogEnd, un plano opaco recorta el cielo con el color de la

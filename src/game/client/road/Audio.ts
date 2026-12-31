@@ -1,7 +1,7 @@
 import { SoundService, TweenService, Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
 import { ROAD } from 'game/shared/Config';
-import { pursuit, type Effect, type Personal } from 'game/shared/road/Journey';
+import { resting, pursuit, type Effect, type Personal } from 'game/shared/road/Journey';
 import { tracks } from 'game/shared/road/Music';
 import { distance, point, type Stage } from 'game/shared/road/Route';
 
@@ -17,6 +17,7 @@ export class Audio {
   private music?: Sound;
   private last?: Stage;
   private active = false;
+  private calm = false;
   private ended = false;
   private next = 0;
   private lastFrame = -1;
@@ -98,7 +99,13 @@ export class Audio {
       if (this.music) fade(this.music, 0, 0.4);
       return;
     }
-    const running = s.phase === 'run';
+    const now = Workspace.GetServerTimeNow();
+    const calm = resting(s, now, distance(pos));
+    if (calm !== this.calm) {
+      this.calm = calm;
+      fade(this.wind, calm ? 0.29 : 0, 0.45);
+    }
+    const running = (s.phase === 'run' || s.phase === 'down') && !calm;
     if (this.active !== running) {
       this.active = running;
       fade(this.pulse, running ? 0.4 : 0, 0.6);
@@ -162,7 +169,8 @@ export class Audio {
     if (id === 'end' || id === 'phone') Sfx.play('voice.phone', { volume: 0.27, speed: 0.83 });
     if (id === 'stamp' || id === 'warning' || id === 'mirror')
       Sfx.play('hammer', { speed: id === 'warning' ? 0.45 : 1, volume: 0.48 });
-    if (id === 'caught') Sfx.play('static', { volume: 0.32 });
+    if (id === 'stumble') Sfx.play('hammer', { speed: 0.68, volume: 0.54 });
+    if (id === 'caught' || id === 'tooLate') Sfx.play('static', { volume: 0.32 });
     if (id === 'plane') Sfx.play('ui.page', { speed: 0.55 });
   }
 }

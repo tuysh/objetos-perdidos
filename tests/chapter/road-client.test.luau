@@ -717,7 +717,62 @@ for _,d in {850,1150,1500,1900,2450} do
  if d==1900 then
   fog(54,360)
   local cut=gui.Redaction.Tracking
-  assert(gui.Redaction.Enabled and cut.Visible and #cut:GetChildren()==60)
+  assert(gui.Redaction.Enabled and cut.Visible and cut:FindFirstChild("Ink"))
+  local plane=game.Workspace.Vapor.Mask.Penumbra
+  assert(plane.Transparency==1 and not plane.CanCollide and not plane.CastShadow)
+  assert(not game.Workspace.Vapor.Mask:FindFirstChild("Spill"))
+  local strokes=plane.SurfaceGui:GetChildren()
+  assert(#strokes>40)
+  for _,v in strokes do assert(v:IsA("ImageLabel") and v.BackgroundTransparency==1 and v.Image~="") end
+  -- La mirada se desvía con el peso, encuadra al perseguidor y corrige el exceso antes de soltar al jugador.
+  local initial=camera.CFrame
+  local motion=req(client.ChaseMotion)
+  for _,hz in {30,60,120} do
+   for _,span in {3,1.5} do
+    local take=motion.ChaseMotion.new()
+    local s=journey.newPlayer(0)
+    s.fails=if span==3 then 0 else 2
+    s.phase="warning"
+    s.chaseStart=span
+    local first=route.road(1800)*r.CFrame.new(0,5,0)
+    local previous=first
+    local seen,bank,drop=false,0,0
+    for frame=0,span*hz do
+     local t=frame/hz
+     local g=take:update(s,1800,t)
+     local cf=if g then motion.viewpoint(first,g) else first
+     assert(cf.LookVector:Dot(previous.LookVector)>.82)
+     bank=math.max(bank,math.abs(cf.RightVector.Y))
+     drop=math.max(drop,first.Position.Y-cf.Position.Y)
+     if cf.LookVector:Dot(first.LookVector)<-.98 then seen=true end
+     previous=cf
+    end
+    assert(seen and bank>.13 and drop>.32 and previous==first)
+   end
+  end
+  msg.self.phase="warning"
+  msg.self.chaseStart=game.Workspace:GetServerTimeNow()+3
+  update()
+  render(.8)
+  assert(camera.CFrame.LookVector.X>.4 and camera.CFrame.RightVector.Y<-.03)
+  render(1.14)
+  local target=route.road(journey.pursuit(msg.self,game.Workspace:GetServerTimeNow())).Position
+  assert(camera.CFrame.LookVector:Dot((target+r.Vector3.new(0,10,0)-camera.CFrame.Position).Unit)>.97)
+  assert((camera.CFrame.Position-initial.Position).Magnitude>.4)
+  restoreEyes()
+  assert(camera.CFrame==initial)
+  test.services.GuiService.ReducedMotionEnabled=true
+  render(.01)
+  assert(camera.CFrame==initial)
+  test.services.GuiService.ReducedMotionEnabled=false
+  render(.63)
+  assert(camera.CFrame.LookVector.Z<-.92)
+  render(.36)
+  assert(camera.CFrame==initial)
+  msg.self.phase="run"
+  msg.self.chaseStart=game.Workspace:GetServerTimeNow()-4
+  update()
+  render()
   local width=cut.Size.X.Offset
   cutDepth=24
   render()
@@ -767,10 +822,115 @@ for _,d in {850,1150,1500,1900,2450} do
   press(keys.ButtonX)
   assert(last==nil)
   msg.self.sprinting=false
+  local world=chapter.root.Chase
+  local mark=strokes[6]
+  local before=mark.Position
+  local function elapsed(t)
+   msg.self.chaseStart=game.Workspace:GetServerTimeNow()-t
+   update()
+   render(.01)
+  end
+  elapsed(0)
+  local day=game.Lighting.Brightness
+  elapsed(2.5)
+  render(.06)
+  assert(game.Lighting.Brightness<day and mark.Position~=before)
+  assert(world:FindFirstChild("MissingRoad"))
+  local missing
+  for _,v in world:GetChildren() do
+   if v.Name=="Asphalt" and math.abs(route.distance(v.CFrame.Position)-2105)<1 then missing=v end
+  end
+  assert(missing and missing.Transparency==1)
+  local high=world.Barrier.CFrame.Position.Y
+  test.services.GuiService.ReducedMotionEnabled=true
+  elapsed(2.5)
+  assert(game.Lighting.Brightness>1.5)
+  test.services.GuiService.ReducedMotionEnabled=false
+  local hit=world.WreckCollision
+  root.Position=route.road(1985).Position
+  render()
+  local left=hit.CFrame.Position
+  msg.self.mirrored=true
+  update()
+  render()
+  assert(hit.CFrame.Position.X>left.X+10)
+  root.Position=route.road(2038).Position
+  render()
+  press(keys.C)
+  assert(last=="tap")
+  render(1.4)
+  msg.self.repaired=true
+  root.Position=route.road(2117).Position
+  render()
+  root.Position=route.road(2110).Position
+  render(.15)
+  local middle=world.Barrier.CFrame.Position.Y
+  assert(middle<high-1 and middle>high-4)
+  render(.4)
+  local pose=req(client.Chase).barrierPose
+  for variant=0,2 do
+   assert(pose(.46,variant).Position.Y>.05 and pose(.46,variant).Position.Y<.5)
+   assert(pose(.56,variant).Position.Y<.001)
+   assert(pose(.3,variant).RightVector.Y~=pose(.3,variant+1).RightVector.Y)
+  end
+  msg.self.phase="down"
+  msg.self.fellAt=game.Workspace:GetServerTimeNow()
+  root.Position=route.road(2220).Position
+  update("stumble")
+  render()
+  assert(not world:FindFirstChild("MissingRoad") and missing.Transparency==0)
+  assert(world.Barrier.CFrame.Position.Y<high-5)
+  for _,key in {keys.E,keys.ButtonX} do
+   last=nil
+   press(key)
+   assert(last=="getUp")
+  end
+  inputMode="touch"
+  render()
+  last=nil
+  for _,btn in gui.FiveMinutes:GetChildren() do
+   if btn:IsA("TextButton") and btn.Visible and btn.Text:find("0/5") then
+    btn.InputBegan:Fire({UserInputType=r.Enum.UserInputType.Touch})
+   end
+  end
+  assert(last=="getUp")
+  render(.25)
+  local low=camera.CFrame.Position.Y
+  assert(low>1.5 and low<2.1 and camera.DriverRight and camera.DriverLeft)
+  assert(math.abs(camera.DriverRight.RightHand.CFrame.Position.Y-hand.Size.Z/2)<.02)
+  msg.self.pushes=4
+  update()
+  render(.32)
+  assert(camera.CFrame.Position.Y>low+.4)
+  inputMode="gamepad"
+  msg.self.phase="run"
+  msg.self.stoodAt=game.Workspace:GetServerTimeNow()
+  msg.self.fellAt=msg.self.stoodAt-1
+  update()
+  render()
+  assert(not game.Workspace.Vapor:FindFirstChild("Mask"))
+  render(.3)
+  assert(camera.CFrame.Position.Y>low+1)
+  render(3.8)
+  assert(not camera:FindFirstChild("DriverRight") and not camera:FindFirstChild("DriverLeft"))
+  root.Position=route.road(2364).Position
+  render()
+  root.Position=route.road(2380).Position
+  render(.68)
+  local palm=camera.DriverRight.RightHand
+  local start=camera.CFrame:PointToObjectSpace(palm.CFrame.Position)
+  render(.25)
+  assert(start.X<0 and camera.CFrame:PointToObjectSpace(palm.CFrame.Position).X>0)
+  assert(game.Lighting.FogEnd>34)
+  render(.7)
+  assert(not camera:FindFirstChild("DriverRight"))
+  fog(0,24)
+  assert(game.Workspace.Vapor:FindFirstChild("Mask"))
   assert(color.TintColor.B>color.TintColor.R and color.Saturation<0 and depth.FarIntensity==0)
  end
 end
 assert(#colorChanges==8 and color.Saturation>0)
+assert(math.abs(game.Lighting.ClockTime-11.5)<.01 and math.abs(game.Lighting.Brightness-3.35)<.01)
 assert(single("ColorCorrectionEffect")==color and single("BloomEffect")==glow)
 assert(single("DepthOfFieldEffect")==depth and single("SunRaysEffect")==rays)
 -- La distancia se recalcula también entre dos actualizaciones del cielo.
@@ -843,6 +1003,25 @@ framed(framing.wall)
 render(6.25)
 assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75 and camera.CFrame==prior)
 inputMode="gamepad"
+-- El fallo conserva el aviso sobre el fundido y deja de ofrecer pulsaciones.
+msg.self.phase="down"
+msg.self.chaseStart=game.Workspace:GetServerTimeNow()-20
+msg.self.fellAt=game.Workspace:GetServerTimeNow()-.62
+msg.self.stoodAt=nil
+msg.self.cp=6
+root.Position=route.road(2220).Position
+update("stumble")
+render()
+msg.self.phase="missed"
+update("tooLate")
+render(1)
+local noticed=false
+for _,item in gui.FiveMinutes:GetChildren() do
+ if item:IsA("TextLabel") and item.Text:find("Te alcanzó") then
+  noticed=item.TextTransparency==0 and item.ZIndex>gui.FiveMinutes.Veil.ZIndex
+ end
+end
+assert(noticed and #visibleActions()==0)
 msg.self.phase="done"
 update("end")
 render(6)

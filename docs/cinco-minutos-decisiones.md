@@ -52,9 +52,13 @@ Cuando la posición del avatar llega con menos frecuencia que el dibujo en panta
 
 El botón **Correr** se ofrece desde el aviso y se puede pulsar una vez por intento, incluso después de arrancar. Se acepta E o Mayús izquierda, X en mando y un toque en pantalla. Hay que dirigir al personaje. La captura y la llegada devuelven el control a la marcha. Tras dos fallos sigue disponible **Más distancia**.
 
-**A confirmar con jugadores.** Para que la sombra alcance a quien se distraiga, se prueban 27 studs por segundo y 61 de ventaja. A 26 studs por segundo, atravesar 600 lleva unos 23 segundos. Una ruta directa deja algo más de un segundo de margen para esquivar los obstáculos. La ayuda añade 45 studs. La cámara v2 combina el impulso de los brazos con una inclinación lateral limitada a 4 grados. El giro de los hombros sigue al cambio de dirección.
+El corredor avanza a 26 studs por segundo. En una trayectoria directa, los 600 studs se recorren en unos 23 segundos, más el tiempo para levantarse. La ventaja inicial es de 61 studs. La ayuda añade 45. Los [ajustes de la carrera](#la-carretera-durante-la-persecución) tienen en cuenta la caída. La cámara v2 combina el impulso de los brazos con una inclinación lateral limitada a 4 grados. El giro de los hombros sigue al cambio de dirección.
 
-[Redaction](../src/game/shared/appearances/road/Redaction.ts) proyecta la posición del perseguidor sobre la imagen. La censura tiene 30 bandas con una copia desfasada a diez cuadros por segundo. Al mirar al frente quedan la sombra quebrada, los bordes de la imagen y el latido. El movimiento reducido y la realidad virtual suprimen los cortes laterales y estabilizan las bandas. Las pisadas de la criatura se acercan según la distancia que calcula el servidor.
+[Redaction](../src/game/shared/appearances/road/Redaction.ts) proyecta la posición del perseguidor sobre la imagen. La interferencia se concentra sobre el rostro en trece bandas y una copia desfasada a diez cuadros por segundo. [Shadow](../src/game/shared/appearances/road/Shadow.ts) usa las mismas curvas de Blender para el cuerpo y la sombra. Sobre la calzada, las pinceladas de humo siguen las curvas de la ruta y se estiran a distinto ritmo con la cercanía de la criatura. El movimiento reducido y la realidad virtual suprimen los cortes laterales y estabilizan las bandas. Las pisadas de la criatura se acercan según la distancia que calcula el servidor.
+
+Al oír el aviso, la mirada gira sobre el hombro derecho, vacila y alcanza a ver la criatura. El cuerpo sigue a la cabeza. Al volver al frente baja la mirada, el horizonte se inclina y hay dos correcciones pequeñas. Se conserva el movimiento de la cámara de Blender en los tres ejes. En el reintento se acorta el vistazo y se mantiene la duración del regreso. Con movimiento reducido o realidad virtual se omite el giro.
+
+**A confirmar en Studio.** Comprobar los márgenes del plano de 150 studs, el repintado a 24 Hz y la lectura de los dedos en móvil. El último ajuste acaba 80 ms antes de la salida. La duración del aviso y la distancia de captura se mantienen.
 
 ### Altura y desvío
 
@@ -235,3 +239,20 @@ Los participantes pueden reunirse hasta el inicio de la persecución. A partir d
 El viento, la alarma, el ventilador, los pasos y las señales de interacción usan los recursos de efectos del proyecto. Los diálogos se leen en pantalla. El teléfono y el cierre usan un efecto de voz provisional.
 
 [Music.ts](../src/game/shared/road/Music.ts) acepta los identificadores numéricos como cadenas, sin prefijo, por escenario. Las claves son `Room`, `Wake`, `Road`, `Rest`, `Crash`, `Bridge`, `Chase` y `Wall`. Al recibir las pistas, la experiencia necesita permiso de reproducción en Roblox. Las entradas vacías dejan oír solo el ambiente. [Audio.ts](../src/game/client/road/Audio.ts) hace los fundidos al cambiar de escenario.
+
+## La carretera durante la persecución
+
+Cada persona tiene su propio intento. El servidor valida los desvíos, la reparación, las pulsaciones y el alcance de la criatura. La luz, la figura y los obstáculos se animan en el cliente. La carretera que se recupera en carrera es personal. Las dos reparaciones anteriores del puente siguen siendo compartidas.
+
+| Momento | Lo que ve y hace el jugador |
+| --- | --- |
+| Salida | La sombra se extiende por la calzada. Al empezar a correr, el cielo recorre el día y la noche. El auto se desliza desde un lado. |
+| Después del auto | Aparece «Cierra los ojos. Sigue corriendo». Mantener y soltar o usar «Un toque» recupera la curva. Llegar al corte sin hacerlo devuelve al aviso. |
+| Barrera | La valla se suelta en 2116 y cae 9 studs en 0,30 s. Un extremo golpea antes, el otro cede y hay un rebote pequeño. Se alternan tres inclinaciones. El carril libre queda al otro lado del que dejó el auto. Ambos cambian de lado al reintentar. |
+| Tropiezo | El cuerpo cae hacia delante. Cada pulsación válida lo levanta un poco. La criatura sigue avanzando. Si la criatura llega primero, aparece «Te alcanzó antes de que pudieras levantarte» durante 1,35 s. |
+| Al levantarse | El jugador recupera la carrera durante el impulso final. Regresa el viento y cesan los pasos. Si la distancia se acorta, vuelven las señales de peligro. La criatura acelera al terminar la pausa. |
+| Niebla | La mano derecha aparta el vapor y el alcance de la vista aumenta hasta 12 studs durante el barrido. Al llegar al muro se recuperan el cielo original y la velocidad de marcha. |
+
+**A confirmar en Studio.** Los ajustes iniciales están en [ROAD](../src/game/shared/Config.ts). El ciclo solar tarda 5 segundos y se alarga a 15 con movimiento reducido o realidad virtual. El auto cruza en 2010 y la barrera en 2170. La ventana para cerrar los ojos va de 2025 a 2090 y el asfalto reaparece hasta 2120. El tropiezo se produce en 2220. Se necesitan cinco pulsaciones. «Más distancia» conserva los 45 studs adicionales y reduce la cuenta a tres. Se aceptan pulsaciones agrupadas por la red. El tiempo mínimo desde la caída es de 0,30 s o de 0,15 s con ayuda.
+
+La criatura arranca a 27 studs por segundo. Del segundo 6 al 10 acelera a 28 y luego vuelve a 27. Durante la caída sigue avanzando a 10. Al levantarse el jugador, la criatura deja al menos 48 studs de margen y se detiene 0,85 s. Después avanza a 20 durante 3 segundos y termina a 31. A menos de 23 studs se muestra y se oye incluso durante la pausa. La sombra cambia de largo y ancho, pero solo la posición de la criatura determina la captura. Estos valores requieren pruebas de percepción y latencia en dispositivos reales.

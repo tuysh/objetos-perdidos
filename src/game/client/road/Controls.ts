@@ -6,6 +6,8 @@ import { ROAD } from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
 import {
   besideDriver,
+  pushesNeeded,
+  runningBlink,
   canJoin,
   missing,
   options,
@@ -147,7 +149,7 @@ export class Controls {
       this.closedAt = os.clock();
       this.input = this.automatic ? undefined : input;
       this.lids.close(this.closedAt);
-      // En la carrera y la escalera solo cambia la vista.
+      // En carrera el parpadeo solo se envía al servidor al acercarse al corte.
       this.serverBlink = this.canRestore;
       if (!this.serverBlink) return;
     }
@@ -190,7 +192,7 @@ export class Controls {
   effect(id: Effect) {
     if (id === 'alarm' || id === 'sleep') return;
     if (id in lines) this.say(lines[id as keyof typeof lines]);
-    if (id === 'fall' || id === 'cloud' || id === 'caught' || id === 'end') {
+    if (id === 'fall' || id === 'cloud' || id === 'caught' || id === 'tooLate' || id === 'end') {
       this.release(true);
       const stamp = os.clock();
       this.lastEffect = stamp;
@@ -216,7 +218,7 @@ export class Controls {
           );
         });
       } else
-        task.delay(0.59, () => {
+        task.delay(id === 'tooLate' ? ROAD.lateNotice - 0.28 : 0.59, () => {
           if (this.lastEffect === stamp) this.fade(1, 0.74);
         });
     }
@@ -255,13 +257,21 @@ export class Controls {
     const viewing = this.lens.observing();
     const ready = now >= this.blockUntil;
     const [first, second] = options(pos, s, message.shared);
-    this.canRestore = !viewing && (s.phase === 'walk' || s.phase === 'keys');
+    const repair = runningBlink(s, pos);
+    this.canRestore = !viewing && (s.phase === 'walk' || s.phase === 'keys' || repair);
     // El parpadeo voluntario sigue disponible. Solo se pide recuperar las
     // llaves cuando termina la búsqueda dentro del sedán.
     const key = this.canRestore ? missing(pos, message.shared) : undefined;
-    const shadow = key !== undefined && (key !== 'Sun' || s.phase === 'keys');
+    const shadow = repair || (key !== undefined && (key !== 'Sun' || s.phase === 'keys'));
     const touch = inputMode() === 'touch';
-    this.canBlink = !atStop && !intro && s.phase !== 'bed' && s.phase !== 'waking' && s.phase !== 'done';
+    this.canBlink =
+      !atStop &&
+      !intro &&
+      s.phase !== 'missed' &&
+      s.phase !== 'down' &&
+      s.phase !== 'bed' &&
+      s.phase !== 'waking' &&
+      s.phase !== 'done';
     const atCar = s.phase === 'car' || s.phase === 'ignition' || (s.phase === 'walk' && besideDriver(pos));
     const blinking = this.canBlink && (shadow || (touch && !atCar));
     this.bindings[0] = first ?? (this.lens.canObserve(s, pos) ? 'panorama' : undefined);
@@ -277,7 +287,13 @@ export class Controls {
     if (intro) this.lids.reset(intro.aperture);
     else if (sealed && (s.phase === 'impact' || elapsed >= 0.2)) this.lids.hold(now);
     else this.lids.update(now);
-    if (now > this.hideAt) this.caption.Text = '';
+    if (s.phase === 'down') this.caption.Text = lines.stumble;
+    else if (
+      now > this.hideAt ||
+      this.caption.Text === lines.stumble ||
+      (s.repaired && this.caption.Text === lines.mend)
+    )
+      this.caption.Text = '';
     for (let i = 0; i < 5; i++) {
       const btn = this.buttons[i],
         op = this.bindings[i];
@@ -300,7 +316,8 @@ export class Controls {
               : op === 'panorama'
                 ? lines.panorama
                 : actions[op as keyof typeof actions];
-      btn.Text = prefix + label;
+      const count = op === 'getUp' ? '  ' + s.pushes + '/' + pushesNeeded(s) : '';
+      btn.Text = prefix + label + count;
       const pair = i < 2 ? second !== undefined : shadow;
       let x = pair ? (i % 2 === 0 ? 0.37 : 0.63) : 0.5;
       let y = i < 2 ? 0.78 : 0.91;
@@ -310,7 +327,7 @@ export class Controls {
       }
       btn.Position = UDim2.fromScale(x, y);
       btn.Size = new UDim2(i === 4 ? 0.23 : pair ? 0.247 : 0.37, 0, 0.115, 0);
-      btn.TextColor3 = i === 2 && shadow ? Colors.butter : Colors.paper;
+      btn.TextColor3 = op === 'getUp' || (i === 2 && shadow) ? Colors.butter : Colors.paper;
     }
   }
 }

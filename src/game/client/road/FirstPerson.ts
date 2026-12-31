@@ -2,6 +2,7 @@ import { GuiService, Players, RunService, VRService, Workspace } from '@rbxts/se
 import { setPlayerGait } from 'common/client/animation/PlayerAnimation';
 import { ROAD } from 'game/shared/Config';
 import type { Phase } from 'game/shared/road/Journey';
+import { viewpoint, type Gesture } from './ChaseMotion';
 import { BodyView } from './BodyView';
 import { DriverHands } from './DriverHands';
 import type { Take } from './DriverPose';
@@ -86,6 +87,12 @@ export class FirstPerson {
     const scale = math.clamp((END_FADE - math.abs(original.LookVector.Y)) / (END_FADE - START_FADE), 0, 1);
     let frame = original.add(shift);
     if (gait && scale > 0) frame = frame.mul(CFrame.Angles(gait.pitch * scale, 0, gait.bank * scale));
+    this.apply(camera, frame);
+    return chestFade;
+  }
+
+  private apply(camera: Camera, frame: CFrame) {
+    const original = camera.CFrame;
     if (frame !== original) {
       const focus = camera.Focus;
       // El foco debe acompañar a los ojos para que el avatar no gire hacia atrás.
@@ -93,12 +100,18 @@ export class FirstPerson {
       camera.Focus = frame.mul(original.ToObjectSpace(focus));
       this.adjusted = { camera, original, focus, applied: camera.CFrame, appliedFocus: camera.Focus };
     }
-    return chestFade;
   }
 
-  follow(camera: Camera, root: BasePart, phase: Phase, fixed: boolean, take?: Take, frame?: number) {
+  follow(
+    camera: Camera,
+    root: BasePart,
+    phase: Phase,
+    fixed: boolean,
+    take?: Take,
+    frame?: number,
+    gesture?: Gesture,
+  ) {
     const player = Players.LocalPlayer;
-    const arms = this.hands.update(camera, player.Character, take);
     if (player.CameraMode !== Enum.CameraMode.LockFirstPerson) {
       player.CameraMode = Enum.CameraMode.LockFirstPerson;
     }
@@ -111,6 +124,25 @@ export class FirstPerson {
       if (camera.CameraSubject !== body) camera.CameraSubject = body;
       if (camera.CameraType !== Enum.CameraType.Custom) camera.CameraType = Enum.CameraType.Custom;
     }
+    if (gesture && !fixed && body && body.Health > 0 && !VRService.VREnabled) {
+      if (!GuiService.ReducedMotionEnabled) this.apply(camera, viewpoint(camera.CFrame, gesture));
+      if (gesture.kind === 'turn') {
+        this.hands.release();
+        this.view.update(player.Character, !GuiService.ReducedMotionEnabled);
+        return;
+      }
+      const world = camera.CFrame;
+      const arms = this.hands.update(camera, player.Character, {
+        ...gesture,
+        left: world.mul(gesture.left),
+        right: world.mul(gesture.right),
+        leftElbow: world.PointToWorldSpace(gesture.leftElbow),
+        rightElbow: world.PointToWorldSpace(gesture.rightElbow),
+      });
+      this.view.update(player.Character, !gesture.fog, 0, arms);
+      return;
+    }
+    const arms = this.hands.update(camera, player.Character, take);
     const onFoot = phase === 'walk' || phase === 'run' || phase === 'warning';
     if (phase === 'bench' || phase === 'boarding' || phase === 'impact') {
       // Al apoyarse, el pecho cruza la mirada. Conservar las manos y los pies.

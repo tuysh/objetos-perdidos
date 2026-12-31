@@ -6,9 +6,12 @@ import {
   type Personal,
   type Shared,
   pursuit,
+  pushesNeeded,
+  blockedSide,
+  chasing,
   type Shadow,
 } from 'game/shared/road/Journey';
-import { checkpoints, distance, foot, point, roomOffset } from 'game/shared/road/Route';
+import { checkpoints, distance, foot, point, road, roomOffset } from 'game/shared/road/Route';
 import { stopAt, stopFrame } from 'game/shared/road/Stop';
 import { Remotes } from 'game/shared/Remotes';
 
@@ -18,7 +21,10 @@ export class Traveler {
   ready = false;
   busy = false;
   next = 0;
-  closed?: { start: number; key?: Shadow; tap: boolean };
+  closed?: { start: number; key?: Shadow; tap: boolean; running: boolean };
+  private upright?: CFrame;
+  private warned = false;
+  private gate = 0;
   private carPosition: 'door' | 'seat' | 'outside' = 'door';
   private climbHeight = 0;
   private reminder = math.huge;
@@ -123,7 +129,8 @@ export class Traveler {
     this.closed = undefined;
     this.root.Anchored = true;
     this.send(effect);
-    task.delay(effect === 'sleep' ? ROAD.cut - ROAD.sleep : 0.48, () => {
+    const delay = effect === 'sleep' ? ROAD.cut - ROAD.sleep : effect === 'tooLate' ? ROAD.lateNotice : 0.48;
+    task.delay(delay, () => {
       if (!this.alive()) return;
       this.busy = false;
       finish();
@@ -269,10 +276,78 @@ export class Traveler {
 
   private chase() {
     const s = this.state;
+    this.closed = undefined;
+    this.upright = undefined;
+    this.body.AutoRotate = true;
+    this.warned = false;
+    this.gate = ROAD.wreck;
+    s.repaired = false;
+    s.pushes = 0;
+    s.fellAt = undefined;
+    s.stoodAt = undefined;
+    s.mirrored = (s.slot + s.fails) % 2 === 1;
     s.phase = 'warning';
     s.chaseStart = clock() + (s.fails > 0 ? ROAD.retryWarning : ROAD.warning);
     this.root.Anchored = true;
     this.send('warning');
+  }
+
+  private failed(effect: 'caught' | 'fall') {
+    this.state.fails++;
+    if (this.state.phase === 'down' && effect === 'caught') {
+      this.state.phase = 'missed';
+      this.transition('tooLate', () => this.reset());
+      return;
+    }
+    this.transition(effect, () => this.reset());
+  }
+
+  // El cliente anima su propio carril. La prueba del cruce es individual incluso
+  // si dos compañeros llegan al mismo obstáculo con intentos distintos.
+  private blocked(d: number) {
+    if (this.gate === 0 || d < this.gate) return false;
+    const cf = road(this.gate);
+    const side = blockedSide(this.state, this.gate);
+    const x = cf.PointToObjectSpace(this.root.Position).X;
+    if (side * x >= -0.5 && side * x < ROAD.lane * 2 + 1) {
+      const backup = this.gate === ROAD.wreck ? 11 : 4;
+      const lane = math.clamp(x, -ROAD.lane, ROAD.lane);
+      this.place(road(this.gate - backup).mul(new CFrame(lane, this.root.Position.Y, 0)));
+      return true;
+    }
+    this.gate = this.gate === ROAD.wreck ? ROAD.barricade : 0;
+    return false;
+  }
+
+  private stand(now: number) {
+    const s = this.state;
+    if (!this.upright || s.fellAt === undefined) return;
+    if (now - s.fellAt < (pushesNeeded(s) - 1) * ROAD.pushInterval) return;
+    // No soltar el cuerpo inclinado ni teletransportarlo después de soltarlo.
+    this.place(this.upright, true);
+    this.upright = undefined;
+    this.body.AutoRotate = true;
+    this.body.WalkSpeed = ROAD.run;
+    this.root.Anchored = false;
+    s.sprinting = true;
+    s.phase = 'run';
+    s.stoodAt = now;
+    this.send();
+  }
+
+  getUp() {
+    const s = this.state;
+    if (s.phase !== 'down' || !this.upright || s.pushes >= pushesNeeded(s)) return;
+    const now = clock();
+    if (distance(this.root.Position) <= pursuit(s, now) + 2) return this.failed('caught');
+    // La red puede entregar varias pulsaciones juntas. Limitar el tiempo
+    // mínimo de la secuencia completa, sin descartar las que llegan en ráfaga.
+    s.pushes++;
+    if (s.pushes === pushesNeeded(s)) {
+      this.stand(now);
+      if (!this.upright) return;
+    }
+    this.send();
   }
 
   private run(now: number, d: number) {
@@ -284,10 +359,26 @@ export class Traveler {
       s.phase = 'run';
       this.send('run');
     }
-    if (d <= pursuit(s, now) + 2) {
-      s.fails++;
-      this.transition('caught', () => this.reset());
-    } else if (d >= ROAD.wall) {
+    if (s.phase === 'down' && s.pushes === pushesNeeded(s)) return this.stand(now);
+    if (d <= pursuit(s, now) + 2) return this.failed('caught');
+    if (s.phase === 'down') return;
+    if (this.blocked(d)) return;
+    if (!s.repaired && d >= ROAD.breakStart) return this.failed('fall');
+    if (!this.warned && d >= ROAD.blinkFrom) {
+      this.warned = true;
+      this.send('mend');
+    }
+    if (d >= ROAD.stumble && s.stoodAt === undefined) {
+      s.phase = 'down';
+      s.fellAt = now;
+      this.upright = this.root.CFrame;
+      this.body.AutoRotate = false;
+      // Un único apoyo físico. La cámara y los brazos los mueve la toma de Blender.
+      this.place(this.upright.mul(new CFrame(0, -1.6, 0)).mul(CFrame.Angles(-1, 0, 0)), true);
+      this.send('stumble');
+      return;
+    }
+    if (d >= ROAD.wall && this.gate === 0) {
       s.sprinting = false;
       this.body.WalkSpeed = ROAD.walk;
       s.phase = 'walk';
@@ -391,9 +482,10 @@ export class Traveler {
       this.climb(dt);
       return;
     }
-    if (s.phase !== 'walk' && s.phase !== 'run' && s.phase !== 'warning') return;
+    if (s.phase !== 'walk' && !chasing(s)) return;
     const p = this.root.Position;
     if (p.Y < (s.cp === 10 ? ROAD.height : 0) + ROAD.fall) {
+      if (chasing(s)) return this.failed('fall');
       this.transition('fall', () => this.reset());
       return;
     }

@@ -431,15 +431,119 @@ step(1.6)
 step(3)
 step(.6)
 assert(status[b].self.fails==2 and status[b].self.phase=="warning")
+local chase=req(S.road.Journey)
+local function lane(d)
+ local side=chase.blockedSide(status[b].self,2010)
+ local x=math.clamp((d-2090)/60,-1,1)*6*side
+ return road(d).Position+point(x,0,3)
+end
+local function advance(first,last)
+ for i=first,last do move(b,lane(1800+i*2.6)) end
+end
+local function retry()
+ step(.6)
+ local s=status[b].self
+ assert(s.phase=="warning" and not s.repaired and s.pushes==0 and not s.stoodAt)
+end
+local function toGround(tap)
+ advance(1,90)
+ assert(effects[b]=="mend")
+ net:Fire(b,tap and "tap" or "close")
+ advance(91,103)
+ if not tap then net:Fire(b,"open") end
+ assert(status[b].self.repaired and not status[a].self.repaired)
+ advance(104,162)
+ assert(status[b].self.phase=="down" and b.Character.PrimaryPart.Anchored)
+ assert(effects[b]=="stumble")
+end
+local function recovered(n)
+ local s=status[b].self
+ assert(s.phase=="run" and not b.Character.PrimaryPart.Anchored and s.pushes==n)
+ assert(chase.resting(s,s.stoodAt+1,2240) and not chase.resting(s,s.stoodAt+4,2300))
+ assert(math.abs(chase.pursuit(s,s.stoodAt+5)-chase.pursuit(s,s.stoodAt+4)-31)<.01)
+end
+net:Fire(b,"sprint")
+step(1.55)
+local firstLayout=status[b].self.mirrored
+net:Fire(b,"getUp")
+assert(status[b].self.pushes==0)
+advance(1,80)
+move(b,road(2011).Position+point(chase.blockedSide(status[b].self,2010)*5,0,3))
+assert(route.distance(b.Character.PrimaryPart.Position)<2010)
+advance(81,90)
+net:Fire(b,"close")
+advance(91,94)
+net:Fire(b,"open")
+assert(not status[b].self.repaired)
+advance(95,112)
+assert(effects[b]=="fall")
+retry()
+assert(status[b].self.mirrored~=firstLayout)
+net:Fire(b,"sprint")
+step(1.55)
+toGround(true)
+step(6)
+assert(effects[b]=="tooLate" and status[b].self.phase=="missed")
+net:Fire(b,"getUp")
+step(.8)
+assert(status[b].self.phase=="missed" and status[b].self.pushes==0)
+retry()
+net:Fire(b,"sprint")
+step(1.55)
+toGround(false)
+-- La última pulsación entra a dos décimas del alcance, sin perder el lote.
+local gap=route.distance(b.Character.PrimaryPart.Position)-chase.pursuit(status[b].self,game.Workspace:GetServerTimeNow())
+step((gap-4)/10)
+for i=1,5 do net:Fire(b,"getUp") end
+recovered(5)
+assert(b.Character.Humanoid.WalkSpeed==26 and b.Character.Humanoid.AutoRotate)
+local safe=status[b].self
+local behind=chase.pursuit(safe,safe.stoodAt)
+assert(2220-behind>=48 and chase.pursuit(safe,safe.stoodAt+.84)==behind)
+-- Quedarse quieto también al terminar la calma debe acabar en captura.
+step(10)
+assert(effects[b]=="caught")
+retry()
 net:Fire(b,"help")
 send(b,"sprint")
-assert(status[b].self.help)
-assert(status[b].self.sprinting and b.Character.Humanoid.WalkSpeed==10)
+assert(status[b].self.help and status[b].self.sprinting and b.Character.Humanoid.WalkSpeed==10)
 step(1.2)
 assert(b.Character.Humanoid.WalkSpeed==26)
-for i=1,232 do move(b,road(1800+i*2.6).Position) end
+toGround(true)
+for i=1,4 do net:Fire(b,"getUp") end
+assert(status[b].self.phase=="down" and status[b].self.pushes==3)
+step(.16)
+recovered(3)
+advance(163,232)
 assert(not status[b].self.sprinting)
 assert(status[b].self.cp==7 and b.Character.Humanoid.WalkSpeed==10)
+-- Otro participante llega después y supera la carrera sin ayuda.
+a.Parent=players
+players.PlayerAdded:Fire(a)
+step(.6)
+send(a,"ready")
+send(a,"join")
+step(.6)
+assert(status[a].self.phase=="warning" and not status[a].self.help)
+net:Fire(a,"sprint")
+step(2.6)
+for i=1,232 do
+ local d=1800+i*2.6
+ local x=math.clamp((2090-d)/60,-1,1)*6
+ move(a,road(d).Position+point(x,0,3))
+ if i==90 then net:Fire(a,"tap") end
+ if i==162 then
+  assert(status[a].self.phase=="down")
+  step(.45)
+  local low=a.Character.PrimaryPart.Position.Y
+  for n=1,5 do
+   net:Fire(a,"getUp")
+   step(.2)
+  end
+  assert(a.Character.PrimaryPart.Position.Y>low+1 and not a.Character.PrimaryPart.Anchored)
+ end
+end
+assert(status[a].self.cp==7 and status[a].self.fails==0 and status[b].self.cp==7)
 move(b,route.foot+point(0,0,3))
 assert(status[b].self.phase=="climb")
 step(25)

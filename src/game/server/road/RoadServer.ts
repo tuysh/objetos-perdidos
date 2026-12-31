@@ -4,7 +4,15 @@ import { Places } from 'common/shared/Places';
 import { bedroom, RoadWorld } from 'game/shared/appearances/road/World';
 import { ROAD } from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
-import { canJoin, missing, newPlayer, newShared, options, type Personal } from 'game/shared/road/Journey';
+import {
+  canJoin,
+  missing,
+  newPlayer,
+  newShared,
+  options,
+  runningBlink,
+  type Personal,
+} from 'game/shared/road/Journey';
 import type { Action } from 'game/shared/story/Road';
 import { Traveler } from './Traveler';
 
@@ -113,11 +121,15 @@ class Session {
   private open(t: Traveler) {
     const closed = t.closed;
     t.closed = undefined;
+    if (!closed || os.clock() - closed.start < ROAD.blink - ROAD.grace || !t.alive() || t.busy) return;
+    if (closed.running) {
+      if (!runningBlink(t.state, t.root.Position)) return;
+      t.state.repaired = true;
+      t.send();
+      return;
+    }
     if (
-      !closed?.key ||
-      os.clock() - closed.start < ROAD.blink - ROAD.grace ||
-      !t.alive() ||
-      t.busy ||
+      !closed.key ||
       (t.state.phase !== 'walk' && t.state.phase !== 'keys') ||
       missing(t.root.Position, this.group) !== closed.key
     )
@@ -149,11 +161,12 @@ class Session {
     const pos = t.root.Position;
     if (op === 'close' && s.phase === 'bench') return t.closeEyes();
     if (op === 'close' || op === 'tap') {
-      if ((s.phase !== 'walk' && s.phase !== 'keys') || t.closed) return;
+      const running = runningBlink(s, pos);
+      if ((!running && s.phase !== 'walk' && s.phase !== 'keys') || t.closed) return;
       const key = missing(pos, this.group);
       if (op === 'tap' && key === 'Sun' && s.phase !== 'keys') return;
       t.next = os.clock() + 0.1;
-      const closed = { key, start: os.clock(), tap: op === 'tap' };
+      const closed = { running, key, start: os.clock(), tap: op === 'tap' };
       t.closed = closed;
       if (closed.tap)
         task.delay(ROAD.blink, () => {
@@ -169,8 +182,9 @@ class Session {
     const action = options(pos, s, this.group).find((entry) => entry === op);
     if (!action) return;
     t.closed = undefined;
-    // Ambas acciones son de un solo uso. Permitir que se pulsen seguidas en el aviso.
-    if (action !== 'help' && action !== 'sprint') t.next = os.clock() + (action === 'lobby' ? 3 : 0.28);
+    // Al salir se puede pedir ayuda y correr seguido. Al caer se cuentan todas las pulsaciones.
+    if (action !== 'help' && action !== 'sprint' && action !== 'getUp')
+      t.next = os.clock() + (action === 'lobby' ? 3 : 0.28);
     this.act(t, action);
   }
 
@@ -207,6 +221,8 @@ class Session {
         s.sprinting = true;
         if (s.phase === 'run') t.body.WalkSpeed = ROAD.run;
         break;
+      case 'getUp':
+        return t.getUp();
       case 'help':
         s.help = true;
         break;

@@ -1,6 +1,6 @@
 import { ROAD } from 'game/shared/Config';
 import type { Action, Line } from 'game/shared/story/Road';
-import { door, foot, point, road } from './Route';
+import { distance, door, foot, point, road } from './Route';
 
 export type Phase =
   | 'bed'
@@ -14,6 +14,8 @@ export type Phase =
   | 'impact'
   | 'warning'
   | 'run'
+  | 'down'
+  | 'missed'
   | 'climb'
   | 'pause'
   | 'done';
@@ -59,6 +61,11 @@ export interface Personal {
   help: boolean;
   sprinting: boolean;
   chaseStart: number;
+  repaired: boolean;
+  pushes: number;
+  stoodAt?: number;
+  mirrored: boolean;
+  fellAt?: number;
   answered: boolean;
   entered: boolean;
   carStart: number;
@@ -78,6 +85,9 @@ export function newPlayer(slot: number): Personal {
     help: false,
     sprinting: false,
     chaseStart: 0,
+    repaired: false,
+    pushes: 0,
+    mirrored: false,
     answered: false,
     entered: false,
     carStart: 0,
@@ -123,6 +133,7 @@ export function carFrame(s: Personal | Driver, now: number) {
 export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   const near = (p: Vector3, r = ROAD.radius) => pos.sub(p).Magnitude <= r;
   if (s.phase === 'boarding') return ['advance'];
+  if (s.phase === 'down') return ['getUp'];
   if (s.phase === 'climb') return ['pause'];
   if (s.phase === 'pause') return ['resume'];
   if (s.phase === 'done') return ['lobby'];
@@ -152,9 +163,51 @@ export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
 }
 
 export function pursuit(s: Personal, now: number) {
+  // El avance se integra por tramos en el mismo reloj en cliente y servidor.
+  const start = ROAD.chase - ROAD.lead - (s.help ? ROAD.extraLead : 0);
+  const t = math.max(0, (s.fellAt ?? now) - s.chaseStart);
+  const burst = math.clamp(t - ROAD.surgeAt, 0, ROAD.surgeEnd - ROAD.surgeAt);
+  const ground = s.fellAt !== undefined ? math.max(0, (s.stoodAt ?? now) - s.fellAt) : 0;
+  const before =
+    start + t * ROAD.pursuit + burst * (ROAD.surgeSpeed - ROAD.pursuit) + ground * ROAD.groundSpeed;
+  if (s.stoodAt === undefined) return before;
+  // El último apoyo se ve mientras se recupera el control. Garantizar
+  // margen incluso si la última pulsación entró al borde de la captura.
+  const after = math.max(0, now - s.stoodAt - ROAD.recoveryTime);
   return (
-    ROAD.chase - ROAD.lead - (s.help ? ROAD.extraLead : 0) + math.max(0, now - s.chaseStart) * ROAD.pursuit
+    math.min(before, ROAD.stumble - ROAD.recoveryLead) +
+    math.min(after, ROAD.calmSeconds) * ROAD.calmSpeed +
+    math.max(0, after - ROAD.calmSeconds) * ROAD.lastRush
   );
+}
+
+export function chasing(s: Personal) {
+  return s.phase === 'warning' || s.phase === 'run' || s.phase === 'down';
+}
+
+export function resting(s: Personal, now: number, d: number) {
+  // Si alguien se frena o retrocede, vuelve a ver y oír el peligro a tiempo.
+  return (
+    s.phase === 'run' &&
+    s.stoodAt !== undefined &&
+    now - s.stoodAt < ROAD.calmSeconds + ROAD.recoveryTime &&
+    d - pursuit(s, now) > ROAD.revealDistance
+  );
+}
+
+export function runningBlink(s: Personal, pos: Vector3) {
+  if (s.phase !== 'run' || s.repaired) return false;
+  const d = distance(pos);
+  return d >= ROAD.blinkFrom && d < ROAD.breakStart;
+}
+
+export function pushesNeeded(s: Personal) {
+  return s.help ? ROAD.helpedPushes : ROAD.pushes;
+}
+
+export function blockedSide(s: Personal, at: number) {
+  const normal = at === ROAD.wreck ? -1 : 1;
+  return s.mirrored ? -normal : normal;
 }
 export function canJoin(s: Personal, group: Shared) {
   return s.phase === 'walk' && s.cp >= 0 && s.cp < group.rally && s.cp < 6;

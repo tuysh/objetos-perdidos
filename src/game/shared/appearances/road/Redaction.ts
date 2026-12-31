@@ -2,13 +2,13 @@ import { GuiService, VRService, Workspace } from '@rbxts/services';
 import { Colors } from 'common/shared/Theme';
 import { ROAD } from 'game/shared/Config';
 import { road } from 'game/shared/road/Route';
-import { block, model } from './Parts';
+import { model } from './Parts';
+import { Shadow } from './Shadow';
 
 // La mancha se compone en el plano de imagen. Las tiras de la copia dañada
 // avanzan a diez cuadros por segundo sin destellos (no está en el anexo).
 const TRACKING = 10;
-const ROWS = 30;
-const LENGTH = 12;
+const ROWS = 13;
 
 function strip(parent: Frame | ScreenGui, tint: Color3, alpha: number) {
   const band = new Instance('Frame');
@@ -25,7 +25,7 @@ export class Redaction {
   private readonly edges: Frame[] = [];
   private readonly bands: Frame[] = [];
   private readonly ghosts: Frame[] = [];
-  private readonly shadow: Part[] = [];
+  private readonly shadow: Shadow;
   private last = -1;
 
   constructor(private readonly layer: ScreenGui) {
@@ -37,6 +37,7 @@ export class Redaction {
     card.BackgroundTransparency = 1;
     card.Interactable = false;
     card.Parent = layer;
+    this.shadow = new Shadow(this.group, card);
     for (let i = 0; i < 16; i++) {
       const edge = strip(layer, Colors.void, 0.7);
       edge.AnchorPoint = new Vector2(i % 2, 0.5);
@@ -50,20 +51,6 @@ export class Redaction {
       const band = strip(card, i % 7 === 1 ? Colors.void.Lerp(Colors.ink, 0.23) : Colors.void, 0);
       this.bands.push(band);
     }
-    for (let i = 0; i < 8; i++) {
-      const ink = block(
-        this.group,
-        'Spill',
-        CFrame.identity,
-        new Vector3(12 - i * 0.78, 0.025, LENGTH + 0.16),
-        Colors.void,
-        false,
-        Enum.Material.Neon,
-      );
-      ink.CastShadow = false;
-      ink.Transparency = 0.23 + 0.74 * (i / 7) ** 2;
-      this.shadow.push(ink);
-    }
   }
 
   private track(frame: number) {
@@ -71,27 +58,28 @@ export class Redaction {
     for (let i = 0; i < ROWS; i++) {
       const tear = (frame + 2 * i) % 17 < 2;
       const slide = math.noise(i * 0.27, frame * 0.34, 0.62);
-      const width = 0.72 + 0.13 * math.noise(i * 0.71, frame * 0.13) + (tear ? 0.19 : 0);
-      const x = (1 - width) / 2 + slide * (tear ? 0.43 : 0.14);
-      const y = i / ROWS;
+      const width = 0.24 + 0.07 * math.noise(i * 0.71, frame * 0.13) + (tear ? 0.09 : 0);
+      const x = (1 - width) / 2 - 0.042 + slide * (tear ? 0.16 : 0.065);
+      const y = 0.077 + (0.154 * i) / ROWS;
       const band = this.bands[i];
       band.Position = UDim2.fromScale(x, y);
-      band.Size = new UDim2(width, 0, 1 / ROWS, 1);
+      band.Size = new UDim2(width, 0, 0.154 / ROWS, 1);
       const copy = this.ghosts[i];
-      copy.Position = UDim2.fromScale(x - 0.05 - 0.19 * slide, y + 0.009);
-      copy.Size = UDim2.fromScale(width + 0.1, tear ? 0.013 : 0.036);
+      copy.Position = UDim2.fromScale(x - 0.024 - 0.09 * slide, y + 0.004);
+      copy.Size = UDim2.fromScale(width + 0.048, tear ? 0.006 : 0.015);
     }
   }
 
   private project(d: number) {
     const cam = Workspace.CurrentCamera;
     if (!cam) return;
-    const center = road(d).Position.add(new Vector3(0, 9.5, 0));
+    const center = road(d).Position.add(new Vector3(0, 10, 0));
     const [pixel] = cam.WorldToViewportPoint(center);
     this.card.Visible = pixel.Z > 0.1;
     if (!this.card.Visible) return;
     const scale = cam.ViewportSize.Y / (2 * math.tan(math.rad(cam.FieldOfView) / 2) * pixel.Z);
-    this.card.Size = UDim2.fromOffset(14 * scale, 19 * scale);
+    this.card.Size = UDim2.fromOffset(16 * scale, 20 * scale);
+    this.card.Rotation = math.deg(math.atan2(cam.CFrame.RightVector.Y, cam.CFrame.UpVector.Y));
     this.card.Position = UDim2.fromOffset(pixel.X, pixel.Y);
   }
 
@@ -104,9 +92,9 @@ export class Redaction {
     const reduced = GuiService.ReducedMotionEnabled || VRService.VREnabled;
     const frame = reduced ? 0 : math.floor(os.clock() * TRACKING);
     this.project(d);
+    const pressure = math.clamp(1 - (player - d) / ROAD.lead, 0, 1);
     if (this.last !== frame) {
       this.track(frame);
-      const pressure = math.clamp(1 - (player - d) / ROAD.lead, 0, 1);
       for (let i = 0; i < this.edges.size(); i++) {
         const edge = this.edges[i];
         const noise = math.noise(frame * 0.17, i * 0.59, 0.72);
@@ -116,14 +104,7 @@ export class Redaction {
         edge.Size = UDim2.fromScale((0.03 + pressure * 0.13) * (0.7 + noise), 0.001 + 0.036 * noise ** 2);
       }
     }
-    // La sombra dobla con la calzada y llega antes que la mancha.
-    for (let i = 0; i < this.shadow.size(); i++) {
-      const smear = this.shadow[i];
-      const shift = math.noise(i * 0.31, frame * 0.12, 0.74);
-      smear.CFrame = road(d + (i + 0.5) * LENGTH).mul(
-        new CFrame(shift * (1 + i * 0.48), 0.078 + 0.004 * i, 0),
-      );
-    }
+    this.shadow.update(d, pressure, reduced);
     if (!this.group.Parent) this.group.Parent = parent;
   }
 }
