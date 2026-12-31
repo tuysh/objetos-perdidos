@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Genera todo el audio del juego (docs/direccion-arte.md, sección 7): 6 atlas de sonidos hechos
-aquí y una pista por cada pieza de música descargada (dominio público o CC0, ver TRACKS).
+"""Genera el audio del juego (docs/direccion-arte.md, sección 7), incluidos los efectos de Audiogen.
 
 Solo usa la stdlib de Python y ffmpeg (la reverberación por convolución y el OGG final).
 Cada sonido es una función que devuelve muestras mono a 44.1 kHz. Se procesa (reverberación y
@@ -11,9 +10,11 @@ milisegundos, el bucle nunca pisa silencio.
 Escribe:
   assets/audio/<atlas>.ogg              los atlas y las pistas mus_*.ogg, para subir a Roblox
   src/common/shared/SoundAtlas.ts       dónde empieza y termina cada sonido (lo lee common/shared/Sfx.ts)
+  src/common/shared/PaisajeAtlas.ts     regiones de los efectos originales de Audiogen
 
 Uso:
   python3 tools/gen_audio.py              todo, con todos los núcleos
+  python3 tools/gen_audio.py --paisaje    solo las tomas de Audiogen, sin descargas
   python3 tools/gen_audio.py --work DIR   deja en DIR los intermedios y un espectrograma por atlas
   python3 tools/gen_audio.py --cache DIR  dónde guardar la música descargada (~/.cache/objetos-perdidos-audio)
 """
@@ -32,6 +33,7 @@ import wave
 import zlib
 from array import array
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 SR = 44100
 TAU = 2 * math.pi
@@ -1624,10 +1626,62 @@ def render_star(args):
     return render(*args)
 
 
+def pack_atlas(atlas, data, work):
+    wav = os.path.join(work, f"{atlas}.wav")
+    write_wav(wav, data)
+    ogg = os.path.join(OUT, f"{atlas}.ogg")
+    ffmpeg(["-i", wav, "-c:a", "libvorbis", "-q:a", "5", *BITEXACT, ogg])
+    ffmpeg(["-i", wav, "-lavfi", "showspectrumpic=s=2400x500:legend=0", os.path.join(work, f"spec_{atlas}.png")])
+    print(f"{atlas:9s} {len(data) / SR:7.1f} s  {os.path.getsize(ogg) / 1024:7.0f} KB  {ogg}")
+
+
+def paisaje(work):
+    """Tomas ya editadas y niveladas. Separadas para conservar los tiempos de los archivos publicados."""
+    sources = sorted((Path(OUT) / "fuentes" / "paisaje").glob("*.wav"))
+    if not sources:
+        sys.exit("Faltan las tomas en assets/audio/fuentes/paisaje.")
+    data = array("f", [0]) * n_of(0.05)
+    gap = array("f", [0]) * n_of(GAP)
+    names = set()
+    rows = []
+    for path in sources:
+        try:
+            with wave.open(str(path), "rb") as f:
+                if (f.getnchannels(), f.getsampwidth(), f.getframerate()) != (1, 2, SR):
+                    sys.exit(f"{path}: se espera PCM16 mono a {SR} Hz.")
+                clip = array("h", f.readframes(f.getnframes()))
+        except wave.Error:
+            sys.exit(f"{path}: WAV no válido. Comprueba git lfs pull.")
+        if not clip or not any(clip):
+            sys.exit(f"{path}: toma vacía.")
+        start = len(data) / SR
+        data.extend(x / 32768 for x in clip)
+        end = len(data) / SR
+        data.extend(gap)
+        names.add(path.stem.split(".")[0])
+        rows.append(f"  'foley.{path.stem}': ['paisaje', {start:.4f}, {end:.4f}],")
+    pack_atlas("paisaje", data, work)
+    dest = Path(ATLAS_TS).with_name("PaisajeAtlas.ts")
+    lines = [
+        "// Generado por tools/gen_audio.py --paisaje a partir de assets/audio/fuentes/paisaje.",
+        "import type { SoundRegion } from './SoundAtlas';",
+        "",
+        "export type FoleyName =",
+        "  | " + "\n  | ".join(f"'foley.{name}'" for name in sorted(names)) + ";",
+        "",
+        "export const PaisajeAtlas: Record<string, SoundRegion> = {",
+        *rows,
+        "};",
+    ]
+    dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"{len(rows)} sonidos en {dest}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--work", help="carpeta para los intermedios (por defecto, una temporal que se borra)")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--paisaje", action="store_true", help="solo los efectos de Audiogen, sin descargar música")
     parser.add_argument("--cache", default=os.path.expanduser("~/.cache/objetos-perdidos-audio"),
                         help="dónde se guardan las grabaciones descargadas")
     args = parser.parse_args()
@@ -1636,6 +1690,12 @@ def main():
     work = args.work or tempfile.mkdtemp(prefix="gen_audio_")
     os.makedirs(work, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
+
+    paisaje(work)
+    if args.paisaje:
+        if not args.work:
+            shutil.rmtree(work)
+        return
 
     rng = random.Random(4096)
     for room, (secs, damp) in ROOMS.items():
@@ -1678,12 +1738,7 @@ def main():
                 data.extend(clip)
                 regions[job["name"]] = (atlas, start / SR, (start + n) / SR, False)
             data.extend([0.0] * n_of(GAP))
-        wav = os.path.join(work, f"{atlas}.wav")
-        write_wav(wav, data)
-        ogg = os.path.join(OUT, f"{atlas}.ogg")
-        ffmpeg(["-i", wav, "-c:a", "libvorbis", "-q:a", "5", *BITEXACT, ogg])
-        ffmpeg(["-i", wav, "-lavfi", "showspectrumpic=s=2400x500:legend=0", os.path.join(work, f"spec_{atlas}.png")])
-        print(f"{atlas:9s} {len(data) / SR:7.1f} s  {os.path.getsize(ogg) / 1024:7.0f} KB  {ogg}")
+        pack_atlas(atlas, data, work)
 
     for name, atlas, length, loop in tracks:
         regions[name] = (atlas, 0.0, length, loop)

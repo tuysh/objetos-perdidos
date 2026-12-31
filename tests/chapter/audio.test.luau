@@ -188,7 +188,7 @@ assert(mix.effects.World.Volume==0 and mix.effects.Volume==1)
 mix:isolate(false)
 score:enter("Field")
 assert(mix.effects.World.Volume==1 and mix.bed.Volume==1 and mix.music.Volume==1)
-local footsteps=loadModule(dream.Footsteps)
+local footsteps=loadModule(place.StarterPlayer.StarterPlayerScripts.Common.animation.Footsteps)
 local root=r.Instance.new("Part")
 root.Parent=place.Workspace
 for _,surface in {"wood","sand","water","grass","asphalt","glass","tile","fabric","rubber"} do

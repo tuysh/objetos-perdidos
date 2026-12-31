@@ -9,15 +9,21 @@
 //              pasos detrás
 // Fuera del campo (alcantarilla, habitación) se apaga todo.
 import { Players, RunService, SoundService, Workspace } from '@rbxts/services';
+import { setStepPlayer } from 'common/client/animation/RigAnimation';
+import * as Foley from 'common/client/Foley';
 import * as Sfx from 'common/shared/Sfx';
 import * as Config from 'game/shared/Config';
 import { readWorld } from 'game/shared/WorldState';
 import { Music } from './ambience/Music';
 import { NightVoices } from './ambience/NightVoices';
 import { playFarSound, playFootstepsBehind } from './ambience/SoundSpots';
+import { playSurvivalStep } from './ambience/Steps';
 
 const GRAMOPHONE_PIECES = ['mus.cradle', 'mus.waltz'];
 const SECONDS_STILL_BEFORE_FOOTSTEPS = 6;
+// Posición del reloj de Camp y ajustes de mezcla (no está en el anexo).
+const CLOCK = Config.REFUGE_CENTER.add(new Vector3(-4, 7.8, 19));
+const CLOCK_RANGE = 20;
 
 function isNight(): boolean {
   return readWorld('Phase') !== 'Day';
@@ -63,6 +69,8 @@ class Ambience {
   private readonly voices = new NightVoices(this.ambientGroup);
 
   private elapsed = 0;
+  private nextDetail = 0;
+  private nextTick = 0;
   private secondsStandingStill = 0;
   private playedFootsteps = false;
 
@@ -84,6 +92,7 @@ class Ambience {
   }
 
   start() {
+    setStepPlayer(playSurvivalStep);
     new Music(this.musicGroup).start();
     this.voices.startSurprises(isNight);
     task.spawn(() => this.attachFireSound());
@@ -184,7 +193,31 @@ class Ambience {
       this.fire.Volume = 0.6;
     }
 
-    this.checkStandingStill(dt, root, inRefuge);
+    const audible = root && isInField(listener) && !isSilenced;
+    if (audible) this.details(listener, inRefuge, night, dusk);
+    this.checkStandingStill(dt, audible ? root : undefined, inRefuge);
+  }
+
+  private details(listener: Vector3, inside: boolean, night: boolean, dusk: boolean) {
+    if (inside && this.elapsed >= this.nextTick && listener.sub(CLOCK).Magnitude < CLOCK_RANGE) {
+      this.nextTick = math.floor(this.elapsed) + 1;
+      Sfx.at(CLOCK, Foley.sound('foley.tick', 'ui.tick'), {
+        group: this.ambientGroup,
+        volume: 0.095,
+        minDistance: 6,
+        maxDistance: CLOCK_RANGE,
+      });
+    }
+    if (this.elapsed < this.nextDetail) return;
+    this.nextDetail = this.elapsed + math.random(14, 29);
+    if (inside || night || dusk || readWorld('DayEvent') === 'Lluvia' || !Foley.ready()) return;
+    playFarSound(math.random() < 0.5 ? 'foley.bird' : 'foley.stalks', math.random(14, 30), {
+      group: this.ambientGroup,
+      volume: 0.14,
+      vary: 0.12,
+      minDistance: 14,
+      maxDistance: 65,
+    });
   }
 
   // Al aire libre, más fuerte en altura, con ondas lentas y ráfagas; poco en el refugio.

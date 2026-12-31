@@ -86,7 +86,7 @@ export class Scene {
   }
 
   effect(id: Effect) {
-    this.sky.event(id);
+    if (id === 'plane') return this.sky.event(id);
     if (id === 'loop' || id === 'motor') {
       const cam = Workspace.CurrentCamera;
       if (cam) {

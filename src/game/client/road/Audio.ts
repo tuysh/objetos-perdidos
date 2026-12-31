@@ -1,9 +1,34 @@
 import { SoundService, TweenService, Workspace } from '@rbxts/services';
+import * as Foley from 'common/client/Foley';
+import type { FoleyName } from 'common/shared/PaisajeAtlas';
 import * as Sfx from 'common/shared/Sfx';
 import { ROAD } from 'game/shared/Config';
-import { resting, pursuit, type Effect, type Personal } from 'game/shared/road/Journey';
+import {
+  pursuit,
+  resting,
+  shadows,
+  type Effect,
+  type Message,
+  type Personal,
+  type Shadow,
+} from 'game/shared/road/Journey';
 import { tracks } from 'game/shared/road/Music';
-import { distance, point, type Stage } from 'game/shared/road/Route';
+import { distance, point, road, type Stage } from 'game/shared/road/Route';
+import { Soundscape } from './Soundscape';
+
+// Posiciones del plano y niveles de mezcla (no está en el anexo).
+// El pliegue pasa junto a la escalera a los 2,5 s.
+const PAPER_DELAY = 1.1;
+const BENCH = point(50, 456, 2.66);
+const PHONE = point(-56, 878, 5);
+const GATE = point(-18.87, 982.22, 3.25);
+const RESTORED: Record<Shadow, FoleyName> = {
+  Sun: 'foley.keys',
+  Boat: 'foley.paper',
+  Mirror: 'foley.glass',
+  First: 'foley.span',
+  Second: 'foley.span',
+};
 
 function fade(sound: Sound, volume: number, time = 1) {
   TweenService.Create(sound, new TweenInfo(time), { Volume: volume }).Play();
@@ -31,14 +56,12 @@ export class Audio {
     this.elapsed = t;
   }
 
-  private readonly wind = Sfx.loop('amb.wind', SoundService, { volume: 0 });
-  private readonly fan = Sfx.loop('amb.hum', SoundService, { volume: 0, speed: 0.82 });
+  private readonly scene = new Soundscape();
   private readonly pulse = Sfx.loop('heartbeat', SoundService, { volume: 0 });
   private alarm?: Sound;
   private music?: Sound;
   private last?: Stage;
   private active = false;
-  private calm = false;
   private ended = false;
   private next = 0;
   private lastFrame = -1;
@@ -58,7 +81,6 @@ export class Audio {
       this.silenceHorn();
       this.ringing?.Destroy();
       this.ringing = undefined;
-      fade(this.wind, 0.29, 0.6);
       if (this.music) fade(this.music, 0.28);
       return;
     }
@@ -66,7 +88,10 @@ export class Audio {
     const crossed = (cue: number) => previous < cue && f >= cue;
     this.lastFrame = f;
     for (const step of [25, 35, 45, 55, 65]) {
-      if (crossed(step) && f - step < 5) Sfx.play('step.tile', { volume: 0.26 });
+      if (!crossed(step) || f - step >= 5) continue;
+      // Las cinco huellas de La parada cruzan la base de césped, el arcén y el carril.
+      const surface = step === 25 ? 'foley.grass' : step === 35 ? 'foley.gravel' : 'foley.asphalt';
+      Sfx.play(Foley.sound(surface, 'step.tile'), { volume: 0.26 });
     }
     // El zumbido del atlas contiene una fundamental de 100 Hz.
     if (crossed(c.horn) && f < c.hit) {
@@ -79,7 +104,6 @@ export class Audio {
         Sfx.play('hammer', { speed: 0.56, volume: 0.74 });
         Sfx.play('dig.hit', { speed: 0.72, volume: 0.62 });
       }
-      fade(this.wind, 0.035, 0.18);
       if (this.music) fade(this.music, 0.02, 0.18);
     }
     if (crossed(c.ground)) {
@@ -90,67 +114,79 @@ export class Audio {
       const decay = math.clamp((c.stand - f) / (c.stand - c.ground), 0, 1);
       this.ringing.Volume = 0.058 * decay * math.min(1, (f - c.ground) / 5);
       this.ringing.PlaybackSpeed = 11.8 + 0.45 * decay;
-      this.wind.Volume = 0.035 + 0.255 * (1 - decay);
     }
     for (const contact of [c.push, c.knee, c.foot, c.stand]) {
       if (crossed(contact) && f - contact < 5)
-        Sfx.play(contact < c.foot ? 'dig.hit' : 'step.tile', { speed: 0.82, volume: 0.16 });
+        Sfx.play(contact < c.foot ? 'dig.hit' : Foley.sound('foley.asphalt', 'step.tile'), {
+          speed: 0.82,
+          volume: 0.16,
+        });
     }
   }
 
-  update(stage: Stage, s: Personal, pos: Vector3, frame?: number) {
-    // Usar el mismo reloj que la mano. Un aviso de red tardío no debe
-    // hacer sonar la alarma por primera vez cuando ya se está apagando.
-    const now = Workspace.GetServerTimeNow();
-    const pressed = s.quiet || (s.introAt !== undefined && now >= s.introAt + ROAD.press);
-    if (s.phase === 'bed' && s.introAt !== undefined && !pressed && now >= s.introAt + ROAD.alarm) {
-      this.alarm ??= Sfx.loop('alarm', SoundService, { volume: 0.47 });
+  update(stage: Stage, s: Personal, pos: Vector3, now: number, closed: boolean, frame?: number) {
+    if (this.ended) return;
+    const clock = Workspace.GetServerTimeNow();
+    // La alarma sigue a la mano incluso con avisos tardíos del servidor.
+    const pressed = s.quiet || (s.introAt !== undefined && clock >= s.introAt + ROAD.press);
+    if (s.phase === 'bed' && s.introAt !== undefined && !pressed && clock >= s.introAt + ROAD.alarm) {
+      this.alarm ??= Sfx.loop('alarm', SoundService, { volume: 0.086 });
     } else if (this.alarm) {
       if (pressed) Sfx.play('switch');
       this.alarm.Destroy();
       this.alarm = undefined;
     }
-    if (this.ended) return;
     this.crossing(frame);
     if (s.phase === 'done') {
       this.ended = true;
-      this.fan.Stop();
-      fade(this.wind, 0, 0.5);
-      if (this.music) fade(this.music, 0, 0.4);
+      this.pulse.Destroy();
+      this.scene.finish();
+      this.fadeMusic();
       return;
     }
     this.footsteps(s.overlookAt);
-    const calm = resting(s, now, distance(pos));
-    if (calm !== this.calm) {
-      this.calm = calm;
-      fade(this.wind, calm ? 0.29 : 0, 0.45);
+    const calm = resting(s, clock, distance(pos));
+    this.scene.update(stage, s, pos, now, closed, calm, frame);
+    this.chase(s, pos, now, calm);
+    if (stage !== this.last) {
+      this.last = stage;
+      this.changeMusic(stage);
     }
+  }
+
+  private chase(s: Personal, pos: Vector3, now: number, calm: boolean) {
     const running = (s.phase === 'run' || s.phase === 'down') && !calm;
     if (this.active !== running) {
       this.active = running;
-      fade(this.pulse, running ? 0.4 : 0, 0.6);
+      this.next = now;
+      if (!running) fade(this.pulse, 0, 0.6);
     }
-    if (running && os.clock() > this.next) {
-      const gap = distance(pos) - pursuit(s, now);
-      const pressure = math.clamp(1 - gap / ROAD.lead, 0, 1);
-      this.next = os.clock() + 0.67 - 0.4 * pressure;
-      fade(this.pulse, 0.38 + pressure * 0.34, 0.24);
-      Sfx.play('son.step', { speed: 0.76 + 0.25 * pressure, volume: 0.26 + 0.44 * pressure, vary: 0.08 });
-    }
-    if (stage === 'Wall') {
-      this.fan.Volume = math.clamp((-pos.Z - 2550) / 34, 0, 1) * 0.46;
-      this.wind.Volume = 0.28 * (1 - this.fan.Volume * 2);
-    }
-    if (this.last === stage) return;
-    this.last = stage;
-    fade(this.wind, stage === 'Chase' || stage === 'Room' ? 0 : 0.29, 0.7);
-    fade(this.fan, stage === 'Room' ? 0.32 : 0);
-    if (this.music) {
-      const old = this.music;
-      fade(old, 0, 1.5);
-      task.delay(1.6, () => old.Destroy());
-      this.music = undefined;
-    }
+    if (!running || now < this.next) return;
+    const behind = pursuit(s, Workspace.GetServerTimeNow());
+    const gap = distance(pos) - behind;
+    const pressure = math.clamp(1 - gap / ROAD.lead, 0, 1);
+    this.next = now + 0.67 - 0.4 * pressure;
+    fade(this.pulse, 0.17 + pressure * 0.14, 0.24);
+    // La posición sigue al perseguidor incluso al girarse. El latido sigue dentro.
+    Sfx.at(road(behind).Position, 'son.step', {
+      speed: 0.76 + 0.25 * pressure,
+      volume: 0.105 + 0.15 * pressure,
+      vary: 0.08,
+      minDistance: ROAD.lead,
+      maxDistance: 2 * (ROAD.lead + ROAD.extraLead),
+    });
+  }
+
+  private fadeMusic() {
+    const old = this.music;
+    if (!old) return;
+    this.music = undefined;
+    fade(old, 0, 1.5);
+    task.delay(1.6, () => old.Destroy());
+  }
+
+  private changeMusic(stage: Stage) {
+    this.fadeMusic();
     const id = tracks[stage];
     if (id && id.match('^%d+$')[0]) {
       const sound = new Instance('Sound');
@@ -164,32 +200,69 @@ export class Audio {
     }
   }
 
-  effect(id: Effect) {
-    if (id === 'sleep') {
-      fade(this.fan, 0, 1.3);
-      fade(this.wind, 0.32, 1.6);
+  changes(before: Message, after: Message) {
+    if (this.ended || after.self.phase === 'done') return;
+    for (const [id, position] of pairs(shadows)) {
+      if (!after.shared.restored[id] || before.shared.restored[id]) continue;
+      Sfx.play('item.pick', { volume: 0.2, speed: 0.65 });
+      if (Foley.ready()) Sfx.at(position, RESTORED[id], { volume: 0.24, maxDistance: 67 });
     }
-    if (id === 'engine') {
-      for (const dt of [0, 1])
-        task.delay(dt, () => {
-          Sfx.at(point(6, 28, 2), 'lamp.buzz', { speed: 0.67, volume: 0.54 });
-          Sfx.at(point(6, 28, 2), 'hammer', { speed: 0.52, volume: 0.35 });
-        });
+    if (before.shared.angle !== after.shared.angle) {
+      Sfx.at(shadows.Mirror, Foley.sound('foley.pivot', 'switch'), { volume: 0.25, vary: 0.07 });
+    }
+    if (!before.shared.stamp && after.shared.stamp) {
+      Sfx.at(GATE, Foley.sound('foley.creak', 'door.open'), { volume: 0.33, minDistance: 22 });
+    }
+    if (before.self.phase !== 'bench' && after.self.phase === 'bench') {
+      Sfx.at(BENCH, Foley.sound('foley.creak', 'step.wood'), { volume: 0.22, vary: 0.11 });
+    }
+    if (before.self.phase === 'boarding' && after.self.phase === 'impact') {
+      Sfx.at(BENCH, Foley.sound('foley.strain', 'step.wood'), { volume: 0.16, speed: 1.24 });
+    }
+    if (after.self.phase === 'down' && before.self.pushes < after.self.pushes) {
+      Sfx.play(Foley.sound('foley.asphalt', 'dig.hit'), { volume: 0.15, vary: 0.1 });
+    }
+  }
+
+  effect(id: Effect, source?: BasePart) {
+    if (this.ended) return;
+    if (id === 'sleep' || id === 'cloud' || id === 'fall') {
+      Sfx.play(Foley.sound('foley.veil', 'jump'), {
+        volume: id === 'fall' ? 0.42 : 0.24,
+        speed: id === 'sleep' ? 0.65 : 1,
+      });
     }
     if (id === 'ring')
-      Sfx.at(point(-56, 878, 5), 'phone.ring', { looped: false, minDistance: 66, maxDistance: 140 });
-    if (id === 'splash') task.delay(1.8, () => Sfx.at(point(-9, 1135, -18), 'splash', { minDistance: 23 }));
-    if (id === 'joint') {
-      for (const side of [-1, 1])
-        task.delay(side === 1 ? 0.6 : 0, () =>
-          Sfx.at(point(-34 + side * 10, 1429, 0), 'hammer', { minDistance: 32 }),
-        );
+      Sfx.at(PHONE, 'phone.ring', { looped: false, volume: 0.14, minDistance: 66, maxDistance: 140 });
+    if (id === 'phone') {
+      Sfx.at(PHONE, Foley.sound('foley.latch', 'switch'), { volume: 0.22 });
+      Sfx.play('voice.phone', { volume: 0.27, speed: 0.83 });
     }
-    if (id === 'phone') Sfx.play('voice.phone', { volume: 0.27, speed: 0.83 });
-    if (id === 'stamp' || id === 'warning' || id === 'mirror')
-      Sfx.play('hammer', { speed: id === 'warning' ? 0.45 : 1, volume: 0.48 });
+    if (id === 'mirror') Sfx.at(shadows.Mirror, Foley.sound('foley.glass', 'hammer'), { volume: 0.21 });
+    if (id === 'soda') Sfx.play(Foley.sound('foley.dispenser', 'switch'), { volume: 0.36 });
+    if (id === 'slip' || id === 'route') Sfx.play(Foley.sound('foley.paper', 'ui.page'), { volume: 0.32 });
+    if (id === 'stamp') Sfx.play(Foley.sound('foley.stamp', 'hammer'), { volume: 0.42 });
+    if (id === 'crash')
+      Sfx.at(shadows.Mirror, Foley.sound('foley.glass', 'dig.empty'), { minDistance: 36, volume: 0.34 });
+    if (id === 'splash')
+      task.delay(1.8, () => {
+        if (this.last === 'Crash' && !this.ended) Sfx.at(point(-9, 1135, -18), 'splash', { minDistance: 23 });
+      });
+    if (id === 'joint')
+      Sfx.at(shadows.First, Foley.sound('foley.span', 'hammer'), { volume: 0.33, minDistance: 32 });
+    if (id === 'warning') Sfx.play('hammer', { speed: 0.45, volume: 0.48 });
     if (id === 'stumble') Sfx.play('hammer', { speed: 0.68, volume: 0.54 });
     if (id === 'caught' || id === 'tooLate') Sfx.play('static', { volume: 0.32 });
-    if (id === 'plane') Sfx.play('ui.page', { speed: 0.55 });
+    if (id === 'plane' && source) {
+      task.delay(PAPER_DELAY, () => {
+        if (this.ended || !source.IsDescendantOf(Workspace)) return;
+        Sfx.at(source, Foley.sound('foley.flutter', 'ui.page'), {
+          volume: 0.29,
+          speed: 0.8,
+          minDistance: 12,
+          maxDistance: 45,
+        });
+      });
+    }
   }
 }

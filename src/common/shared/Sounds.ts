@@ -1,7 +1,8 @@
 // IDs de los archivos de audio (docs/direccion-arte.md, sección 7). Sube assets/audio/<nombre>.ogg
 // a Roblox y pega aquí su número (o "rbxassetid://<número>"). Vacío = sus sonidos no suenan.
-// Dónde empieza y termina cada sonido dentro de su archivo está en SoundAtlas.ts (generado).
+// Las regiones se generan en SoundAtlas.ts y PaisajeAtlas.ts.
 export const SoundFileIds: Record<string, string> = {
+  paisaje: '', // assets/audio/paisaje.ogg. Se usan los efectos publicados hasta que cargue.
   // atlas de sonidos hechos por tools/gen_audio.py
   interfaz: '115568495826129',
   voces: '74928427001148',

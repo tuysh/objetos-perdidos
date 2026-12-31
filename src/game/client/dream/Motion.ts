@@ -2,7 +2,7 @@
 import * as Sfx from 'common/shared/Sfx';
 import type { Marks } from 'game/shared/dream/Album';
 import { litSand, stop } from 'game/shared/dream/Search';
-import * as Footsteps from './Footsteps';
+import * as Footsteps from 'common/client/animation/Footsteps';
 import { ObjectCues } from './ObjectCues';
 import { Observer } from './Observer';
 import type { Score } from './Score';

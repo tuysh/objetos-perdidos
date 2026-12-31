@@ -194,6 +194,10 @@ export class Controls {
     Remotes.RoadIntent.fireServer(op);
   }
 
+  eyesClosed() {
+    return this.sealed || this.closedAt !== undefined;
+  }
+
   private release(cancel: boolean) {
     if (this.sealed) return;
     if (cancel && !this.lens.intro) this.lids.reset();

@@ -14,6 +14,10 @@ Todo el audio sale de `tools/gen_audio.py` (stdlib de Python + `ffmpeg`). Contex
 - Si el archivo no tiene ID en `Sounds.ts`, el sonido no suena (no da error). Por eso un sonido nuevo no se oye hasta que el usuario sube el `.ogg` y pega el ID.
 - Atlas válidos (lista `ATLASES` del generador): `interfaz`, `voces`, `mundo`, `criatura`, `ambiente`, `lejanos`, `musica`, `mus_campo`. La música descargada son pistas `mus_*` (`TRACKS`) y las partituras tocadas por nosotros son `SCORES`.
 
+## Efectos de Audiogen
+
+Para los nombres `foley.*`, edita las tomas de `assets/audio/fuentes/paisaje/` en WAV mono PCM16 a 44,1 kHz (Git LFS). Ejecuta `python3 tools/gen_audio.py --paisaje`. Esta ruta escribe solo `assets/audio/paisaje.ogg` y `src/common/shared/PaisajeAtlas.ts`. La generación completa también los incluye. En el cliente, usa `Foley.sound(nombre, alternativa)` o `Foley.ready()` para conservar los efectos publicados hasta que termine la precarga. Si cambia el número de tomas, actualiza la prueba `tests/chapter/road-audio.test.luau`. Consulta `assets/audio/README.md` para las pruebas y la subida.
+
 ## Checklist: efecto o ambiente nuevo
 
 1. Trabaja en un worktree (AGENTS.md §1). Necesitas `ffmpeg` y `ffprobe` (`which ffmpeg ffprobe`) y `git lfs pull` si los `.ogg` salen como punteros.
@@ -92,4 +96,4 @@ npm run build && npm run check    # AGENTS.md §6
 
 Para revisar el sonido a ojo: `python3 tools/gen_audio.py --work DIR` deja un espectrograma por atlas (`spec_<atlas>.png`) en `DIR`.
 
-No puedes oírlo fuera de Studio: en tu entrega di que el sonido compila y se generó, pero que no se probó de oído, y lista los `.ogg` a resubir con el paso de pegar el ID en `Sounds.ts`.
+Distingue la escucha de los archivos de la prueba de reproducción espacial en Studio. Indica qué se comprobó, los `.ogg` que cambiaron y dónde pegar el ID en `Sounds.ts`.

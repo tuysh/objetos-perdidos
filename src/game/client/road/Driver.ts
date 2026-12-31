@@ -1,8 +1,11 @@
 import { GuiService, Players, RunService, VRService, Workspace } from '@rbxts/services';
+import * as Foley from 'common/client/Foley';
+import type { FoleyName } from 'common/shared/PaisajeAtlas';
 import * as Sfx from 'common/shared/Sfx';
 import { hinge, ring } from 'game/shared/appearances/road/Sedan';
 import { ROAD } from 'game/shared/Config';
 import { carFrame, type Driver, type Shared } from 'game/shared/road/Journey';
+import { point } from 'game/shared/road/Route';
 import { DriverPose, driverTake, performanceAt, smooth, type Take } from './DriverPose';
 
 const c = ROAD.car;
@@ -10,6 +13,23 @@ const c = ROAD.car;
 const LENS = 19.7;
 const DETAIL = 24;
 const EXIT_FRAMES = 14;
+
+// Contactos del montaje de El último intento, a 24 Hz (no está en el anexo).
+const SECOND_CRANK = 391;
+const DOOR = point(3.29, 25.9, 1.95);
+const DASH = point(5.94, 25.15, 2.52);
+const HOOD = point(6, 28, 2);
+const CUES: [number, Vector3, FoleyName, string, number, number][] = [
+  [19, DOOR, 'foley.handle', 'switch', 0.31, 1],
+  [c.seated, DASH, 'foley.quilt', 'bandage', 0.13, 1.22],
+  [93, DOOR, 'foley.shut', 'hammer', 0.42, 0.9],
+  [c.grip, DASH, 'foley.keys', 'ui.coin', 0.3, 1],
+  [299, DASH, 'foley.latch', 'switch', 0.26, 1.18],
+  [c.crank, HOOD, 'foley.crank', 'lamp.buzz', 0.36, 0.91],
+  [SECOND_CRANK, HOOD, 'foley.stall', 'lamp.buzz', 0.33, 0.89],
+  [449, DOOR, 'foley.handle', 'switch', 0.29, 0.94],
+  [531, DOOR, 'foley.shut', 'hammer', 0.4, 1],
+];
 
 class MovingParts {
   private readonly parts = new Map<BasePart, CFrame>();
@@ -87,7 +107,7 @@ export class DriverScene {
 
   private lights(car: Instance, f: number) {
     const lit = f >= c.lights && f < c.dark;
-    const crank = (f >= c.crank && f < 384) || (f >= 391 && f < c.failed);
+    const crank = (f >= c.crank && f < 384) || (f >= SECOND_CRANK && f < c.failed);
     for (const name of ['Dome', 'Piloto.002', 'Piloto.003', 'Tablero']) {
       const part = car.FindFirstChild(name, true);
       const lamp = part?.FindFirstChildOfClass('PointLight');
@@ -143,9 +163,20 @@ export class DriverScene {
         this.keys.release();
       }
     }
-    if (isDriver && !driver?.inserted && f !== undefined) {
-      for (const event of [c.lights, c.dark])
-        if (this.last < event && event <= f && f - event < 5) Sfx.play('switch');
+    if (driver && f !== undefined) {
+      // Quien se une tarde no debe oír de golpe todos los gestos anteriores.
+      for (const [event, source, name, fallback, volume, speed] of CUES) {
+        if (driver.inserted && event >= c.grip && event <= c.dark) continue;
+        if (this.last < event && event <= f && f - event < 5) {
+          // El zumbido sintético de respaldo tiene más energía que el arranque real.
+          const gain = fallback === 'lamp.buzz' && !Foley.ready() ? 0.25 : 1;
+          Sfx.at(source, Foley.sound(name, fallback), { volume: volume * gain, speed, maxDistance: 54 });
+        }
+      }
+      if (!driver.inserted)
+        for (const event of [c.lights, c.dark])
+          if (this.last < event && event <= f && f - event < 5)
+            Sfx.at(DASH, 'switch', { volume: 0.34, maxDistance: 19 });
     }
     this.last = f ?? 0;
     this.driver = driver;

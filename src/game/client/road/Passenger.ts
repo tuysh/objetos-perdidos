@@ -1,4 +1,7 @@
 import { Players, RunService, Workspace } from '@rbxts/services';
+import * as Foley from 'common/client/Foley';
+import * as Sfx from 'common/shared/Sfx';
+import { ROAD } from 'game/shared/Config';
 import type { Shared } from 'game/shared/road/Journey';
 import { stopAt, stopFrame, type StopSample } from 'game/shared/road/Stop';
 import { AvatarJoints } from './AvatarJoints';
@@ -50,7 +53,13 @@ export class PassengerPose extends AvatarJoints {
   }
 }
 
+// La pasada alcanza su máximo al cruzar el capó, en el mismo reloj del golpe.
+// No arrancar de cero si el modelo se replica tarde (no está en el anexo).
+const PASS_PEAK = 3.36;
+const LATE_FRAMES = 12;
+
 export class PassengerScene {
+  private passStart?: number;
   private pose?: PassengerPose;
   private take?: StopSample;
 
@@ -79,7 +88,18 @@ export class PassengerScene {
       : undefined;
     if (this.take && passenger?.start !== undefined) {
       const vehicle = world?.FindFirstChild('PassingSedan');
-      if (vehicle?.IsA('Model')) vehicle.PivotTo(this.take.vehicle);
+      if (!vehicle?.IsA('Model')) return;
+      vehicle.PivotTo(this.take.vehicle);
+      const frame = this.take.frame;
+      if (this.passStart !== passenger.start && frame < LATE_FRAMES && vehicle.PrimaryPart && Foley.ready()) {
+        this.passStart = passenger.start;
+        Sfx.at(vehicle.PrimaryPart, 'foley.bus', {
+          speed: (PASS_PEAK * ROAD.stop.fps) / (ROAD.stop.hit - frame),
+          volume: 0.32,
+          minDistance: 17,
+          maxDistance: 145,
+        });
+      }
     }
   }
 }

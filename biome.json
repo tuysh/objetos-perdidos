@@ -53,7 +53,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/common/shared/SoundAtlas.ts"],
+      "includes": ["src/common/shared/SoundAtlas.ts", "src/common/shared/PaisajeAtlas.ts"],
       "linter": {
         "enabled": false
       },

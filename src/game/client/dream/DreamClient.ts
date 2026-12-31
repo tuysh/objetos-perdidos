@@ -1,5 +1,4 @@
 import { Players, RunService, Workspace } from '@rbxts/services';
-import { setStepPlayer } from 'common/client/animation/RigAnimation';
 import { screenGui } from 'common/client/ui';
 import { DREAM } from 'game/shared/Config';
 import { type AlbumData, developed } from 'game/shared/dream/Album';
@@ -12,7 +11,6 @@ import { Captions } from './Captions';
 import { Director } from './Director';
 import { Film } from './Film';
 import { finale } from './Finale';
-import { playStep } from './Footsteps';
 import { Mix } from './Mix';
 import { Motion } from './Motion';
 import { Presence } from './Presence';
@@ -56,7 +54,6 @@ class DreamClient {
     this.score.start();
     Players.LocalPlayer.CharacterRemoving.Connect(() => this.thread.clear());
     task.spawn(() => this.sight.bind(Workspace.WaitForChild('Dream')));
-    setStepPlayer(playStep);
     Remotes.DreamUpdate.onClient((event) => this.handle(event));
     RunService.Heartbeat.Connect(() => this.tick());
     // El servidor publica el modo después de montar las salas. Pedir también lo que ocurrió antes de entrar.

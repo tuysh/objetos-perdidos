@@ -1,5 +1,5 @@
 // Sonidos (docs/direccion-arte.md, sección 7). Cada sonido es un tramo de un archivo de audio: el
-// archivo (su ID en Sounds.ts) y dónde empieza y termina (SoundAtlas.ts, lo escribe
+// archivo (su ID en Sounds.ts) y dónde empieza y termina (SoundAtlas.ts y PaisajeAtlas.ts, que genera
 // tools/gen_audio.py). Un nombre sin número elige al azar entre sus variantes: "step.grass" toca
 // step.grass.1, step.grass.2…
 //
@@ -10,6 +10,7 @@
 //   Sfx.piece(name, volume, keepPlaying)  una pieza de música entera, con fundidos (espera)
 // make y loop siempre devuelven un Sound (mudo si su archivo no tiene ID): nunca hay que revisar nil.
 import { Debris, SoundService, TweenService } from '@rbxts/services';
+import { PaisajeAtlas } from './PaisajeAtlas';
 import { SoundAtlas, type SoundRegion } from './SoundAtlas';
 import { SoundFileIds } from './Sounds';
 
@@ -62,8 +63,10 @@ const ROBLOX_LIBRARY: Record<
 };
 
 // "step.grass" → ["step.grass.1", "step.grass.2", …]
+const regions: Record<string, SoundRegion> = { ...SoundAtlas, ...PaisajeAtlas };
 const variantsOf = new Map<string, string[]>();
-for (const [name] of pairs(SoundAtlas)) {
+const lastTake = new Map<string, number>();
+for (const [name] of pairs(regions)) {
   const [base] = name.match('^(.+)%.%d+$');
   if (typeIs(base, 'string')) {
     const list = variantsOf.get(base) ?? [];
@@ -73,12 +76,21 @@ for (const [name] of pairs(SoundAtlas)) {
 }
 
 function regionOf(name: string): SoundRegion | undefined {
-  const exact = SoundAtlas[name];
+  const exact = regions[name];
   if (exact) {
     return exact;
   }
   const variants = variantsOf.get(name);
-  return variants ? SoundAtlas[variants[math.random(0, variants.size() - 1)]] : undefined;
+  if (!variants) return undefined;
+  // No repetir la misma toma de Foley en dos apoyos consecutivos.
+  const recorded = PaisajeAtlas[variants[0]] !== undefined;
+  const previous = recorded ? lastTake.get(name) : undefined;
+  let index = math.random(0, variants.size() - 1);
+  if (previous !== undefined && previous === index && variants.size() > 1) {
+    index = (index + math.random(1, variants.size() - 1)) % variants.size();
+  }
+  if (recorded) lastTake.set(name, index);
+  return regions[variants[index]];
 }
 
 function assetIdOf(file: string): string | undefined {

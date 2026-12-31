@@ -1,19 +1,39 @@
 # Audio
 
-Todo el audio del juego sale de `tools/gen_audio.py` (solo la stdlib de Python más `ffmpeg`). Los efectos se hacen ahí mismo y van en **7 atlas**: cada archivo junta muchos sonidos y el juego toca el tramo que necesita (`Sound.PlaybackRegion`). La música de fondo son **5 grabaciones en dominio público o CC0** que el generador descarga de Wikimedia Commons y pasa por un tratamiento dreamcore, y una partitura en dominio público que tocamos aquí en caja de música; cada pieza va en su archivo (`mus_*.ogg`). En total son 13 archivos (Roblox deja subir 100 audios al mes sin verificar la cuenta; cada uno de hasta 7 min y 20 MB).
+El juego usa **ocho atlas de efectos y seis archivos de música**. Cada atlas reúne muchos sonidos en un OGG y el juego reproduce un tramo con `Sound.PlaybackRegion`. Los 13 archivos anteriores conservan sus identificadores. Para activar esta actualización solo hace falta subir [paisaje.ogg](paisaje.ogg).
 
 | Atlas          | Qué tiene                                                                                                                  |
 | :------------- | :------------------------------------------------------------------------------------------------------------------------- |
 | `interfaz.ogg` | clics, abrir/cerrar, pestañas, monedas, comprar, máquina de escribir, logro, fragmento, amanecer, atardecer, noche, muerte |
 | `voces.ogg`    | balbuceo de cada personaje, llantos (bebé, la Luna, sollozo) y risas (niño lejano, Eco, risa rota, bebé)                   |
 | `mundo.ogg`    | pasos por suelo, saltar, cavar, recoger, minas, puertas, teléfono, alarma, latido, vela, venda, estática                   |
+| `paisaje.ogg`  | 36 pisadas de ocho superficies y 27 efectos de entorno, transporte e interacción                                           |
 | `criatura.ogg` | el hijo (gruñido, grito, respiración, pasos, mandíbula, balbuceo), el Ahogado y el corredor                                |
 | `ambiente.ogg` | bucles sin ruido: dron, zumbido de fluorescentes, goteo de la alcantarilla, grillos, campanitas                            |
 | `lejanos.ogg`  | bucle: gente que tararea lejos, sin palabras (aparte, por si lo vuelven a moderar)                                         |
 | `musica.ogg`   | bucles hechos aquí: la caja de música del día y la nana del lobby                                                          |
 | `mus_*.ogg`    | la música descargada (abajo)                                                                                               |
 
-Dónde empieza y termina cada sonido lo escribe el generador en `src/common/shared/SoundAtlas.ts`; el código los pide por nombre con `common/shared/Sfx` (`Sfx.play("ui.click")`, `Sfx.at(parte, "dig.hit")`, `Sfx.loop("amb.wind", …)`).
+El generador escribe los tiempos en `src/common/shared/SoundAtlas.ts` y `src/common/shared/PaisajeAtlas.ts`. El código pide los sonidos por nombre con `common/shared/Sfx`.
+
+## Pasos y ambiente de Objetos Perdidos
+
+Las 63 tomas de [fuentes/paisaje](fuentes/paisaje) proceden de efectos originales generados con Audiogen. Se recortaron, filtraron y nivelaron para el juego. La grava combina las piedras y la suela. El sonido de paso del vehículo (`foley.bus`) combina motor, chapa, roce y resonancias. En la parada sigue al sedán. El conjunto está en mono para que Roblox sitúe cada fuente en el espacio.
+
+| Material | Variantes | Dónde comprobarlo |
+| --- | ---: | --- |
+| Asfalto | 5 | Carretera y puente |
+| Hierba | 4 | Campo y prado |
+| Grava | 3 | Arcén |
+| Metal | 5 | Franja de mantenimiento |
+| Baldosa | 5 | Suelo duro y alcantarilla seca |
+| Madera | 4 | Peldaños y descansos |
+| Tela | 5 | Alfombras |
+| Agua | 5 | Charcos y zonas inundadas |
+
+Se conserva el audio publicado mientras carga el archivo, si falta el ID o si Roblox deniega el acceso. Con la descarga confirmada, cada apoyo elige una toma distinta de la anterior del mismo material. Las superficies sin tomas nuevas conservan las capas de suela y textura.
+
+Para editar el banco, conserva los nombres de los WAV, en PCM de 16 bits, mono a 44,1 kHz. Con Git LFS instalado, recupera las fuentes con `git lfs pull --include="assets/audio/fuentes/paisaje/*.wav"`. Ejecuta `python3 tools/gen_audio.py --paisaje` para generar el OGG y su tabla juntos sin descargar música. Si cambian los tiempos, despliega la tabla y el ID nuevo en la misma versión. La [guía de prueba](../../docs/paisaje-sonoro-progreso.md) cubre los dos lugares.
 
 ## Música
 
@@ -36,11 +56,12 @@ Para cambiar o agregar una pieza: una fila en `TRACKS` dentro de `tools/gen_audi
 
 ## Cómo subirlos a Roblox
 
-1. Sube los 13 `.ogg` en Creator Hub (Creations → Audio) o con Studio → Asset Manager → Bulk Import.
-2. Copia el ID de cada uno.
-3. Pega el número en `src/common/shared/Sounds.ts`, cada uno con su nombre de archivo (`"115568495826129"` o `"rbxassetid://115568495826129"`, las dos sirven).
+1. Importa **solo** `assets/audio/paisaje.ogg` desde Creator Hub o Asset Manager con el propietario de la experiencia. Conserva el archivo entero sin recortarlo ni convertirlo.
+2. Espera la revisión de Roblox, concede permiso de reproducción a la experiencia y copia el ID del audio.
+3. Pega el número entre las comillas de `paisaje` en [Sounds.ts](../../src/common/shared/Sounds.ts). Mantén los otros 13 IDs.
+4. Ejecuta `npm run build` y prueba `game.rbxlx` y `lobby.rbxlx` en Studio antes de publicar.
 
-Mientras un archivo no tenga ID, sus sonidos no suenan (los ambientes de viento, lluvia y fuego vienen de la biblioteca de Roblox, ver `common/shared/Sfx`).
+Si usas directamente los lugares ya compilados, puedes probar el número en `ReplicatedStorage.Common.Sounds` dentro de ambos archivos, con el juego detenido. Una compilación posterior sustituye esa edición por lo que figure en TypeScript.
 
 ## De la biblioteca de Roblox
 
@@ -64,6 +85,7 @@ Si un audio hecho por nosotros se modera y no sabes por qué, apela en [Roblox S
 ## Regenerarlos
 
 ```bash
+python3 tools/gen_audio.py --paisaje    # solo paisaje.ogg y PaisajeAtlas.ts
 python3 tools/gen_audio.py              # todo, con todos los núcleos (~40 s; la primera vez descarga la música)
 python3 tools/gen_audio.py --work DIR   # deja en DIR los intermedios y un espectrograma por atlas
 python3 tools/gen_audio.py --cache DIR  # dónde guardar las grabaciones descargadas (~/.cache/objetos-perdidos-audio)

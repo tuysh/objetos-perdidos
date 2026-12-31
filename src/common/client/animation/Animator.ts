@@ -5,6 +5,7 @@
 //                                 · "drowned" DrownedAnimation (sus huesos los arma common/shared/Rig)
 // Lo que está a más de FAR studs de la cámara no se anima; a más de NEAR, a medio ritmo.
 import { Players, RunService, Workspace } from '@rbxts/services';
+import * as Foley from 'common/client/Foley';
 import type { RigKind } from 'common/shared/Rig';
 import { DrownedAnimation } from './DrownedAnimation';
 import { EcoAnimation } from './EcoAnimation';
@@ -75,6 +76,7 @@ function maybeAnimate(instance: Instance) {
 }
 
 export function startAnimator() {
+  Foley.prepare();
   Players.PlayerAdded.Connect(watchPlayer);
   for (const player of Players.GetPlayers()) {
     watchPlayer(player);

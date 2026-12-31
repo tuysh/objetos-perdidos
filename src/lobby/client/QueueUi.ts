@@ -7,6 +7,7 @@ import * as Sfx from 'common/shared/Sfx';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { type QueueState, Remotes } from 'lobby/shared/Remotes';
 import { Story } from 'lobby/shared/Story';
+import { RoomAudio } from './RoomAudio';
 
 const NOTICE_SECONDS = 4;
 const TICK_FROM_SECONDS = 5;
@@ -79,6 +80,7 @@ function playLobbyMusicForever() {
 }
 
 class QueueUi {
+  private readonly rooms = new RoomAudio();
   private readonly countdownCard: Frame;
   private readonly countdownLabel: TextLabel;
   private readonly noticeCard: Frame;
@@ -138,6 +140,7 @@ class QueueUi {
 
   // Suena al aparecer, y hace tic en los últimos 5 segundos.
   private showCountdown(state: QueueState) {
+    this.rooms.enter(state.max);
     const text = countdownText(state);
     if (text !== undefined && !this.countdownCard.Visible) {
       Sfx.play('ui.toast', { volume: 0.4 });

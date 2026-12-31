@@ -262,9 +262,9 @@ Los participantes pueden reunirse hasta el inicio de la persecución. A partir d
 
 ## Sonido
 
-El viento, la alarma, el ventilador, los pasos y las señales de interacción usan los recursos de efectos del proyecto. Los diálogos se leen en pantalla. El teléfono y el cierre usan un efecto de voz provisional.
+El [paisaje sonoro](paisaje-sonoro-decisiones.md) cambia en los nueve escenarios. Las pisadas siguen los contactos de la marcha. La alarma, las llaves y los intentos de arranque coinciden con sus gestos. La parada conserva el claxon y el acúfeno. En el mirador se atenúa el campo para que se oigan los apoyos de Vigilia. Los diálogos se leen en pantalla y el teléfono mantiene el efecto de voz provisional.
 
-[Music.ts](../src/game/shared/road/Music.ts) acepta los identificadores numéricos como cadenas, sin prefijo, por escenario. Las claves son `Room`, `Wake`, `Road`, `Rest`, `Crash`, `Bridge`, `Chase` y `Wall`. Al recibir las pistas, la experiencia necesita permiso de reproducción en Roblox. Las entradas vacías dejan oír solo el ambiente. [Audio.ts](../src/game/client/road/Audio.ts) hace los fundidos al cambiar de escenario.
+[Music.ts](../src/game/shared/road/Music.ts) acepta los identificadores numéricos como cadenas, sin prefijo, por escenario. Las claves son `Room`, `Wake`, `Road`, `Rest`, `Crash`, `Bridge`, `Chase`, `Wall` y `Hills`. Al recibir las pistas, la experiencia necesita permiso de reproducción en Roblox. Las entradas vacías dejan oír solo el ambiente. [Audio.ts](../src/game/client/road/Audio.ts) hace los fundidos al cambiar de escenario.
 
 ## La entrega del barco
 

@@ -2,7 +2,7 @@
 // de un cuadro a otro: el servidor solo mueve la raíz) y la fase del paso. Cada tipo de rig
 // (jugador, hijo, Eco, NPC, Ahogado) es una subclase con su propio `step`.
 import { Workspace } from '@rbxts/services';
-import * as Sfx from 'common/shared/Sfx';
+import { at, surface, type Floor } from './Footsteps';
 
 export const TAU = math.pi * 2;
 export const random = new Random();
@@ -20,53 +20,17 @@ export function angles(x: number, y: number, z: number): CFrame {
   return CFrame.Angles(x, y, z);
 }
 
-// Lo que suena al pisar depende de lo que se pisa (pasto del campo, madera, alfombra, azulejo).
-const TILE_MATERIALS = new Set([
-  'Marble',
-  'Granite',
-  'Slate',
-  'Concrete',
-  'Glass',
-  'Pebble',
-  'CeramicTiles',
-  'Ice',
-  'Metal',
-  'DiamondPlate',
-  'SmoothPlastic',
-  'Plastic',
-  'Neon',
-]);
 const groundRay = new RaycastParams();
 groundRay.FilterType = Enum.RaycastFilterType.Exclude;
 
-function footstepSound(hit: RaycastResult | undefined): string {
-  if (!hit) {
-    return 'step.grass';
-  }
-  const field = Workspace.FindFirstChild('Ground');
-  if (field && hit.Instance.IsDescendantOf(field)) {
-    return 'step.grass';
-  }
-  const material = hit.Material.Name;
-  if (material === 'Wood' || material === 'WoodPlanks' || material === 'Cardboard') {
-    return 'step.wood';
-  }
-  if (material === 'Fabric' || material === 'Carpet' || material === 'Leather') {
-    return 'step.fabric';
-  }
-  if (TILE_MATERIALS.has(material)) {
-    return 'step.tile';
-  }
-  return 'step.grass';
-}
-
-// El capítulo usa varias capas por superficie. Los otros recorridos conservan el sonido normal.
+// El capítulo distingue además los soportes de su recorrido.
 type StepPlayer = (
   root: BasePart,
   hit: RaycastResult | undefined,
-  base: string,
+  base: Floor,
   volume: number,
   isLocal: boolean,
+  speed: number,
 ) => void;
 let stepPlayer: StepPlayer | undefined;
 export function setStepPlayer(player?: StepPlayer) {
@@ -152,17 +116,12 @@ export abstract class RigAnimation {
   protected playFootstep(volume: number, localPlayer: boolean) {
     groundRay.FilterDescendantsInstances = [this.model];
     const hit = Workspace.Raycast(this.root.Position, new Vector3(0, -9, 0), groundRay);
-    const sound = footstepSound(hit);
+    const sound = surface(hit);
     if (stepPlayer) {
-      stepPlayer(this.root, hit, sound, volume, localPlayer);
+      stepPlayer(this.root, hit, sound, volume, localPlayer, horizontalSpeed(this.velocity));
       return;
     }
-    Sfx.at(this.root, sound, {
-      volume,
-      vary: 0.08,
-      minDistance: 6,
-      maxDistance: 50,
-    });
+    at(this.root, sound, volume, localPlayer ? 10 : 6, 50);
   }
 
   protected isGrounded(reach: number): boolean {

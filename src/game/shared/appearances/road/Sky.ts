@@ -69,7 +69,7 @@ export class Sky {
           Colors.paper,
         );
       }
-      block(this.plane, 'Fold', new CFrame(0, -0.27, 0), new Vector3(0.08, 0.58, 3), Colors.paperDim);
+      return block(this.plane, 'Fold', new CFrame(0, -0.27, 0), new Vector3(0.08, 0.58, 3), Colors.paperDim);
     }
   }
 

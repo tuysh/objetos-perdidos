@@ -145,20 +145,21 @@ Caja de música desafinada, pads lo-fi con la cinta que se estira (wow/flutter),
 
 ### Atlas
 
-Todo el audio sale de `tools/gen_audio.py` (solo la stdlib de Python + `ffmpeg`): los efectos en **7 atlas** y la música en un archivo por pieza (`mus_*`):
+El generador `tools/gen_audio.py` reúne los efectos en **ocho atlas** y guarda cada pieza de música en su propio archivo (`mus_*`).
 
 | Atlas      | Qué tiene                                                                                                                                                           |
 | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `interfaz` | clic, pasar el cursor, abrir/cerrar, pestaña, error, monedas, comprar, máquina de escribir, logro, **fragmento**, amanecer, atardecer, noche, muerte                |
 | `voces`    | balbuceo de cada personaje (Cartero, Oculista, Otros, Visitante, Eco), **llantos** (bebé, la Luna, sollozo) y **risas** (niño lejano, Eco, risa rota)               |
 | `mundo`    | pasos (pasto, madera, tela, azulejo), saltar, caer, cavar, sacar algo, recoger, mochila llena, minas, puertas, teléfono, alarma, interruptor, vela, venda, estática |
+| `paisaje`  | pasos de asfalto, hierba, grava, metal, baldosa, madera, tela y agua, reloj, sedán, aves, vegetación, papel, puente y escalera |
 | `criatura` | el hijo (gruñido, grito, respiración, llanto, risa, pasos, mandíbula, balbuceo) y el Ahogado                                                                        |
 | `ambiente` | dron, zumbido, alcantarilla, noche, día (sin ruido largo: el viento, la lluvia y la fogata son de la biblioteca de Roblox, ver `assets/audio/README.md`)            |
 | `lejanos`  | gente que tararea lejos (sin palabras)                                                                                                                              |
 | `musica`   | la caja de música del día y la nana del lobby (hechas aquí)                                                                                                         |
 | `mus_*`    | Gymnopédie en caja de música (hecha aquí desde la partitura), Gnossienne, Nocturno, cajita de música, vals de 1913, nana de 1915                                    |
 
-El generador escribe `src/common/shared/SoundAtlas.ts` con dónde empieza y termina cada sonido. Tú solo pegas los 13 IDs (el número basta) en `src/common/shared/Sounds.ts`. Todo se reproduce con `common/shared/Sfx` (`Sfx.play`, `Sfx.at`, `Sfx.loop`, `Sfx.make`, `Sfx.piece`). Mientras un atlas no tenga ID, sus sonidos no suenan (los ambientes de viento, lluvia y fuego vienen de la biblioteca de Roblox).
+El generador escribe las regiones en `SoundAtlas.ts` y `PaisajeAtlas.ts`. Los 13 IDs anteriores siguen en `src/common/shared/Sounds.ts`. El atlas `paisaje` se activa al cargar su ID adicional. Hasta entonces, las pisadas y las interacciones usan los recursos publicados. El cliente pide los sonidos por nombre a `common/shared/Sfx`. El viento, la lluvia y el fuego vienen de la biblioteca de Roblox. Consulta la [guía de audio](../assets/audio/README.md).
 
 ### Qué suena
 

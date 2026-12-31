@@ -201,7 +201,7 @@ src/
     server/      → ServerScriptService.Lobby      main.server.ts, Room (la casa), Boards (recorrido, récords y modificadores), Queue
     client/      → StarterPlayerScripts.Lobby     main.client.ts, QueueUi, ModsUi
 tools/           gen_audio.py (genera los sonidos y SoundAtlas.ts), check-imports.mjs (detector de ciclos de imports)
-assets/audio/    los 7 atlas de sonido y las 6 piezas de música (.ogg), listos para subir a Roblox
+assets/audio/    los 8 atlas de sonido y las 6 piezas de música (.ogg), listos para subir a Roblox
 docs/            diseño de juego (diseno-loop.md), lore (lore.md), dirección de arte (direccion-arte.md) y
                  arquitectura (arquitectura.md)
 ```
@@ -210,7 +210,7 @@ Cada place mapea su propia carpeta (`Game` o `Lobby`) en `ReplicatedStorage`, `S
 
 ### Audio
 
-Los dos lugares comparten siete atlas de efectos y seis archivos de música. Los 13 identificadores ya están configurados en [Sounds.ts](src/common/shared/Sounds.ts). La experiencia necesita permiso para reproducirlos. Consulta los [créditos y la guía de audio](assets/audio/README.md) antes de regenerarlos.
+Los dos lugares conservan los 13 identificadores de audio publicados. Para activar las 63 tomas nuevas, importa [paisaje.ogg](assets/audio/paisaje.ogg), da acceso a la experiencia, completa `paisaje` en [Sounds.ts](src/common/shared/Sounds.ts) y recompila. Mientras carga o si falta el ID se usan los efectos anteriores. Consulta la [guía de audio](assets/audio/README.md) y las [pruebas de escucha](docs/paisaje-sonoro-progreso.md).
 
 ### Guardado
 

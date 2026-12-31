@@ -1,4 +1,5 @@
 import { GuiService, Players, RunService, VRService, Workspace } from '@rbxts/services';
+import * as Foley from 'common/client/Foley';
 import * as Sfx from 'common/shared/Sfx';
 import { Fracture } from 'game/shared/appearances/road/Fracture';
 import { ROAD } from 'game/shared/Config';
@@ -73,6 +74,8 @@ export class Climb {
   private readonly fracture = new Fracture();
   private angle?: number;
   private step?: number;
+  private brokenAt?: number;
+  private grips = 0;
 
   start() {
     RunService.PreSimulation.Connect(() => {
@@ -111,7 +114,17 @@ export class Climb {
     const step =
       a?.phase === 'climb' && take ? math.floor((take.height - catchHeight) / ROAD.rung) : undefined;
     if (step !== undefined && this.step !== undefined && step !== this.step)
-      Sfx.play('step.wood', { volume: 0.14, speed: 0.86, vary: 0.16 });
+      Sfx.play(Foley.sound('foley.wood', 'step.wood'), { volume: 0.16, speed: 0.86, vary: 0.12 });
+    // Los apoyos de las manos solo se oyen cuando los acepta el servidor.
+    if (a && broke !== undefined && this.brokenAt !== broke && now - broke < ROAD.slip) {
+      Sfx.play(Foley.sound('foley.strain', 'door.open'), { volume: 0.34, speed: 1.22 });
+      if (Foley.ready()) Sfx.play('foley.knock', { volume: 0.23, speed: 0.72 });
+    }
+    if (a && a.grips > this.grips && this.brokenAt === broke && now - a.at < ROAD.slip) {
+      Sfx.play(Foley.sound('foley.wood', 'step.wood'), { volume: 0.19, speed: 1.23, vary: 0.08 });
+    }
+    this.brokenAt = broke;
+    this.grips = a?.grips ?? 0;
     this.step = step;
     return take;
   }
