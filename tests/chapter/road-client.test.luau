@@ -937,11 +937,16 @@ for _,d in {850,1150,1500,1900,2450} do
   render(.06)
   assert(game.Lighting.Brightness<day and mark.Position~=before)
   assert(world:FindFirstChild("MissingRoad"))
-  local missing
+  local missing,bank,cliff
   for _,v in world:GetChildren() do
-   if v.Name=="Asphalt" and math.abs(route.distance(v.CFrame.Position)-2105)<1 then missing=v end
+   if v:IsA("BasePart") and math.abs(route.distance(v.CFrame.Position)-2105)<1 then
+    if v.Name=="Asphalt" then missing=v end
+    if v.Name=="Verge" then bank=v end
+    if v.Name=="Cliff" then cliff=v end
+   end
   end
   assert(missing and missing.Transparency==1)
+  assert(bank.Transparency==1 and cliff.Transparency==1)
   local high=world.Barrier.CFrame.Position.Y
   test.services.GuiService.ReducedMotionEnabled=true
   elapsed(2.5)
@@ -980,6 +985,7 @@ for _,d in {850,1150,1500,1900,2450} do
   update("stumble")
   render()
   assert(not world:FindFirstChild("MissingRoad") and missing.Transparency==0)
+  assert(bank.Transparency==0 and cliff.Transparency==0)
   assert(world.Barrier.CFrame.Position.Y<high-5)
   for _,key in {keys.E,keys.ButtonX} do
    last=nil
@@ -1264,6 +1270,22 @@ do
  assert(not map:FindFirstChild("Anillos") and not map:FindFirstChild("Ciudad hundida"))
  at(320,151)
  assert(map:FindFirstChild("Anillos") and not map:FindFirstChild("Vigilia"))
+ assert(map.Anillos.Talud.Transparency==0 and not map.Anillos.Talud.CanCollide)
+ -- Las calles no admiten consultas físicas. Intersectar el rayo de cámara
+ -- con sus cajas orientadas, sin contar la tapa del pozo ni el fondo lejano.
+ local mouth=req(shared.appearances.road.Basin).mouth
+ local function hitsStreet(target)
+  local eye=camera.CFrame.Position
+  for _,p in map.Anillos:GetChildren() do
+   if p.Name~="Calle" or p.Transparency~=0 then continue end
+   local start=p.CFrame:PointToObjectSpace(eye)
+   local dir=p.CFrame:VectorToObjectSpace(target-eye)
+   local a,b=(-p.Size/2-start)/dir,(p.Size/2-start)/dir
+   local entry,exit=a:Min(b),a:Max(b)
+   if math.max(0,entry.X,entry.Y,entry.Z)<=math.min(exit.X,exit.Y,exit.Z) then return true end
+  end
+  return false
+ end
  msg.self.phase="overlook"
  msg.self.overlookAt=game.Workspace:GetServerTimeNow()
  camera.CFrame=r.CFrame.new(root.Position)
@@ -1275,6 +1297,7 @@ do
  local palm=map.Vigilia.Palma.CFrame
  render(7)
  assert(camera.CFrame.LookVector.X>.51 and camera.CFrame.LookVector.Y<-.45)
+ assert(hitsStreet(mouth+r.Vector3.new(90,-182,0)), "Cielo en la pared interior del pozo")
  assert(head.LocalTransparencyModifier==0 and map.Vigilia.Palma.CFrame~=palm)
  render(1.65)
  assert(camera.CFrame.Position.Y<hills.rim.Y-240 and head.LocalTransparencyModifier==1)
@@ -1283,6 +1306,7 @@ do
  render(5.92)
  assert(head.LocalTransparencyModifier==0 and camera.CFrame.Position.Y>hills.rim.Y+9)
  assert(camera.CFrame.LookVector.X>.55 and camera.CFrame.LookVector.Y<-.50)
+ assert(hitsStreet(mouth+r.Vector3.new(90,-182,0)), "Pozo abierto al regresar al mirador")
 end
 -- En la prueba del mirador solo el primer fotograma orienta la cámara hacia la ciudad.
 do

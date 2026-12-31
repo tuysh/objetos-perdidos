@@ -128,6 +128,9 @@ export class Detail {
         if (batch.path !== 'Grass' && batch.path !== 'Wall/Blades') {
           if (bank) this.bank.project();
           const mask = new Set(batch.hide.split(' '));
+          // También sin FBX, el relieve solo viste la superficie de las orillas.
+          mask.delete('Verge');
+          mask.delete('Cliff');
           const replace = (child: Instance) => {
             if (child.IsA('BasePart') && mask.has(child.Name) && !layer.replaced.has(child)) {
               if (layer.finish) {

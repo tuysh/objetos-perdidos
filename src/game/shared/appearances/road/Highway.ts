@@ -11,6 +11,9 @@ const stone = Color3.fromRGB(85, 80, 84);
 export const grass = Color3.fromRGB(99, 125, 56);
 const chalk = Color3.fromRGB(234, 230, 204);
 const metal = Color3.fromRGB(155, 168, 174);
+// Desde el pie del arcén hasta el extremo inferior del basalto de Blender.
+const CLIFF_TOP = -0.14;
+const CLIFF_BOTTOM = -414;
 
 function span(
   parent: Model,
@@ -87,6 +90,15 @@ function rails(parent: Model, cf: CFrame, length: number, x: number) {
   );
 }
 
+// La tangente del medio giro da el solape por unidad de ancho para que
+// dos rectángulos consecutivos se encuentren en la bisectriz exterior.
+function halfTurnTangent(i: number) {
+  if (i === 0 || i === axis.size() - 1) return 0;
+  const incoming = axis[i].p.sub(axis[i - 1].p).Unit;
+  const outgoing = axis[i + 1].p.sub(axis[i].p).Unit;
+  return outgoing.sub(incoming).Magnitude / outgoing.add(incoming).Magnitude;
+}
+
 function section(parent: Model, i: number) {
   const a = axis[i],
     b = axis[i + 1],
@@ -114,11 +126,14 @@ function section(parent: Model, i: number) {
       true,
       Enum.Material.Grass,
     );
+    // La roca sin colisión cierra las curvas bajo el césped. Retranquear
+    // cada lado 0.05 studs para que las caras de ambos no se superpongan.
+    const cliffOverlap = math.max(3, width * math.max(halfTurnTangent(i), halfTurnTangent(i + 1)));
     block(
       parent,
       'Cliff',
-      cf.mul(new CFrame(0, -48, 0)),
-      new Vector3(width - 1, 92, length + 3),
+      cf.mul(new CFrame(0, (CLIFF_TOP + CLIFF_BOTTOM) / 2, 0)),
+      new Vector3(width - 0.1, CLIFF_TOP - CLIFF_BOTTOM, length + cliffOverlap),
       stone,
       false,
       Enum.Material.Rock,

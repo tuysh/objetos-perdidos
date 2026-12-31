@@ -300,6 +300,29 @@ asphalt:release()
 assert(released==freed+1)
 local art=req(shared.appearances.road.World)
 local route=req(shared.road.Route)
+-- El FBX y el relieve local se estrechan antes del puente. Mirar hacia
+-- los dos extremos desde el tablero no debe dejar a la vista el cielo.
+local function checkBanks(bridge)
+ local function covered(name,point)
+  for _,part in bridge:GetChildren() do
+   if part.Name~=name or part.Transparency~=0 or part.LocalTransparencyModifier~=0 then continue end
+   local p=part.CFrame:PointToObjectSpace(point)
+   local half=part.Size/2
+   if math.abs(p.X)<=half.X and math.abs(p.Y)<=half.Y and math.abs(p.Z)<=half.Z then
+    assert(part.CanCollide==(name=="Verge"))
+    return true
+   end
+  end
+  return false
+ end
+ for _,d in {1449,1721} do
+  for _,side in {-1,1} do
+   local at=route.road(d)
+   assert(covered("Verge",at*route.point(20*side,0,-.2)), "Arcén invisible en "..d)
+   assert(covered("Cliff",at*route.point(15*side,0,-120)), "Risco abierto en "..d)
+  end
+ end
+end
 -- El recorrido y la prueba del cliente usan los FBX. Ejercitar aquí también el
 -- montaje completo de reserva en un lugar sin las plantillas de ServerStorage.
 local templates=game.ServerStorage.ChapterFBX
@@ -444,6 +467,7 @@ local samples={{0,world.Wake.Car},{490,world.Bench},{900,world.Rest.Phone},{1195
 for _,sample in samples do
  local d,target=table.unpack(sample)
  tick(job,false,d,route.road(d).Position,26)
+ if d==1490 then checkBanks(world.Bridge) end
  if d==0 then checkCopy(target,"Hood",target.Cofre) end
  if target:FindFirstChild("Asphalt") then
   assert(target.Asphalt.Transparency==0 and target.Asphalt.LocalTransparencyModifier==0)
@@ -648,6 +672,7 @@ for _,setting in {"Enabled","Disabled"} do
   assert(world.Rest.Tables.Mesa.LocalTransparencyModifier==0)
  end
  tick(detail,false,1490,route.road(1490).Position,16)
+ checkBanks(world.Bridge)
  assert(not world.First:FindFirstChild("Blender") and world.First.Asphalt.Transparency==0 and world.First.FBX.Pintura_001.Transparency==0)
  assert(world.Rest.Tables.Mesa.LocalTransparencyModifier==0)
  if setting=="Enabled" then
@@ -691,6 +716,7 @@ do
  blades:update(world,true,hills.rim)
  local city=pradera:FindFirstChild("Ciudad hundida")
  assert(city and countParts(city,"Blender")==9 and total-before>120000)
+ assert(city.Talud.Transparency==0 and not city.Talud.CanCollide and not city.Fondo.CanQuery)
  assert(not pradera:FindFirstChild("Anillos") and alive==baseline)
  blades:update(world,true,hills.highField)
  assert(not city.Parent)

@@ -133,7 +133,9 @@ export function pavement(root: Model, zones: ReturnType<typeof highway>) {
   const first = template('First', 3);
   const second = template('Second', 3);
   if (!road || !first || !second) return;
-  const pavementNames = new Set(['Axis', 'Edge', 'Verge', 'Shoulder', 'Cliff']);
+  // El arcén importado se estrecha al llegar al puente y el risco no tiene
+  // tapas en los extremos. Conservar debajo la hierba y la roca de Highway.
+  const pavementNames = new Set(['Axis', 'Edge', 'Shoulder']);
   const railNames = new Set(['Post', 'Guard', 'CatEye']);
   const { wake, path, crash, bridge, chase, wall } = zones;
   for (const zone of [wake, path, crash, bridge, chase, wall, zones.first, zones.second]) {

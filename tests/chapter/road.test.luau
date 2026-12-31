@@ -409,9 +409,21 @@ end
 assert(world.First.Asphalt.CanCollide and world.Second.Asphalt.CanCollide)
 -- Muestrear el exterior de cada giro sobre la bisectriz. Los soportes del
 -- arcén o la plataforma bajo el puente no deben ocultar grietas del asfalto.
-local sections={}
+local sections,cliffs,radii={},{},{}
 for _,p in world:GetDescendants() do
- if p.Name=="Asphalt" and p:IsA("Part") then table.insert(sections,p) end
+ if not p:IsA("Part") then continue end
+ if p.Name=="Asphalt" then table.insert(sections,p) end
+ if p.Name=="Cliff" and p.Transparency==0 then table.insert(cliffs,p) end
+ -- Identificar cada tramo por el doble de la distancia de su centro.
+ if p.Name=="Verge" then radii[math.round(2*route.distance(p.CFrame.Position))]=p.Size.X/2 end
+end
+local function covers(pieces,sample)
+ for _,piece in pieces do
+  local pos=piece.CFrame:PointToObjectSpace(sample)
+  local half=piece.Size/2
+  if math.abs(pos.X)<=half.X and math.abs(pos.Y)<=half.Y and math.abs(pos.Z)<=half.Z then return true end
+ end
+ return false
 end
 for i=2,#route.axis-1 do
  local node=route.axis[i]
@@ -419,18 +431,18 @@ for i=2,#route.axis-1 do
   local before=(node.p-route.axis[i-1].p).Unit
   local after=(route.axis[i+1].p-node.p).Unit
   local right=(before+after).Unit:Cross(r.Vector3.yAxis)
-  local radius=if node.d>=1452 and node.d<=1720 then 9.95 else 13.95
+  local deck=node.d>=1452 and node.d<=1720
+  local radius=if deck then 9.95 else 13.95
+  local center=node.p-point(0,0,.2)
   for _,side in {-1,1} do
-   local sample=node.p+right*(radius*side)
-   local covered=false
-   for _,piece in sections do
-    local localPos=piece.CFrame:PointToObjectSpace(sample)
-    if math.abs(localPos.X)<=piece.Size.X/2 and math.abs(localPos.Z)<=piece.Size.Z/2 then
-     covered=true
-     break
-    end
+   assert(covers(sections,center+right*(radius*side)),"Grieta en curva "..node.d.." lado "..side)
+   if not deck then
+    -- La roca debe cubrir la junta justo bajo el borde común de los arcenes.
+    local incoming=radii[math.round(route.axis[i-1].d+node.d)]
+    local outgoing=radii[math.round(node.d+route.axis[i+1].d)]
+    local edge=center+right*((math.min(incoming,outgoing)-.1)*side)
+    assert(covers(cliffs,edge),"Orilla abierta en curva "..node.d.." lado "..side)
    end
-   assert(covered,"Grieta en curva "..node.d.." lado "..side)
   end
  end
 end

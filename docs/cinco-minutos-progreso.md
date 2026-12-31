@@ -135,6 +135,14 @@ En la prueba con los permisos desactivados, comprobar `Loam.CloudShade`, las mat
 - [x] Se revisó en Cycles el montaje con avatar de referencia, la casa y los postes en 34, 48 y 91, el contraplano en 167 y 254, los tejados en 420 y 467, la boca en 502 y 557 y el regreso a la cornisa en 566, 656 y 700.
 - [ ] En Studio, probar `pradera` con accesorios y `mirador` con dos jugadores. Caminar hacia el borde, observar la llegada de una palma entre los tejados y comprobar el regreso del avatar al último plano. Comparar permisos de malla, teléfono vertical, movimiento reducido y visor.
 
+## Orillas de la carretera y del mirador
+
+- [x] Cerrar los huecos por los que se veía el cielo en Roblox.
+  - `Highway`, `Imported` y `Detail` conservan el césped y la roca bajo el relieve. La roca cubre la parte exterior de cada curva y los extremos del puente. Se mantienen las colisiones y los dos vanos del parpadeo.
+  - `Basin` prolonga la pradera hasta la ciudad y añade un fondo detrás de las mallas. En la versión simplificada, las calles se solapan hasta la base del pozo.
+  - `road`, `road-art` y `road-client` comprueban las juntas, los dos extremos del puente, la rotura de la carretera y dos ángulos de la cámara final. En 96 vistas reconstruidas de la ciudad con y sin mallas, en 16∶9, 4∶3 y 9∶16, el cielo quedó fuera del pozo.
+- [ ] En Play, mirar hacia ambos extremos desde el puente antes y después de cerrar los ojos. En `mirador`, comprobar el borde del prado en el contraplano y el interior del pozo al volver a la cornisa. Repetir en vertical y con los permisos de malla desactivados.
+
 ## Accesos de prueba en Studio
 
 - `tools/probar-final.luau` selecciona el inicio con Play detenido. [Instrucciones y valores](../README.md#capítulo-1--cinco-minutos-más).
