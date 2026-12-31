@@ -212,24 +212,21 @@ local function cloudField()
   assert(#parent:GetChildren()==0)
   field:update(0,eye,false)
   local banks=parent.Banks
-  local horn=banks.horn
-  local origin=horn.CFrame.Position
-  field:horn(0)
+  local sedan=banks.sedan
+  local origin=sedan.CFrame.Position
   field:update(2,eye,false)
-  assert(horn.CFrame.Y==origin.Y and horn.CFrame.X~=origin.X)
-  field:update(4.5,eye,false)
-  assert(math.abs(horn.CFrame.Y-origin.Y+24)<0.01)
+  assert(sedan.CFrame.Y==origin.Y and sedan.CFrame.X~=origin.X)
   field:update(6,eye,false)
-  assert(horn.CFrame.Y==origin.Y)
+  assert(sedan.CFrame.Y==origin.Y)
   -- El eje vertical no debe hacer girar la nube encima del ojo.
-  local center=horn.CFrame.Position
+  local center=sedan.CFrame.Position
   field:update(6,center+r.Vector3.new(0,31,0),false)
-  assert(not horn.Parent)
+  assert(not sedan.Parent)
   field:update(6,center+r.Vector3.new(0,0,180),false)
-  local fade=horn.SurfaceGui.ImageLabel.ImageTransparency
-  assert(horn.Parent==banks and fade>0.1 and fade<0.9)
+  local fade=sedan.SurfaceGui.ImageLabel.ImageTransparency
+  assert(sedan.Parent==banks and fade>0.1 and fade<0.9)
   field:update(6,center+r.Vector3.new(0,0,223),false)
-  assert(not horn.Parent)
+  assert(not sedan.Parent)
   local seen={}
   for d=0,2600,40 do
    local pos=route.road(d).Position+r.Vector3.new(0,5,0)
@@ -258,7 +255,7 @@ local function cloudField()
    end
   end
   assert(seen.tower and seen.ribbon and seen.sea and seen.shadow and seen.foam and seen.bank)
-  assert(horn.Parent==nil and seen.cirrus and seen.crosswind)
+  assert(sedan.Parent==nil and seen.cirrus and seen.crosswind)
   -- Desde la curva y el espejo hay mar inferior y vapor a ras de carretera.
   for _,eye in {route.point(38.306,170.94,44),route.point(-15.098,1096.73,5.63)} do
    field:update(25,eye,false)
@@ -290,11 +287,11 @@ local function cloudField()
   field:update(300,route.foot+r.Vector3.new(0,315,0),false)
   assert(banks:FindFirstChild("upper"))
   field:update(315,eye,false)
-  assert(banks.horn==horn and not banks:FindFirstChild("upper"))
+  assert(banks.sedan==sedan and not banks:FindFirstChild("upper"))
   field:update(316,nil,false)
   assert(#parent:GetChildren()==0)
   field:update(317,eye,false)
-  assert(parent.Banks.horn==horn)
+  assert(parent.Banks.sedan==sedan)
   assert(images==before+(if enabled then 1 else 0))
   local loop=req(shared.appearances.road.LoopMist).LoopMist.new(parent)
   if atlas then loop:useAtlas(atlas) end
@@ -311,7 +308,7 @@ local function cloudField()
   if atlas then page:release() end
  end
  mode="Enabled"
- print("Bancos del capítulo · viento, carretera, bocina, pared y ascenso.",most,"superficies como máximo en la muestra.")
+ print("Bancos del capítulo · viento, carretera, sedán, pared y ascenso.",most,"superficies como máximo en la muestra.")
 end
 cloudField()
 

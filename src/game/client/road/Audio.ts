@@ -93,12 +93,6 @@ export class Audio {
           Sfx.at(point(6, 28, 2), 'hammer', { speed: 0.52, volume: 0.35 });
         });
     }
-    if (id === 'horn') {
-      Sfx.play('beacon', { speed: 0.61, volume: 0.38 });
-      task.delay(3, () =>
-        Sfx.at(point(0, 24, -28), 'beacon', { speed: 0.51, volume: 0.51, minDistance: 25 }),
-      );
-    }
     if (id === 'ring')
       Sfx.at(point(-56, 878, 5), 'phone.ring', { looped: false, minDistance: 66, maxDistance: 140 });
     if (id === 'spring') Sfx.at(point(50, 455, 1), 'door.open', { speed: 1.66, minDistance: 18 });

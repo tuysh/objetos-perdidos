@@ -134,8 +134,10 @@ class Session {
     const pos = t.root.Position;
     if (op === 'close' || op === 'tap') {
       if ((s.phase !== 'walk' && s.phase !== 'keys') || t.closed) return;
+      const key = missing(pos, this.group);
+      if (op === 'tap' && key === 'Sun' && s.phase !== 'keys') return;
       t.next = os.clock() + 0.1;
-      const closed = { key: missing(pos, this.group), start: os.clock(), tap: op === 'tap' };
+      const closed = { key, start: os.clock(), tap: op === 'tap' };
       t.closed = closed;
       if (closed.tap)
         task.delay(ROAD.blink, () => {
@@ -169,10 +171,6 @@ class Session {
         break;
       case 'engine':
         return t.enterCar();
-      case 'horn':
-        s.horn = true;
-        t.send('horn');
-        break;
       case 'sit':
         if (!this.group.route) this.map.openRoute();
         this.group.route = true;

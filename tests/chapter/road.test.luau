@@ -219,6 +219,11 @@ end
 local driver=point(1,25,3)
 move(a,driver)
 move(b,driver)
+local previous=effects[a]
+send(a,"horn")
+send(a,"tap")
+step(1.3)
+assert(effects[a]==previous and not status[a].shared.restored.Sun)
 send(a,"engine")
 assert(status[a].self.phase=="car" and status[a].self.search and a.Character.PrimaryPart.Anchored)
 send(b,"engine")

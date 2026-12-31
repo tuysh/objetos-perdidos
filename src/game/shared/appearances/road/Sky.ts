@@ -26,7 +26,6 @@ export class Sky {
   private plane?: Model;
   private started = 0;
   private busAt = -100;
-  private hornAt?: number;
 
   constructor(layer: ScreenGui) {
     this.cut = new Redaction(layer);
@@ -63,7 +62,6 @@ export class Sky {
 
   installClouds(daylight: boolean, atlas?: Content) {
     this.field = new CloudField(this.group, atlas);
-    if (this.hornAt !== undefined) this.field.horn(this.hornAt);
     if (atlas) this.loop.useAtlas(atlas);
     if (daylight) return;
     const terrain = Workspace.FindFirstChildOfClass('Terrain');
@@ -85,10 +83,6 @@ export class Sky {
 
   event(id: string) {
     if (id === 'bus') this.busAt = os.clock();
-    if (id === 'horn') {
-      this.hornAt = os.clock();
-      this.field?.horn(this.hornAt);
-    }
     if (id === 'plane') {
       this.started = os.clock();
       this.plane = model(this.group, 'Airplane');

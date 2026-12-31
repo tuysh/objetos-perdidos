@@ -24,7 +24,6 @@ export type Effect =
   | 'fall'
   | 'caught'
   | 'alarm'
-  | 'horn'
   | 'bus'
   | 'plane'
   | 'ring'
@@ -60,7 +59,6 @@ export interface Personal {
   help: boolean;
   sprinting: boolean;
   chaseStart: number;
-  horn: boolean;
   answered: boolean;
   entered: boolean;
   carStart: number;
@@ -81,7 +79,6 @@ export function newPlayer(slot: number): Personal {
     help: false,
     sprinting: false,
     chaseStart: 0,
-    horn: false,
     answered: false,
     entered: false,
     carStart: 0,
@@ -143,8 +140,7 @@ export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
     return choices;
   }
   if (s.phase !== 'walk') return [];
-  if (!s.entered && !group.driver && besideDriver(pos)) return s.horn ? ['engine'] : ['engine', 'horn'];
-  if (!s.horn && near(point(6.5, 24, 3), 12)) return ['horn'];
+  if (!s.entered && !group.driver && besideDriver(pos)) return ['engine'];
   if (group.restored.Bench && near(shadows.Bench, 10)) return ['sit'];
   if (near(point(-56, 878, 5)) && !s.answered) return ['phone'];
   if (near(point(-5, 889, 4), 6)) return ['soda'];

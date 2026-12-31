@@ -4,7 +4,15 @@ import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { ROAD } from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
-import { canJoin, missing, options, type Message, type Intent, type Effect } from 'game/shared/road/Journey';
+import {
+  besideDriver,
+  canJoin,
+  missing,
+  options,
+  type Message,
+  type Intent,
+  type Effect,
+} from 'game/shared/road/Journey';
 import { actions, lines } from 'game/shared/story/Road';
 import { Eyelids } from './Eyelids';
 import type { Lens } from './Lens';
@@ -216,10 +224,14 @@ export class Controls {
     const ready = now >= this.blockUntil;
     const [first, second] = options(pos, s, message.shared);
     this.canRestore = !viewing && (s.phase === 'walk' || s.phase === 'keys');
-    const shadow = this.canRestore && missing(pos, message.shared) !== undefined;
+    // El parpadeo voluntario sigue disponible. Solo se pide recuperar las
+    // llaves cuando termina la búsqueda dentro del sedán.
+    const key = this.canRestore ? missing(pos, message.shared) : undefined;
+    const shadow = key !== undefined && (key !== 'Sun' || s.phase === 'keys');
     const touch = inputMode() === 'touch';
     this.canBlink = !intro && s.phase !== 'bed' && s.phase !== 'waking' && s.phase !== 'done';
-    const blinking = this.canBlink && (shadow || touch);
+    const atCar = s.phase === 'car' || s.phase === 'ignition' || (s.phase === 'walk' && besideDriver(pos));
+    const blinking = this.canBlink && (shadow || (touch && !atCar));
     this.bindings[0] = first ?? (this.lens.canObserve(s, pos) ? 'panorama' : undefined);
     this.bindings[1] = second;
     this.bindings[2] = blinking ? 'close' : undefined;

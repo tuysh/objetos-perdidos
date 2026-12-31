@@ -383,7 +383,22 @@ do
  assert(flex and peak>.06 and peak<.1 and hp.CameraOffset==r.Vector3.zero)
 end
 root.Position=route.point(1,25,3)
-render()
+local function visibleActions()
+ local texts={}
+ for _,obj in gui.FiveMinutes:GetChildren() do
+  if obj:IsA("TextButton") and obj.Visible then table.insert(texts,obj.Text) end
+ end
+ return texts
+end
+for _,mode in {"keyboard","touch","gamepad"} do
+ inputMode=mode
+ render()
+ local buttons=visibleActions()
+ assert(#buttons==1 and buttons[1]:find("Subirme al carro",1,true))
+end
+last=nil
+for _,code in {keys.R,keys.ButtonY,keys.C,keys.ButtonB} do press(code) end
+assert(last==nil)
 press(keys.E)
 assert(last=="engine")
 do
@@ -415,7 +430,9 @@ do
   frame()
  end
  drive("car",1)
+ inputMode="touch"
  drive("car",19)
+ assert(#visibleActions()==0)
  assert(camera.CameraType==r.Enum.CameraType.Scriptable)
  assert((visible("Right")-door.Parent["Manija.001"].CFrame.Position).Magnitude<.3)
  for _,f in {25,29,35,39,43} do
@@ -432,6 +449,9 @@ do
  drive("car",183)
  visible("Left")
  drive("keys",209)
+ local prompts=visibleActions()
+ assert(#prompts==2 and table.find(prompts,"Mantén los ojos cerrados") and table.find(prompts,"Un toque"))
+ inputMode="gamepad"
  assert(not camera:FindFirstChild("DriverRight") and not camera:FindFirstChild("DriverLeft"))
  assert(door.Transparency==1 and car.FBX.Cristal_001.LocalTransparencyModifier==0)
  assert((door.CFrame.Position-closed.Position).Magnitude<.01)
@@ -441,7 +461,9 @@ do
  msg.shared.restored.Sun=true
  local key=chapter.root.Sun.Llavero_001
  local hanging=key.CFrame.Position
+ inputMode="touch"
  drive("ignition",261)
+ assert(#visibleActions()==0)
  assert((visible("Right")-route.point(6.576,25.849,3.865)).Magnitude<.35)
  drive("ignition",299)
  assert((visible("Right")-car.Slot.CFrame.Position).Magnitude<.6)
@@ -476,6 +498,8 @@ do
  update()
  render()
  assert(not camera:FindFirstChild("DriverRight") and not camera:FindFirstChild("DriverLeft"))
+ assert(#visibleActions()==0)
+ inputMode="gamepad"
  assert(door.Transparency==1 and car.FBX.Cuerpo_001.LocalTransparencyModifier==0)
  assert((door.CFrame.Position-closed.Position).Magnitude<.01 and right.LocalTransparencyModifier==0)
 end
@@ -566,7 +590,7 @@ msg.self.phase="walk"
 update()
 render()
 assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
-for _,name in {"bus","ring","joint","splash","horn","motor","warning","caught","plane","stamp"} do
+for _,name in {"bus","ring","joint","splash","motor","warning","caught","plane","stamp"} do
  update(name)
  render(1)
 end

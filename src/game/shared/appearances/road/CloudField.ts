@@ -3,7 +3,7 @@ import { distance, point, road } from 'game/shared/road/Route';
 import { block, model } from './Parts';
 
 type Shape = keyof typeof tiles;
-type Band = Layer | 'shelf' | 'tower' | 'mist' | 'upper' | 'horn' | 'crosswind' | 'cirrus';
+type Band = Layer | 'shelf' | 'tower' | 'mist' | 'upper' | 'sedan' | 'crosswind' | 'cirrus';
 
 // Distancia útil en studs, opacidad y recorrido de la brisa (no está en el anexo).
 const bands = {
@@ -20,11 +20,8 @@ const bands = {
   upper: { range: 166, opacity: 0.9, wind: 7 },
   crosswind: { range: 490, opacity: 0.67, wind: 8 },
   cirrus: { range: 228, opacity: 0.55, wind: 78 },
-  horn: { range: 222, opacity: 0.95, wind: 4 },
+  sedan: { range: 222, opacity: 0.95, wind: 4 },
 };
-const HORN_DELAY = 3;
-const HORN_DURATION = 3;
-const HORN_DROP = 24;
 const WHITE = new Color3(1, 1, 1);
 const SHADE = Color3.fromRGB(197, 215, 241);
 const SOFT_EDGE = 0.29;
@@ -173,7 +170,6 @@ export class CloudField {
   private readonly clouds: Cloud[] = [];
   private readonly nearby: Cloud[] = [];
   private last?: Vector3;
-  private dipAt = -100;
 
   constructor(
     private readonly parent: Model,
@@ -212,7 +208,7 @@ export class CloudField {
       const center = road(d).Position;
       this.add('cirrus', d % 2 === 0 ? 'W1' : 'W4', center.add(new Vector3(0, 67 + (d % 25), 0)), 146, 64);
     }
-    this.add('horn', 'B3', point(-55, 22, -28), 90, 41);
+    this.add('sedan', 'B3', point(-55, 22, -28), 90, 41);
     for (const side of [-1, 1]) {
       this.add('mist', 'B6', point(-11 + side * 26, 2316, 3), 75, 49);
       this.add('mist', 'W2', point(-11 + side * 12, 2316 + side * 17, 5), 69, 16);
@@ -232,10 +228,6 @@ export class CloudField {
     const images = paint(part, shape, tint, this.atlas);
     const phase = this.clouds.size() * 2.4;
     this.clouds.push({ band, origin, phase, part, images, horizontal });
-  }
-
-  horn(now: number) {
-    this.dipAt = now + HORN_DELAY;
   }
 
   // Se retiran del mundo las superficies lejanas. Las mismas instancias sirven
@@ -260,7 +252,6 @@ export class CloudField {
     if (this.curtain.Parent !== mist) this.curtain.Parent = mist;
     if (!eye) return;
     this.select(eye);
-    const dip = HORN_DROP * math.sin(math.pi * math.clamp((now - this.dipAt) / HORN_DURATION, 0, 1));
     for (const cloud of this.nearby) {
       const { band, origin, part, phase, horizontal } = cloud;
       const { wind, range, opacity } = bands[band];
@@ -268,7 +259,7 @@ export class CloudField {
       const overhead = band === 'cirrus';
       const a = now * (low ? RIBBON_BREEZE : BREEZE) + phase;
       const drift = wind * math.sin(a);
-      const rise = band === 'horn' ? -dip : wind * 0.11 * math.sin(1.7 * a);
+      const rise = band === 'sedan' ? 0 : wind * 0.11 * math.sin(1.7 * a);
       // Mantener el centro de las hebras por encima del asfalto.
       const height = low ? math.max(part.Size.Y * 0.31, origin.Y + rise) : origin.Y + rise;
       const center = new Vector3(origin.X + drift, height, origin.Z + wind * 0.3 * math.cos(a));

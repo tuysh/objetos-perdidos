@@ -34,7 +34,6 @@ export const actions = {
   stand: 'Levantarme',
   curtains: 'Abrir las cortinas',
   engine: 'Subirme al carro',
-  horn: 'Claxon',
   sit: 'Sentarme',
   rise: 'Levantarme',
   phone: 'Contestar',
