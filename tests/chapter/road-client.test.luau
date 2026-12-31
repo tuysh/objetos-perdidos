@@ -114,8 +114,15 @@ r.implementMethod("RemoteEvent","FireServer",function(_,op)
  last=op
  if op=="ready" then msg.self.introAt=game.Workspace:GetServerTimeNow() update() end
 end)
-local frame
-r.implementMethod("RunService","BindToRenderStep",function(_,_,_,fn) frame=fn end)
+local restoreEyes, draw
+r.implementMethod("RunService","BindToRenderStep",function(_,name,_,fn)
+ if name=="RoadEyes" then restoreEyes=fn elseif name=="Road" then draw=fn end
+end)
+r.implementMethod("Workspace","Spherecast",function() return nil end)
+local function frame()
+ restoreEyes()
+ draw()
+end
 local function render(dt)
  task.wait(dt or .1)
  frame()
@@ -348,7 +355,7 @@ do
   task.wait(dt)
   test.services.RunService.PreSimulation:Fire(dt)
   frame()
-  peak=math.max(peak,hp.CameraOffset.Magnitude)
+  peak=math.max(peak,(camera.CFrame.Position-root.Position-r.Vector3.new(0,1.5,0)).Magnitude)
   flex=flex or knee.Transform.LookVector.Y<-.5
  end
  sfx.at=play

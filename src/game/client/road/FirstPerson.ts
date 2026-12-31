@@ -1,22 +1,94 @@
-import { GuiService, Players, VRService } from '@rbxts/services';
+import { GuiService, Players, RunService, VRService, Workspace } from '@rbxts/services';
 import { setPlayerGait } from 'common/client/animation/PlayerAnimation';
 import type { Phase } from 'game/shared/road/Journey';
+import { BodyView } from './BodyView';
 import { Walk } from './Walk';
 
-// Roblox sigue controlando la mirada con ratón, stick y pantalla táctil.
-// La marcha solo desplaza los ojos en el espacio local del avatar.
+// Márgenes del pecho, las paredes y la vertical en la cámara v2.
+const CHEST_CLEARANCE = 0.62;
+const EYE_RADIUS = 0.3;
+const LOOK_DOWN = 0.24;
+const START_FADE = math.sin(math.rad(55));
+const END_FADE = math.sin(math.rad(75));
+
+interface Adjustment {
+  camera: Camera;
+  original: CFrame;
+  focus: CFrame;
+  applied: CFrame;
+  appliedFocus: CFrame;
+}
+
 export class FirstPerson {
   private walk?: Walk;
   private subject?: Humanoid;
-  private neutral = Vector3.zero;
+  private adjusted?: Adjustment;
+  private readonly view = new BodyView();
+  private readonly walls = new RaycastParams();
 
   start() {
     Players.LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson;
-    setPlayerGait((root, isLocal) => {
-      const walk = new Walk(root);
+    setPlayerGait((root, isLocal, isR6) => {
+      const walk = new Walk(root, isR6);
       if (isLocal) this.walk = walk;
       return walk;
     });
+    this.walls.RespectCanCollide = true;
+    // El control de movimiento y la cámara de Roblox leen la mirada limpia.
+    RunService.BindToRenderStep('RoadEyes', Enum.RenderPriority.Input.Value - 1, () => this.restore());
+    Players.LocalPlayer.CharacterRemoving.Connect(() => {
+      this.restore();
+      this.view.update(undefined, false);
+      this.subject = undefined;
+      this.walls.FilterDescendantsInstances = [];
+      this.walk = undefined;
+    });
+  }
+
+  private restore() {
+    const prior = this.adjusted;
+    this.adjusted = undefined;
+    if (!prior) return;
+    const { camera } = prior;
+    if (camera.CFrame === prior.applied) camera.CFrame = prior.original;
+    if (camera.Focus === prior.appliedFocus) camera.Focus = prior.focus;
+  }
+
+  private frame(camera: Camera, root: BasePart, gait?: Walk) {
+    const original = camera.CFrame;
+    const down = math.clamp((-original.LookVector.Y - LOOK_DOWN) / (1 - LOOK_DOWN), 0, 1);
+    if (down === 0 && (!gait || gait.amount === 0)) return 0;
+    const right = original.RightVector;
+    const side = new Vector3(right.X, 0, right.Z).Unit;
+    const forward = Vector3.yAxis.Cross(side);
+    const offset = gait?.offset ?? Vector3.zero;
+    let shift = side.mul(offset.X).add(Vector3.yAxis.mul(offset.Y)).sub(forward.mul(offset.Z));
+    let chestFade = 0;
+    if (down > 0) {
+      const torso = root.Parent?.FindFirstChild('UpperTorso') ?? root.Parent?.FindFirstChild('Torso');
+      const depth = torso?.IsA('BasePart') ? torso.Size.Z : root.Size.Z;
+      const reach = (depth / 2 + CHEST_CLEARANCE) * down * down * (3 - 2 * down);
+      shift = shift.add(forward.mul(reach));
+      if (shift.Magnitude > 0) {
+        const hit = Workspace.Spherecast(original.Position, EYE_RADIUS, shift, this.walls);
+        if (hit) {
+          chestFade = math.clamp((shift.Magnitude - hit.Distance) / CHEST_CLEARANCE, 0, 1);
+          shift = shift.Unit.mul(hit.Distance);
+        }
+      }
+    }
+    // Cerca de la vertical se conserva la posición sin forzar el giro.
+    const scale = math.clamp((END_FADE - math.abs(original.LookVector.Y)) / (END_FADE - START_FADE), 0, 1);
+    let frame = original.add(shift);
+    if (gait && scale > 0) frame = frame.mul(CFrame.Angles(gait.pitch * scale, 0, gait.bank * scale));
+    if (frame !== original) {
+      const focus = camera.Focus;
+      // El foco debe acompañar a los ojos para que el avatar no gire hacia atrás.
+      camera.CFrame = frame;
+      camera.Focus = frame.mul(original.ToObjectSpace(focus));
+      this.adjusted = { camera, original, focus, applied: camera.CFrame, appliedFocus: camera.Focus };
+    }
+    return chestFade;
   }
 
   follow(camera: Camera, root: BasePart, phase: Phase, fixed: boolean) {
@@ -26,26 +98,24 @@ export class FirstPerson {
     }
     const body = root.Parent?.FindFirstChildOfClass('Humanoid');
     if (this.subject !== body) {
-      if (this.subject?.Parent) this.subject.CameraOffset = this.neutral;
       this.subject = body;
-      this.neutral = body?.CameraOffset ?? Vector3.zero;
+      this.walls.FilterDescendantsInstances = body?.Parent ? [body.Parent] : [];
     }
-    if (!body) return;
-    if (!fixed) {
+    if (body && !fixed) {
       if (camera.CameraSubject !== body) camera.CameraSubject = body;
       if (camera.CameraType !== Enum.CameraType.Custom) camera.CameraType = Enum.CameraType.Custom;
     }
-    const onFoot = phase === 'walk' || phase === 'room' || phase === 'run';
+    const onFoot = phase === 'walk' || phase === 'room' || phase === 'run' || phase === 'warning';
+    if (fixed || !onFoot || !body || body.Health <= 0 || body.Sit || VRService.VREnabled) {
+      this.view.update(fixed ? player.Character : undefined, fixed);
+      return;
+    }
     const moving =
-      !fixed &&
-      onFoot &&
+      phase !== 'warning' &&
       !root.Anchored &&
-      body.Health > 0 &&
-      !body.Sit &&
       body.FloorMaterial !== Enum.Material.Air &&
-      !GuiService.ReducedMotionEnabled &&
-      !VRService.VREnabled;
-    const target = moving && this.walk?.root === root ? this.neutral.add(this.walk.offset) : this.neutral;
-    if (body.CameraOffset !== target) body.CameraOffset = target;
+      !GuiService.ReducedMotionEnabled;
+    const gait = moving && this.walk?.root === root ? this.walk : undefined;
+    this.view.update(player.Character, false, this.frame(camera, root, gait));
   }
 }

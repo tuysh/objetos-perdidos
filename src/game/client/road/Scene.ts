@@ -1,6 +1,6 @@
 import { screenGui } from 'common/client/ui';
 import { Sunlight } from 'game/shared/appearances/road/Sunlight';
-import { Lighting, Players, TweenService, Workspace } from '@rbxts/services';
+import { Lighting, TweenService, Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
 import { Colors } from 'common/shared/Theme';
 import { Sky } from 'game/shared/appearances/road/Sky';
@@ -32,9 +32,6 @@ export class Scene {
   private panorama = false;
   private next = 0;
   readonly lens = new Lens();
-  private hiding?: Model;
-  private added?: RBXScriptConnection;
-  private readonly hidden = new Map<BasePart, number>();
   private boat?: { mark: Model; home: CFrame };
   private world?: Instance;
   private nextClack = 0;
@@ -121,28 +118,11 @@ export class Scene {
     }
   }
 
-  private hideLocal(avatar?: Model) {
-    if (avatar === this.hiding) return;
-    this.hiding = avatar;
-    this.added?.Disconnect();
-    for (const [part, alpha] of this.hidden) if (part.Parent) part.LocalTransparencyModifier = alpha;
-    this.hidden.clear();
-    if (!avatar) return;
-    const hide = (item: Instance) => {
-      if (!item.IsA('BasePart')) return;
-      this.hidden.set(item, item.LocalTransparencyModifier);
-      item.LocalTransparencyModifier = 1;
-    };
-    for (const part of avatar.GetDescendants()) hide(part);
-    this.added = avatar.DescendantAdded.Connect(hide);
-  }
-
   private view(s: Personal, root: BasePart, now: number) {
     const cam = Workspace.CurrentCamera;
     if (!cam) return;
     const fixed = this.lens.update(cam, s, root, now);
     this.firstPerson.follow(cam, root, s.phase, fixed);
-    this.hideLocal(fixed ? Players.LocalPlayer.Character : undefined);
   }
 
   private room(s: Personal, t: number) {

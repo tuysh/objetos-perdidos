@@ -63,6 +63,10 @@
   - `Traveler.ts` y `Journey.ts` controlan el inicio y la vuelta a pie. `Lens.ts`, `Awakening.ts`, `Eyelids.ts` y `AvatarArm.ts` reproducen la toma. `Imported.ts` conserva una tecla móvil sobre el FBX y `Audio.ts` sincroniza el clic.
   - Blender comprobó los dos tramos y la nueva toma. Las 511 muestras de cámara y 90 poses de brazo coinciden con la exportación. Lune comprobó el contacto, la retirada, las dos salidas del cuarto, los avatares R6 y R15 y el movimiento reducido.
   - Pasaron las 22 pruebas, la compilación de los dos lugares, los contratos y la revisión de ciclos. En Play se comprobaron el despertador, la copia del brazo, las opciones y la vuelta a pie junto al sedán con el cielo y las nubes activos. Los 324 módulos del capítulo coincidieron con la compilación después de detener Play. Queda revisar las mangas en distintos avatares, el sonido de la tecla y el rendimiento en móvil.
+- [x] Incorporar la cámara de `Cinco-minutos-camara-v2.rbxlx` al capítulo actual.
+  - `FirstPerson.ts`, `BodyView.ts`, `Walk.ts` y `PlayerAnimation.ts` reproducen la vista y los brazos de la versión recibida. `Scene.ts` delega la visibilidad en un único controlador. Se conservan el despertar de Blender, las nubes y la carrera a 26 studs por segundo.
+  - Las 22 pruebas, los contratos de ambos lugares y la comprobación de ciclos pasaron. Se midieron 22 apoyos al caminar y 38 al correr en diez segundos a 30, 60 y 120 FPS. Se comprobaron el foco, la pared, la ropa, el cambio de plano y la reaparición con Lune.
+  - Los cinco módulos coincidieron con la compilación en Studio. En Play con R15 se comprobó la mano del despertador, la vista de los pies al bajar la mirada y la marcha junto al sedán. Queda la prueba en dispositivos móviles y con R6 en Studio.
 - [ ] Comprobar la experiencia con varios clientes reales, escuchar los efectos y perfilar el rendimiento en móvil.
 - [ ] Conectar los identificadores de la nueva música cuando estén disponibles.
 
@@ -95,7 +99,7 @@ Consulta [las decisiones](cinco-minutos-decisiones.md). Con [Lunarc](../README.m
 
 ### Recorrido para validar en Studio
 
-Avanzar con el ratón quieto, caminar de lado, retroceder y detenerse contra una pared. Comprobar el ritmo de las pisadas y que el horizonte se mantiene horizontal. Al levantarse de la banca o volver de **Mirar la casa**, probar la rueda del ratón y el gesto de zoom. La cámara debe seguir en primera persona. Repetir con movimiento reducido y confirmar que solo cambia la oscilación. Comprobar que la luz cambia gradualmente al cruzar el puente y que los escalones y la hierba se ven nítidos al salir de la nube.
+Avanzar con el ratón quieto, caminar de lado, retroceder y detenerse contra una pared. Comprobar el ritmo de las pisadas y que el horizonte se inclina con los apoyos y vuelve al centro al parar. Mirar hacia los pies junto al auto y comprobar que se ven las piernas sin atravesar la carrocería. Al levantarse de la banca o volver de **Mirar la casa**, probar la rueda del ratón y el gesto de zoom. La cámara debe seguir en primera persona. Repetir con movimiento reducido y confirmar que solo cambia la oscilación. Comprobar que la luz cambia gradualmente al cruzar el puente y que los escalones y la hierba se ven nítidos al salir de la nube.
 
 En edición comprobar `ServerStorage.ChapterFBX`. En Play buscar `Room0.FBX`, `Wake.Car.FBX` y `RoadFBX` en `Workspace.CincoMinutos`. En el cliente comprobar `Lighting.La mañana suspendida`, `Rest.Tables.Lunarc_Table` al acercarse y cuatro piezas `Blender` en `Wall.Bank` tras la nube. Verificar la luz de la ventana, el reloj y la radio. Al acercarse a la cabina deben aparecer los pliegues del toldo. Girar el espejo dos veces y buscar una franja amarilla en la curva. Retroceder y volver para comprobar que las piezas cambian de detalle sin perder las colisiones.
 

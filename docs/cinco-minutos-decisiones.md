@@ -8,7 +8,9 @@ La cámara es personal y en primera persona. El vestíbulo y el juego cargan la 
 
 ## Primera persona y fotografía
 
-[FirstPerson](../src/game/client/road/FirstPerson.ts) mantiene la cámara ligada al avatar local. Al reaparecer recupera la primera persona y la altura propia del personaje. [Lens](../src/game/client/road/Lens.ts) coordina la toma de Despertar y los planos del contacto del auto, la banca y el prado. La marcha deja intactos la orientación y el campo de visión. El ajuste de movimiento reducido de Roblox y la realidad virtual desactivan el balanceo sin silenciar las pisadas.
+[FirstPerson](../src/game/client/road/FirstPerson.ts) mantiene la cámara ligada al avatar local. Al reaparecer recupera la primera persona y la altura propia del personaje. [Lens](../src/game/client/road/Lens.ts) coordina la toma de Despertar y los planos del contacto del auto, la banca y el prado. La marcha conserva el campo de visión. El cabeceo y la inclinación se aplican a la cámara y a su foco después del control de Roblox. Antes de leer el siguiente movimiento se recupera la mirada original. El ajuste de movimiento reducido de Roblox y la realidad virtual desactivan el balanceo sin silenciar las pisadas.
+
+[BodyView](../src/game/client/road/BodyView.ts) muestra las extremidades y la ropa del avatar local al caminar. Oculta la cabeza y los adornos que cruzarían la mirada. Al mirar hacia los pies, los ojos se adelantan según el grosor del torso. Una esfera de 0,3 studs de radio limita el avance contra las paredes y el pecho se desvanece si falta espacio. En las tomas fijas se oculta el avatar completo para que solo se vea el brazo animado cuando corresponde.
 
 [Walk](../src/game/client/road/Walk.ts) mide cuánto avanzó cada avatar sobre el suelo. Una vuelta del ciclo cubre dos apoyos. La animación de piernas, rodillas y brazos de R15, la de caderas y hombros de R6, el sonido de la superficie y el desplazamiento local de los ojos siguen ese ciclo. Se descartan los saltos de posición entre puntos de control. El servidor mantiene la marcha a 10 studs por segundo. Durante la persecución permite correr a 26. Solo el destino del capítulo instala esta marcha en `PlayerAnimation`.
 
@@ -24,7 +26,7 @@ La cámara es personal y en primera persona. El vestíbulo y el juego cargan la 
 
 Solo se mantiene el grupo local del tramo correspondiente. Los efectos se retiran al salir y quedan fuera de colisiones y consultas. La cantidad de grano, el brillo y la extensión de las sombras quedan **a confirmar en móvil**.
 
-**A confirmar en dispositivos reales.** La cadencia de 2,2 y 3,8 apoyos por segundo, la altura del balanceo de 0,047 y 0,145 studs, el margen de 50 ms entre muestras, la flexión de las articulaciones y la respuesta al soltar el mando son ajustes de animación. Los tonos de cada tramo, la transición de 1,85 segundos, la intensidad de los brillos, la suavidad del fondo y la opacidad de los bordes son decisiones de fotografía. Conviene revisar estos valores con pantallas de distintos tamaños y niveles de calidad gráfica.
+**A confirmar en dispositivos reales.** La cadencia de 2,2 y 3,8 apoyos por segundo, la amplitud vertical base de 0,047 y 0,089 studs, el margen de 50 ms entre muestras, la flexión de las articulaciones y la respuesta al soltar el mando son ajustes de animación. Los tonos de cada tramo, la transición de 1,85 segundos, la intensidad de los brillos, la suavidad del fondo y la opacidad de los bordes son decisiones de fotografía. Conviene revisar estos valores con pantallas de distintos tamaños y niveles de calidad gráfica.
 
 ### Muestras de movimiento y distancia de la niebla
 
@@ -44,7 +46,7 @@ Cuando la posición del avatar llega con menos frecuencia que el dibujo en panta
 
 El botón **Correr** se ofrece desde el aviso y se puede pulsar una vez por intento, incluso después de arrancar. Se acepta E o Mayús izquierda, X en mando y un toque en pantalla. Hay que dirigir al personaje. La captura y la llegada devuelven el control a la marcha. Tras dos fallos sigue disponible **Más distancia**.
 
-**A confirmar con jugadores.** Para que la sombra alcance a quien se distraiga, se prueban 27 studs por segundo y 61 de ventaja. A 26 studs por segundo, atravesar 600 lleva unos 23 segundos. Una ruta directa deja algo más de un segundo de margen para esquivar los obstáculos. La ayuda añade 45 studs. Estos valores y el balanceo de carrera de 0,119 studs a los lados y 0,081 hacia delante son ajustes del capítulo.
+**A confirmar con jugadores.** Para que la sombra alcance a quien se distraiga, se prueban 27 studs por segundo y 61 de ventaja. A 26 studs por segundo, atravesar 600 lleva unos 23 segundos. Una ruta directa deja algo más de un segundo de margen para esquivar los obstáculos. La ayuda añade 45 studs. La cámara v2 combina el impulso de los brazos con una inclinación lateral limitada a 4 grados. El giro de los hombros sigue al cambio de dirección.
 
 [Redaction](../src/game/shared/appearances/road/Redaction.ts) proyecta la posición del perseguidor sobre la imagen. La censura tiene 30 bandas con una copia desfasada a diez cuadros por segundo. Al mirar al frente quedan la sombra quebrada, los bordes de la imagen y el latido. El movimiento reducido y la realidad virtual suprimen los cortes laterales y estabilizan las bandas. Las pisadas de la criatura se acercan según la distancia que calcula el servidor.
 

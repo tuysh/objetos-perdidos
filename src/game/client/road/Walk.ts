@@ -8,7 +8,24 @@ const RUN_STEP = ROAD.run / ROAD.runCadence;
 const MIN_SPEED = 0.12;
 const SAMPLE_GAP = 0.05;
 const RESPONSE = 12;
-const CAMERA = { side: 0.063, rise: 0.047, runRise: 0.145, runSide: 0.119, depth: 0.014, runDepth: 0.081 };
+const CAMERA = {
+  side: 0.063,
+  rise: 0.047,
+  runRise: 0.089,
+  depth: 0.014,
+  walkPitch: math.rad(0.65),
+  runPitch: math.rad(1.95),
+  walkBank: math.rad(0.95),
+  runBank: math.rad(2.65),
+  maxBank: math.rad(4),
+};
+const TURN_LIMIT = math.rad(24);
+
+// Dos ritmos que no se repiten con cada par de pasos. El mismo esfuerzo
+// empuja el brazo y carga el apoyo sin generar ruido aleatorio por cuadro.
+function effort(phase: number) {
+  return 0.64 * math.sin(phase * 0.73) + 0.36 * math.sin(phase * 1.37 + 1.1);
+}
 
 // Un ciclo por cada dos apoyos, compartido por piernas, sonido y ojos.
 // La fase se conserva al parar. Empujar una pared no hace avanzar el paso.
@@ -16,6 +33,10 @@ export class Walk implements Gait {
   phase = 0;
   amount = 0;
   offset = Vector3.zero;
+  pitch = 0;
+  bank = 0;
+  private turn = 0;
+  private facing: Vector3;
   private last: Vector3;
   private elapsed = 0;
   private viewPhase = 0;
@@ -25,7 +46,11 @@ export class Walk implements Gait {
   private across = 0;
   private running = 0;
 
-  constructor(readonly root: BasePart) {
+  constructor(
+    readonly root: BasePart,
+    private readonly isR6: boolean,
+  ) {
+    this.facing = root.CFrame.LookVector;
     this.last = root.Position;
   }
 
@@ -33,6 +58,8 @@ export class Walk implements Gait {
     const position = this.root.Position;
     const delta = position.sub(this.last);
     this.last = position;
+    const heading = this.root.CFrame.VectorToObjectSpace(this.facing);
+    this.facing = this.root.CFrame.LookVector;
     const flat = new Vector3(delta.X, 0, delta.Z);
     const distance = flat.Magnitude;
     // El render puede repetir la misma posición entre dos actualizaciones
@@ -40,6 +67,7 @@ export class Walk implements Gait {
     this.elapsed += dt;
     // Un traslado de punto de control o una caída no son una zancada.
     if (!movingAllowed || dt <= 0 || delta.Magnitude > 0.6 + 2 * ROAD.run * this.elapsed) {
+      this.turn = 0;
       this.amount = 0;
       this.running = 0;
       this.elapsed = 0;
@@ -47,6 +75,9 @@ export class Walk implements Gait {
       this.viewPhase = this.phase;
       this.viewRate = 0;
     } else {
+      // Los hombros tardan un instante en seguir la mirada al girar.
+      const yaw = math.atan2(-heading.X, -heading.Z);
+      this.turn = math.clamp(this.turn + yaw, -TURN_LIMIT, TURN_LIMIT) * math.exp(-8 * dt);
       const interval = this.elapsed;
       const moved = distance > MIN_SPEED * dt;
       if (moved || this.elapsed >= SAMPLE_GAP) {
@@ -72,7 +103,31 @@ export class Walk implements Gait {
       this.amount = approach(this.amount, math.sqrt(pace), RESPONSE, dt);
       if (this.amount < 0.002) this.amount = 0;
     }
+    this.eyes();
     return this.pose();
+  }
+
+  private eyes() {
+    const p = this.viewPhase;
+    const run = this.running;
+    const drive = (0.14 + 0.86 * run) * effort(p);
+    const load = math.cos(2 * p - 0.32 - 0.14 * drive);
+    const rise = CAMERA.rise + (CAMERA.runRise - CAMERA.rise) * run + 0.018 * drive;
+    const side = (CAMERA.side + 0.023 * run) * math.cos(p) + 0.029 * drive;
+    const depth = CAMERA.depth + run * 0.025;
+    this.offset = new Vector3(
+      side - this.across * 0.024 + this.turn * 0.06,
+      rise * load,
+      this.forward * depth * math.sin(2 * p) - 0.018 * drive,
+    ).mul(this.amount);
+    // La cabeza cede al apoyar y rebota al despegar.
+    const pitch = CAMERA.walkPitch + (CAMERA.runPitch - CAMERA.walkPitch) * run;
+    const nod = math.cos(2 * p - 0.57 - 0.22 * drive);
+    const rebound = 0.16 * math.sin(4 * p - 0.6);
+    this.pitch = this.amount * pitch * (nod + rebound + 0.28 * drive - 0.32 * run);
+    const bank = CAMERA.walkBank + (CAMERA.runBank - CAMERA.walkBank) * run;
+    const tilt = bank * (math.sin(p - 0.42) + 0.42 * drive - 0.52 * this.across + this.turn);
+    this.bank = this.amount * math.clamp(tilt, -CAMERA.maxBank, CAMERA.maxBank);
   }
 
   private pose(): Pose {
@@ -88,18 +143,16 @@ export class Walk implements Gait {
     const kneeR = 0.1 * weight + math.max(0, -lift);
     const swing = reach * this.forward * (0.55 + 0.22 * run);
     const lateral = reach * this.across * (0.46 + 0.11 * run);
-    const arm = reach * this.forward * (0.33 + 0.32 * run);
-    const bend = 0.2 + weight * (0.17 + 0.63 * run);
-    const viewRise = math.cos(2 * this.viewPhase - 0.32) * weight;
-    this.offset = new Vector3(
-      (CAMERA.side + (CAMERA.runSide - CAMERA.side) * run) * math.cos(this.viewPhase) * weight -
-        weight * this.across * 0.024,
-      viewRise * (CAMERA.rise + (CAMERA.runRise - CAMERA.rise) * run),
-      (CAMERA.depth + (CAMERA.runDepth - CAMERA.depth) * run) *
-        this.forward *
-        weight *
-        math.sin(2 * this.viewPhase),
-    );
+    // Los brazos siguen las muestras interpoladas de los ojos. En R6
+    // sube más el hombro porque el brazo no se dobla por el codo.
+    const drive = run * effort(this.viewPhase);
+    const pump = math.sin(this.viewPhase + 0.12 * run) * weight * this.forward;
+    const reachUp = this.isR6 ? 0.68 : 0.48;
+    const arm = pump * (0.33 + reachUp * run + 0.09 * drive);
+    const raise = weight * run * (this.isR6 ? 0.46 : 0.25);
+    const bend = 0.2 + weight * (0.17 + 0.84 * run + 0.07 * drive);
+    const flex = 0.1 * pump + 0.23 * run * weight * this.forward * math.sin(this.viewPhase - 0.32);
+    const open = 0.07 + 0.2 * lateral;
     return {
       hipL: swing + 0.42 * kneeL,
       hipR: -swing + 0.42 * kneeR,
@@ -107,17 +160,17 @@ export class Walk implements Gait {
       sideR: -lateral,
       kneeL: -kneeL,
       kneeR: -kneeR,
-      armL: -arm,
-      armR: arm,
-      rollL: -0.07 - 0.2 * lateral,
-      rollR: 0.07 + 0.2 * lateral,
-      elbowL: bend - 0.3 * arm,
-      elbowR: bend + 0.3 * arm,
+      armL: raise - arm,
+      armR: raise + arm,
+      rollL: -open - run * (0.06 + 0.16 * pump),
+      rollR: open + run * (0.06 - 0.16 * pump),
+      elbowL: bend - flex,
+      elbowR: bend + flex,
       bob: rise * (0.073 + 0.043 * run),
       lean: -weight * this.forward * (0.055 + 0.16 * run),
       waist: 0,
       nod: rise * 0.024,
-      twist: swing * 0.18,
+      twist: -swing * (0.18 + 0.16 * run) - this.turn,
       sway: -transfer * 0.031 - this.across * weight * 0.068,
       lookAround: 0,
     };

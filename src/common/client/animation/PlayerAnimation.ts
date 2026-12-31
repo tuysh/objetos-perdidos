@@ -43,7 +43,7 @@ export interface Gait {
   step(dt: number, movingAllowed: boolean): Pose;
 }
 
-type GaitFactory = (root: BasePart, localPlayer: boolean) => Gait;
+type GaitFactory = (root: BasePart, localPlayer: boolean, isR6: boolean) => Gait;
 let createGait: GaitFactory | undefined;
 export function setPlayerGait(factory: GaitFactory) {
   createGait = factory;
@@ -91,7 +91,7 @@ export class PlayerAnimation extends RigAnimation {
   protected step(dt: number, now: number) {
     const isDead = this.humanoid.Health <= 0;
     // El Animator puede arrancar antes de que el servidor comunique el destino.
-    this.gait ??= createGait?.(this.root, this.isLocalPlayer);
+    this.gait ??= createGait?.(this.root, this.isLocalPlayer, this.isR6);
     const isGrounded =
       this.gait && this.isLocalPlayer
         ? this.root.Anchored || this.humanoid.FloorMaterial !== Enum.Material.Air
