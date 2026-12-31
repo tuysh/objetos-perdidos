@@ -22,7 +22,6 @@ export function panel(
     'Frame',
     {
       Name: 'Panel',
-      Size: UDim2.fromScale(0.92, 0.86),
       Position: UDim2.fromScale(0.5, 0.5),
       AnchorPoint: new Vector2(0.5, 0.5),
       BackgroundColor3: Colors.paper,
@@ -38,7 +37,7 @@ export function panel(
 
   addTitleBar(frame, title);
   const body = addScrollingBody(frame);
-  fitToScreen(frame);
+  fitToScreen(frame, new Vector2(0.92, 0.86));
   registerModal(frame, options);
   return { frame, body };
 }

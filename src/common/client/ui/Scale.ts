@@ -1,8 +1,17 @@
-// Escala de la interfaz: todo sube ×1.25 en consola y se achica en pantallas chicas.
-import { TweenService, Workspace } from '@rbxts/services';
+// Escala común. Las ventanas conservan el margen de la zona segura aunque su contenido
+// crezca en consola o se reduzca para una pantalla pequeña.
+import { GuiService, TweenService, VRService, Workspace } from '@rbxts/services';
 import { isTenFoot } from '../Input';
 
-const fitted = new Set<UIScale>();
+// Límite de reducción de los controles de una ventana (no está en el anexo).
+const MIN_PANEL_SCALE = 0.88;
+
+interface Fit {
+  frame: GuiObject;
+  available?: Vector2;
+  animation?: Tween;
+}
+const fitted = new Map<UIScale, Fit>();
 
 export function screenScale(): number {
   const viewport = Workspace.CurrentCamera?.ViewportSize ?? new Vector2(1280, 720);
@@ -10,34 +19,54 @@ export function screenScale(): number {
   return isTenFoot() ? math.max(scale, 1.25) : scale;
 }
 
-// Escala `frame` (desde su AnchorPoint) con el tamaño de la pantalla. Devuelve su UIScale ("Fit").
-export function fitToScreen(frame: GuiObject): UIScale {
+export function reducedMotion(): boolean {
+  return GuiService.ReducedMotionEnabled || VRService.VREnabled;
+}
+
+function resize(scale: UIScale, fit: Fit, target: number) {
+  fit.animation?.Cancel();
+  fit.animation = undefined;
+  if (fit.available) {
+    // El porcentaje ya se mide en la ventana. Compensar el UIScale del contenido una sola vez.
+    target = math.max(target, MIN_PANEL_SCALE);
+    fit.frame.Size = UDim2.fromScale(fit.available.X / target, fit.available.Y / target);
+  }
+  scale.Scale = target;
+}
+
+// `available` solo para paneles de tamaño relativo con un máximo en unidades de diseño.
+export function fitToScreen(frame: GuiObject, available?: Vector2): UIScale {
   const scale = new Instance('UIScale');
   scale.Name = 'Fit';
-  scale.Scale = screenScale();
+  const fit: Fit = { frame, available };
+  resize(scale, fit, screenScale());
   scale.Parent = frame;
-  fitted.add(scale);
-  scale.Destroying.Connect(() => fitted.delete(scale));
+  fitted.set(scale, fit);
+  scale.Destroying.Connect(() => {
+    fit.animation?.Cancel();
+    fitted.delete(scale);
+  });
   return scale;
 }
 
-// Al aparecer: el cuadro sale un poco más chico (`startFraction` de su tamaño) y crece rebotando.
-// Solo funciona en cuadros que pasaron por fitToScreen.
 export function popIn(frame: GuiObject, startFraction = 0.9, seconds = 0.2) {
-  const fit = frame.FindFirstChild('Fit');
-  if (!fit?.IsA('UIScale')) {
-    return;
-  }
-  const target = screenScale();
-  fit.Scale = target * startFraction;
+  const scale = frame.FindFirstChild('Fit');
+  if (!scale?.IsA('UIScale')) return;
+  const fit = fitted.get(scale);
+  if (!fit) return;
+  resize(scale, fit, screenScale());
+  if (reducedMotion()) return;
+  const target = scale.Scale;
+  scale.Scale = target * startFraction;
   const bounce = new TweenInfo(seconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out);
-  TweenService.Create(fit, bounce, { Scale: target }).Play();
+  fit.animation = TweenService.Create(scale, bounce, { Scale: target });
+  fit.animation.Play();
 }
 
 function refit() {
-  const scale = screenScale();
-  for (const uiScale of fitted) {
-    uiScale.Scale = scale;
+  const target = screenScale();
+  for (const [scale, fit] of fitted) {
+    resize(scale, fit, target);
   }
 }
 

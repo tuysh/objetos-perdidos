@@ -35,3 +35,7 @@ A confirmar, si Roblox acepta la solicitud y pasan 30 segundos sin salida ni not
 ## Navegación con mando
 
 Solo el panel superior puede elegir un botón. Si se actualizan los datos de una ventana cubierta, la selección se restaura por nombre al volver. Al cambiar a ratón o pantalla táctil se descarta el marco de selección del mando. La prueba de rendimiento cuenta búsquedas en el árbol de interfaz. No mide FPS de un dispositivo.
+
+## Ventanas y fuentes
+
+A confirmar, las ventanas conservan el 92 por ciento de ancho y el 86 de alto hasta el límite de cada panel. La reducción de sus controles se detiene en 0,88. Se conserva la escala habitual para las tarjetas sueltas. Las aperturas esperan hasta tres segundos desde el comienzo de la precarga de fuentes. Si la descarga tarda más, Roblox sigue usando su fuente de respaldo mientras termina.

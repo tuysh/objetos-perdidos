@@ -32,7 +32,8 @@ camera.FieldOfView = 75
 game.Workspace.CurrentCamera = camera
 local keys = r.Enum.KeyCode
 local actions = {}
-test.services.GuiService = { GetPropertyChangedSignal = rt.signal }
+test.services.GuiService = { GetPropertyChangedSignal = rt.signal, ReducedMotionEnabled = false }
+test.services.VRService = { VREnabled = false }
 test.services.GamepadService = { GetPropertyChangedSignal = rt.signal }
 test.services.ContextActionService = {
 	BindActionAtPriority = function(_, key, fn)

@@ -37,6 +37,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Mantener el foco del mando en la ventana superior sin recorrer la interfaz en reposo.
   - `Modals` recuerda el botón de atrás por su nombre, evita filas ocultas y limpia la entrada al cerrar, cambiar de dispositivo o perder el foco. La cruceta distingue lectura y navegación sin ordenar todas las filas.
   - `modals.test.luau` contó 180 búsquedas de descendientes en 180 cuadros sin entrada antes y cero después. Pasaron las selecciones aplazadas en orden inverso, billete, álbum, cliente del capítulo, tipos, compilación y ciclos.
+- [x] Conservar los márgenes de la ventana en móvil y consola.
+  - `Scale` compensa la escala de los controles al medir el panel y cancela la animación si cambia la cámara. `Elements` respeta movimiento reducido y VR. `Fonts` limita la espera inicial de la precarga.
+  - `interface.test.luau` cubre la doble reducción que se veía en 320 píxeles, nueve tamaños, un cambio de cámara, ambas preferencias y una precarga sin respuesta. Pasaron álbum, billete, mando, cliente del capítulo, tipos, compilación y ciclos.
 
 ## Pendiente en Roblox
 

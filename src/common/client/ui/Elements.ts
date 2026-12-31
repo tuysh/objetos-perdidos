@@ -6,6 +6,7 @@ import { Players, TweenService } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
 import { Colors, Fonts, TextSizes, textColorOn } from 'common/shared/Theme';
 import { glyphFor, InputModeChanged, rumble } from '../Input';
+import { reducedMotion } from './Scale';
 
 export type Props<T extends keyof CreatableInstances> = Partial<
   WritableInstanceProperties<CreatableInstances[T]>
@@ -296,6 +297,10 @@ make('UIStroke', { Color: Colors.rose, Thickness: 3 }, SELECTION_FRAME);
 let lastHoverSound = 0;
 
 function pressTo(scale: UIScale, value: number) {
+  if (reducedMotion()) {
+    scale.Scale = 1;
+    return;
+  }
   TweenService.Create(scale, new TweenInfo(0.09, Enum.EasingStyle.Quad), { Scale: value }).Play();
 }
 

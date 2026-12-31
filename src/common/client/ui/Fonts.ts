@@ -4,6 +4,9 @@
 import { ContentProvider } from '@rbxts/services';
 import { Fonts } from 'common/shared/Theme';
 
+// Una fuente sin respuesta no debe bloquear el billete ni un aviso urgente (no está en el anexo).
+const FONT_WAIT_LIMIT = 3;
+const deadline = os.clock() + FONT_WAIT_LIMIT;
 let loaded = false;
 
 task.spawn(() => {
@@ -16,11 +19,12 @@ task.spawn(() => {
   }
   pcall(() => ContentProvider.PreloadAsync(samples));
   loaded = true;
+  for (const sample of samples) sample.Destroy();
 });
 
 // Espera (solo la primera vez) a que las fuentes del tema estén cargadas.
 export function waitForFonts() {
-  while (!loaded) {
+  while (!loaded && os.clock() < deadline) {
     task.wait(0.05);
   }
 }
