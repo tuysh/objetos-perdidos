@@ -2,6 +2,8 @@
 local r = require("@lune/roblox")
 local rt = require("../support/chapter-runtime")("game")
 local game = rt.game
+rt.test.services.GuiService={ReducedMotionEnabled=false}
+rt.test.services.VRService={VREnabled=false}
 local track = rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.DriverPose)
 local hands = rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.DriverHands)
 local cf = r.CFrame
@@ -135,6 +137,29 @@ local function check(classic, scale)
  -- La cámara avanza con las manos. La palma que sostiene el cuerpo
  -- conserva el mismo peldaño durante el primer medio ciclo.
  local climb=rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.Climb)
+ -- Proyectar los apoyos sobre la pantalla real. El doble de WorldToViewportPoint
+ -- de la prueba de interfaz devuelve siempre el centro.
+ local lens=climb.Climb.new()
+ local a={height=204.6,at=0,phase="climb",grips=0}
+ camera.FieldOfView=75
+ for _,size in {r.Vector2.new(1372,489),r.Vector2.new(1280,720),r.Vector2.new(720,1280)} do
+  camera.ViewportSize=size
+  for i=0,48 do
+   local sample=climb.sampleClimb(a,i/72)
+   lens:view(camera,sample)
+   local targets=climb.climbHands(sample)
+   view:update(camera,avatar,targets)
+   contact("Left",targets.left,1)
+   contact("Right",targets.right,1)
+   for _,goal in {targets.left,targets.right} do
+    local at=camera.CFrame:PointToObjectSpace(goal.Position)
+    local half=-at.Z*math.tan(math.rad(camera.FieldOfView/2))
+    assert(math.abs(at.Y)<half*.95 and math.abs(at.X)<half*size.X/size.Y*.95,"Mano fuera de cuadro")
+   end
+  end
+  lens:view(camera,nil)
+ end
+ view:release()
  local function hold(phase,at,atHeight,count)
   local a={height=atHeight,at=0,phase=phase,grips=count or 0,brokenAt=0}
   local take=climb.sampleClimb(a,at)

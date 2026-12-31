@@ -645,6 +645,18 @@ end
 local field=world.ElOtroLado
 assert(#field.Relieve:GetChildren()==4*(#h2.east-1)*(#h2.north-1))
 assert(not world.Wall.Meadow.CanCollide)
+-- El respaldo oscuro del muro no debe atravesar la pendiente entre las vallas.
+do
+ local back=world.Wall.Wall
+ local depth=(h2.lip.Z-back.CFrame.Z+back.Size.Z/2)/h2.metre
+ local top=back.CFrame.Y+back.Size.Y/2
+ for ix=-4,4 do
+  for step=0,8 do
+   local surface=h2.hill(ix*h2.fence/4,depth*step/8)
+   assert(top<surface.Y and top>surface.Y-.7,"El respaldo debe quedar dentro del césped de la cima")
+  end
+ end
+end
 for _,p in world.Wall.House:GetDescendants() do
  if p:IsA("BasePart") then assert(not p.CanCollide and not p.CanQuery) end
 end

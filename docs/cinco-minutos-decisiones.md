@@ -160,6 +160,10 @@ Al pasar de la huida al prado, la raíz se detiene durante 4,2 segundos. La cám
 | 153 a 201 | Vuelve a apoyar un pie | El servidor reanuda el ascenso y conserva el segundo descanso. |
 | 202 a 382 | Apoya las manos en el borde, pasa la rodilla, respira y levanta la vista | La raíz sigue la pista de Blender hasta la explanada. El jugador recupera la cámara y la marcha al terminar. |
 
+**Manos en primera persona.** `Scene` pasa la misma muestra de Blender a la cámara y a `FirstPerson`. `DriverHands` dibuja los brazos del avatar local y `BodyView` oculta los originales de cada lado que pudo copiar. Los peldaños siguen siendo la referencia del agarre, incluso al pausar. Al mirar hacia la rotura, las manos pueden quedar por encima de la vista. Si se cae el personaje o se usa realidad virtual, se ven las extremidades reales. Los demás jugadores conservan la pose del esqueleto.
+
+**A confirmar en Studio.** El encuadre deja 0,78 studs más entre los ojos y los peldaños, con hasta 0,7 adicionales en vertical. Entre los fotogramas 202 y 222 la izquierda sale del peldaño inferior y los dos antebrazos salvan el último listón. Los ajustes locales de muñeca y codo en `Climb.ts` se probaron con proporciones R6 y R15. Conviene revisar los paquetes de avatar con manos grandes y ropa en capas. El respaldo oscuro del muro acaba 0,6 studs debajo de la cima para quedar dentro de las losas de 0,7 studs de la pradera.
+
 **A confirmar con jugadores.** Se prueban 3,6 studs por segundo para alcanzar un peldaño en cada tercio de segundo. Tras 0,8 segundos de rotura se piden ocho pulsaciones en seis segundos. El servidor comprueba el lado y un intervalo mínimo de 0,12 segundos. Si se agota el tiempo, la caída dura 0,65 segundos y el intento se retoma desde el primer descanso. El impulso tras salvarse dura 1,35 segundos y la salida cansada dura cinco. Los tiempos están en `ROAD`.
 
 Para regenerar las pistas, ejecutar `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-ascent.py`. Añadir `-- --check` para comparar la fuente con las dos exportaciones sin escribir archivos.

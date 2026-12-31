@@ -1,6 +1,7 @@
 import { TweenService } from '@rbxts/services';
 import * as LP from 'common/shared/LowPoly';
 import { Colors } from 'common/shared/Theme';
+import { ROAD } from 'game/shared/Config';
 import { paper } from 'game/shared/road/Paper';
 import { shadows, type Shadow } from 'game/shared/road/Journey';
 import { foot, point, road, roomOffset } from 'game/shared/road/Route';
@@ -13,6 +14,10 @@ const ink = Color3.fromRGB(36, 28, 45);
 const gold = Color3.fromRGB(255, 184, 44);
 const enamel = Color3.fromRGB(240, 232, 217);
 const moss = Color3.fromRGB(101, 139, 43);
+// Detrás de la cara vertical, la pradera ya desciende entre las vallas.
+// Encajar el respaldo dentro de los 0,7 studs de suelo sin asomar (no está en el anexo).
+const WALL_BOTTOM = -60.06;
+const WALL_TOP = ROAD.height - 0.6;
 // Recorrido del sello en studs y segundos (no está en el anexo).
 const STAMP = { clearance: 0.76, carry: 0.34, strike: 0.12, lift: 0.16, returnTime: 0.42 };
 
@@ -68,8 +73,8 @@ function buildWall(parent: Model) {
   block(
     parent,
     'Wall',
-    new CFrame(point(foot.X, 2528.25, 194.94)),
-    new Vector3(1800, 510, 8),
+    new CFrame(point(foot.X, 2528.25, (WALL_TOP + WALL_BOTTOM) / 2)),
+    new Vector3(1800, WALL_TOP - WALL_BOTTOM, 8),
     Color3.fromRGB(53, 83, 34),
     true,
     Enum.Material.Grass,

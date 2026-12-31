@@ -152,6 +152,13 @@ En la prueba con los permisos desactivados, comprobar `Loam.CloudShade`, las mat
   - Pasaron la compilación, los tipos, el análisis de 793 módulos sin ciclos, las 25 pruebas de Lune y los contratos de ambos lugares. En Blender 4.3.2 se comprobaron las pistas del despertar, el sedán, la parada y la persecución. Se revisaron en Cycles los encuadres de la habitación, la carretera y el giro. También pasó el recorrido de `blender-capitulo.py -- --pasos`.
   - Falta Play en Studio. Seguir la tabla de abajo con R6 y R15, en móvil y con dos jugadores. Comprobar especialmente la lectura del reloj, el apoyo en el suelo, el giro con latencia, el sonido del sello y el control en el primer paso de la carrera. Los efectos reutilizan los audios existentes.
 
+## Manos en la escalera y unión del muro con la pradera
+
+- En `Climb.ts`, `Scene.ts` y `FirstPerson.ts` los brazos locales siguen los apoyos de la animación a la vez que la cámara. Se conserva el balanceo y se retiran las copias al caer o pasar a la reacción de cuerpo entero.
+- En `World.ts` se bajó la cara superior de `Wall/Wall` sin desplazar la base, los peldaños ni las vallas. En el tramo entre las cercas el respaldo sobresalía hasta 0,096 studs. Ahora el césped lo cubre por al menos 0,443 studs en las muestras.
+- `road-driver` comprueba el encuadre de las dos manos con R6 y R15 en tres formatos. `road-client` comprueba la pausa, la rotura, la caída, el paso sobre el último peldaño y la retirada de los brazos. `road` comprueba el apoyo y la separación del muro. Se compararon los 382 fotogramas de `Ascenso.blend` con las pistas y se revisaron en Cycles reconstrucciones de la cámara y las piezas del lugar compilado.
+- Pendiente en Roblox Studio. Con `tools/probar-final.luau` elegir `escalera` para ver un ciclo completo o `rotura` para empezar desde el primer descanso. Comprobar las mangas del avatar, el agarre durante la pausa, la vista al recuperar el aliento entre las cercas y la transición a cuerpo entero.
+
 ## Cómo retomar
 
 Consulta [las decisiones](cinco-minutos-decisiones.md). Con [Lunarc](../README.md#instalar-en-linux) instalado, ejecuta `npm ci` y `npm test`. Para repetir las siete pruebas del recorrido usa `lunarc test --filter road`. La escena se monta durante Play y aparece como `Workspace.CincoMinutos`.

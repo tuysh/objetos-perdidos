@@ -155,11 +155,21 @@ export class Scene {
     this.passenger.update(this.world, shared, crossing);
     const take = this.world ? this.driver.update(this.world, shared) : undefined;
     const climbing = this.world ? this.climb.update(this.world, shared) : undefined;
-    const led = this.climb.view(cam, climbing);
+    this.climb.view(cam, climbing);
     this.act(s.phase === 'doubt' || s.phase === 'overlook' ? s : undefined);
     const fixed = this.lens.update(cam, s, root, crossing) || take !== undefined;
     this.driver.view(cam, root, take);
-    this.firstPerson.follow(cam, root, s.phase, fixed, take, crossing?.frame, gesture, led, this.lens.full);
+    this.firstPerson.follow(
+      cam,
+      root,
+      s.phase,
+      fixed,
+      take,
+      crossing?.frame,
+      gesture,
+      climbing,
+      this.lens.full,
+    );
   }
 
   private room(s: Personal, t: number) {

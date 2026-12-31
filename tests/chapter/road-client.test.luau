@@ -1121,7 +1121,12 @@ do
  update()
  render(.08)
  local first=camera.CFrame
+ local right=camera.DriverRight.RightHand
+ local initial=right.CFrame
+ assert(right.Color==hand.Color and right.LocalTransparencyModifier==0)
+ assert(camera.DriverLeft.LeftHand.LocalTransparencyModifier==0 and hand.LocalTransparencyModifier==1)
  render(.18)
+ assert((initial.Position-right.CFrame.Position).Magnitude>.1)
  assert(camera.CameraType==r.Enum.CameraType.Scriptable and camera.CFrame.Y>first.Y)
  assert(math.abs(first.RightVector.Y-camera.CFrame.RightVector.Y)>.01)
  test.services.GuiService.ReducedMotionEnabled=true
@@ -1134,13 +1139,15 @@ do
  camera.CFrame=r.CFrame.Angles(0,math.pi,0)
  render()
  local stopped=camera.CFrame
+ local grip=right.CFrame
  assert(stopped.LookVector.Z<0 and camera.CameraType==r.Enum.CameraType.Scriptable)
  render(.5)
- assert(stopped==camera.CFrame)
+ assert(stopped==camera.CFrame and right.CFrame==grip)
  r.implementMethod("Camera","GetRenderCFrame",function() return r.CFrame.Angles(0,math.pi,0) end)
  test.services.VRService.VREnabled=true
  render()
  assert(gui.FiveMinutes.Visor.Visible and gui.FiveMinutes.Visor.BackgroundTransparency==0)
+ assert(not camera:FindFirstChild("DriverRight") and hand.LocalTransparencyModifier==0)
  test.services.VRService.VREnabled=false
  a.phase="hang"
  a.brokenAt=game.Workspace:GetServerTimeNow()
@@ -1153,6 +1160,9 @@ do
  assert(ladder["Larguero.006"].Transparency==1 and #ladder.Astillas:GetChildren()==52)
  assert(camera.CFrame.LookVector.Y<-.85)
  render(.5)
+ local palm=camera.DriverLeft.LeftHand.CFrame
+ local rung=ladder["Peldaño.175"].CFrame
+ assert(math.abs(palm.Y-rung.Y)<.35 and palm.Z>rung.Z and palm.Z-rung.Z<.45)
  local left
  for _,button in gui.FiveMinutes:GetChildren() do
   if button:IsA("TextButton") and button.Visible and button.Text=="Izquierda" then left=button end
@@ -1169,6 +1179,13 @@ do
  assert(last=="right")
  render(1)
  assert(not ladder:FindFirstChild("Astillas") and ladder["Peldaño.174"].Transparency==1)
+ a.phase="drop"
+ msg.self.phase="drop"
+ update()
+ render(.05)
+ assert(not camera:FindFirstChild("DriverLeft") and hand.LocalTransparencyModifier==0)
+ a.phase="hang"
+ msg.self.phase="hang"
  msg.self.cp=8
  root.Position=route.foot+r.Vector3.new(0,224,0)
  update()
@@ -1184,7 +1201,13 @@ do
  a.at=game.Workspace:GetServerTimeNow()
  msg.self.phase="crest"
  update()
- render(.4)
+ render(.28)
+ local lastRung=ladder["Peldaño.374"].CFrame.Y
+ for _,part in {camera.DriverLeft.LeftLowerArm,camera.DriverRight.RightLowerArm} do
+  assert(part.CFrame.Y-part.Size.Z/2>lastRung,"La manga atraviesa el último peldaño")
+ end
+ render(.12)
+ assert(camera.DriverLeft.LeftHand.LocalTransparencyModifier==0 and camera.DriverRight.RightHand.LocalTransparencyModifier==0)
  assert(not gui.FiveMinutes.Agarre.Visible)
  render(2.15)
  assert(camera.CFrame.LookVector.Y<-.8 and camera.CFrame.LookVector.Z<0)
@@ -1196,6 +1219,7 @@ do
  update()
  render()
  assert(ladder["Peldaño.174"].Transparency==0 and camera.FieldOfView==75)
+ assert(not camera:FindFirstChild("DriverLeft") and not camera:FindFirstChild("DriverRight"))
 end
 do
  local hills=req(shared.road.Hills)

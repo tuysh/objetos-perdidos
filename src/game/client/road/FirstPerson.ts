@@ -5,6 +5,7 @@ import type { Phase } from 'game/shared/road/Journey';
 import { viewpoint, type Gesture } from './ChaseMotion';
 import { distance } from 'game/shared/road/Route';
 import { BodyView } from './BodyView';
+import { climbHands, type ClimbTake } from './Climb';
 import { DriverHands } from './DriverHands';
 import type { Take } from './DriverPose';
 import { Walk } from './Walk';
@@ -134,7 +135,7 @@ export class FirstPerson {
     take?: Take,
     frame?: number,
     gesture?: Gesture,
-    led = false,
+    climbing?: ClimbTake,
     full = false,
   ) {
     const player = Players.LocalPlayer;
@@ -146,13 +147,17 @@ export class FirstPerson {
       this.subject = body;
       this.walls.FilterDescendantsInstances = body?.Parent ? [body.Parent] : [];
     }
-    if (led || full) this.hands.release();
     if (full) {
+      this.hands.release();
       this.view.update(player.Character, true, 0, undefined, true);
       return;
     }
-    if (led) {
-      this.view.update(player.Character, false, 0.8);
+    if (climbing) {
+      // La cámara se actualiza después de la física. Usar su misma muestra
+      // de Blender para que el brazo local no quede un paso atrás.
+      const targets = VRService.VREnabled ? undefined : climbHands(climbing);
+      const arms = this.hands.update(camera, player.Character, targets);
+      this.view.update(player.Character, false, 1, arms);
       return;
     }
     if (body && !fixed) {

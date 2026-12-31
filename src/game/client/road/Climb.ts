@@ -10,6 +10,16 @@ import { ascent } from './baked/Ascent';
 import { DriverPose } from './DriverPose';
 
 const frames: number[][] = [];
+// Encuadre y apoyos en primera persona, en studs y radianes (no está en el anexo).
+const EYE_CLEARANCE = 0.78;
+const PORTRAIT_CLEARANCE = 0.7;
+const ELBOW_WIDTH = 1.48;
+const ELBOW_OFFSET = new Vector3(0, 0.18, 0.12);
+const GRIP_OFFSET = new Vector3(0, 0.2, 0.15);
+const GRIP_ANGLE = 0.8;
+const RUNG_CLEARANCE = new Vector3(0, 0.5, 0.34);
+const LEFT_REACH = new Vector3(0, 0.55, 1.72);
+const ELBOW_HEIGHT = ROAD.height + 0.43;
 
 function frameAt(a: Ascent, height: number, now: number) {
   if (a.phase === 'drop') return 56;
@@ -54,6 +64,8 @@ export function sampleClimb(a: Ascent, now: number) {
   const finish = a.phase === 'crest' ? smooth(((now - a.at) / ROAD.crest - 0.78) / 0.22) : 0;
   return {
     finish,
+    // Entre los fotogramas 202 y 222 las palmas pasan del listón al borde.
+    brace: a.phase === 'crest' ? smooth((f - 201) / 20) : 0,
     falling: a.phase === 'drop',
     eyes,
     origin,
@@ -68,6 +80,36 @@ export function sampleClimb(a: Ascent, now: number) {
   };
 }
 export type ClimbTake = ReturnType<typeof sampleClimb>;
+
+// El apoyo permanece en el mundo aunque se mueva la cabeza. En el último
+// tramo se abren las muñecas y los codos pasan por encima de las manos.
+export function climbHands(take: ClimbTake) {
+  if (take.falling) return;
+  const grip = 1 - take.brace;
+  const offset = new CFrame(GRIP_OFFSET.mul(grip)).mul(CFrame.Angles(GRIP_ANGLE * grip, 0, 0));
+  let left = take.left.palm.mul(offset);
+  let right = take.right.palm.mul(offset);
+  let elbow = take.origin.add(ELBOW_OFFSET);
+  if (take.brace > 0) {
+    // La izquierda parte un peldaño más abajo. Despejar el último listón
+    // antes de extender las mangas y volver al apoyo exacto de Blender.
+    const arc = 4 * take.brace * grip;
+    const lift = RUNG_CLEARANCE.mul(arc);
+    left = left.add(lift).add(LEFT_REACH.mul(arc * grip));
+    right = right.add(lift);
+    const rise = math.max(0, ELBOW_HEIGHT - elbow.Y) * smooth(take.brace * 2);
+    elbow = elbow.add(Vector3.yAxis.mul(rise));
+  }
+  const spread = Vector3.xAxis.mul(ELBOW_WIDTH);
+  return {
+    left,
+    right,
+    leftElbow: elbow.sub(spread),
+    rightElbow: elbow.add(spread),
+    leftWeight: 1 - take.finish,
+    rightWeight: 1 - take.finish,
+  };
+}
 
 export class Climb {
   private readonly actors = new Map<string, { pose: DriverPose; take: ClimbTake }>();
@@ -136,20 +178,23 @@ export class Climb {
         cam.CameraType = Enum.CameraType.Custom;
         this.angle = undefined;
       }
-      return false;
+      return;
     }
     this.angle ??= cam.FieldOfView;
     cam.CameraType = Enum.CameraType.Scriptable;
     const aspect = cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y);
     const wide = math.clamp(80 + (1.25 - aspect) * 43, 80, 112);
     if (!VRService.VREnabled) cam.FieldOfView = wide + (this.angle - wide) * take.finish;
-    cam.CFrame =
+    const eyes =
       GuiService.ReducedMotionEnabled || VRService.VREnabled
         ? new CFrame(take.origin.add(point(0, 0.25, 1.55))).mul(
             CFrame.Angles(0.275 - 0.33 * take.finish, 0, 0),
           )
         : take.eyes;
+    // Separarse de los peldaños en el eje del muro conserva el balanceo de la cabeza.
+    const narrow = math.clamp((1 - aspect) * 2, 0, 1);
+    const back = (EYE_CLEARANCE + PORTRAIT_CLEARANCE * narrow) * (1 - take.finish);
+    cam.CFrame = VRService.VREnabled ? eyes : eyes.add(Vector3.zAxis.mul(back));
     cam.Focus = cam.CFrame.mul(new CFrame(0, 0, -3));
-    return true;
   }
 }
