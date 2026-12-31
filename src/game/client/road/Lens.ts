@@ -27,7 +27,6 @@ export class Lens {
   private freeAngle?: number;
   private phase?: Phase;
   private insert?: Insert;
-  private motor = false;
   private readonly curve = road(2480).Position;
   private requested = false;
 
@@ -45,10 +44,6 @@ export class Lens {
     return this.insert?.shot === framing.wall;
   }
 
-  ignition() {
-    this.motor = true;
-  }
-
   private choose(cam: Camera, s: Personal, pos: Vector3, now: number) {
     if (s.phase !== 'walk') this.insert = undefined;
     if (this.requested) {
@@ -58,22 +53,11 @@ export class Lens {
         this.insert = { shot: framing.wall, start: now, anchor: pos, previous: cam.CFrame };
       }
     }
-    if (this.motor) {
-      this.motor = false;
-      if (s.phase === 'walk' && pos.sub(framing.ignition.origin).Magnitude < 15) {
-        this.insert = {
-          shot: framing.ignition,
-          start: now,
-          anchor: pos,
-          previous: this.insert?.previous ?? cam.CFrame,
-        };
-      }
-    }
     if (this.insert) {
       const { anchor, shot, start } = this.insert;
       const delta = pos.sub(anchor);
       const moved = delta.X ** 2 + delta.Z ** 2 > 0.5;
-      const duration = shot === framing.wall ? 6 : 1.45;
+      const duration = 6;
       if (!moved && now - start < duration) return shot;
     }
     if (s.phase === 'bench') return framing.bench;

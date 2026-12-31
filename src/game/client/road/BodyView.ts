@@ -1,6 +1,10 @@
 // Roblox oculta el avatar en primera persona. Tras actualizar la cámara,
 // recuperamos las extremidades y la ropa sin que el pelo tape la vista.
-type Region = 'head' | 'chest' | 'body';
+type Region = 'head' | 'chest' | 'body' | 'left' | 'right';
+export interface ArmView {
+  leftWeight: number;
+  rightWeight: number;
+}
 type Piece = BasePart | Decal;
 const TOPS = new Set<Enum.AccessoryType>([
   Enum.AccessoryType.TShirt,
@@ -18,6 +22,11 @@ const BOTTOMS = new Set<Enum.AccessoryType>([
 
 function region(part: BasePart, avatar: Model): Region {
   if (part.Parent === avatar) {
+    const name = part.Name;
+    if (name === 'Left Arm' || name === 'LeftUpperArm' || name === 'LeftLowerArm' || name === 'LeftHand')
+      return 'left';
+    if (name === 'Right Arm' || name === 'RightUpperArm' || name === 'RightLowerArm' || name === 'RightHand')
+      return 'right';
     if (part.Name === 'Head') return 'head';
     if (part.Name === 'Torso' || part.Name === 'UpperTorso') return 'chest';
     return 'body';
@@ -31,13 +40,16 @@ function region(part: BasePart, avatar: Model): Region {
 export class BodyView {
   private avatar?: Model;
   private fixed = false;
+  private arms?: ArmView;
   private chestFade = 0;
   private added?: RBXScriptConnection;
   private removing?: RBXScriptConnection;
   private readonly pieces = new Map<Piece, { original: number; region: Region }>();
 
   private apply(item: Piece, area: Region) {
-    const alpha = this.fixed || area === 'head' ? 1 : area === 'chest' ? this.chestFade : 0;
+    let alpha = this.fixed || area === 'head' ? 1 : area === 'chest' ? this.chestFade : 0;
+    if (this.arms && area === 'left') alpha = 1 - this.arms.leftWeight;
+    if (this.arms && area === 'right') alpha = 1 - this.arms.rightWeight;
     if (item.LocalTransparencyModifier !== alpha) item.LocalTransparencyModifier = alpha;
   }
 
@@ -57,7 +69,8 @@ export class BodyView {
     this.pieces.delete(item);
   }
 
-  update(avatar: Model | undefined, fixed: boolean, chestFade = 0) {
+  update(avatar: Model | undefined, fixed: boolean, chestFade = 0, arms?: ArmView) {
+    this.arms = arms;
     this.chestFade = chestFade;
     if (avatar === this.avatar && fixed === this.fixed) {
       for (const [item, saved] of this.pieces) this.apply(item, saved.region);

@@ -1,6 +1,13 @@
 import { Workspace } from '@rbxts/services';
 import { ROAD } from 'game/shared/Config';
-import { type Effect, type Personal, type Shared, pursuit, type Shadow } from 'game/shared/road/Journey';
+import {
+  carFrame,
+  type Effect,
+  type Personal,
+  type Shared,
+  pursuit,
+  type Shadow,
+} from 'game/shared/road/Journey';
 import { checkpoints, distance, foot, point, roomOffset } from 'game/shared/road/Route';
 import { Remotes } from 'game/shared/Remotes';
 
@@ -11,6 +18,7 @@ export class Traveler {
   busy = false;
   next = 0;
   closed?: { start: number; key?: Shadow; tap: boolean };
+  private carPosition: 'door' | 'seat' | 'outside' = 'door';
   private climbHeight = 0;
   private reminder = math.huge;
   private readonly seen = new Set<Effect>();
@@ -32,7 +40,10 @@ export class Traveler {
       const bed = point(-576, 191, 95).add(roomOffset(state.slot));
       this.place(CFrame.lookAt(bed, bed.add(new Vector3(4, 0, -4))), true);
     } else if (state.phase === 'done') this.place(new CFrame(checkpoints[10]), true);
-    else this.reset();
+    else if (carFrame(state, clock()) !== undefined && (!group.driver || group.driver.id === player.UserId)) {
+      this.driverSeat();
+      this.publishDriver();
+    } else this.reset();
   }
 
   alive() {
@@ -154,6 +165,63 @@ export class Traveler {
       this.send();
     } else if (!s.quiet && t >= ROAD.alarm) this.once('alarm');
     if (t >= ROAD.sleep) this.wake();
+  }
+
+  private publishDriver() {
+    const { phase, carStart, search } = this.state;
+    const origin = this.group.driver?.origin ?? this.root.CFrame;
+    this.group.driver = { id: this.player.UserId, origin, phase, carStart, search };
+    this.sync();
+  }
+
+  enterCar() {
+    const s = this.state;
+    s.entered = true;
+    s.phase = 'car';
+    s.search = !this.group.restored.Sun;
+    s.carStart = clock();
+    this.root.Anchored = true;
+    this.publishDriver();
+  }
+
+  private driverSeat() {
+    this.carPosition = 'seat';
+    this.place(CFrame.lookAt(point(4.9, 23.48, 2.56), point(5.06, 25.85, 2.56)), true);
+    this.body.Sit = true;
+  }
+
+  private drive(now: number, frame: number) {
+    const s = this.state;
+    const c = ROAD.car;
+    if (frame >= c.seated && frame < c.outside && this.carPosition === 'door') this.driverSeat();
+    if (s.phase === 'car' && frame >= (s.search ? c.wait : c.search)) {
+      s.phase = 'keys';
+      if (!this.group.restored.Sun) this.publishDriver();
+    }
+    if (s.phase === 'keys' && this.group.restored.Sun) {
+      this.closed = undefined;
+      s.phase = 'ignition';
+      s.carStart = now;
+      this.publishDriver();
+      return;
+    }
+    if (s.phase !== 'ignition') return;
+    if (frame >= c.crank && frame < c.failed) this.once('engine');
+    if (frame >= c.failed && !this.group.engine) {
+      this.group.engine = true;
+      this.sync();
+    }
+    if (frame >= c.outside && this.carPosition !== 'outside') {
+      this.carPosition = 'outside';
+      this.body.Sit = false;
+      this.place(CFrame.lookAt(point(0.95, 24.45, 3.1), point(3.01, 24.92, 3.1)), true);
+    }
+    if (frame >= c.end) {
+      s.phase = 'walk';
+      this.root.Anchored = false;
+      this.group.driver = undefined;
+      this.sync();
+    }
   }
 
   sit() {
@@ -289,6 +357,8 @@ export class Traveler {
     const now = clock(),
       s = this.state;
     if (s.phase === 'bed' || s.phase === 'waking') return this.intro(now);
+    const frame = carFrame(s, now);
+    if (frame !== undefined) return this.drive(now, frame);
     if (s.phase === 'climb') {
       this.climb(dt);
       return;

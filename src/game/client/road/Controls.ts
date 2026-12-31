@@ -50,7 +50,7 @@ export class Controls {
   private readonly bindings: (Intent | 'panorama' | undefined)[] = [];
   private opening = false;
   private canBlink = false;
-  private walking = false;
+  private canRestore = false;
   private serverBlink = false;
   private blockUntil = math.huge;
   private closedAt?: number;
@@ -126,7 +126,7 @@ export class Controls {
       this.input = this.automatic ? undefined : input;
       this.lids.close(this.closedAt);
       // En el cuarto, la banca, la carrera y la escalera solo cambia la vista.
-      this.serverBlink = this.walking;
+      this.serverBlink = this.canRestore;
       if (!this.serverBlink) return;
     }
     Remotes.RoadIntent.fireServer(op);
@@ -215,9 +215,9 @@ export class Controls {
     const viewing = this.lens.observing();
     const ready = now >= this.blockUntil;
     const [first, second] = options(pos, s, message.shared);
-    const shadow = !viewing && s.phase === 'walk' && missing(pos, message.shared) !== undefined;
+    this.canRestore = !viewing && (s.phase === 'walk' || s.phase === 'keys');
+    const shadow = this.canRestore && missing(pos, message.shared) !== undefined;
     const touch = inputMode() === 'touch';
-    this.walking = s.phase === 'walk' && !viewing;
     this.canBlink = !intro && s.phase !== 'bed' && s.phase !== 'waking' && s.phase !== 'done';
     const blinking = this.canBlink && (shadow || touch);
     this.bindings[0] = first ?? (this.lens.canObserve(s, pos) ? 'panorama' : undefined);
@@ -225,7 +225,7 @@ export class Controls {
     this.bindings[2] = blinking ? 'close' : undefined;
     this.bindings[3] = shadow ? 'tap' : undefined;
     this.bindings[4] = canJoin(s, message.shared) ? 'join' : undefined;
-    if (this.closedAt !== undefined && (!this.canBlink || (this.serverBlink && !this.walking)))
+    if (this.closedAt !== undefined && (!this.canBlink || (this.serverBlink && !this.canRestore)))
       this.release(true);
     const complete = this.closedAt !== undefined && now - this.closedAt >= ROAD.blink;
     if (this.automatic && complete) this.release(false);

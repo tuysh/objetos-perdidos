@@ -86,8 +86,8 @@ export class Audio {
       fade(this.fan, 0, 1.3);
       fade(this.wind, 0.32, 1.6);
     }
-    if (id === 'engine' || id === 'motor') {
-      for (const dt of [0, 0.56])
+    if (id === 'engine') {
+      for (const dt of [0, 1])
         task.delay(dt, () => {
           Sfx.at(point(6, 28, 2), 'lamp.buzz', { speed: 0.67, volume: 0.54 });
           Sfx.at(point(6, 28, 2), 'hammer', { speed: 0.52, volume: 0.35 });

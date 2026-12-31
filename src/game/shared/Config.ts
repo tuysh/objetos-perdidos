@@ -1519,6 +1519,22 @@ export const ROAD = {
   cut: 11.1,
   control: 17,
   blink: 1.2,
+  // Fotogramas de El_ultimo_intento.blend y zona frente a la manija (no está en el anexo).
+  car: {
+    fps: 24,
+    seated: 68,
+    search: 105,
+    wait: 209,
+    keys: 242,
+    lights: 323,
+    dark: 337,
+    crank: 367,
+    failed: 405,
+    outside: 490,
+    end: 552,
+    reach: 3.1,
+    halfDoor: 2.03,
+  },
   walk: 10,
   run: 26,
   // Apoyos por segundo a la velocidad de marcha y de carrera (no está en el anexo).

@@ -8,7 +8,7 @@ La cámara es personal y en primera persona. El vestíbulo y el juego cargan la 
 
 ## Primera persona y fotografía
 
-[FirstPerson](../src/game/client/road/FirstPerson.ts) mantiene la cámara ligada al avatar local. Al reaparecer recupera la primera persona y la altura propia del personaje. [Lens](../src/game/client/road/Lens.ts) coordina la toma de Despertar y los planos del contacto del auto, la banca y el prado. La marcha conserva el campo de visión. El cabeceo y la inclinación se aplican a la cámara y a su foco después del control de Roblox. Antes de leer el siguiente movimiento se recupera la mirada original. El ajuste de movimiento reducido de Roblox y la realidad virtual desactivan el balanceo sin silenciar las pisadas.
+[FirstPerson](../src/game/client/road/FirstPerson.ts) mantiene la cámara ligada al avatar local. Al reaparecer recupera la primera persona y la altura propia del personaje. [Lens](../src/game/client/road/Lens.ts) coordina la toma de Despertar y los planos de la banca y el prado. La marcha conserva el campo de visión. El cabeceo y la inclinación se aplican a la cámara y a su foco después del control de Roblox. Antes de leer el siguiente movimiento se recupera la mirada original. El ajuste de movimiento reducido de Roblox y la realidad virtual desactivan el balanceo sin silenciar las pisadas.
 
 [BodyView](../src/game/client/road/BodyView.ts) muestra las extremidades y la ropa del avatar local al caminar. Oculta la cabeza y los adornos que cruzarían la mirada. Al mirar hacia los pies, los ojos se adelantan según el grosor del torso. Una esfera de 0,3 studs de radio limita el avance contra las paredes y el pecho se desvanece si falta espacio. En las tomas fijas se oculta el avatar completo para que solo se vea el brazo animado cuando corresponde.
 
@@ -173,6 +173,23 @@ npm test
 Para regenerar solo el cielo y las nubes, ejecutar las dos pasadas de `bake-clouds.py` y `bake-sky.py` en la misma carpeta temporal, seguidas de `python3 tools/pack-road.py "$destino" --clouds`, `npm run format` y `npm test`.
 
 Los umbrales de esta comprobación son técnicos y quedan **a confirmar**. El visor `Comparar.html` contrasta tres ángulos de un peldaño en Cycles antes y después de la conversión a GLB. Solo ese objeto queda cubierto por la comparación numérica. Para elegir otro cambia `Rung` y usa una carpeta de salida nueva. Lunarc 0.32 conserva la última selección al repetir la opción. Véanse las incidencias [#1](https://github.com/tuysh/lunarc/issues/1) y [#2](https://github.com/tuysh/lunarc/issues/2).
+
+## El último intento
+
+El servidor ofrece «Subirme al carro» junto a la puerta delantera izquierda. La zona sigue el giro de la puerta `Puerta.002`. Solo una persona ocupa el asiento a la vez. Cada participante tiene una entrada por sesión, incluso si se vuelve a conectar al mismo servidor. El primer intento fallido permite que el grupo avance por la carretera. El motor nunca arranca.
+
+**A confirmar.** Las llaves y el sol del llavero se recuperan juntos con el cierre de ojos que ya existía. Si alguien recuperó el llavero antes de subir, la animación salta de la entrada al contacto. Sin él, el personaje revisa la consola, el asiento contiguo y la puerta, y permanece sentado hasta recuperar las llaves. Así completa la secuencia en una sola entrada. La duración de la espera la decide quien juega. El alcance de 3,1 studs y los tiempos de la toma están en `ROAD.car`.
+
+[El último intento](../mapas/capitulo-1/01-cinco-minutos-mas/El_ultimo_intento.blend) conserva el sedán y el entorno inmediato en metros. La escena de referencia incluye párpados y manos. [DriverPose](../src/game/client/road/DriverPose.ts) anima las articulaciones del avatar real mediante `Motor6D`. R15 flexiona los codos según el largo de los brazos y R6 apunta con el hombro. Cada cliente reproduce la misma toma con el reloj del servidor. Solo quien conduce cede el control de su cámara.
+
+El FBX del sedán agrupa las puertas con la carrocería. Mientras la puerta del conductor está abierta, [DriverScene](../src/game/client/road/Driver.ts) sustituye la carrocería y los cristales por las piezas separadas de [Sedan](../src/game/shared/appearances/road/Sedan.ts). Las ruedas y el interior permanecen en su sitio.
+
+Tras editar los movimientos, regenera la pista y revisa que los marcadores coincidan con `ROAD.car`. El muestreo toma un fotograma de cada dos e interpola en el cliente.
+
+```bash
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-driver.py
+npm test
+```
 
 ## Juego compartido
 

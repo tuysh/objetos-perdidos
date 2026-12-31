@@ -386,12 +386,83 @@ root.Position=route.point(1,25,3)
 render()
 press(keys.E)
 assert(last=="engine")
-update("engine")
-render()
-framed(framing.ignition)
-root.Position+=r.Vector3.new(1,0,0)
-render()
+do
+ local car=chapter.root.Wake.Car
+ local door=car.OpenBody.DriverDoor["Puerta.002"]
+ local closed=door.CFrame
+ local right=hand
+ local function drive(phase,f)
+  msg.self.phase=phase
+  local start=if phase=="ignition" then 242 else 1
+  msg.shared.driver={id=42,phase=phase,search=true,origin=root.CFrame,carStart=game.Workspace:GetServerTimeNow()-(f-start)/24}
+  update()
+  frame()
+ end
+ drive("car",1)
+ drive("car",19)
+ assert(camera.CameraType==r.Enum.CameraType.Scriptable and right.LocalTransparencyModifier==0)
+ drive("car",46)
+ assert((door.CFrame.Position-closed.Position).Magnitude>1)
+ assert(door.Transparency==0 and car.FBX.Cuerpo_001.LocalTransparencyModifier==1)
+ drive("keys",209)
+ assert(door.Transparency==1 and car.FBX.Cristal_001.LocalTransparencyModifier==0)
+ assert((door.CFrame.Position-closed.Position).Magnitude<.01)
+ press(keys.ButtonL2,1.25)
+ assert(last=="open")
+ chapter:restore("Sun")
+ msg.shared.restored.Sun=true
+ local key=chapter.root.Sun.Llavero_001
+ local hanging=key.CFrame.Position
+ drive("ignition",305)
+ assert((hanging-key.CFrame.Position).Magnitude>1)
+ drive("ignition",325)
+ assert(car.Dome.PointLight.Brightness>0)
+ drive("ignition",340)
+ assert(car.Dome.PointLight.Brightness==0)
+ drive("ignition",371)
+ assert(car.Tablero.PointLight.Brightness>0)
+ drive("ignition",414)
+ assert(car.Tablero.PointLight.Brightness==0)
+ drive("ignition",473)
+ assert((door.CFrame.Position-closed.Position).Magnitude>1)
+ msg.shared.driver=nil
+ msg.self.phase="walk"
+ msg.self.entered=true
+ update()
+ render()
+ assert(door.Transparency==1 and car.FBX.Cuerpo_001.LocalTransparencyModifier==0)
+ assert((door.CFrame.Position-closed.Position).Magnitude<.01 and right.LocalTransparencyModifier==0)
+end
 assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
+-- Desde otro avatar se ven la puerta y las articulaciones, sin tomar la cámara.
+do
+ local guest=part("Player","Guest",game.Players)
+ guest.UserId=53
+ local model=part("Model","GuestAvatar",game.Workspace)
+ guest.Character=model
+ local gRoot=part("Part","HumanoidRootPart",model)
+ gRoot.Size=r.Vector3.new(2,2,1)
+ gRoot.CFrame=r.CFrame.new(route.point(1,25,3))
+ local gBody=part("Humanoid","Humanoid",model)
+ gBody.Health,gBody.HipHeight,gBody.RigType=100,2,r.Enum.HumanoidRigType.R15
+ local base=part("Motor6D","Root",gRoot)
+ base.C0,base.C1,base.Transform=r.CFrame.identity,r.CFrame.identity,r.CFrame.identity
+ r.implementMethod("Players","GetPlayerByUserId",function(_,id)
+  assert(id==guest.UserId)
+  return guest
+ end)
+ local before=camera.CFrame
+ msg.shared.driver={id=guest.UserId,phase="ignition",search=false,origin=gRoot.CFrame,carStart=game.Workspace:GetServerTimeNow()-3.5}
+ update()
+ frame()
+ test.services.RunService.PreSimulation:Fire(.016)
+ assert(camera.CameraType==r.Enum.CameraType.Custom and camera.CFrame==before)
+ assert(base.Transform.Position.Magnitude>3 and chapter.root.Wake.Car.Dome.PointLight.Brightness>0)
+ msg.shared.driver=nil
+ update()
+ frame()
+ assert(chapter.root.Wake.Car.Dome.PointLight.Brightness==0 and base.Transform==r.CFrame.identity)
+end
 do
  local key={KeyCode=keys.F}
  user.InputBegan:Fire(key,false)

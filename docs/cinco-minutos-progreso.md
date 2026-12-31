@@ -71,6 +71,10 @@
   - `Eyelids.ts` interpola los párpados y el enfoque. `Controls.ts` mantiene la pulsación y gestiona las cancelaciones sin modificar las reglas del servidor.
   - Pasaron las 22 pruebas de Lunarc. `road-client.test.luau` comprueba el toque breve a 30, 60 y 120 FPS, los acertijos, la carrera, el mando, la entrada táctil, la pérdida de foco y el movimiento reducido.
   - En Play, junto al sedán, un toque de F de 60 ms y una pulsación de 1,4 segundos completaron el cierre, la apertura y la recuperación del enfoque. Tras detener Play se verificaron los tres módulos de Studio contra la compilación.
+- [x] Animar la prueba del sedán con el avatar personal.
+  - La toma independiente [El último intento](../mapas/capitulo-1/01-cinco-minutos-mas/El_ultimo_intento.blend) se revisó en Cycles. `export-driver.py` toma las curvas y `export-relief.py` separa de la malla fija las piezas que se mueven.
+  - `Journey`, `Traveler` y `RoadServer` reservan el asiento y validan la puerta, el parpadeo y el intento único. `DriverScene` y `DriverPose` sincronizan la cámara, las articulaciones y las piezas del auto.
+  - Lune simula las dos rutas y la vista de otro jugador. `road-driver.test.luau` recorre los 552 fotogramas con R6 y dos proporciones R15. Queda comprobar en Studio el contacto con accesorios y ropa por capas y la sincronización con latencia real.
 - [ ] Comprobar la experiencia con varios clientes reales, escuchar los efectos y perfilar el rendimiento en móvil.
 - [ ] Conectar los identificadores de la nueva música cuando estén disponibles.
 
@@ -112,7 +116,7 @@ Comparar los permisos de **Allow Mesh & Image APIs** activados y desactivados en
 | Escenario | Comprobación |
 | --- | --- |
 | Habitación | Abrir `game.rbxlx` y pulsar Play. Sin tocar nada, comprobar el apagado a los 7,2 s y la entrega de la cámara junto al coche a los 17 s. En otra partida elegir Levantarme entre 7,2 y 9,2 s, abrir las cortinas y volver a la almohada. |
-| Despertar | Caminar sin encender el auto hasta regresar. Probar el motor, tocar el claxon y recuperar el Sol. |
+| Despertar | Probar desde el lado del pasajero y desde atrás. Subir por la puerta del conductor con E y esperar la búsqueda. Cerrar los ojos con F durante 1,2 segundos y soltar. Comprobar el encendido accidental de la luz, el sobresalto, el fallo del motor, la salida y el bloqueo de otra entrada. En otra sesión recuperar el llavero antes de subir y comprobar que omite la búsqueda. Observar desde un segundo avatar y probar el claxon. |
 | Carretera | Ir de frente para volver a la parada. Mantener F 1,2 segundos y soltar junto a los tornillos. Sentarse, levantarse y seguir la línea amarilla a la izquierda. Probar una segunda visita a la banca. |
 | Descanso | Contestar el teléfono o leer el recibo. Recuperar el barco en la mesa 3. Hacer que otra persona lo entregue y cruzar la pluma. |
 | Accidente | Girar el espejo hasta ver la franja amarilla. Repetir sin restaurarlo y comprobar el paso de nueve studs por la izquierda. |

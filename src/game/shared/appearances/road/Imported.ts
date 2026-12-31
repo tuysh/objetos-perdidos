@@ -1,4 +1,5 @@
 import { ServerStorage } from '@rbxts/services';
+import { openingShell } from './Sedan';
 import { assemble, model } from './Parts';
 import { grass, type highway } from './Highway';
 
@@ -65,6 +66,7 @@ export function sedan(car: Model) {
   const visual = template('Car', 8);
   const charm = visual?.FindFirstChild('Llavero_001');
   if (!visual || !charm) return;
+  openingShell(car);
   for (const p of car.GetChildren()) {
     if (!p.IsA('BasePart') || p.Name === 'Contact') continue;
     if (p.Name === 'Tablero' || p.CanCollide) hide(p);

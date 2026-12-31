@@ -2,12 +2,12 @@ import { screenGui } from 'common/client/ui';
 import { Sunlight } from 'game/shared/appearances/road/Sunlight';
 import { Lighting, TweenService, Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
-import { Colors } from 'common/shared/Theme';
 import { Sky } from 'game/shared/appearances/road/Sky';
 import { ROAD } from 'game/shared/Config';
 import { pursuit, type Effect, type Message, type Personal } from 'game/shared/road/Journey';
 import { distance, point, roomOffset, stageAt, type Stage } from 'game/shared/road/Route';
 
+import { DriverScene } from './Driver';
 import { Detail } from './Detail';
 import { Film } from './Film';
 import { FirstPerson } from './FirstPerson';
@@ -19,6 +19,7 @@ import { installDaylight, Tile } from './Resources';
 import { vapor } from './baked/Vapor';
 
 export class Scene {
+  private readonly driver = new DriverScene();
   private readonly firstPerson = new FirstPerson();
   private readonly film = new Film();
   private readonly reflection = new Reflection();
@@ -39,6 +40,7 @@ export class Scene {
 
   start() {
     this.firstPerson.start();
+    this.driver.start();
     this.world = Workspace.WaitForChild('CincoMinutos');
     Lighting.FindFirstChildOfClass('Atmosphere')?.Destroy();
     this.sky.build();
@@ -60,23 +62,6 @@ export class Scene {
         const focus = id === 'loop' ? point(50, 455, 1) : point(6.5, 24, 3);
         if (eye.sub(focus).Magnitude > 1) cam.CFrame = CFrame.lookAt(eye, focus);
       }
-    }
-    if (id === 'engine' || id === 'motor') {
-      this.lens.ignition();
-      const dash = this.world?.FindFirstChild('Wake')?.FindFirstChild('Car')?.FindFirstChild('Tablero');
-      if (!dash?.IsA('BasePart')) return;
-      const bulb = new Instance('PointLight');
-      bulb.Range = 7;
-      bulb.Color = Colors.butter;
-      bulb.Brightness = 2;
-      bulb.Parent = dash;
-      task.delay(0.45, () => {
-        bulb.Enabled = false;
-      });
-      task.delay(0.7, () => {
-        bulb.Enabled = true;
-      });
-      task.delay(1.45, () => bulb.Destroy());
     }
     if (id === 'ring') {
       const number = this.world?.FindFirstChild('Número.002', true);
@@ -118,11 +103,13 @@ export class Scene {
     }
   }
 
-  private view(s: Personal, root: BasePart, now: number) {
+  private view(s: Personal, root: BasePart, now: number, shared: Message['shared']) {
     const cam = Workspace.CurrentCamera;
     if (!cam) return;
-    const fixed = this.lens.update(cam, s, root, now);
-    this.firstPerson.follow(cam, root, s.phase, fixed);
+    const take = this.world ? this.driver.update(this.world, shared) : undefined;
+    const fixed = this.lens.update(cam, s, root, now) || take !== undefined;
+    this.driver.view(cam, take);
+    this.firstPerson.follow(cam, root, s.phase, fixed, take);
   }
 
   private room(s: Personal, t: number) {
@@ -146,7 +133,7 @@ export class Scene {
     this.sunlight.update(stage, s.slot, s.curtains, pos.Y);
     this.reveal.update(d < CROSSING ? this.world?.FindFirstChild('Wall') : undefined);
     if (this.world) this.detail.update(this.world, s.slot, stage === 'Room', d, pos, now);
-    this.view(s, root, now);
+    this.view(s, root, now, message.shared);
     const panorama = this.lens.observing();
     this.sky.cloudsAt(now, stage === 'Room' ? undefined : Workspace.CurrentCamera?.CFrame.Position, panorama);
     if (this.panorama !== panorama || stage !== this.stage) {

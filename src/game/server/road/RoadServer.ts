@@ -28,6 +28,10 @@ class Session {
     Players.PlayerAdded.Connect((p) => this.join(p));
     Players.PlayerRemoving.Connect((p) => {
       this.people.delete(p);
+      if (this.group.driver?.id === p.UserId) {
+        this.group.driver = undefined;
+        this.broadcast();
+      }
       this.rooms.get(p)?.Destroy();
       this.rooms.delete(p);
     });
@@ -99,7 +103,7 @@ class Session {
       os.clock() - closed.start < ROAD.blink - ROAD.grace ||
       !t.alive() ||
       t.busy ||
-      t.state.phase !== 'walk' ||
+      (t.state.phase !== 'walk' && t.state.phase !== 'keys') ||
       missing(t.root.Position, this.group) !== closed.key
     )
       return;
@@ -129,7 +133,7 @@ class Session {
     const s = t.state;
     const pos = t.root.Position;
     if (op === 'close' || op === 'tap') {
-      if (s.phase !== 'walk' || t.closed) return;
+      if ((s.phase !== 'walk' && s.phase !== 'keys') || t.closed) return;
       t.next = os.clock() + 0.1;
       const closed = { key: missing(pos, this.group), start: os.clock(), tap: op === 'tap' };
       t.closed = closed;
@@ -164,9 +168,7 @@ class Session {
         this.openCurtains(t.player);
         break;
       case 'engine':
-        this.group.engine = true;
-        if (!t.once('engine')) t.send('motor');
-        break;
+        return t.enterCar();
       case 'horn':
         s.horn = true;
         t.send('horn');

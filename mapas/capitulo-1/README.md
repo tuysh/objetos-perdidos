@@ -36,6 +36,8 @@ En [Cinco_minutos_mas_V2.blend](01-cinco-minutos-mas/Cinco_minutos_mas_V2.blend)
 | 16–17 | [Persecución](01-cinco-minutos-mas/Vistas/16.png) y [mirada atrás](01-cinco-minutos-mas/Vistas/17.png) |
 | 18–19, 34–35, 38–41 | [Muro y escalera](01-cinco-minutos-mas/Vistas/34.png), descansos, veta de la madera y última nube |
 
+**El sedán en movimiento.** Abre [El último intento](01-cinco-minutos-mas/El_ultimo_intento.blend) y pulsa Espacio sobre el visor. La escena independiente dura 23 segundos a 24 fps. Los marcadores señalan la entrada, la búsqueda, el parpadeo de ejemplo, el contacto y la salida. Puedes editar la cámara, los controles de las manos, la bisagra y el llavero en la colección «Interpretación». La toma usa manos de referencia. Roblox sigue estos movimientos con el avatar de cada participante.
+
 Las vistas 25–33 son plantas y un mapa del exterior. Para ver el viento usa las escenas 02, 03 y 06. La escena 04 reúne las cámaras verticales y la 05 las doce panorámicas de 360°.
 
 **Cambio de archivo en la escalera.** Después del segundo descanso (38) y la última nube (41), abre el tramo 02 en su primer fotograma. La unión se hace a mano. Las tomas 20–22 y 36–37 del primer archivo conservan el estudio de la casa junto al borde. El camino actual parte de los últimos peldaños y termina en el mirador.

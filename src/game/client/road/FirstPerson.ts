@@ -1,7 +1,7 @@
 import { GuiService, Players, RunService, VRService, Workspace } from '@rbxts/services';
 import { setPlayerGait } from 'common/client/animation/PlayerAnimation';
 import type { Phase } from 'game/shared/road/Journey';
-import { BodyView } from './BodyView';
+import { type ArmView, BodyView } from './BodyView';
 import { Walk } from './Walk';
 
 // Márgenes del pecho, las paredes y la vertical en la cámara v2.
@@ -91,7 +91,7 @@ export class FirstPerson {
     return chestFade;
   }
 
-  follow(camera: Camera, root: BasePart, phase: Phase, fixed: boolean) {
+  follow(camera: Camera, root: BasePart, phase: Phase, fixed: boolean, arms?: ArmView) {
     const player = Players.LocalPlayer;
     if (player.CameraMode !== Enum.CameraMode.LockFirstPerson) {
       player.CameraMode = Enum.CameraMode.LockFirstPerson;
@@ -107,7 +107,7 @@ export class FirstPerson {
     }
     const onFoot = phase === 'walk' || phase === 'room' || phase === 'run' || phase === 'warning';
     if (fixed || !onFoot || !body || body.Health <= 0 || body.Sit || VRService.VREnabled) {
-      this.view.update(fixed ? player.Character : undefined, fixed);
+      this.view.update(fixed ? player.Character : undefined, fixed, 0, arms);
       return;
     }
     const moving =

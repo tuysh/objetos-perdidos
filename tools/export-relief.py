@@ -108,6 +108,12 @@ def clover(p):
 
 
 def add_object(obj, group, key, graph):
+    # El conductor anima estas piezas por separado. No deben quedar soldadas
+    # a la carrocería cuando el cliente carga el detalle de primer plano.
+    if group[0] == "Wake/Car" and (key in ("Llave", "Diente", "Anilla", "Llavero", "Cadena") or
+            obj.name in ("Puerta.002", "Guarnecido.001", "Manija.001", "Seguro manual.001",
+                         "Brazo", "Espejo", "Moldura", "Cintura", "Marco lateral")):
+        return
     # Los pliegues ya están modelados. El modificador de grosor de la colcha
     # duplicaría las dos caras de la tela y ocultaría su borde de algodón.
     rounded = key in ("Cofre","Cajuela","Defensa","Toldo","Puerta","Asiento","Respaldo",

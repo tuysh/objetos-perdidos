@@ -33,7 +33,7 @@ export const actions = {
   sleep: 'Volver a dormir',
   stand: 'Levantarme',
   curtains: 'Abrir las cortinas',
-  engine: 'Probar el motor',
+  engine: 'Subirme al carro',
   horn: 'Claxon',
   sit: 'Sentarme',
   rise: 'Levantarme',

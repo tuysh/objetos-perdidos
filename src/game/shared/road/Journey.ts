@@ -7,6 +7,9 @@ export type Phase =
   | 'waking'
   | 'room'
   | 'walk'
+  | 'car'
+  | 'keys'
+  | 'ignition'
   | 'bench'
   | 'warning'
   | 'run'
@@ -29,7 +32,15 @@ export type Effect =
   | 'motor'
   | 'joint'
   | 'spring';
+export interface Driver {
+  id: number;
+  origin: CFrame;
+  phase: Phase;
+  carStart: number;
+  search: boolean;
+}
 export interface Shared {
+  driver?: Driver;
   engine: boolean;
   route: boolean;
   stamp: boolean;
@@ -51,6 +62,9 @@ export interface Personal {
   chaseStart: number;
   horn: boolean;
   answered: boolean;
+  entered: boolean;
+  carStart: number;
+  search: boolean;
 }
 export type Message = { shared: Shared; self: Personal; effect?: Effect };
 export function newShared(): Shared {
@@ -69,6 +83,9 @@ export function newPlayer(slot: number): Personal {
     chaseStart: 0,
     horn: false,
     answered: false,
+    entered: false,
+    carStart: 0,
+    search: false,
   };
 }
 
@@ -91,6 +108,22 @@ export function missing(pos: Vector3, shared: Shared) {
   return undefined;
 }
 
+// Eje de Puerta.002 en la planta del sedán. El eje X local apunta hacia dentro.
+const driverDoor = new CFrame(point(3.292, 25.902, 1.946)).mul(CFrame.Angles(0, math.rad(-3.896), 0));
+export function besideDriver(pos: Vector3) {
+  const p = driverDoor.PointToObjectSpace(pos);
+  return p.X < -0.2 && p.X >= -ROAD.car.reach && math.abs(p.Z) <= ROAD.car.halfDoor && math.abs(p.Y) < 2.5;
+}
+
+export function carFrame(s: Personal | Driver, now: number) {
+  const c = ROAD.car;
+  const elapsed = math.max(0, now - s.carStart) * c.fps;
+  if (s.phase === 'keys') return c.wait;
+  if (s.phase === 'ignition') return math.min(c.end, c.keys + elapsed);
+  if (s.phase === 'car') return math.min(s.search ? c.wait : c.search, 1 + elapsed);
+  return undefined;
+}
+
 // El servidor vuelve a calcular la misma lista que se muestra junto a los controles.
 export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   const near = (p: Vector3, r = ROAD.radius) => pos.sub(p).Magnitude <= r;
@@ -110,7 +143,8 @@ export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
     return choices;
   }
   if (s.phase !== 'walk') return [];
-  if (near(point(6.5, 24, 3), 12)) return s.horn ? ['engine'] : ['engine', 'horn'];
+  if (!s.entered && !group.driver && besideDriver(pos)) return s.horn ? ['engine'] : ['engine', 'horn'];
+  if (!s.horn && near(point(6.5, 24, 3), 12)) return ['horn'];
   if (group.restored.Bench && near(shadows.Bench, 10)) return ['sit'];
   if (near(point(-56, 878, 5)) && !s.answered) return ['phone'];
   if (near(point(-5, 889, 4), 6)) return ['soda'];

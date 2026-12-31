@@ -6,6 +6,7 @@ import { shadows, type Shadow } from 'game/shared/road/Journey';
 import { foot, point, road, roomOffset } from 'game/shared/road/Route';
 import { furnish, landmark, pavement, sedan, servicePath } from './Imported';
 import { asphalt, highway } from './Highway';
+import { prepareDriver } from './Sedan';
 import { assemble, block, collider, model } from './Parts';
 
 const ink = Color3.fromRGB(36, 28, 45);
@@ -251,6 +252,7 @@ export class RoadWorld {
       this.pieces.Sun.Destroy();
       this.pieces.Sun = sun;
     }
+    prepareDriver(car, this.pieces.Sun, sun !== undefined);
     car.Parent = wake;
     assemble(wake, 'Wake');
     assemble(path, 'Road');
