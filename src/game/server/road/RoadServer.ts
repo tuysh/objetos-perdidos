@@ -19,6 +19,15 @@ import type { Action } from 'game/shared/story/Road';
 import { Traveler } from './Traveler';
 
 const GROUP = 'Travelers';
+const RELOAD_SECONDS = 2;
+
+// Una visita sobrevive a los reintentos de carga del avatar, pero no a una desconexión.
+interface Visit {
+  state: Personal;
+  ready: boolean;
+  room?: Model;
+  traveler?: Traveler;
+}
 
 // Leer una sola vez en el servidor. Las reconexiones conservan el avance
 // personal y ninguna intención del cliente puede seleccionar el inicio.
@@ -43,8 +52,7 @@ class Session {
   private readonly map = new RoadWorld();
   private readonly group = newShared();
   private readonly memories = new Map<number, Personal>();
-  private readonly people = new Map<Player, Traveler>();
-  private readonly rooms = new Map<Player, Model>();
+  private readonly visits = new Map<Player, Visit>();
 
   start() {
     if (!PhysicsService.IsCollisionGroupRegistered(GROUP)) PhysicsService.RegisterCollisionGroup(GROUP);
@@ -55,31 +63,32 @@ class Session {
     else task.defer(() => prairie(this.map.root));
     Remotes.RoadIntent.onServer((p, op) => this.intent(p, op));
     TeleportService.TeleportInitFailed.Connect((p) => {
-      const t = this.people.get(p);
+      const t = this.visits.get(p)?.traveler;
       if (t?.state.phase === 'done') t.send('failed');
     });
     Players.PlayerAdded.Connect((p) => this.join(p));
     Players.PlayerRemoving.Connect((p) => {
-      this.people.delete(p);
+      const visit = this.visits.get(p);
+      if (visit?.traveler) visit.traveler.ready = false;
+      visit?.room?.Destroy();
+      this.visits.delete(p);
       this.releaseStop(p);
       this.clearClimb(p);
       if (this.group.driver?.id === p.UserId) {
         this.group.driver = undefined;
         this.broadcast();
       }
-      this.rooms.get(p)?.Destroy();
-      this.rooms.delete(p);
     });
     for (const p of Players.GetPlayers()) this.join(p);
     let elapsed = 0;
     RunService.Heartbeat.Connect((dt) => {
       elapsed += dt;
       if (elapsed < ROAD.tick) return;
-      for (const [p, t] of this.people) {
-        t.tick();
-        if (t.state.cp >= 0 && this.rooms.has(p)) {
-          this.rooms.get(p)?.Destroy();
-          this.rooms.delete(p);
+      for (const [, visit] of this.visits) {
+        visit.traveler?.tick();
+        if (visit.state.cp >= 0 && visit.room) {
+          visit.room.Destroy();
+          visit.room = undefined;
         }
       }
       elapsed = 0;
@@ -87,15 +96,17 @@ class Session {
   }
 
   private join(p: Player) {
-    if (this.rooms.has(p) || this.people.has(p)) return;
+    if (p.Parent !== Players || this.visits.has(p)) return;
     let state = this.memories.get(p.UserId);
     if (!state) {
       state = newPlayer(this.memories.size());
       if (this.initial !== undefined) state.cp = this.initial;
       this.memories.set(p.UserId, state);
     }
-    if (state.cp < 0) this.rooms.set(p, bedroom(this.map.root, state.slot));
-    task.spawn(() => this.spawn(p, state));
+    const visit: Visit = { state, ready: false };
+    this.visits.set(p, visit);
+    if (state.cp < 0) visit.room = bedroom(this.map.root, state.slot);
+    task.spawn(() => this.spawn(p, visit));
   }
 
   private clearClimb(p: Player) {
@@ -105,18 +116,18 @@ class Session {
     this.broadcast();
   }
 
-  private spawn(p: Player, state: Personal) {
-    if (p.Parent !== Players) return;
-    const ready = this.people.get(p)?.ready;
-    this.people.delete(p);
+  private spawn(p: Player, visit: Visit) {
+    if (p.Parent !== Players || this.visits.get(p) !== visit) return;
+    if (visit.traveler) visit.traveler.ready = false;
+    visit.traveler = undefined;
     this.releaseStop(p);
     this.clearClimb(p);
     const [ok] = pcall(() => p.LoadCharacterAsync());
-    if (p.Parent !== Players) return;
+    if (p.Parent !== Players || this.visits.get(p) !== visit) return;
     const avatar = p.Character;
     const root = avatar?.FindFirstChild('HumanoidRootPart');
     const body = avatar?.FindFirstChildOfClass('Humanoid');
-    const retry = () => task.delay(2, () => this.spawn(p, state));
+    const retry = () => task.delay(RELOAD_SECONDS, () => this.spawn(p, visit));
     if (!ok || !avatar || !root?.IsA('BasePart') || !body || body.Health <= 0) {
       retry();
       return;
@@ -129,7 +140,7 @@ class Session {
     body.Died.Once(retry);
     const traveler = new Traveler(
       p,
-      state,
+      visit.state,
       this.group,
       root,
       body,
@@ -141,8 +152,8 @@ class Session {
         this.releaseStop(p);
       },
     );
-    this.people.set(p, traveler);
-    if (ready) traveler.start();
+    visit.traveler = traveler;
+    if (visit.ready) traveler.start();
   }
 
   private releaseStop(p: Player) {
@@ -153,7 +164,7 @@ class Session {
   }
 
   private broadcast() {
-    for (const [, other] of this.people) other.send();
+    for (const [, visit] of this.visits) visit.traveler?.send();
   }
 
   private open(t: Traveler) {
@@ -178,8 +189,12 @@ class Session {
   }
 
   private intent(p: Player, op: unknown) {
-    const t = this.people.get(p);
-    if (!t || !typeIs(op, 'string')) return;
+    const visit = this.visits.get(p);
+    if (!visit || !typeIs(op, 'string')) return;
+    // La primera señal puede llegar mientras LoadCharacterAsync está esperando.
+    if (op === 'ready') visit.ready = true;
+    const t = visit.traveler;
+    if (!t) return;
     if (op === 'cancel') {
       t.closed = undefined;
       return;
@@ -208,7 +223,7 @@ class Session {
       t.closed = closed;
       if (closed.tap)
         task.delay(ROAD.blink, () => {
-          if (t.closed === closed && this.people.get(p) === t) this.open(t);
+          if (t.closed === closed && this.visits.get(p)?.traveler === t) this.open(t);
         });
       return;
     }
@@ -250,7 +265,7 @@ class Session {
         // Reservar la entrega ya. El sonido y el folio esperan al golpe.
         this.group.stamp = true;
         this.map.deliver(() => {
-          if (this.people.get(t.player) === t && t.alive()) t.send('stamp');
+          if (this.visits.get(t.player)?.traveler === t && t.alive()) t.send('stamp');
         });
         break;
       case 'mirror':

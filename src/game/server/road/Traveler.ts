@@ -150,7 +150,7 @@ export class Traveler {
     this.send(effect);
     const delay = effect === 'sleep' ? ROAD.cut - ROAD.sleep : effect === 'tooLate' ? ROAD.lateNotice : 0.48;
     task.delay(delay, () => {
-      if (!this.alive()) return;
+      if (!this.ready || !this.alive()) return;
       this.busy = false;
       finish();
     });

@@ -5,11 +5,17 @@ local luau = require("@lune/luau")
 local open = require("../support/chapter-runtime")
 local scriptText = fs.readFile("tools/probar-final.luau")
 local received = {}
+local attempts, failures = {}, {}
 r.implementMethod("RunService", "IsRunning", function() return false end)
 r.implementMethod("PhysicsService", "IsCollisionGroupRegistered", function() return true end)
 r.implementMethod("PhysicsService", "CollisionGroupSetCollidable", function() end)
 r.implementMethod("Players", "GetPlayers", function(players) return players:GetChildren() end)
 r.implementMethod("Player", "LoadCharacterAsync", function(player)
+	attempts[player] = (attempts[player] or 0) + 1
+	if (failures[player] or 0) > 0 then
+		failures[player] -= 1
+		error("Fallo de carga simulado")
+	end
 	local avatar = r.Instance.new("Model")
 	avatar.Parent = player.Parent.Parent.Workspace
 	local hp = r.Instance.new("Humanoid")
@@ -45,9 +51,16 @@ local function check(mode, cp, live)
 	p.Name = "Test"
 	p.UserId = 42
 	p.Parent = game.Players
+	if cp == 12 then failures[p] = 1 end
 	req(game.ServerScriptService.Game.road.RoadServer).RoadServer:start()
 	local intent = game.ReplicatedStorage.Remotes.RoadIntent.OnServerEvent
 	intent:Fire(p, "ready")
+	if cp == 12 then
+		assert(not received[p])
+		game.Players.PlayerAdded:Fire(p)
+		rt.task.wait(2.1)
+		assert(attempts[p] == 2 and received[p], "La señal llegó mientras se cargaba el personaje")
+	end
 	local s = assert(received[p])
 	assert(s.cp == cp)
 	local root = p.Character.PrimaryPart
@@ -59,6 +72,27 @@ local function check(mode, cp, live)
 	assert(not world:FindFirstChild("Room0") and not s.introAt)
 	if cp == 8 then
 		assert(s.phase == "pause" and root.Anchored)
+		-- El cliente ya recibió la primera actualización. No repetirá «ready».
+		received[p] = nil
+		failures[p] = 2
+		p.Character.Humanoid.Health = 0
+		p.Character.Humanoid.Died:Fire()
+		rt.task.wait(6.1)
+		assert(attempts[p] == 4 and p.Character.PrimaryPart ~= root)
+		assert(received[p] and received[p].phase == "pause", "Se perdió el inicio al reintentar la carga")
+		intent:Fire(p, "resume")
+		assert(received[p].phase == "climb" and received[p].cp == 8)
+		-- Una salida y regreso durante la espera invalida el reintento del personaje anterior.
+		p.Character.Humanoid.Health = 0
+		p.Character.Humanoid.Died:Fire()
+		game.Players.PlayerRemoving:Fire(p)
+		received[p] = nil
+		game.Players.PlayerAdded:Fire(p)
+		local newAvatar = p.Character
+		rt.task.wait(3)
+		assert(attempts[p] == 5 and p.Character == newAvatar and not received[p])
+		intent:Fire(p, "ready")
+		assert(received[p].phase == "pause" and received[p].cp == 8)
 	elseif cp == 7 then
 		run.Heartbeat:Fire(.1)
 		assert(received[p].phase == "climb" and root.Anchored)
