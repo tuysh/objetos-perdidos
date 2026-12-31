@@ -1,17 +1,29 @@
-// Controles del modo difícil (docs/modo-dificil.md, sección 5): agacharse (LeftControl / R3,
-// alterna), correr (LeftShift mantenido / L3, alterna) y la lámpara (L / Select). Solo manda
-// intenciones al servidor; la velocidad la decide él (PlayerData). La C del teclado es del
-// álbum, por eso agacharse no la usa.
-import { ContextActionService, Players, TweenService } from '@rbxts/services';
+// La velocidad la decide el servidor. La C del teclado ya abre el álbum.
+import { ContextActionService, Players, TweenService, UserInputService } from '@rbxts/services';
+import { type InputMode, InputModeChanged } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Remotes } from 'game/shared/Remotes';
+import { TouchActions } from './TouchActions';
 
 const CROUCH_CAMERA_OFFSET = new Vector3(0, -0.6, 0);
 const CAMERA_TWEEN_SECONDS = 0.15;
 
+function available() {
+  const humanoid = Players.LocalPlayer.Character?.FindFirstChildOfClass('Humanoid');
+  return (
+    humanoid !== undefined &&
+    humanoid.Health > 0 &&
+    !Ui.isModalOpen() &&
+    !UserInputService.GetFocusedTextBox()
+  );
+}
+
 class PostureInput {
   private crouching = false;
   private sprinting = false;
+  private sprintSource?: InputMode;
+  private cameraTween?: Tween;
+  private touch?: TouchActions;
 
   start() {
     ContextActionService.BindAction(
@@ -23,7 +35,7 @@ class PostureInput {
     );
     ContextActionService.BindAction(
       'HardSprint',
-      (_name, state, input) => this.onSprint(state, input),
+      (_name, state, input) => this.onSprint(state, input.KeyCode === Enum.KeyCode.ButtonL3),
       false,
       Enum.KeyCode.LeftShift,
       Enum.KeyCode.ButtonL3,
@@ -36,56 +48,81 @@ class PostureInput {
       Enum.KeyCode.ButtonSelect,
     );
     Players.LocalPlayer.CharacterAdded.Connect(() => {
-      // El personaje nuevo nace de pie y sin correr
+      this.cameraTween?.Cancel();
       this.crouching = false;
       this.sprinting = false;
+      this.touch?.posture(false, false);
     });
+    UserInputService.WindowFocusReleased.Connect(() => this.stopSprint());
+    InputModeChanged.connect((mode) => {
+      if (mode !== this.sprintSource) this.stopSprint();
+    });
+    Ui.ModalChanged.connect((open) => {
+      if (open) this.stopSprint();
+    });
+    this.touch = new TouchActions(
+      () => this.onCrouch(Enum.UserInputState.Begin, true),
+      () => this.onSprint(Enum.UserInputState.Begin, true, true),
+      () => this.onLamp(Enum.UserInputState.Begin),
+    );
   }
 
-  private onCrouch(state: Enum.UserInputState): Enum.ContextActionResult {
-    if (state !== Enum.UserInputState.Begin || Ui.isModalOpen()) {
-      return Enum.ContextActionResult.Pass;
-    }
+  private onCrouch(state: Enum.UserInputState, touch = false): Enum.ContextActionResult {
+    if (state !== Enum.UserInputState.Begin || !available()) return Enum.ContextActionResult.Pass;
     this.crouching = !this.crouching;
+    if (touch && this.crouching) this.sprinting = false;
     this.sendPosture();
     this.moveCamera();
     return Enum.ContextActionResult.Sink;
   }
 
-  // En el teclado se corre mientras se mantiene Shift; en el mando, L3 alterna.
-  private onSprint(state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult {
-    const isGamepad = input.KeyCode === Enum.KeyCode.ButtonL3;
-    if (state === Enum.UserInputState.Begin && !Ui.isModalOpen()) {
-      this.sprinting = isGamepad ? !this.sprinting : true;
-    } else if (state === Enum.UserInputState.End && !isGamepad) {
-      this.sprinting = false; // soltar Shift siempre vale, aunque haya un panel abierto
-    } else {
-      return Enum.ContextActionResult.Pass;
+  // En el teclado se mantiene Mayús. L3 y el botón táctil alternan.
+  private onSprint(state: Enum.UserInputState, toggle: boolean, touch = false): Enum.ContextActionResult {
+    if (state === Enum.UserInputState.Cancel || (state === Enum.UserInputState.End && !toggle)) {
+      this.stopSprint();
+      return Enum.ContextActionResult.Sink;
     }
+    if (state !== Enum.UserInputState.Begin || !available()) return Enum.ContextActionResult.Pass;
+    if (touch && this.crouching) {
+      this.crouching = false;
+      this.moveCamera();
+    }
+    this.sprintSource = touch ? 'touch' : toggle ? 'gamepad' : 'keyboard';
+    this.sprinting = toggle ? !this.sprinting : true;
     this.sendPosture();
     return Enum.ContextActionResult.Sink;
   }
 
+  private stopSprint() {
+    if (!this.sprinting) return;
+    this.sprinting = false;
+    this.sendPosture();
+  }
+
   private onLamp(state: Enum.UserInputState): Enum.ContextActionResult {
-    if (state !== Enum.UserInputState.Begin || Ui.isModalOpen()) {
-      return Enum.ContextActionResult.Pass;
-    }
+    if (state !== Enum.UserInputState.Begin || !available()) return Enum.ContextActionResult.Pass;
     Remotes.ToggleLamp.fireServer();
     return Enum.ContextActionResult.Sink;
   }
 
   private sendPosture() {
+    this.touch?.posture(this.crouching, this.sprinting);
     Remotes.Posture.fireServer(this.crouching, this.sprinting);
   }
 
-  // Agachado la cámara baja un poco (solo la del jugador local).
   private moveCamera() {
     const humanoid = Players.LocalPlayer.Character?.FindFirstChildOfClass('Humanoid');
-    if (!humanoid) {
+    if (!humanoid) return;
+    const goal = this.crouching ? CROUCH_CAMERA_OFFSET : Vector3.zero;
+    this.cameraTween?.Cancel();
+    if (Ui.reducedMotion()) {
+      humanoid.CameraOffset = goal;
       return;
     }
-    const goal = this.crouching ? CROUCH_CAMERA_OFFSET : Vector3.zero;
-    TweenService.Create(humanoid, new TweenInfo(CAMERA_TWEEN_SECONDS), { CameraOffset: goal }).Play();
+    this.cameraTween = TweenService.Create(humanoid, new TweenInfo(CAMERA_TWEEN_SECONDS), {
+      CameraOffset: goal,
+    });
+    this.cameraTween.Play();
   }
 }
 

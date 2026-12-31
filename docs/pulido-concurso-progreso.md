@@ -73,6 +73,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Navegar y usar toda la barra en móvil y mando.
   - `ToolStrip` mantiene las ranuras dentro del área útil y desplaza la elegida hasta que se ve completa. `Hotbar` usa los nombres del catálogo para las herramientas difíciles, conserva solo el giro del modelo activo y cancela la repetición de RT al soltar o perder el foco. `ToolInput` desconecta la herramienta que salió.
   - `hotbar` reprodujo «Curar» en la bengala. Pasaron las tres y las ocho ranuras, seis tamaños, interacción bloqueada por menú, cambios de herramienta, dos secuencias de RT y 180 cuadros sin consultar de nuevo qué se lleva. Pasaron además globo, billete, fantasma local, ventanas, mando, tipos, compilación y ciclos.
+- [x] Completar los controles táctiles de postura, luz y ladrido.
+  - `TouchActions` comparte márgenes con la barra, alterna agacharse y correr, muestra el estado de luz y pide mantener el dedo medio segundo para apuntar al centro de la vista. El mando apunta al mismo sitio. La cámara respeta el movimiento reducido. Las ventanas, los cambios de dispositivo y la pérdida de foco interrumpen la acción.
+  - `posture` reprodujo la carrera que continuaba al salir de la ventana. Pasaron los tres tipos de entrada, dos dedos, seis tamaños, interrupciones, apagón, día y modificadores. Pasaron barra, ventanas, billete, globo, tipos, compilación y ciclos.
 
 ## Pendiente en Roblox
 
@@ -84,6 +87,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] En una copia publicada de prueba, viajar de la parada al capítulo y volver desde el mirador. Studio no realiza el traslado real.
 - [ ] En difícil, terminar una noche, superar el récord y elegir **Otra vez**. Buscar la silueta en la noche correspondiente y comprobar que desaparece al amanecer sin cambiar la preferencia.
 - [ ] En un móvil físico, alternar las ocho herramientas en difícil. Comprobar el desplazamiento con el pulgar, la dirección de la bengala y el espacio para saltar.
+- [ ] Probar en teléfono el recorrido al correr y agacharse, el indicador de pulsación de **Ladrar** y el apuntado con mando en la misma noche.
 
 ## Cómo retomar
 

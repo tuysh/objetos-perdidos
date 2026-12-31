@@ -23,6 +23,17 @@ export const HardStory = {
   // Pantalla final del modo difícil
   again: 'Otra vez',
 
+  controls: {
+    crouch: 'Agacharse',
+    stand: 'De pie',
+    run: 'Correr',
+    walk: 'Caminar',
+    lamp: 'Lámpara',
+    lampOff: 'Apagar luz',
+    lampOn: 'Dar luz',
+    bark: 'Ladrar',
+  },
+
   // Lámpara
   lampStable: 'Lámpara: estable',
   lampFailing: 'Lámpara: falla',

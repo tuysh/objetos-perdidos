@@ -67,3 +67,7 @@ Las muestras antiguas solo contienen X y Z. La silueta sigue la altura del terre
 ## Barra de herramientas
 
 A confirmar, en táctil cada ranura reserva como mínimo 48 píxeles y los extremos libres llegan a 96 por lado para dirección y salto. Se usa desplazamiento horizontal si no caben todas. Las teclas, el orden, el coste y los usos de cada objeto permanecen en su catálogo. El botón redondo mide 60 en el formato pequeño y 84 en el grande. La velocidad de giro reproduce los 0,02 radianes por cuadro originales a 60 Hz y se mantiene al cambiar la frecuencia.
+
+## Acciones de noche en móvil
+
+A confirmar en teléfono. Reservé 46 píxeles de alto para cada acción y dos filas cuando las cuatro no caben a lo ancho. Correr y agacharse se alternan en móvil. Al mandar a Eco se mantiene pulsado medio segundo y el objetivo está en el centro de la vista, igual que en mando. Se conservan los tiempos y las reglas del servidor.

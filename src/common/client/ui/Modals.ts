@@ -16,6 +16,7 @@ import {
   UserInputService,
 } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
+import { Signal } from 'common/shared/Signal';
 import { InputModeChanged, inputMode, isGamepadCursorOn, rumble } from '../Input';
 import { popIn } from './Scale';
 
@@ -33,6 +34,7 @@ interface Tabs {
 }
 
 const stack: GuiObject[] = [];
+export const ModalChanged = new Signal<[open: boolean]>();
 const optionsOf = new Map<GuiObject, ModalOptions>();
 const tabsOf = new Map<GuiObject, Tabs>();
 const pausedSelection = new Map<GuiObject, string>();
@@ -349,6 +351,7 @@ RunService.RenderStepped.Connect((dt) => {
 
 function syncBindings() {
   const open = isModalOpen();
+  ModalChanged.fire(open);
   blockPrompts('modal', open);
   if (open) {
     ContextActionService.BindActionAtPriority(

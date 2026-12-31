@@ -103,6 +103,10 @@ class Hotbar {
       this.refresh();
     });
     UserInputService.WindowFocusReleased.Connect(() => this.hold++);
+    Ui.ModalChanged.connect((open) => {
+      if (open) this.hold += 1;
+      this.refresh();
+    });
     this.refresh();
     RunService.RenderStepped.Connect((dt) => {
       if (this.equipped && !Ui.reducedMotion() && !Ui.isModalOpen()) this.equipped.spin(dt);
@@ -154,7 +158,7 @@ class Hotbar {
     if (this.equipped !== previous) this.hold += 1;
     this.strip.select(active);
     this.useButton.Text = this.useLabel();
-    this.useButton.Visible = inputMode() === 'touch' && aliveHumanoid() !== undefined;
+    this.useButton.Visible = inputMode() === 'touch' && canUseTools();
   }
 
   private useLabel(): string {

@@ -11,6 +11,16 @@ const HEIGHT = SLOT_SIZE + MARGIN * 2;
 const TOUCH_MIN = 48; // (no está en el anexo)
 const TOUCH_EDGE = 96; // espacio del joystick y de salto (no está en el anexo)
 
+export function toolBounds(area: Vector2) {
+  const mode = inputMode();
+  const touch = mode === 'touch';
+  const edge = touch ? math.min(TOUCH_EDGE, area.X * 0.3) : mode === 'gamepad' ? 46 : 10;
+  const scale = math.max(Ui.screenScale(), touch ? TOUCH_MIN / SLOT_SIZE : 0);
+  const bottom = isTenFoot() ? 12 : 6;
+  const height = math.ceil(HEIGHT * scale);
+  return { available: area.X - edge * 2, scale, bottom, height };
+}
+
 export class ToolStrip {
   readonly slots: Frame;
   private readonly frame: Frame;
@@ -78,17 +88,13 @@ export class ToolStrip {
   }
 
   private place(area: Vector2) {
-    const mode = inputMode();
-    const touch = mode === 'touch';
-    const margin = touch ? math.min(TOUCH_EDGE, area.X * 0.3) : mode === 'gamepad' ? 46 : 10;
-    const scale = math.max(Ui.screenScale(), touch ? TOUCH_MIN / SLOT_SIZE : 0);
-    const available = area.X - margin * 2;
+    const { available, scale, bottom, height } = toolBounds(area);
     let visible = this.count;
     while (visible > 1 && this.width(visible) * scale > available) visible--;
     const width = math.ceil(this.width(visible) * scale);
     const content = math.ceil(this.width(this.count) * scale);
-    this.frame.Position = new UDim2(0.5, 0, 1, isTenFoot() ? -12 : -6);
-    this.frame.Size = UDim2.fromOffset(width, math.ceil(HEIGHT * scale));
+    this.frame.Position = new UDim2(0.5, 0, 1, -bottom);
+    this.frame.Size = UDim2.fromOffset(width, height);
     this.zoom.Scale = scale;
     this.scroll.CanvasSize = UDim2.fromOffset(content, 0);
     this.scroll.ScrollingEnabled = visible < this.count;

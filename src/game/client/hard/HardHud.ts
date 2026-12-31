@@ -75,9 +75,13 @@ class HardHud {
   }
 
   private buildHints() {
-    this.createHintItem(Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonR3, 'Agacharse');
-    this.createHintItem(Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3, 'Correr');
-    this.lampHintItem = this.createHintItem(Enum.KeyCode.L, Enum.KeyCode.ButtonSelect, 'Lámpara');
+    this.createHintItem(Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonR3, HardStory.controls.crouch);
+    this.createHintItem(Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3, HardStory.controls.run);
+    this.lampHintItem = this.createHintItem(
+      Enum.KeyCode.L,
+      Enum.KeyCode.ButtonSelect,
+      HardStory.controls.lamp,
+    );
     this.updateLampHint();
   }
 
@@ -98,6 +102,7 @@ class HardHud {
         Size: UDim2.fromOffset(0, GLYPH_SIZE),
         AutomaticSize: Enum.AutomaticSize.X,
         Text: text,
+        TextScaled: false,
         FontFace: Fonts.bodyBold,
         TextSize: 13,
         TextColor3: Colors.inkSoft,
