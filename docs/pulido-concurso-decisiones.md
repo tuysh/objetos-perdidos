@@ -59,3 +59,7 @@ Se conserva la tecla que cada objeto presenta a Roblox. El contacto táctil usa 
 La [sección 11](modo-dificil.md) vincula la ruta con el récord personal. Esa marca sube al amanecer, antes del resumen final. Se archiva al superarla, sin reemplazarla al empatar. El filtro de partidas de las tablas públicas sigue en vigor. Se conserva el formato establecido en la decisión 35 del modo difícil, con un máximo de 60 000 bytes y sin partes de noches antiguas cortadas por la mitad.
 
 El día y el reinicio usan una lista vacía para retirar la silueta. La noche cero sigue indicando que la persona apagó el fantasma. Un recorrido dañado o de un récord anterior no se reproduce.
+
+## Reproducción de la ruta
+
+Las muestras antiguas solo contienen X y Z. La silueta sigue la altura del terreno de esta partida y mantiene el último punto hasta que vuelve a empezar. La ruta no guarda la altura de saltos, torres o escaleras. El movimiento entre posiciones es una aproximación local y no interviene en el cálculo de ruido o de las capturas.

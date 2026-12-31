@@ -1,9 +1,10 @@
 // Silueta de tu mejor partida, solo en tu cliente (docs/modo-dificil.md, sección 11).
 // El servidor manda la noche de ahora; si la apagaste, manda la noche 0.
-import { Workspace } from '@rbxts/services';
+import { RunService, Workspace } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
 import * as Config from 'game/shared/Config';
+import { heightAt } from 'game/shared/Ground';
 import { Remotes } from 'game/shared/Remotes';
 import { HardStory } from 'game/shared/story/hard/HardStory';
 
@@ -13,11 +14,11 @@ const HIP = 3;
 class GhostFx {
   private readonly button: TextButton;
   private model?: Model;
-  private token = 0;
+  private playback?: RBXScriptConnection;
   private off = false;
 
   constructor() {
-    const gui = Ui.screenGui('HardGhost', true);
+    const gui = Ui.screenGui('HardGhost');
     gui.DisplayOrder = 20;
     this.button = Ui.button(
       HardStory.ghostOn,
@@ -58,23 +59,43 @@ class GhostFx {
   }
 
   private play(samples: number[]) {
-    this.token += 1;
-    const token = this.token;
+    this.playback?.Disconnect();
     const model = this.ensure();
-    task.spawn(() => {
-      let index = 0;
-      const count = samples.size() - (samples.size() % 2);
-      while (token === this.token && model.Parent) {
-        const x = samples[index] * H.GHOST_QUANT_STUDS;
-        const z = samples[index + 1] * H.GHOST_QUANT_STUDS;
-        model.PivotTo(new CFrame(x, this.ground(x, z), z));
-        index += 2;
-        if (index >= count) {
-          index = 0;
-        }
-        task.wait(H.GHOST_SAMPLE_SECONDS);
+    const count = math.floor(samples.size() / 2);
+    // La altura se lee en la misma malla del mapa. Un tejado o la copa de un árbol no son el suelo.
+    const point = (index: number) => {
+      const x = samples[index * 2] * H.GHOST_QUANT_STUDS;
+      const z = samples[index * 2 + 1] * H.GHOST_QUANT_STUDS;
+      return new Vector3(x, heightAt(x, z) + HIP, z);
+    };
+    let elapsed = 0;
+    let segment = -1;
+    let from = Vector3.zero;
+    let to = Vector3.zero;
+    let facing = Vector3.zAxis;
+    const move = (dt: number) => {
+      if (!model.Parent) {
+        this.stop();
+        return;
       }
-    });
+      elapsed = (elapsed + dt) % (count * H.GHOST_SAMPLE_SECONDS);
+      const cursor = elapsed / H.GHOST_SAMPLE_SECONDS;
+      const index = math.floor(cursor);
+      if (segment !== index) {
+        segment = index;
+        from = point(index);
+        // Mantiene el último punto en vez de dibujar una ruta inventada de vuelta al inicio.
+        to = index + 1 < count ? point(index + 1) : from;
+        const direction = new Vector3(to.X - from.X, 0, to.Z - from.Z);
+        if (direction.Magnitude > 0) facing = direction.Unit;
+      } else if (from === to) {
+        return;
+      }
+      const position = from.Lerp(to, cursor - index);
+      model.PivotTo(CFrame.lookAt(position, position.add(facing)));
+    };
+    move(0);
+    this.playback = RunService.Heartbeat.Connect(move);
   }
 
   private ensure(): Model {
@@ -100,19 +121,17 @@ class GhostFx {
     part.Anchored = true;
     part.CanCollide = false;
     part.CanQuery = false;
+    part.CanTouch = false;
+    part.CastShadow = false;
     part.Transparency = 0.6;
     part.Color = Colors.lavender;
     part.Material = Enum.Material.SmoothPlastic;
     return part;
   }
 
-  private ground(x: number, z: number): number {
-    const hit = Workspace.Raycast(new Vector3(x, 80, z), new Vector3(0, -160, 0));
-    return hit ? hit.Position.Y + HIP : HIP;
-  }
-
   private stop() {
-    this.token += 1;
+    this.playback?.Disconnect();
+    this.playback = undefined;
     this.model?.Destroy();
     this.model = undefined;
   }

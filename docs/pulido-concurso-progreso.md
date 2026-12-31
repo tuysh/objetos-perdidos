@@ -64,6 +64,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Guardar el recorrido que acompaña a un récord personal.
   - `Nights`, `RunRecords` y `HardRecords` pasan la marca anterior al fantasma en el amanecer. `Ghost` conserva la muestra cada dos segundos, archiva las noches completas y vacía la reproducción al volver de día. `Collection` descarta rutas inferiores y no reenvía todo el álbum por un cambio privado.
   - `ghost.test.luau` reprodujo el récord sin recorrido. Pasaron dueño, empate, salida antes del final, reintento, estado apagado y 80 noches con 8 000 muestras en los extremos del rango. También colección, calendario, destinos, viajes, tipos, compilación y ciclos.
+- [x] Suavizar el desplazamiento de la silueta.
+  - `GhostFx` interpola las mismas muestras y calcula la altura con el terreno que utiliza el mapa. La silueta no proyecta sombras ni toca objetos. Cuando llega otra noche o se apaga, se retira el movimiento anterior.
+  - `ghost-client` simuló un tejado a 40 studs sobre el suelo que antes elevaba la silueta. Pasaron el desplazamiento en 60 cuadros, el giro, dos muestras idénticas, el reemplazo, el final de la noche y la desconexión. También fantasma del servidor, modos, tipos, compilación y ciclos.
 
 ## Pendiente en Roblox
 
