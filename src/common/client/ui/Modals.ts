@@ -21,6 +21,7 @@ import { popIn } from './Scale';
 
 export interface ModalOptions {
   selectFirst?: boolean; // false: no elegir un botón al abrir (el mapa mueve su propio cursor)
+  footer?: string; // nombre del botón principal fijo bajo la lista
   onBack?: () => void; // qué hace B (por defecto: ocultar el panel)
   silent?: boolean; // sin sonido de abrir/cerrar
 }
@@ -51,7 +52,7 @@ export function isModalOpen(): boolean {
   return stack.size() > 0;
 }
 
-function topModal(): GuiObject | undefined {
+export function topModal(): GuiObject | undefined {
   return stack[stack.size() - 1];
 }
 
@@ -130,15 +131,19 @@ function selectablesIn(root: Instance): GuiObject[] {
 
 // Encadena arriba / abajo entre los elementos de una lista para que con mando siempre se pueda
 // bajar y subir fila por fila aunque haya encabezados o filas sin botón.
-export function chainList(container: Instance) {
+export function chainList(container: Instance, footer?: GuiObject, currentTab?: string) {
   const items = selectablesIn(container);
+  if (footer) footer.NextSelectionUp = items[items.size() - 1];
   items.forEach((item, i) => {
     item.NextSelectionUp = items[i - 1];
-    item.NextSelectionDown = items[i + 1];
+    item.NextSelectionDown = items[i + 1] ?? footer;
   });
   for (const descendant of container.GetDescendants()) {
     if (descendant.IsA('GuiObject') && descendant.Name.sub(1, 4) === 'tab_') {
-      descendant.NextSelectionDown = items[0];
+      descendant.NextSelectionDown = items[0] ?? footer;
+      if (footer && items.isEmpty() && descendant.Name === `tab_${currentTab}`) {
+        footer.NextSelectionUp = descendant;
+      }
     }
   }
   return items;
@@ -187,7 +192,10 @@ function selectInside(frame: GuiObject, preferred?: string) {
     return;
   }
   const scroller = mainScroller(frame);
-  const items = scroller ? chainList(scroller) : undefined;
+  const name = optionsOf.get(frame)?.footer;
+  const fixed = name !== undefined ? frame.FindFirstChild(name) : undefined;
+  const footer = fixed && isEntry(fixed, frame) ? fixed : undefined;
+  const items = scroller ? chainList(scroller, footer, tabsOf.get(frame)?.current) : undefined;
   const previous = preferred !== undefined ? frame.FindFirstChild(preferred, true) : undefined;
   if (previous?.IsA('GuiObject') && previous.Selectable && isShown(previous, frame)) {
     GuiService.SelectedObject = previous;
@@ -198,7 +206,7 @@ function selectInside(frame: GuiObject, preferred?: string) {
     return;
   }
   // Mejor el primer elemento de la lista que el botón X o la pestaña de la esquina
-  const first = items?.[0] ?? selectablesIn(frame)[0];
+  const first = footer ?? items?.[0] ?? selectablesIn(frame)[0];
   if (first) {
     GuiService.SelectedObject = first;
   } else {

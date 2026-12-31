@@ -2,6 +2,7 @@
 export const Story = {
   station: 'Objetos Perdidos',
   route: '07',
+  clock: '06:59',
   stop: 'Parada 07',
   service: 'Servicio cada\ncinco minutos',
   solo: 'Un jugador',

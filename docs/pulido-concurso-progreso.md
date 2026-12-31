@@ -44,6 +44,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `Panel` distribuye las pestañas en una o dos filas, marca la activa con una línea y dibuja el aspa sobre una zona táctil mayor. `Elements` comparte el ancho de la fila con su botón. `MapCanvas` toma la posición del cuerpo de la ventana.
   - `interface.test.luau` cubre el alto de los controles, el cambio entre dispositivos y los márgenes de cada pestaña. Pasaron billete, álbum, mando, tipos, compilación y ciclos.
 
+## La parada
+
+- [x] Dejar la salida a la vista al recorrer las opciones.
+  - `TicketFace` muestra las 06:59 del dormitorio, la ruta y un amanecer de tinta. `TicketUi` mantiene la confirmación y el récord fuera de la lista. Cambiar un modificador conserva la fila y el desplazamiento. `Modals` enlaza el último control con la salida.
+  - `ticket.test.luau` reprodujo el problema y comprobó el pie fijo, la pulsación doble, el cambio de modo, los multiplicadores y la separación con mando. Pasaron también viajes, mando, ventanas, álbum, tipos, compilación y ciclos. Se revisaron representaciones en seis dimensiones con Lune.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.

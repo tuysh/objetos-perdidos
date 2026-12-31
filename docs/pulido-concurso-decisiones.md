@@ -43,3 +43,9 @@ A confirmar, las ventanas conservan el 92 por ciento de ancho y el 86 de alto ha
 ## Controles de panel
 
 A confirmar en pantalla pequeña, la cabecera mide 56 unidades y el aspa usa una superficie de 50 por 46. Las pestañas miden 50 de alto, se separan por 8 y, si hay más de tres, se reparten en dos filas cuando quedan menos de 88 píxeles por opción. Cada glifo reserva 34 unidades. Los botones de fila ocupan el 26 por ciento del ancho y dejan margen a cada lado del texto.
+
+## Billete de la parada
+
+Se repiten el 07 y las 06:59 de [la parada](lobby-individual-decisiones.md). El color de la impresión acompaña al nombre de cada modo. El botón de salida conserva el foco inicial, se alcanza desde la última fila y solo responde en la ventana superior.
+
+A confirmar en dispositivo, el billete mide hasta 520 por 348 unidades en el capítulo y 520 por 564 al elegir modificadores. Se reservan 64 para la salida. El talón se adapta entre 68 y 140 de alto con 8 de separación entre filas.
