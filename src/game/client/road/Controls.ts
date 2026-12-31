@@ -31,6 +31,7 @@ const pads: Enum.KeyCode[] = [
 const padText = ['X', 'Y', 'LT', 'B', 'Arriba'];
 
 export class Controls {
+  private warned?: number;
   private readonly gui = Ui.screenGui('FiveMinutes', true);
   private readonly veil = Ui.make(
     'Frame',
@@ -227,7 +228,7 @@ export class Controls {
   }
 
   effect(id: Effect) {
-    if (id === 'alarm' || id === 'sleep') return;
+    if (id === 'alarm' || id === 'sleep' || id === 'warning') return;
     if (id in lines) this.say(lines[id as keyof typeof lines]);
     if (id === 'fall' || id === 'cloud' || id === 'caught' || id === 'tooLate' || id === 'end') {
       this.release(true);
@@ -263,6 +264,14 @@ export class Controls {
 
   update(message: Message, pos: Vector3, now: number, frame?: number) {
     const s = message.self;
+    if (
+      s.phase === 'warning' &&
+      this.warned !== s.chaseStart &&
+      (s.fails > 0 || Workspace.GetServerTimeNow() >= s.chaseStart - ROAD.warning + 0.42)
+    ) {
+      this.warned = s.chaseStart;
+      this.say(lines.warning);
+    }
     const intro = this.lens.intro;
     if (intro) {
       this.opening = true;
@@ -290,7 +299,7 @@ export class Controls {
     }
     if (s.phase === 'bench') this.say(waiting ? lines.wait : lines.shut);
     if (s.phase === 'boarding') this.say(lines.board);
-    if (s.phase === 'impact') this.caption.Text = '';
+    if (s.phase === 'impact' || s.phase === 'caught') this.caption.Text = '';
     const viewing = this.lens.observing();
     const ready = now >= this.blockUntil;
     const [first, second] = options(pos, s, message.shared);
@@ -305,6 +314,7 @@ export class Controls {
       !atStop &&
       !intro &&
       s.phase !== 'missed' &&
+      s.phase !== 'caught' &&
       s.phase !== 'down' &&
       s.phase !== 'crest' &&
       s.phase !== 'overlook' &&
@@ -324,10 +334,12 @@ export class Controls {
     this.bindings[2] = (s.phase === 'bench' && !waiting) || blinking ? 'close' : undefined;
     this.bindings[3] = shadow ? 'tap' : undefined;
     this.bindings[4] = canJoin(s, message.shared) ? 'join' : undefined;
-    if (this.closedAt !== undefined && (!this.canBlink || (this.serverBlink && !this.canRestore)))
-      this.release(true);
     const complete = this.closedAt !== undefined && now - this.closedAt >= ROAD.blink;
-    if (this.automatic && complete) this.release(false);
+    // La confirmación de «Un toque» puede llegar entre dos cuadros. La
+    // apertura aún debe recorrer los párpados y el enfoque del despertar.
+    if (this.automatic && complete && this.canBlink) this.release(false);
+    else if (this.closedAt !== undefined && (!this.canBlink || (this.serverBlink && !this.canRestore)))
+      this.release(true);
     if (intro) this.lids.reset(intro.aperture);
     else if (sealed && (s.phase === 'impact' || elapsed >= 0.2)) this.lids.hold(now);
     else this.lids.update(now);

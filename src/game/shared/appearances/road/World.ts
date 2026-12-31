@@ -13,6 +13,8 @@ const ink = Color3.fromRGB(36, 28, 45);
 const gold = Color3.fromRGB(255, 184, 44);
 const enamel = Color3.fromRGB(240, 232, 217);
 const moss = Color3.fromRGB(101, 139, 43);
+// Recorrido del sello en studs y segundos (no está en el anexo).
+const STAMP = { clearance: 0.76, carry: 0.34, strike: 0.12, lift: 0.16, returnTime: 0.42 };
 
 export function bedroom(parent: Model, slot: number) {
   const offset = roomOffset(slot);
@@ -385,27 +387,43 @@ export class RoadWorld {
     old.Destroy();
   }
 
-  deliver() {
-    this.closed.Destroy();
+  deliver(onContact: () => void) {
     this.pieces.Boat.PivotTo(new CFrame(point(-17.54, 889.55, 5.68)));
+    const stamp = this.office.FindFirstChild('Sello') as Part;
+    const grip = this.office.FindFirstChild('Mango') as Part;
+    const paper = this.office.FindFirstChild('Recibo') as Part;
+    const home = stamp.CFrame;
+    const offset = home.ToObjectSpace(grip.CFrame);
+    // En el margen, sin tapar el dibujo del barco ni atravesar el papel.
+    const mark = paper.CFrame.mul(new CFrame(0, paper.Size.Y / 2 + 0.01, 0.54));
+    const down = mark.mul(new CFrame(0, stamp.Size.Y / 2 + 0.01, 0));
+    const up = down.add(Vector3.yAxis.mul(STAMP.clearance));
+    function move(cf: CFrame, seconds: number, direction: Enum.EasingDirection, done?: () => void) {
+      const timing = new TweenInfo(seconds, Enum.EasingStyle.Quad, direction);
+      const motion = TweenService.Create(stamp, timing, { CFrame: cf });
+      if (done) motion.Completed.Once(done);
+      TweenService.Create(grip, timing, { CFrame: cf.mul(offset) }).Play();
+      motion.Play();
+    }
+    move(up, STAMP.carry, Enum.EasingDirection.Out, () => {
+      move(down, STAMP.strike, Enum.EasingDirection.In, () => {
+        block(this.office, 'Stamp', mark, new Vector3(1, 0.02, 0.14), Colors.blood);
+        this.raiseBarrier();
+        onContact();
+        move(up, STAMP.lift, Enum.EasingDirection.Out, () => {
+          move(home, STAMP.returnTime, Enum.EasingDirection.InOut);
+        });
+      });
+    });
+  }
+
+  private raiseBarrier() {
+    this.closed.Destroy();
     for (const p of this.barrier.GetChildren()) {
       if (!p.IsA('BasePart')) continue;
       const pivot = new CFrame(point(-30.87, 982.22, 3.25));
       const raised = pivot.mul(CFrame.Angles(0, 0, math.rad(82))).mul(pivot.ToObjectSpace(p.CFrame));
       TweenService.Create(p, new TweenInfo(1.5), { CFrame: raised }).Play();
     }
-    for (const name of ['Sello', 'Mango']) {
-      const part = this.office.FindFirstChild(name) as Part;
-      TweenService.Create(part, new TweenInfo(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, true), {
-        CFrame: part.CFrame.add(new Vector3(2.36, 0.02, 0.83)),
-      }).Play();
-    }
-    block(
-      this.office,
-      'Stamp',
-      new CFrame(point(-20.56, 889.2, 4.69)),
-      new Vector3(1, 0.025, 0.14),
-      Colors.blood,
-    );
   }
 }

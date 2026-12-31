@@ -3,6 +3,7 @@ import { setPlayerGait } from 'common/client/animation/PlayerAnimation';
 import { ROAD } from 'game/shared/Config';
 import type { Phase } from 'game/shared/road/Journey';
 import { viewpoint, type Gesture } from './ChaseMotion';
+import { distance } from 'game/shared/road/Route';
 import { BodyView } from './BodyView';
 import { DriverHands } from './DriverHands';
 import type { Take } from './DriverPose';
@@ -14,6 +15,9 @@ const EYE_RADIUS = 0.3;
 const LOOK_DOWN = 0.24;
 const START_FADE = math.sin(math.rad(55));
 const END_FADE = math.sin(math.rad(75));
+// Apertura adicional en grados al correr y regreso dentro de la nube (no está en el anexo).
+const SPRINT_ANGLE = 5;
+const RELEASE_DISTANCE = 24;
 
 interface Adjustment {
   camera: Camera;
@@ -21,6 +25,8 @@ interface Adjustment {
   focus: CFrame;
   applied: CFrame;
   appliedFocus: CFrame;
+  angle: number;
+  appliedAngle: number;
 }
 
 export class FirstPerson {
@@ -58,9 +64,11 @@ export class FirstPerson {
     const { camera } = prior;
     if (camera.CFrame === prior.applied) camera.CFrame = prior.original;
     if (camera.Focus === prior.appliedFocus) camera.Focus = prior.focus;
+    if (prior.angle !== prior.appliedAngle && camera.FieldOfView === prior.appliedAngle)
+      camera.FieldOfView = prior.angle;
   }
 
-  private frame(camera: Camera, root: BasePart, gait?: Walk) {
+  private frame(camera: Camera, root: BasePart, chase: boolean, gait?: Walk) {
     const original = camera.CFrame;
     const down = math.clamp((-original.LookVector.Y - LOOK_DOWN) / (1 - LOOK_DOWN), 0, 1);
     if (down === 0 && (!gait || gait.amount === 0)) return 0;
@@ -87,18 +95,34 @@ export class FirstPerson {
     const scale = math.clamp((END_FADE - math.abs(original.LookVector.Y)) / (END_FADE - START_FADE), 0, 1);
     let frame = original.add(shift);
     if (gait && scale > 0) frame = frame.mul(CFrame.Angles(gait.pitch * scale, 0, gait.bank * scale));
-    this.apply(camera, frame);
+    this.apply(camera, frame, chase ? this.speedAngle(root, gait) : 0);
     return chestFade;
   }
 
-  private apply(camera: Camera, frame: CFrame) {
+  private speedAngle(root: BasePart, gait?: Walk) {
+    if (!gait || gait.root !== root || root.Anchored || gait.sprint < 0.001) return 0;
+    const exit = math.clamp((ROAD.wall - distance(root.Position)) / RELEASE_DISTANCE, 0, 1);
+    return SPRINT_ANGLE * gait.sprint * exit;
+  }
+
+  private apply(camera: Camera, frame: CFrame, extra = 0) {
     const original = camera.CFrame;
-    if (frame !== original) {
+    if (frame !== original || extra !== 0) {
       const focus = camera.Focus;
+      const angle = camera.FieldOfView;
+      if (extra !== 0) camera.FieldOfView = math.clamp(angle + extra, 1, 120);
       // El foco debe acompañar a los ojos para que el avatar no gire hacia atrás.
       camera.CFrame = frame;
       camera.Focus = frame.mul(original.ToObjectSpace(focus));
-      this.adjusted = { camera, original, focus, applied: camera.CFrame, appliedFocus: camera.Focus };
+      this.adjusted = {
+        camera,
+        original,
+        focus,
+        applied: camera.CFrame,
+        appliedFocus: camera.Focus,
+        angle,
+        appliedAngle: camera.FieldOfView,
+      };
     }
   }
 
@@ -136,13 +160,22 @@ export class FirstPerson {
       if (camera.CameraType !== Enum.CameraType.Custom) camera.CameraType = Enum.CameraType.Custom;
     }
     if (gesture && !fixed && body && body.Health > 0 && !VRService.VREnabled) {
-      if (!GuiService.ReducedMotionEnabled) this.apply(camera, viewpoint(camera.CFrame, gesture));
+      const still = GuiService.ReducedMotionEnabled;
+      const world = still ? camera.CFrame : viewpoint(camera.CFrame, gesture);
       if (gesture.kind === 'turn') {
+        const focus = math.min(12, camera.FieldOfView * 0.18) * gesture.focus;
+        if (!still) this.apply(camera, world, -focus);
         this.hands.release();
-        this.view.update(player.Character, !GuiService.ReducedMotionEnabled);
+        this.view.update(player.Character, !still);
         return;
       }
-      const world = camera.CFrame;
+      if (!still) {
+        // El pecho respira sobre los apoyos. Las palmas conservan su sitio en el suelo.
+        const breath = gesture.breath;
+        const frame = world.mul(new CFrame(0, 0.025 * breath, 0)).mul(CFrame.Angles(0.008 * breath, 0, 0));
+        const speed = phase === 'run' ? this.speedAngle(root, this.walk) * (1 - gesture.blend) : 0;
+        this.apply(camera, frame, speed);
+      }
       const arms = this.hands.update(camera, player.Character, {
         ...gesture,
         left: world.mul(gesture.left),
@@ -170,6 +203,6 @@ export class FirstPerson {
       body.FloorMaterial !== Enum.Material.Air &&
       !GuiService.ReducedMotionEnabled;
     const gait = moving && this.walk?.root === root ? this.walk : undefined;
-    this.view.update(player.Character, false, this.frame(camera, root, gait));
+    this.view.update(player.Character, false, this.frame(camera, root, phase === 'run', gait));
   }
 }

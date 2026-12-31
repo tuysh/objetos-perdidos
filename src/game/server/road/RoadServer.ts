@@ -247,9 +247,11 @@ class Session {
       case 'slip':
         return t.send('slip');
       case 'stamp':
-        this.map.deliver();
+        // Reservar la entrega ya. El sonido y el folio esperan al golpe.
         this.group.stamp = true;
-        t.send('stamp');
+        this.map.deliver(() => {
+          if (this.people.get(t.player) === t && t.alive()) t.send('stamp');
+        });
         break;
       case 'mirror':
         this.group.angle = (this.group.angle + 1) % 3;

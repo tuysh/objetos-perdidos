@@ -2,9 +2,17 @@ import { AvatarJoints } from './AvatarJoints';
 // Las manos de Blender marcan blancos para las articulaciones del avatar de Roblox.
 import type { ClimbTake } from './Climb';
 import type { Gesture } from './LastLook';
+import { ROAD } from 'game/shared/Config';
 import type { Driver } from 'game/shared/road/Journey';
 import { point } from 'game/shared/road/Route';
 import { motion } from './baked/Driver';
+
+const c = ROAD.car;
+// Reacción dentro de los fotogramas de espera de la guía (no está en el anexo).
+const NOTICE = 215;
+const STARTLE = 221;
+const STUDY = 237;
+const FOLLOW_HAND = 251;
 
 export function smooth(t: number) {
   const u = math.clamp(t, 0, 1);
@@ -48,9 +56,43 @@ export function performanceAt(frame: number) {
     left: a[13] < 0 ? undefined : transform(row, 7),
     right: a[20] < 0 ? undefined : transform(row, 14),
     key: transform(row, 21),
+    attention: 0,
+    recoil: 0,
   };
 }
 export type Take = ReturnType<typeof performanceAt>;
+
+// La vista vuelve primero al parabrisas. Cuando distingue el aro en la
+// periferia, retrocede un poco, baja al sol y solo entonces acerca la mano.
+function noticeKeys(take: Take, reduced: boolean) {
+  const f = take.frame;
+  const glance = smooth((f - NOTICE) / ((reduced ? STUDY : STARTLE) - NOTICE));
+  const study = smooth((f - STARTLE) / (STUDY - STARTLE));
+  const follow = smooth((f - FOLLOW_HAND) / (c.grip - FOLLOW_HAND));
+  const attention = glance * (1 - follow);
+  const recoil = reduced ? 0 : glance * (1 - study);
+  const lean = reduced ? 0 : study * (1 - smooth((f - c.keys) / (c.grip - c.keys)));
+  const eye = take.eyes.Position.add(point(0.09 * lean, 0.15 * lean - 0.17 * recoil, 0.07 * recoil));
+  const target = take.key.Position.add(new Vector3(0, -0.29 * study, 0));
+  take.eyes = take.eyes.Lerp(CFrame.lookAt(eye, target), attention);
+  take.attention = reduced ? 0 : study * (1 - follow);
+  take.recoil = recoil;
+}
+
+// Después del primer fallo la llave sigue en el contacto. Enlazar la mano
+// que suelta la puerta con el volante sin volver a pasar por el interruptor.
+export function driverTake(frame: number, driver: Driver, reduced: boolean) {
+  const take = performanceAt(frame);
+  if (driver.search && frame > c.wait && frame < c.grip) noticeKeys(take, reduced);
+  if (driver.inserted && frame >= c.dark && frame < c.wheel) {
+    const seated = performanceAt(c.search);
+    const wheel = performanceAt(c.wheel);
+    const t = smooth((frame - c.dark) / (c.wheel - c.dark));
+    take.eyes = seated.eyes.Lerp(wheel.eyes, t);
+    take.left = seated.left!.Lerp(wheel.left!, t);
+  }
+  return take;
+}
 
 // Flexión independiente de las piernas al cruzar el umbral. La cabeza
 // conduce el giro, las caderas siguen y la espalda se apoya en el asiento.
@@ -75,7 +117,7 @@ function posture(take: Take, origin: CFrame, height: number) {
   const face = yaw * (1 - 0.87 * sit) - 0.068 * sit;
   const target = new CFrame(hip).mul(CFrame.Angles(0, face, 0));
   const pitch = math.asin(math.clamp(take.eyes.LookVector.Y, -1, 1));
-  const lean = pitch * 0.37 - 0.39 * duck - 0.18 * bend - 0.33 * lift - 0.15 * turn;
+  const lean = pitch * 0.37 - 0.39 * duck - 0.18 * bend - 0.33 * lift - 0.15 * turn + 0.12 * take.recoil;
   return {
     cf: origin.Lerp(target, smooth((f - 1) / 14)),
     lean,

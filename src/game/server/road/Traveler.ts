@@ -190,9 +190,9 @@ export class Traveler {
   }
 
   private publishDriver() {
-    const { phase, carStart, search } = this.state;
+    const { phase, carStart, search, inserted } = this.state;
     const origin = this.group.driver?.origin ?? this.root.CFrame;
-    this.group.driver = { id: this.player.UserId, origin, phase, carStart, search };
+    this.group.driver = { id: this.player.UserId, origin, phase, carStart, search, inserted };
     this.sync();
   }
 
@@ -201,6 +201,8 @@ export class Traveler {
     s.entered = true;
     s.phase = 'car';
     s.search = !this.group.restored.Sun;
+    // Conservar la situación al subir, incluso cuando falle este intento.
+    s.inserted = this.group.engine;
     s.carStart = clock();
     this.root.Anchored = true;
     this.publishDriver();
@@ -313,11 +315,14 @@ export class Traveler {
 
   private failed(effect: 'caught' | 'fall') {
     this.state.fails++;
+    this.state.sprinting = false;
+    this.body.WalkSpeed = ROAD.walk;
     if (this.state.phase === 'down' && effect === 'caught') {
       this.state.phase = 'missed';
       this.transition('tooLate', () => this.reset());
       return;
     }
+    if (effect === 'caught') this.state.phase = 'caught';
     this.transition(effect, () => this.reset());
   }
 

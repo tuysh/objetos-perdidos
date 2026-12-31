@@ -80,10 +80,15 @@ local function character(r6, neutral, remote)
 		anim:update(now(), 0, 120)
 		if not remote then
 			restore()
-			assert(camera.CFrame == look and camera.Focus == focus, "La inclinación se acumuló")
+			assert(camera.CFrame == look and camera.Focus == focus and camera.FieldOfView==74, "La cámara se acumuló")
 			eyes:follow(camera, root, phase or "walk", fixed or false)
 		end
-		assert(hp.CameraOffset == neutral and camera.FieldOfView == 74)
+		assert(hp.CameraOffset == neutral)
+		if phase=="run" and not fixed and not services.GuiService.ReducedMotionEnabled and not services.VRService.VREnabled then
+			assert(camera.FieldOfView>=74 and camera.FieldOfView<=79)
+		else
+			assert(camera.FieldOfView==74)
+		end
 		assert((camera.Focus.Position - (camera.CFrame * cf.new(0,0,-5)).Position).Magnitude < .0001)
 		return camera.CFrame.Position - look.Position
 	end
@@ -121,6 +126,7 @@ for _, rate in {30, 60, 120} do
 				and arm.Transform.LookVector.Y < -.2)
 		end
 		assert(raised and swung and side>.05)
+		if run then assert(camera.FieldOfView>78.95) end
 		assert(bank > math.sin(math.rad(if run then 2.5 else .8)) and bank <= math.sin(math.rad(4))+.00001)
 		assert(pitch > math.sin(math.rad(if run then 1.9 else .6)))
 		assert(peak>(if run then .095 else .04) and minY<-.04)
@@ -128,8 +134,25 @@ for _, rate in {30, 60, 120} do
 		print(string.format("%s · %d FPS · %d apoyos en 10 s · altura de %.3f a %.3f studs",phase,rate,hits,minY,peak))
 		local before = hits
 		for i=1,rate do tick(dt,root.Position,phase) end
-		assert(hits==before and camera.CFrame==look and hp.CameraOffset==base, "Sin desplazamiento debe volver al centro")
+		assert(hits==before and camera.CFrame==look and hp.CameraOffset==base and camera.FieldOfView==74, "Sin desplazamiento debe volver al centro")
 	end
+end
+
+-- El final de la carrera suelta la apertura durante la nube. Mantener
+-- la velocidad no prolonga la toma ni cambia el ángulo al caminar.
+do
+	local route=req(game.ReplicatedStorage.Game.road.Route)
+	local run = character(false,v.zero)
+	local prior=79
+	for i=0,120 do
+		local d=config.wall-config.run*(120-i)/60
+		run(1/60,route.road(d).Position,"run")
+		if i==60 then assert(camera.FieldOfView>78.8) end
+		if i>=70 then assert(camera.FieldOfView<=prior+.001) end
+		prior=camera.FieldOfView
+	end
+	assert(camera.FieldOfView<74.01)
+	run(1/60,route.road(config.wall+1).Position,"walk")
 end
 
 -- La cámara se dibuja cuatro veces por cada actualización de posición.
@@ -194,7 +217,7 @@ services.VRService.VREnabled = false
 camera.CameraType = enum.CameraType.Scriptable
 assert(tick(1/60,root.Position+forward/6,"walk",true).Magnitude==0)
 assert(camera.CameraType==enum.CameraType.Scriptable)
-for _, phase in {"climb","warning","bench","bed","pause","done"} do
+for _, phase in {"climb","warning","caught","bench","bed","pause","done"} do
 	assert(tick(1/60,root.Position+forward/6,phase).Magnitude==0)
 end
 before=hits

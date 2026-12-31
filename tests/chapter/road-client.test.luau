@@ -217,6 +217,13 @@ local function framed(shot)
  local aspect=camera.ViewportSize.X/camera.ViewportSize.Y
  assert(math.abs(tan*math.min(aspect,16/9)-math.tan(math.rad(shot.horizontal/2)))<.001)
 end
+local function inFrame(point)
+ local p=camera.CFrame:PointToObjectSpace(point)
+ local half=-p.Z*math.tan(math.rad(camera.FieldOfView/2))
+ local aspect=camera.ViewportSize.X/camera.ViewportSize.Y
+ assert(p.Z<0 and math.abs(p.X)<half*aspect and math.abs(p.Y)<half, tostring(point))
+ return .5-p.Y/(2*half)
+end
 local function at(t)
  local dt=msg.self.introAt+t-game.Workspace:GetServerTimeNow()
  assert(dt>=0,t)
@@ -235,10 +242,17 @@ at(1.55)
 assert(mask.Visible and camera.BlurEffect.Size>20)
 at(3.6)
 assert(camera.CFrame.LookVector.Y>.65 and camera.BlurEffect.Size<3)
+local sound=game:GetService("SoundService")
+assert(not sound:FindFirstChild("alarm"))
 at(4)
+local ceiling=camera.CFrame.LookVector
+local alarm=sound:FindFirstChild("alarm")
+assert(alarm and alarm.Looped)
+at(4.2)
+assert(camera.CFrame.LookVector:Dot(ceiling)>.999)
 update("alarm")
 press(keys.ButtonX)
-assert(last=="ready")
+assert(last=="ready" and sound:FindFirstChild("alarm")==alarm)
 local hat=part("Part","Hat",avatar)
 hat.LocalTransparencyModifier=0
 avatar.DescendantAdded:Fire(hat)
@@ -256,6 +270,11 @@ local wrist=part("Motor6D","RightWrist",hand)
 local forearm=limb("RightLowerArm")
 limb("RightUpperArm")
 camera.ViewportSize=r.Vector2.new(720,1280)
+at(6)
+local function facing(target)
+ return (target-camera.CFrame.Position).Unit:Dot(camera.CFrame.LookVector)
+end
+assert(not camera:FindFirstChild("AlarmArm") and camera.BlurEffect.Size<1 and facing(route.point(-572.817,194.77,93.333))>.999)
 at(6.1)
 assert(camera.FieldOfView>60)
 camera.ViewportSize=r.Vector2.new(1280,720)
@@ -263,7 +282,10 @@ local button=chapter.root.Room0["Cinco_minutos_más"]
 local rest=button.CFrame
 assert(not button.CanCollide and not button.CanTouch and not button.CanQuery)
 local clock=chapter.root.Room0.FBX.Despertador_Cuerpo_001
+at(7.1)
+assert(sound:FindFirstChild("alarm")==alarm and button.CFrame==rest)
 at(7.2)
+assert(not sound:FindFirstChild("alarm") and facing(button.CFrame.Position)>.995)
 local arm=camera.AlarmArm
 assert(arm.RightHand.Color==hand.Color and arm.RightHand.LocalTransparencyModifier==0)
 assert(arm.RightLowerArm.Anchored and not arm.RightLowerArm.CanCollide and not arm.RightLowerArm.CanQuery)
@@ -279,6 +301,9 @@ local low=tip.Y-(math.abs(cf.RightVector.Y)*sz.X+math.abs(cf.LookVector.Y)*sz.Z)
 assert(math.abs(low-face)<.003,"La mano no apoya en la tecla del FBX")
 msg.self.quiet=true
 update()
+at(7.5)
+assert(math.abs(button.CFrame.Position.Y-rest.Position.Y+.064)<.001)
+update("alarm")
 -- La pausa entre la alarma y el cierre de ojos ya no ofrece una elección.
 for _,mode in {"keyboard","gamepad","touch"} do
  inputMode=mode
@@ -286,6 +311,8 @@ for _,mode in {"keyboard","gamepad","touch"} do
  assert(#visibleActions()==0)
 end
 for _,code in {keys.E,keys.R,keys.ButtonX,keys.ButtonY,keys.F} do press(code) end
+at(8.75)
+assert(facing(route.point(-571.713,193.987,92.887))>.99 and not sound:FindFirstChild("alarm"))
 at(8.99)
 assert(last=="ready" and camera.CameraType==r.Enum.CameraType.Scriptable)
 assert(not camera:FindFirstChild("AlarmArm") and button.CFrame==rest)
@@ -326,9 +353,11 @@ assert(colorChanges[2]>0 and glow.Intensity>0 and rays.Intensity>0)
 assert(depth.NearIntensity==0 and depth.FarIntensity>0 and depth.FarIntensity<.1)
 assert(depth.FocusDistance+depth.InFocusRadius>=120)
 at(13.6)
-assert(camera.CFrame.LookVector.X>.2)
+assert(facing(route.point(5.2,18,3.1))>.995 and camera.FieldOfView<55)
 at(14.8)
-assert(camera.CFrame.LookVector.X<-.4)
+assert(camera.CFrame.LookVector.X<-.4 and camera.FieldOfView>62)
+at(16.1)
+assert(facing(route.point(5.2,18,3.1))>.995 and camera.FieldOfView<56)
 at(17)
 local release=camera.CFrame
 assert(#visibleActions()==0)
@@ -403,10 +432,12 @@ do
   assert(view.Z<-.5 and math.abs(view.Y)<half and math.abs(view.X)<half*camera.ViewportSize.X/camera.ViewportSize.Y)
   return palm.CFrame.Position
  end
+ local c=req(shared.Config).ROAD.car
  local function drive(phase,f)
   msg.self.phase=phase
-  local start=if phase=="ignition" then 242 else 1
-  msg.shared.driver={id=42,phase=phase,search=true,origin=root.CFrame,carStart=game.Workspace:GetServerTimeNow()-(f-start)/24}
+  -- Para la reacción usamos tiempo real. Tras el agarre volvemos a los marcadores de Blender.
+  local start=if phase=="ignition" then c.grip-c.noticeFrames-c.reachFrames else 1
+  msg.shared.driver={id=42,phase=phase,search=true,inserted=false,origin=root.CFrame,carStart=game.Workspace:GetServerTimeNow()-(f-start)/c.fps}
   update()
   frame()
  end
@@ -438,11 +469,31 @@ do
  assert((door.CFrame.Position-closed.Position).Magnitude<.01)
  press(keys.ButtonL2,1.25)
  assert(last=="open")
+ -- La confirmación automática llega antes del siguiente dibujo.
+ render(1.1)
+ press(keys.ButtonB,.1)
+ assert(last=="tap" and mask.Visible)
+ task.wait(1.13)
  chapter:restore("Sun")
  msg.shared.restored.Sun=true
  local key=chapter.root.Sun.Llavero_001
  local hanging=key.CFrame.Position
  inputMode="touch"
+ local release=c.grip-c.noticeFrames-c.reachFrames
+ drive("ignition",release)
+ assert(mask.Visible and camera:FindFirstChild("BlinkFocus") and last=="tap")
+ local before=camera.CFrame
+ local angle=camera.FieldOfView
+ render(.8)
+ assert(not camera:FindFirstChild("DriverRight") and (key.CFrame.Position-hanging).Magnitude<.001)
+ assert(camera.CFrame.LookVector.X>before.LookVector.X+.3 and camera.CFrame.Z>before.Z+.1)
+ render(1)
+ assert(not mask.Visible and not camera:FindFirstChild("BlinkFocus") and camera.FieldOfView<angle-5)
+ assert(not camera:FindFirstChild("DriverRight") and #visibleActions()==0)
+ local sun=camera.CFrame:PointToObjectSpace(route.point(6.58,25.85,3.4))
+ assert(sun.Z<0 and math.abs(sun.X)<.1 and math.abs(sun.Y)<.3)
+ render(1.1)
+ assert((visible("Right")-hanging).Magnitude>.3 and (key.CFrame.Position-hanging).Magnitude<.001)
  drive("ignition",261)
  assert(#visibleActions()==0)
  assert((visible("Right")-route.point(6.576,25.849,3.865)).Magnitude<.35)
@@ -463,8 +514,10 @@ do
  drive("ignition",391)
  visible("Right")
  visible("Left")
+ msg.shared.engine=true
  drive("ignition",414)
  assert(car.Tablero.PointLight.Brightness==0)
+ local inserted=key.CFrame
  drive("ignition",461)
  visible("Left")
  drive("ignition",473)
@@ -473,6 +526,8 @@ do
   drive("ignition",f)
   visible("Right")
  end
+ drive("ignition",552)
+ assert(camera.FieldOfView==75)
  msg.shared.driver=nil
  msg.self.phase="walk"
  msg.self.entered=true
@@ -483,6 +538,7 @@ do
  inputMode="gamepad"
  assert(door.Transparency==1 and car.FBX.Cuerpo_001.LocalTransparencyModifier==0)
  assert((door.CFrame.Position-closed.Position).Magnitude<.01 and right.LocalTransparencyModifier==0)
+ assert((key.CFrame.Position-inserted.Position).Magnitude<.001)
 end
 assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
 -- Desde otro avatar se ven la puerta y las articulaciones, sin tomar la cámara.
@@ -503,13 +559,23 @@ do
   return guest
  end)
  local before=camera.CFrame
- msg.shared.driver={id=guest.UserId,phase="ignition",search=false,origin=gRoot.CFrame,carStart=game.Workspace:GetServerTimeNow()-3.5}
+ local key=chapter.root.Sun.Llavero_001
+ local parked=key.CFrame
+ msg.shared.driver={id=guest.UserId,phase="car",search=false,inserted=true,origin=gRoot.CFrame,carStart=game.Workspace:GetServerTimeNow()-3.5}
+ update()
+ frame()
+ assert(key.CFrame==parked)
+ msg.shared.driver.phase="ignition"
+ msg.shared.driver.carStart=game.Workspace:GetServerTimeNow()-.2
  update()
  frame()
  test.services.RunService.PreSimulation:Fire(.016)
  assert(camera.CameraType==r.Enum.CameraType.Custom and camera.CFrame==before)
  assert(not camera:FindFirstChild("DriverRight") and not camera:FindFirstChild("DriverLeft"))
- assert(base.Transform.Position.Magnitude>3 and chapter.root.Wake.Car.Dome.PointLight.Brightness>0)
+ assert(base.Transform.Position.Magnitude>3 and chapter.root.Wake.Car.Dome.PointLight.Brightness==0)
+ assert(key.CFrame==parked)
+ render(1.2)
+ assert(chapter.root.Wake.Car.Tablero.PointLight.Brightness>0)
  msg.shared.driver=nil
  update()
  frame()
@@ -572,7 +638,15 @@ update()
 render()
 assert(camera.CFrame.Position.X>49 and camera.CFrame.LookVector.X<-.8)
 assert(#visibleActions()==0)
-render(2.6)
+local seated=camera.CFrame
+render(1.1)
+assert(camera.CFrame.LookVector.Z>.1 and #visibleActions()==0)
+test.services.GuiService.ReducedMotionEnabled=true
+frame()
+assert(camera.CFrame==seated)
+test.services.GuiService.ReducedMotionEnabled=false
+render(1.5)
+assert(camera.CFrame==seated)
 assert(visibleActions()[1]:find("Cerrar los ojos",1,true))
 press(keys.ButtonL2)
 assert(last=="close")
@@ -613,7 +687,7 @@ local function tones()
  return n
 end
 update()
-for _,f in {1,60,71,72,87,104,122,184,199,206,228,255,302,335} do
+for _,f in {1,60,71,72,87,104,122,143,184,199,206,228,255,302,335} do
  render(msg.self.stopAt+f/24-game.Workspace:GetServerTimeNow())
  test.services.RunService.PreSimulation:Fire(.016)
  local shut=f<72
@@ -628,6 +702,11 @@ for _,f in {1,60,71,72,87,104,122,184,199,206,228,255,302,335} do
   end
   if f==87 then assert(view.Y>7 and view.LookVector.Y<-.5) end
   if f==122 then assert(view.Y<.6 and view.Y>.3 and view.LookVector.X>.6 and view.LookVector.Z<-.65) end
+  if f==143 then
+   assert(view.LookVector.Z<-.8 and math.abs(camera.FieldOfView-71)<.01)
+  else
+   assert(camera.FieldOfView==75)
+  end
   if f==199 then assert(view.Y>2.2 and view.LookVector.Y<-.9) end
   if f==206 then assert(view.Y<2) end
   if f==255 then assert(view.Y>3 and view.LookVector.Y<-.85) end
@@ -741,6 +820,7 @@ for _,d in {850,1150,1500,1900,2450} do
      local t=frame/hz
      local g=take:update(s,1800,t)
      local cf=if g then motion.viewpoint(first,g) else first
+     if (span==3 and t<=.14) or span-t<=(if span==3 then .21 else .09) then assert(not g) end
      assert(cf.LookVector:Dot(previous.LookVector)>.82)
      bank=math.max(bank,math.abs(cf.RightVector.Y))
      drop=math.max(drop,first.Position.Y-cf.Position.Y)
@@ -748,27 +828,48 @@ for _,d in {850,1150,1500,1900,2450} do
      previous=cf
     end
     assert(seen and bank>.13 and drop>.32 and previous==first)
+    -- Un aviso tardío nunca empieza en pleno giro ni solo con el sobresalto.
+    local late=motion.ChaseMotion.new()
+    assert(not late:update(s,1800,span-.85))
+    assert(not late:update(s,1800,span-.51))
+    if span==3 then
+     local delayed=motion.ChaseMotion.new()
+     assert(not delayed:update(s,1800,.7))
+     local nextFrame=delayed:update(s,1800,.7+1/hz)
+     assert(motion.viewpoint(first,nextFrame).LookVector:Dot(first.LookVector)>.99)
+    end
    end
   end
   msg.self.phase="warning"
   msg.self.chaseStart=game.Workspace:GetServerTimeNow()+3
-  update()
-  render(.8)
+  local function warned()
+   for _,item in gui.FiveMinutes:GetChildren() do
+    if item:IsA("TextLabel") and item.Text=="Algo viene detrás de mí." then return true end
+   end
+   return false
+  end
+  update("warning")
+  render(.12)
+  assert(camera.CFrame==initial and camera.FieldOfView==75 and not warned())
+  render(.68)
+  assert(warned())
   assert(camera.CFrame.LookVector.X>.4 and camera.CFrame.RightVector.Y<-.03)
   render(1.14)
   local target=route.road(journey.pursuit(msg.self,game.Workspace:GetServerTimeNow())).Position
   assert(camera.CFrame.LookVector:Dot((target+r.Vector3.new(0,10,0)-camera.CFrame.Position).Unit)>.97)
+  assert(camera.FieldOfView>=63 and camera.FieldOfView<64)
+  assert(inFrame(target+r.Vector3.new(0,20,0))<.5 and inFrame(target)>.5)
   assert((camera.CFrame.Position-initial.Position).Magnitude>.4)
   restoreEyes()
-  assert(camera.CFrame==initial)
+  assert(camera.CFrame==initial and camera.FieldOfView==75)
   test.services.GuiService.ReducedMotionEnabled=true
   render(.01)
-  assert(camera.CFrame==initial)
+  assert(camera.CFrame==initial and camera.FieldOfView==75)
   test.services.GuiService.ReducedMotionEnabled=false
   render(.63)
   assert(camera.CFrame.LookVector.Z<-.92)
   render(.36)
-  assert(camera.CFrame==initial)
+  assert(camera.CFrame==initial and camera.FieldOfView==75)
   msg.self.phase="run"
   msg.self.chaseStart=game.Workspace:GetServerTimeNow()-4
   update()
@@ -898,6 +999,14 @@ for _,d in {850,1150,1500,1900,2450} do
   local low=camera.CFrame.Position.Y
   assert(low>1.5 and low<2.1 and camera.DriverRight and camera.DriverLeft)
   assert(math.abs(camera.DriverRight.RightHand.CFrame.Position.Y-hand.Size.Z/2)<.02)
+  -- Una respiración sobre ambas palmas. Los apoyos no se deslizan con los ojos.
+  local palm0=camera.DriverRight.RightHand.CFrame.Position
+  local palm1=camera.DriverLeft.LeftHand.CFrame.Position
+  local floorView=camera.CFrame
+  render(.32)
+  assert((camera.CFrame.Position-floorView.Position).Magnitude>.005)
+  assert((palm0-camera.DriverRight.RightHand.CFrame.Position).Magnitude<.002)
+  assert((palm1-camera.DriverLeft.LeftHand.CFrame.Position).Magnitude<.002)
   msg.self.pushes=4
   update()
   render(.32)

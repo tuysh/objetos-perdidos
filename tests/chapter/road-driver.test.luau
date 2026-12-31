@@ -6,6 +6,53 @@ local track = rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.DriverPos
 local hands = rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.DriverHands)
 local cf = r.CFrame
 local v = r.Vector3
+local journey = rt.req(game.ReplicatedStorage.Game.road.Journey)
+local car = rt.req(game.ReplicatedStorage.Game.Config).ROAD.car
+
+-- El desenfoque del parpadeo dura un segundo. Con las llaves recién
+-- aparecidas la mirada se adelanta a la mano, incluso saltando cuadros.
+local function discovery(rate, reduced)
+ local driver={phase="ignition",carStart=42,search=true,inserted=false}
+ local function frame(t) return journey.carFrame(driver,42+t) end
+ local previous=car.wait
+ local ring=track.performanceAt(car.wait).key.Position
+ local touch,crank,first
+ for i=0,rate*9 do
+  local t=i/rate
+  local f=frame(t)
+  assert(f>=previous and f-previous<31/rate)
+  previous=f
+  if f>=car.crank then crank=t break end
+  if f>=car.grip and not touch then touch=t end
+  if f>car.grip then continue end
+  local take=track.driverTake(f,driver,reduced)
+  if take.rightWeight>0 and not first then first=t end
+  if reduced then assert(take.attention==0 and take.recoil==0) end
+  if t<=2 then
+   assert(not take.right and take.rightWeight==0 and (ring-take.key.Position).Magnitude<.001)
+  end
+  if t>=1.75 and t<=2 then
+   assert(take.eyes.LookVector:Dot((ring-take.eyes.Position).Unit)>.99)
+  end
+ end
+ assert(first>2 and first<2.3 and math.abs(touch-80/24)<=1/rate)
+ assert(math.abs(crank-(80+car.crank-car.grip)/24)<=1/rate)
+ -- Se frena antes de tocar el aro. No se congela la toma tras recogerlo.
+ assert(frame(3)-frame(2.8)<1 and frame(2.6)-frame(2.4)>2)
+ assert(math.abs(frame(5)-frame(4)-car.fps)<.001)
+ driver.search=false
+ assert(frame(0)==car.keys and math.abs(frame(19/24)-car.grip)<.001)
+ driver.inserted=true
+ local start=track.driverTake(frame(0),driver,reduced)
+ local seated=track.performanceAt(car.search)
+ assert(start.eyes.LookVector:Dot(seated.eyes.LookVector)>.9999)
+ assert((start.left.Position-seated.left.Position).Magnitude<.001)
+ assert(not start.right and (start.key.Position-ring).Magnitude>1)
+end
+for _,rate in {30,60,120} do
+ discovery(rate,false)
+ discovery(rate,true)
+end
 
 local function make(class, name, parent)
  local obj = r.Instance.new(class)

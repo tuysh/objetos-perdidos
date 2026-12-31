@@ -1,7 +1,7 @@
 import { GuiService, VRService, Workspace } from '@rbxts/services';
 import { Colors } from 'common/shared/Theme';
 import { ROAD } from 'game/shared/Config';
-import { road } from 'game/shared/road/Route';
+import { shadowCenter } from 'game/shared/road/Journey';
 import { model } from './Parts';
 import { Shadow } from './Shadow';
 
@@ -73,7 +73,7 @@ export class Redaction {
   private project(d: number) {
     const cam = Workspace.CurrentCamera;
     if (!cam) return;
-    const center = road(d).Position.add(new Vector3(0, 10, 0));
+    const center = shadowCenter(d);
     const [pixel] = cam.WorldToViewportPoint(center);
     this.card.Visible = pixel.Z > 0.1;
     if (!this.card.Visible) return;

@@ -33,18 +33,29 @@ export class Lens {
       this.intro.destroy();
       this.intro = undefined;
     }
+    const steady = GuiService.ReducedMotionEnabled || VRService.VREnabled;
     if (s.phase === 'bench' || s.phase === 'boarding') {
-      // Desde el asiento se ve el carril, con las rodillas en primer plano.
+      // Buscar el autobús por el carril de llegada y volver antes de cerrar los ojos.
+      const t = (Workspace.GetServerTimeNow() - (s.stopAt ?? 0)) / ROAD.stop.wait;
+      const scan = steady || s.phase !== 'bench' ? 0 : smooth((t - 0.08) / 0.36) * smooth((0.96 - t) / 0.34);
       const seat = stopAt(0).origin;
-      const view = seat.mul(new CFrame(0, 1.64, -0.36)).mul(CFrame.Angles(-0.25, 0, 0));
+      const view = seat
+        .mul(new CFrame(0, 1.64, -0.36 - 0.07 * scan))
+        .mul(CFrame.Angles(0, 0.6 * scan, 0))
+        .mul(CFrame.Angles(-0.25 + 0.16 * scan, 0, 0));
       cam.CameraType = Enum.CameraType.Scriptable;
       cam.CFrame = view;
       cam.Focus = view.mul(new CFrame(0, 0, -12));
       return true;
     }
     if (crossing) {
+      this.freeAngle ??= cam.FieldOfView;
+      // Tras el rebote, buscar el coche por la calzada antes de probar los brazos.
+      const f = crossing.frame;
+      const stunned = steady ? 0 : smooth((f - 122) / 17) * smooth((169 - f) / 19);
       cam.CameraType = Enum.CameraType.Scriptable;
-      cam.CFrame = crossing.eyes(GuiService.ReducedMotionEnabled || VRService.VREnabled);
+      cam.CFrame = crossing.eyes(steady).mul(CFrame.Angles(0, 0.18 * stunned, 0));
+      cam.FieldOfView = this.freeAngle - math.min(4, this.freeAngle * 0.06) * stunned;
       cam.Focus = cam.CFrame.mul(new CFrame(0, 0, -6));
       return true;
     }

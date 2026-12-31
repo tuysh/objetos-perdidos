@@ -1,20 +1,26 @@
-import { Players, RunService, Workspace } from '@rbxts/services';
+import { GuiService, Players, RunService, VRService, Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
 import { hinge, ring } from 'game/shared/appearances/road/Sedan';
 import { ROAD } from 'game/shared/Config';
 import { carFrame, type Driver, type Shared } from 'game/shared/road/Journey';
-import { DriverPose, performanceAt, smooth, type Take } from './DriverPose';
+import { DriverPose, driverTake, performanceAt, smooth, type Take } from './DriverPose';
 
 const c = ROAD.car;
+// Óptica de Mirada y acercamiento al detalle en milímetros (no está en el anexo).
+const LENS = 19.7;
+const DETAIL = 24;
+const EXIT_FRAMES = 14;
 
 class MovingParts {
   private readonly parts = new Map<BasePart, CFrame>();
   private added?: RBXScriptConnection;
   private parent?: Instance;
+  private current?: CFrame;
 
   release() {
     this.added?.Disconnect();
     this.parent = undefined;
+    this.current = undefined;
     this.parts.clear();
   }
 
@@ -24,11 +30,16 @@ class MovingParts {
       this.parent = parent;
       if (!parent) return;
       const add = (part: Instance) => {
-        if (part.IsA('BasePart')) this.parts.set(part, home.ToObjectSpace(part.CFrame));
+        if (!part.IsA('BasePart')) return;
+        const offset = home.ToObjectSpace(part.CFrame);
+        this.parts.set(part, offset);
+        if (this.current) part.CFrame = this.current.mul(offset);
       };
       this.added = parent.ChildAdded.Connect(add);
       for (const part of parent.GetChildren()) add(part);
     }
+    if (this.current === cf) return;
+    this.current = cf;
     for (const [part, offset] of this.parts) if (part.Parent) part.CFrame = cf.mul(offset);
   }
 }
@@ -39,7 +50,9 @@ export class DriverScene {
   private take?: Take;
   private readonly door = new MovingParts();
   private readonly keys = new MovingParts();
+  private inLock?: CFrame;
   private previous?: CFrame;
+  private eyeHeight = 0;
   private angle = 0;
   private last = 0;
 
@@ -97,15 +110,18 @@ export class DriverScene {
       );
       this.lights(car, take?.frame ?? 0);
     }
-    this.keys.move(world.FindFirstChild('Sun'), ring, take?.key ?? ring);
   }
 
   update(world: Instance, shared: Shared) {
     const driver = shared.driver;
+    // También al llegar tarde, antes de que se replique el modelo del llavero.
+    if (shared.engine) this.inLock ??= performanceAt(c.wheel).key;
+    if (!driver && this.inLock) this.keys.move(world.FindFirstChild('Sun'), ring, this.inLock);
     if (!driver && !this.driver) return;
     const f = driver && carFrame(driver, Workspace.GetServerTimeNow());
-    this.take = f === undefined ? undefined : performanceAt(f);
     const isDriver = driver?.id === Players.LocalPlayer.UserId;
+    const reduced = isDriver && (GuiService.ReducedMotionEnabled || VRService.VREnabled);
+    this.take = driver && f !== undefined ? driverTake(f, driver, reduced) : undefined;
     const avatar = isDriver
       ? Players.LocalPlayer.Character
       : driver
@@ -116,12 +132,18 @@ export class DriverScene {
       this.pose = avatar ? new DriverPose(avatar) : undefined;
     }
     this.props(world, this.take);
-    if (!driver) {
+    if (driver && this.take) {
+      const parked = driver.inserted && driver.phase === 'car' && this.inLock;
+      this.keys.move(world.FindFirstChild('Sun'), ring, parked || this.take.key);
+    } else {
       this.shell = undefined;
       this.door.release();
-      this.keys.release();
+      if (!this.inLock) {
+        this.keys.move(world.FindFirstChild('Sun'), ring, ring);
+        this.keys.release();
+      }
     }
-    if (isDriver && f !== undefined) {
+    if (isDriver && !driver?.inserted && f !== undefined) {
       for (const event of [c.lights, c.dark])
         if (this.last < event && event <= f && f - event < 5) Sfx.play('switch');
     }
@@ -130,7 +152,7 @@ export class DriverScene {
     return isDriver ? this.take : undefined;
   }
 
-  view(cam: Camera, take?: Take) {
+  view(cam: Camera, root: BasePart, take?: Take) {
     if (!take) {
       if (this.previous) {
         cam.FieldOfView = this.angle;
@@ -142,14 +164,20 @@ export class DriverScene {
     if (!this.previous) {
       this.previous = cam.CFrame;
       this.angle = cam.FieldOfView;
+      this.eyeHeight = cam.CFrame.Y - root.Position.Y;
     }
     const enter = smooth((take.frame - 1) / 11);
-    const leave = smooth((c.end - take.frame) / 14);
+    const leave = smooth((c.end - take.frame) / EXIT_FRAMES);
     const aspect = math.clamp(cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y), 0.65, 16 / 9);
-    const vertical = math.deg(2 * math.atan(18 / 19.7 / aspect));
+    const lens = LENS + (DETAIL - LENS) * take.attention;
+    const vertical = math.deg(2 * math.atan(18 / lens / aspect));
     cam.CameraType = Enum.CameraType.Scriptable;
     cam.FieldOfView = this.angle + (vertical - this.angle) * enter * leave;
-    cam.CFrame = this.previous.Lerp(take.eyes, enter);
-    cam.Focus = cam.CFrame.mul(new CFrame(0, 0, -2.5));
+    const view = this.previous.Lerp(take.eyes, enter);
+    // Al cerrar la puerta, devolver la mirada a la altura con la que se subió.
+    const settle = (root.Position.Y + this.eyeHeight - view.Y) * (1 - leave);
+    cam.CFrame = view.add(new Vector3(0, settle, 0));
+    const distance = take.key.Position.sub(cam.CFrame.Position).Magnitude;
+    cam.Focus = cam.CFrame.mul(new CFrame(0, 0, -2.5 - (distance - 2.5) * take.attention));
   }
 }

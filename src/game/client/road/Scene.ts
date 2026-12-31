@@ -158,7 +158,7 @@ export class Scene {
     const led = this.climb.view(cam, climbing);
     this.act(s.phase === 'doubt' || s.phase === 'overlook' ? s : undefined);
     const fixed = this.lens.update(cam, s, root, crossing) || take !== undefined;
-    this.driver.view(cam, take);
+    this.driver.view(cam, root, take);
     this.firstPerson.follow(cam, root, s.phase, fixed, take, crossing?.frame, gesture, led, this.lens.full);
   }
 

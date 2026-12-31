@@ -1,6 +1,5 @@
 import { ROAD } from 'game/shared/Config';
-import { road } from 'game/shared/road/Route';
-import { pursuit, pushesNeeded, type Personal } from 'game/shared/road/Journey';
+import { pursuit, pushesNeeded, shadowCenter, type Personal } from 'game/shared/road/Journey';
 import { chaseMotion, glance } from './baked/ChaseMotion';
 import { smooth } from './DriverPose';
 import { CROSSING } from './Mist';
@@ -10,7 +9,7 @@ const FPS = 30;
 // Fotogramas relativos a la marca «A la espalda» de Persecucion.blend.
 const STARTLE = 60;
 const END = 84;
-const RELEASE = 0.08;
+const RECOIL = (END - STARTLE) / FPS;
 
 const turn: number[][] = [];
 function interpolate(data: string, rows: number[][], n: number) {
@@ -24,15 +23,15 @@ function interpolate(data: string, rows: number[][], n: number) {
 
 // En el reintento se abrevia la duda y se conserva el tiempo del latigazo.
 // El giro acaba antes de soltar al jugador, también al recibir el aviso tarde.
-function lookBack(s: Personal, now: number) {
-  const span = s.fails > 0 ? ROAD.retryWarning : ROAD.warning;
-  const left = s.chaseStart - now - RELEASE;
-  if (left <= 0) return undefined;
-  const recoil = (END - STARTLE) / FPS;
-  const n =
-    left < recoil
-      ? END - left * FPS
-      : STARTLE * math.clamp((span - left - RELEASE) / (span - recoil - RELEASE), 0, 1);
+function lookBack(s: Personal, now: number, received: number) {
+  const retry = s.fails > 0;
+  // Si el aviso se retrasa, empezar de frente. Si solo queda el latigazo, omitirlo.
+  const start = math.max(received, s.chaseStart - (retry ? ROAD.retryWarning : ROAD.warning - 0.14));
+  const releaseAt = s.chaseStart - (retry ? 0.1 : 0.22);
+  const duration = releaseAt - RECOIL - start;
+  if (now <= start || now >= releaseAt || duration < 0.45) return undefined;
+  const left = releaseAt - now;
+  const n = left < RECOIL ? END - left * FPS : STARTLE * ((now - start) / duration);
   const row = interpolate(glance, turn, n);
   const offset = new CFrame(row[0], row[2] - turn[0][2], -row[1])
     .mul(CFrame.Angles(0, row[5], 0))
@@ -41,14 +40,15 @@ function lookBack(s: Personal, now: number) {
   return {
     kind: 'turn' as const,
     offset,
-    target: road(pursuit(s, now)).Position,
+    target: shadowCenter(pursuit(s, now)),
+    focus: smooth((n - 37) / 15) * smooth((68 - n) / 8),
     blend: smooth(n / 26) * smooth((END - n) / 13),
     disperse: 0,
   };
 }
 
 // Las palmas y los codos se exportan en el espacio de la cámara de Blender.
-function sample(frame: number) {
+function sample(frame: number, breath = 0) {
   const row = interpolate(chaseMotion, frames, frame - 1);
   const vector = (i: number) => new Vector3(row[i], row[i + 1], row[i + 2]);
   const palm = (i: number) => {
@@ -62,6 +62,7 @@ function sample(frame: number) {
   return {
     kind: 'hands' as const,
     fog,
+    breath,
     offset,
     blend: smooth((frame - 1) / 8) * smooth((56 - frame) / 13),
     disperse: smooth((frame - 80) / 9) * smooth((105 - frame) / 12),
@@ -82,7 +83,10 @@ export function viewpoint(original: CFrame, gesture: Gesture) {
     const front = CFrame.lookAt(p, p.add(new Vector3(aim.X, 0, aim.Z)));
     // Interpolar solo la referencia. El alabeo y los cambios de dirección
     // de la montura se leen completos, incluso cuando pasa de los 180 grados.
-    return original.Lerp(front, gesture.blend).mul(gesture.offset);
+    const mount = original.Lerp(front, gesture.blend).mul(gesture.offset);
+    if (gesture.focus === 0) return mount;
+    const gaze = CFrame.lookAt(mount.Position, gesture.target, mount.UpVector);
+    return mount.Lerp(gaze, 0.55 * gesture.focus);
   }
   if (gesture.fog) return original.mul(gesture.offset);
   // La calzada está a Y=0. Conservar el rumbo aunque cambie la altura del avatar.
@@ -94,17 +98,19 @@ export function viewpoint(original: CFrame, gesture: Gesture) {
 
 export class ChaseMotion {
   private attempt?: number;
+  private received = 0;
   private sweep?: number;
   private last?: number;
   private contact = 1;
 
   update(s: Personal, d: number, now: number) {
-    if (this.attempt !== s.chaseStart || s.phase === 'warning') {
+    if (this.attempt !== s.chaseStart) {
       this.attempt = s.chaseStart;
+      this.received = now;
       this.sweep = this.last = undefined;
       this.contact = 1;
     }
-    if (s.phase === 'warning') return lookBack(s, now);
+    if (s.phase === 'warning') return lookBack(s, now, this.received);
     if (s.phase === 'missed' && this.last !== undefined) return sample(this.contact);
     if (s.phase === 'down' && s.fellAt !== undefined) {
       // Las pulsaciones adelantan el apoyo, incluso si llegan varias en un paquete.
@@ -113,13 +119,17 @@ export class ChaseMotion {
       const dt = math.max(0, now - (this.last ?? s.fellAt));
       this.last = now;
       this.contact = math.min(target, 1 + elapsed * FPS, this.contact + dt * FPS * 2);
-      return sample(this.contact);
+      const hold = math.max(0, elapsed - 0.5);
+      return sample(this.contact, smooth(hold / 0.32) * math.sin(hold * 4.5));
     }
     if (s.phase === 'run' && s.stoodAt !== undefined) {
       const t = math.max(0, now - s.stoodAt);
       if (t < 22 / FPS) {
         // El jugador ya corre durante el impulso. Nunca bloquear el control por la toma.
-        const start = this.last === undefined ? 34 : this.contact;
+        const start =
+          this.last === undefined && s.fellAt !== undefined
+            ? math.clamp(1 + (s.stoodAt - s.fellAt) * FPS, 1, 34)
+            : this.contact;
         return sample(start + ((56 - start) * t * FPS) / 22);
       }
       if (d >= CROSSING - 17 && this.sweep === undefined) this.sweep = now;

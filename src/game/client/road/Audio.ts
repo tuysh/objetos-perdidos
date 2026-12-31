@@ -99,15 +99,14 @@ export class Audio {
   }
 
   update(stage: Stage, s: Personal, pos: Vector3, frame?: number) {
-    // El clic coincide con el contacto aunque la confirmación llegue más tarde.
-    if (this.alarm && s.introAt !== undefined) {
-      const elapsed = Workspace.GetServerTimeNow() - s.introAt;
-      if (elapsed < ROAD.alarm || elapsed >= ROAD.press || s.quiet) {
-        if (elapsed >= ROAD.press || s.quiet) Sfx.play('switch');
-        this.alarm.Destroy();
-        this.alarm = undefined;
-      }
+    // Usar el mismo reloj que la mano. Un aviso de red tardío no debe
+    // hacer sonar la alarma por primera vez cuando ya se está apagando.
+    const now = Workspace.GetServerTimeNow();
+    const pressed = s.quiet || (s.introAt !== undefined && now >= s.introAt + ROAD.press);
+    if (s.phase === 'bed' && s.introAt !== undefined && !pressed && now >= s.introAt + ROAD.alarm) {
+      this.alarm ??= Sfx.loop('alarm', SoundService, { volume: 0.47 });
     } else if (this.alarm) {
+      if (pressed) Sfx.play('switch');
       this.alarm.Destroy();
       this.alarm = undefined;
     }
@@ -121,7 +120,6 @@ export class Audio {
       return;
     }
     this.footsteps(s.overlookAt);
-    const now = Workspace.GetServerTimeNow();
     const calm = resting(s, now, distance(pos));
     if (calm !== this.calm) {
       this.calm = calm;
@@ -133,7 +131,7 @@ export class Audio {
       fade(this.pulse, running ? 0.4 : 0, 0.6);
     }
     if (running && os.clock() > this.next) {
-      const gap = distance(pos) - pursuit(s, Workspace.GetServerTimeNow());
+      const gap = distance(pos) - pursuit(s, now);
       const pressure = math.clamp(1 - gap / ROAD.lead, 0, 1);
       this.next = os.clock() + 0.67 - 0.4 * pressure;
       fade(this.pulse, 0.38 + pressure * 0.34, 0.24);
@@ -167,7 +165,6 @@ export class Audio {
   }
 
   effect(id: Effect) {
-    if (id === 'alarm' && !this.alarm) this.alarm = Sfx.loop('alarm', SoundService, { volume: 0.47 });
     if (id === 'sleep') {
       fade(this.fan, 0, 1.3);
       fade(this.wind, 0.32, 1.6);

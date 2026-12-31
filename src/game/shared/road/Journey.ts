@@ -21,6 +21,7 @@ export type Phase =
   | 'hang'
   | 'pull'
   | 'drop'
+  | 'caught'
   | 'climb'
   | 'pause'
   | 'doubt'
@@ -40,12 +41,15 @@ export type Effect =
   | 'splash'
   | 'motor'
   | 'joint';
-export interface Driver {
-  id: number;
-  origin: CFrame;
+interface CarTake {
   phase: Phase;
   carStart: number;
   search: boolean;
+  inserted: boolean;
+}
+export interface Driver extends CarTake {
+  id: number;
+  origin: CFrame;
 }
 export interface Ascent {
   height: number;
@@ -65,9 +69,8 @@ export interface Shared {
   restored: Partial<Record<Shadow, boolean>>;
   rally: number;
 }
-export interface Personal {
+export interface Personal extends CarTake {
   slot: number;
-  phase: Phase;
   quiet: boolean;
   // Hora del servidor correspondiente al fotograma cero de la toma.
   introAt?: number;
@@ -87,8 +90,6 @@ export interface Personal {
   fellAt?: number;
   answered: boolean;
   entered: boolean;
-  carStart: number;
-  search: boolean;
 }
 export type Message = { shared: Shared; self: Personal; effect?: Effect };
 export function newShared(): Shared {
@@ -111,6 +112,7 @@ export function newPlayer(slot: number): Personal {
     entered: false,
     carStart: 0,
     search: false,
+    inserted: false,
   };
 }
 
@@ -139,11 +141,32 @@ export function besideDriver(pos: Vector3) {
   return p.X < -0.2 && p.X >= -ROAD.car.reach && math.abs(p.Z) <= ROAD.car.halfDoor && math.abs(p.Y) < 2.5;
 }
 
-export function carFrame(s: Personal | Driver, now: number) {
+// Los fotogramas de ojos cerrados de la guía quedan libres en Roblox.
+// Tras la confirmación los usamos para mirar. La mano frena a unos
+// centímetros del aro y completa el gesto antes de mover la llave.
+function discoveryFrame(elapsed: number) {
+  const c = ROAD.car;
+  if (elapsed < c.noticeFrames) return c.wait + (c.keys - c.wait) * (elapsed / c.noticeFrames);
+  const reach = elapsed - c.noticeFrames;
+  if (reach >= c.reachFrames) return c.grip + reach - c.reachFrames;
+  const t = reach / c.reachFrames;
+  const pause = (c.hover - c.keys) / (c.grip - c.keys);
+  if (t < pause) {
+    const u = t / pause;
+    return c.keys + (c.hover - c.keys) * u * (2 - u);
+  }
+  const u = (t - pause) / (1 - pause);
+  return c.hover + (c.grip - c.hover) * u * u;
+}
+
+export function carFrame(s: CarTake, now: number) {
   const c = ROAD.car;
   const elapsed = math.max(0, now - s.carStart) * c.fps;
   if (s.phase === 'keys') return c.wait;
-  if (s.phase === 'ignition') return math.min(c.end, c.keys + elapsed);
+  if (s.phase === 'ignition') {
+    const start = s.inserted ? c.dark : c.keys;
+    return math.min(c.end, s.search ? discoveryFrame(elapsed) : start + elapsed);
+  }
   if (s.phase === 'car') return math.min(s.search ? c.wait : c.search, 1 + elapsed);
   return undefined;
 }
@@ -179,6 +202,11 @@ export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   if (group.restored.Mirror && near(point(-16, 1161, 4))) return ['mirror'];
   if (s.cp === 7 && near(foot, 7)) return ['climb'];
   return [];
+}
+
+// El mismo punto para la mirada de la advertencia y la mancha proyectada.
+export function shadowCenter(d: number) {
+  return road(d).Position.add(new Vector3(0, 10, 0));
 }
 
 export function pursuit(s: Personal, now: number) {

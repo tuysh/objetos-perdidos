@@ -8,6 +8,7 @@ const RUN_STEP = ROAD.run / ROAD.runCadence;
 const MIN_SPEED = 0.12;
 const SAMPLE_GAP = 0.05;
 const RESPONSE = 12;
+const LENS_RESPONSE = 4;
 const CAMERA = {
   side: 0.063,
   rise: 0.047,
@@ -32,6 +33,7 @@ function effort(phase: number) {
 export class Walk implements Gait {
   phase = 0;
   amount = 0;
+  sprint = 0;
   offset = Vector3.zero;
   pitch = 0;
   bank = 0;
@@ -69,6 +71,7 @@ export class Walk implements Gait {
     if (!movingAllowed || dt <= 0 || delta.Magnitude > 0.6 + 2 * ROAD.run * this.elapsed) {
       this.turn = 0;
       this.amount = 0;
+      this.sprint = 0;
       this.running = 0;
       this.elapsed = 0;
       this.speed = 0;
@@ -100,6 +103,8 @@ export class Walk implements Gait {
       // el próximo apoyo ni alterar la fase que dispara el sonido y la pose.
       this.viewPhase = math.min(this.phase, this.viewPhase + this.viewRate * dt);
       this.running = approach(this.running, run, RESPONSE, dt);
+      // La apertura sigue el desplazamiento medido, no el botón de correr.
+      this.sprint = approach(this.sprint, run, LENS_RESPONSE, dt);
       this.amount = approach(this.amount, math.sqrt(pace), RESPONSE, dt);
       if (this.amount < 0.002) this.amount = 0;
     }

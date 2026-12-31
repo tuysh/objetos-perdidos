@@ -58,7 +58,7 @@ El corredor avanza a 26 studs por segundo. En una trayectoria directa, los 600 s
 
 Al oír el aviso, la mirada gira sobre el hombro derecho, vacila y alcanza a ver la criatura. El cuerpo sigue a la cabeza. Al volver al frente baja la mirada, el horizonte se inclina y hay dos correcciones pequeñas. Se conserva el movimiento de la cámara de Blender en los tres ejes. En el reintento se acorta el vistazo y se mantiene la duración del regreso. Con movimiento reducido o realidad virtual se omite el giro.
 
-**A confirmar en Studio.** Comprobar los márgenes del plano de 150 studs, el repintado a 24 Hz y la lectura de los dedos en móvil. El último ajuste acaba 80 ms antes de la salida. La duración del aviso y la distancia de captura se mantienen.
+**A confirmar en Studio.** Comprobar los márgenes del plano de 150 studs, el repintado a 24 Hz y la lectura de los dedos en móvil. En el primer intento transcurren 140 ms entre el golpe y el inicio del giro. El texto aparece a los 420 ms. El encuadre se cierra hasta 12° al reconocer la silueta y vuelve a la óptica inicial. La mirada queda libre 220 ms antes de correr y 100 ms antes en el reintento. El aviso dura 3 s o 1,5 s respectivamente. Si la red deja menos de 450 ms para mirar hacia atrás antes del regreso, se omite el giro.
 
 ### Altura y desvío
 
@@ -91,10 +91,12 @@ El croquis usa studs de avance sobre −Z. Los 747,2 studs corresponden a 794 me
 | Segundos | Acción |
 | --- | --- |
 | 0 a 4 | Se abren los párpados y aparece el ventilador. |
-| 4 a 7,2 | Suena la alarma. La mirada gira y la mano derecha pulsa la tecla. |
-| 7,2 a 9,2 | La mano se retira del despertador. La toma continúa sin botones ni intervención. |
+| 4 a 7,2 | Suena la alarma. La mirada tarda en dejar el ventilador, lee las 07:00 y baja a la tecla. El brazo entra después de leer la hora. |
+| 7,2 a 9,2 | El clic coincide con el apoyo de la mano. Al retirarla, la mirada se detiene en el sol del llavero de la mesita. |
 | 9,2 a 11,1 | Se cierran los ojos y el traslado a la carretera queda oculto. |
-| 11,1 a 17 | La mirada recorre la carretera y el coche. Se recuperan la altura y el campo de visión del avatar antes de caminar. |
+| 11,1 a 17 | Al ver el sedán, el personaje retrocede ligeramente, busca el cuarto a su izquierda y vuelve a mirar el coche. Se recuperan la altura y el campo de visión del avatar antes de caminar. |
+
+El cliente calcula el inicio y el fin de la alarma con el mismo reloj que la mano. Así se evita que una confirmación tardía repita el sonido. **A confirmar en Studio.** El giro se retrasa hasta seis muestras de la guía, el brazo entra en la 182 y la tecla se hunde en la 216. El cambio de cámara sigue oculto tras los párpados.
 
 [AvatarArm](../src/game/shared/appearances/road/AvatarArm.ts) copia el brazo derecho R6 o las tres piezas R15 sin uniones, física ni consultas. La tecla del FBX sobresale 0,08 studs para cubrir la fija durante los 0,064 studs de pulsación. [Awakening](../src/game/client/road/Awakening.ts) ajusta el apoyo de la mano y libera la copia al retirarse. Con movimiento reducido o en realidad virtual se usan encuadres estables sin destello ni desenfoque. **A confirmar en Studio** quedan el ajuste con avatares de distintas proporciones y la ropa clásica. La copia parcial excluye accesorios y prendas por capas.
 
@@ -200,7 +202,15 @@ La única acción del sedán es «Subirme al carro». El servidor la ofrece junt
 
 Los avisos «Mantén los ojos cerrados» y «Un toque» aparecen al terminar la búsqueda sin llaves. Mientras se camina se conserva el parpadeo voluntario. El atajo de un toque para el llavero solo funciona al esperar dentro del carro.
 
-Las llaves y el sol del llavero se recuperan juntos con el cierre de ojos que ya existía. Si alguien recuperó el llavero antes de subir, la animación salta de la entrada al contacto. Sin él, el personaje revisa la consola, el asiento contiguo y la puerta, y permanece sentado hasta recuperar las llaves. Así completa la secuencia en una sola entrada. La duración de la espera la decide quien juega. El alcance de 3,1 studs y los tiempos de la toma están en `ROAD.car`.
+Las llaves y el sol del llavero aparecen juntos al cerrar los ojos. El servidor guarda la situación al subir. [Journey](../src/game/shared/road/Journey.ts) usa el mismo reloj en el servidor y en cada cliente para coordinar la mirada, las manos, las luces y el intento de arranque.
+
+| Situación al subir | Gesto |
+| --- | --- |
+| Falta el llavero | Revisa la consola, el asiento y la puerta. Espera a que se recuperen las llaves. Al abrir los ojos retrocede un poco, mira el sol y acerca la mano. Se detiene junto al aro antes de tomarlo. |
+| El llavero ya está colgado | Va a buscarlo directamente al terminar de sentarse. |
+| Alguien ya intentó arrancar | La llave sigue en el contacto. Lleva la mano al volante y vuelve a intentar el arranque. |
+
+**A confirmar en Studio.** El alcance de 3,1 studs y los tiempos están en `ROAD.car`. Tras confirmar la aparición, los fotogramas 209 a 242 de la guía se recorren en 2 s. La mano tarda otros 32 fotogramas a 24 Hz en completar el gesto, con una pausa cerca del 255 y agarre en el 261. El contacto ocurre a los 3,33 s de la confirmación. La óptica pasa de 19,7 a 24 mm y vuelve al seguir la mano. Con movimiento reducido o realidad virtual se conserva el tiempo de observación y se suprimen el retroceso y el cambio de óptica.
 
 [El último intento](../mapas/capitulo-1/01-cinco-minutos-mas/El_ultimo_intento.blend) conserva el sedán y el entorno inmediato en metros. La escena de referencia incluye párpados y manos. [DriverPose](../src/game/client/road/DriverPose.ts) anima las articulaciones del avatar real mediante `Motor6D`. R15 flexiona los codos según el largo de los brazos y R6 apunta con el hombro. Cada cliente reproduce la misma toma con el reloj del servidor. Solo quien conduce cede el control de su cámara.
 
@@ -219,11 +229,11 @@ npm test
 
 ## La parada
 
-La carretera conserva el regreso por la nube. La banca está a la vista y el grupo comparte la salida. El servidor reserva el asiento a quien lo usa primero. Al desconectarse o reaparecer esa persona, se libera la plaza y se retira el coche. El aviso para cerrar los ojos llega tras la espera. El cierre se mantiene solo y el jugador debe dar la orden de avanzar. El jugador avanza a ciegas. Los ojos se abren de golpe cuando lo alcanza el carro y permanecen abiertos hasta que recupera el control.
+La carretera conserva el regreso por la nube. La banca está a la vista y el grupo comparte la salida. El servidor reserva el asiento a quien lo usa primero. Al desconectarse o reaparecer esa persona, se libera la plaza y se retira el coche. Durante los 2,5 s de espera la mirada busca el autobús y regresa al carril antes del aviso para cerrar los ojos. El cierre se mantiene solo y el jugador debe dar la orden de avanzar. Se puede avanzar tras 1,2 s con los ojos cerrados. El claxon suena a oscuras. Los ojos se abren de golpe cuando lo alcanza el carro y permanecen abiertos hasta que recupera el control.
 
 [La parada](../mapas/capitulo-1/01-cinco-minutos-mas/La_parada.blend) contiene el cuerpo de referencia, el sedán, las curvas, una cámara exterior para revisar los apoyos y la cámara en primera persona `Pasajero`. [El exportador](../tools/export-stop.py) entrega la posición, la orientación y la flexión de las articulaciones a [Stop.ts](../src/game/shared/road/Stop.ts). La raíz y el sedán siguen la misma trayectoria en el servidor y en los clientes. Las articulaciones se aplican a cada avatar mediante Motor6D. R6 conserva los segmentos rígidos que permite su esqueleto.
 
-Al pasajero se le ocultan la cabeza y sus accesorios. Desde el contacto con el asfalto se oculta también el pecho para dejar a la vista las manos y los pies. La mirada sigue la trayectoria de la cabeza con el giro lateral limitado. Con movimiento reducido o realidad virtual se elimina la inclinación lateral. Los demás jugadores conservan su cámara y ven el cuerpo completo.
+Al pasajero se le ocultan la cabeza y sus accesorios. Desde el contacto con el asfalto se oculta también el pecho para dejar a la vista las manos y los pies. La mirada sigue la trayectoria de la cabeza con el giro lateral limitado. Entre los fotogramas 122 y 169, ya tendido, el personaje busca por dónde se fue el coche antes de intentar incorporarse. Con movimiento reducido o realidad virtual se omiten la búsqueda del autobús, esta corrección de la mirada y la inclinación lateral. Los demás jugadores conservan su cámara y ven el cuerpo completo.
 
 | Fotograma a 24 fps | Acción |
 | --- | --- |
@@ -256,6 +266,10 @@ El viento, la alarma, el ventilador, los pasos y las señales de interacción us
 
 [Music.ts](../src/game/shared/road/Music.ts) acepta los identificadores numéricos como cadenas, sin prefijo, por escenario. Las claves son `Room`, `Wake`, `Road`, `Rest`, `Crash`, `Bridge`, `Chase` y `Wall`. Al recibir las pistas, la experiencia necesita permiso de reproducción en Roblox. Las entradas vacías dejan oír solo el ambiente. [Audio.ts](../src/game/client/road/Audio.ts) hace los fundidos al cambiar de escenario.
 
+## La entrega del barco
+
+La reserva es compartida desde la primera entrega. [World](../src/game/shared/appearances/road/World.ts) levanta el sello con el mango, lo baja sobre el margen libre del recibo y lo devuelve a la mesa. La tinta, el golpe, el texto del folio y la subida de la barrera coinciden con el contacto. La barrera se abre aunque quien entregó el barco se desconecte. **A confirmar en Studio.** La aproximación dura 0,34 s y el golpe 0,12 s. El sello se aparta en 0,16 s y vuelve a su sitio en 0,42 s.
+
 ## La carretera durante la persecución
 
 Cada persona tiene su propio intento. El servidor valida los desvíos, la reparación, las pulsaciones y el alcance de la criatura. La luz, la figura y los obstáculos se animan en el cliente. La carretera que se recupera en carrera es personal. Las dos reparaciones anteriores del puente siguen siendo compartidas.
@@ -265,11 +279,13 @@ Cada persona tiene su propio intento. El servidor valida los desvíos, la repara
 | Salida | La sombra se extiende por la calzada. Al empezar a correr, el cielo recorre el día y la noche. El auto se desliza desde un lado. |
 | Después del auto | Aparece «Cierra los ojos. Sigue corriendo». Mantener y soltar o usar «Un toque» recupera la curva. Llegar al corte sin hacerlo devuelve al aviso. |
 | Barrera | La valla se suelta en 2116 y cae 9 studs en 0,30 s. Un extremo golpea antes, el otro cede y hay un rebote pequeño. Se alternan tres inclinaciones. El carril libre queda al otro lado del que dejó el auto. Ambos cambian de lado al reintentar. |
-| Tropiezo | El cuerpo cae hacia delante. Cada pulsación válida lo levanta un poco. La criatura sigue avanzando. Si la criatura llega primero, aparece «Te alcanzó antes de que pudieras levantarte» durante 1,35 s. |
+| Tropiezo | El cuerpo cae hacia delante. Si espera, el pecho sigue respirando sobre las palmas inmóviles. Cada pulsación válida lo levanta un poco. La criatura sigue avanzando. Si la criatura llega primero, aparece «Te alcanzó antes de que pudieras levantarte» durante 1,35 s. |
 | Al levantarse | El jugador recupera la carrera durante el impulso final. Regresa el viento y cesan los pasos. Si la distancia se acorta, vuelven las señales de peligro. La criatura acelera al terminar la pausa. |
 | Niebla | La mano derecha aparta el vapor y el alcance de la vista aumenta hasta 12 studs durante el barrido. Al llegar al muro se recuperan el cielo original y la velocidad de marcha. |
 
-**A confirmar en Studio.** Los ajustes iniciales están en [ROAD](../src/game/shared/Config.ts). El ciclo solar tarda 5 segundos y se alarga a 15 con movimiento reducido o realidad virtual. El auto cruza en 2010 y la barrera en 2170. La ventana para cerrar los ojos va de 2025 a 2090 y el asfalto reaparece hasta 2120. El tropiezo se produce en 2220. Se necesitan cinco pulsaciones. «Más distancia» conserva los 45 studs adicionales y reduce la cuenta a tres. Se aceptan pulsaciones agrupadas por la red. El tiempo mínimo desde la caída es de 0,30 s o de 0,15 s con ayuda.
+Al ser alcanzado en pie se detienen la carrera y sus indicaciones durante el fundido. La captura en el suelo conserva el aviso específico y su duración.
+
+**A confirmar en Studio.** Durante la carrera el campo de visión se abre hasta 5° según la velocidad real y se recupera en los últimos 24 studs de la nube. La respiración desplaza los ojos hasta 0,025 studs. En realidad virtual o con movimiento reducido se omiten ambos cambios. Los ajustes iniciales están en [ROAD](../src/game/shared/Config.ts). El ciclo solar tarda 5 segundos y se alarga a 15 con movimiento reducido o realidad virtual. El auto cruza en 2010 y la barrera en 2170. La ventana para cerrar los ojos va de 2025 a 2090 y el asfalto reaparece hasta 2120. El tropiezo se produce en 2220. Se necesitan cinco pulsaciones. «Más distancia» conserva los 45 studs adicionales y reduce la cuenta a tres. Se aceptan pulsaciones agrupadas por la red. El tiempo mínimo desde la caída es de 0,30 s o de 0,15 s con ayuda.
 
 La criatura arranca a 27 studs por segundo. Del segundo 6 al 10 acelera a 28 y luego vuelve a 27. Durante la caída sigue avanzando a 10. Al levantarse el jugador, la criatura deja al menos 48 studs de margen y se detiene 0,85 s. Después avanza a 20 durante 3 segundos y termina a 31. A menos de 23 studs se muestra y se oye incluso durante la pausa. La sombra cambia de largo y ancho, pero solo la posición de la criatura determina la captura. Estos valores requieren pruebas de percepción y latencia en dispositivos reales.
 
