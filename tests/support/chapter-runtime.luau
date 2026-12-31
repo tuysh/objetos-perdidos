@@ -6,6 +6,9 @@ local function signal()
 	-- El modal debe poder soltar la selección antes de que el álbum retire sus controles.
 	local listeners = {}
 	local self = {}
+	function self:count()
+		return #listeners
+	end
 	function self:Connect(callback)
 		local link = { Connected = true, callback = callback }
 		table.insert(listeners, link)

@@ -49,6 +49,15 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Dejar la salida a la vista al recorrer las opciones.
   - `TicketFace` muestra las 06:59 del dormitorio, la ruta y un amanecer de tinta. `TicketUi` mantiene la confirmación y el récord fuera de la lista. Cambiar un modificador conserva la fila y el desplazamiento. `Modals` enlaza el último control con la salida.
   - `ticket.test.luau` reprodujo el problema y comprobó el pie fijo, la pulsación doble, el cambio de modo, los multiplicadores y la separación con mando. Pasaron también viajes, mando, ventanas, álbum, tipos, compilación y ciclos. Se revisaron representaciones en seis dimensiones con Lune.
+- [x] Comprobar los dos lugares después del billete.
+  - `npm run verify -- --timeout 180` pasó las 32 pruebas disponibles en este corte, la revisión de tipos y la construcción de ambos lugares temporales.
+  - Se analizaron 77 scripts en el vestíbulo y 795 en el juego. No hubo errores de sintaxis ni incumplimientos en las 9 y 15 reglas de contrato.
+
+## Interacción con el mundo
+
+- [x] Soltar el gesto al salir de un objeto o de la ventana.
+  - `PromptUi` conserva un globo por objeto y escucha el dedo que empezó la acción. El glifo sigue al último dispositivo, el control de consola se amplía una sola vez y los avisos respetan la preferencia de movimiento.
+  - `prompts.test.luau` reprodujo la tecla fija en táctil y comprobó dos dedos, ratón fuera de la tarjeta, cancelación, pérdida de foco y 80 reaperturas sin acumular oyentes. Pasaron ventanas, mando, billete, tipos, compilación y ciclos.
 
 ## Pendiente en Roblox
 

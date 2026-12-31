@@ -49,3 +49,7 @@ A confirmar en pantalla pequeña, la cabecera mide 56 unidades y el aspa usa una
 Se repiten el 07 y las 06:59 de [la parada](lobby-individual-decisiones.md). El color de la impresión acompaña al nombre de cada modo. El botón de salida conserva el foco inicial, se alcanza desde la última fila y solo responde en la ventana superior.
 
 A confirmar en dispositivo, el billete mide hasta 520 por 348 unidades en el capítulo y 520 por 564 al elegir modificadores. Se reservan 64 para la salida. El talón se adapta entre 68 y 140 de alto con 8 de separación entre filas.
+
+## Avisos de interacción
+
+Se conserva la tecla que cada objeto presenta a Roblox. El contacto táctil usa dos círculos de tinta en un marco de 29 unidades, a confirmar en teléfono. La opción `ClickablePrompt` limita los clics de ratón. El gesto táctil sigue disponible como en la presentación nativa de Roblox. El progreso de mantener la pulsación sigue visible en movimiento reducido.

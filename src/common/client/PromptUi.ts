@@ -6,7 +6,7 @@
 // (X, Y o B: Input.GAMEPAD_BUTTON_FOR_KEY), así dos prompts en la misma cosa (Eco, el bote) no
 // comparten la X. El estilo Custom se pone aquí, en el cliente: si esto fallara, los prompts se
 // seguirían viendo con el globo de Roblox en vez de desaparecer.
-import { Players, ProximityPromptService, TweenService, Workspace } from '@rbxts/services';
+import { Players, ProximityPromptService, TweenService, UserInputService, Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
 import type { Connection } from 'common/shared/Signal';
 import { Colors, Fonts } from 'common/shared/Theme';
@@ -15,7 +15,6 @@ import * as Ui from './ui';
 
 const WIDTH = 250;
 const HEIGHT = 70;
-const TOUCH_GLYPH = '•'; // en táctil no hay tecla: se toca la tarjeta
 
 // Le quita el globo de Roblox y le da su propio botón del mando.
 function adopt(prompt: ProximityPrompt) {
@@ -42,6 +41,7 @@ class PromptCard {
   private readonly keyCircle: Frame;
   private readonly keyText: TextLabel;
   private readonly keyImage: ImageLabel;
+  private readonly touch: Frame;
   private readonly objectText: TextLabel;
   private readonly actionText: TextLabel;
   private readonly holdBar: Frame;
@@ -50,13 +50,14 @@ class PromptCard {
   private readonly connections: RBXScriptConnection[] = [];
   private inputModeConnection: Connection | undefined;
   private holdTween: Tween | undefined;
+  private pressed?: InputObject;
+  private release?: RBXScriptConnection;
+  private hidden = false;
 
-  constructor(
-    private readonly prompt: ProximityPrompt,
-    private readonly inputType: Enum.ProximityPromptInputType,
-  ) {
+  constructor(private readonly prompt: ProximityPrompt) {
     this.billboard = Ui.make('BillboardGui', {
       Name: 'Prompt',
+      ZIndexBehavior: Enum.ZIndexBehavior.Sibling,
       AlwaysOnTop: true,
       ResetOnSpawn: false,
       LightInfluence: 0,
@@ -73,7 +74,9 @@ class PromptCard {
       {
         Text: '',
         AutoButtonColor: false,
-        Size: UDim2.fromScale(1, 1),
+        Size: UDim2.fromOffset(WIDTH, HEIGHT),
+        AnchorPoint: new Vector2(0.5, 0.5),
+        Position: UDim2.fromScale(0.5, 0.5),
         BackgroundTransparency: 1,
         Selectable: false,
       },
@@ -85,6 +88,7 @@ class PromptCard {
     this.keyCircle = key.circle;
     this.keyText = key.text;
     this.keyImage = key.image;
+    this.touch = key.touch;
 
     const tag = this.buildTag();
     this.objectText = tag.objectText;
@@ -130,7 +134,24 @@ class PromptCard {
       },
       circle,
     );
-    return { circle, text, image };
+    const touch = Ui.make(
+      'Frame',
+      {
+        Name: 'Touch',
+        Size: UDim2.fromOffset(29, 29),
+        AnchorPoint: new Vector2(0.5, 0.5),
+        Position: UDim2.fromScale(0.5, 0.5),
+        BackgroundColor3: Colors.pink,
+        Interactable: false,
+        BorderSizePixel: 0,
+        ZIndex: 4,
+      },
+      circle,
+    );
+    Ui.round(touch, 0, 0.5);
+    Ui.outline(touch, Colors.ink, 1.5);
+    Ui.icon('dot', 18, Colors.ink, touch).Position = UDim2.fromScale(0.5, 0.5);
+    return { circle, text, image, touch };
   }
 
   // La acción y el objeto en una tarjeta que sale de la tecla, con la barrita de mantener abajo.
@@ -173,6 +194,7 @@ class PromptCard {
     const holdBar = Ui.make(
       'Frame',
       {
+        Name: 'Progress',
         Size: new UDim2(1, -36, 0, 4),
         Position: new UDim2(0, 28, 1, -7),
         BackgroundColor3: Colors.paperDim,
@@ -184,7 +206,13 @@ class PromptCard {
     Ui.round(holdBar, 0, 1);
     const holdFill = Ui.make(
       'Frame',
-      { Size: UDim2.fromScale(0, 1), BackgroundColor3: Colors.rose, BorderSizePixel: 0, ZIndex: 4 },
+      {
+        Name: 'Fill',
+        Size: UDim2.fromScale(0, 1),
+        BackgroundColor3: Colors.rose,
+        BorderSizePixel: 0,
+        ZIndex: 4,
+      },
       holdBar,
     );
     Ui.round(holdFill, 0, 1);
@@ -194,25 +222,38 @@ class PromptCard {
 
   // ---------- Mostrar y ocultar ----------
 
-  show(parent: Instance) {
+  show(parent: Instance, remove: () => void) {
     this.refreshTexts();
     this.refreshKey();
     this.connectEvents();
+    this.connections.push(this.prompt.PromptHidden.Connect(remove), this.prompt.Destroying.Connect(remove));
 
     this.billboard.Parent = parent;
-    TweenService.Create(this.scale, new TweenInfo(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-      Scale: this.sizeMultiplier,
-    }).Play();
+    if (Ui.reducedMotion()) {
+      this.scale.Scale = this.sizeMultiplier;
+    } else {
+      TweenService.Create(this.scale, new TweenInfo(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Scale: this.sizeMultiplier,
+      }).Play();
+    }
     Sfx.play('ui.prompt', { volume: 0.18, vary: 0.08 });
   }
 
   hide() {
+    this.hidden = true;
     for (const connection of this.connections) {
       connection.Disconnect();
     }
     this.inputModeConnection?.disconnect();
+    this.finishPress();
+    this.resetBar();
+    this.billboard.Active = false;
+    if (Ui.reducedMotion()) {
+      this.billboard.Destroy();
+      return;
+    }
     const shrink = TweenService.Create(this.scale, new TweenInfo(0.1), { Scale: 0 });
-    shrink.Completed.Connect(() => this.billboard.Destroy());
+    shrink.Completed.Once(() => this.billboard.Destroy());
     shrink.Play();
   }
 
@@ -226,31 +267,17 @@ class PromptCard {
     this.holdBar.Visible = this.prompt.HoldDuration > 0;
   }
 
-  // Botón del mando, tecla del teclado o el puntito de táctil, según con qué juegas.
+  // La última entrada también manda cuando la tarjeta ya estaba abierta.
   private refreshKey() {
-    const glyph = this.currentGlyph();
+    if (this.hidden) return;
+    const glyph = glyphFor(this.prompt.KeyboardKeyCode, this.prompt.GamepadKeyCode);
     const hasImage = glyph.image !== undefined;
     this.keyText.Text = glyph.text ?? '';
-    this.keyText.Visible = !hasImage;
+    this.keyText.Visible = glyph.text !== undefined;
+    this.touch.Visible = inputMode() === 'touch';
     this.keyImage.Image = glyph.image ?? '';
     this.keyImage.Visible = hasImage;
     this.keyCircle.BackgroundTransparency = hasImage ? 1 : 0;
-  }
-
-  private currentGlyph(): { text?: string; image?: string } {
-    const mode = inputMode();
-    const isUnknownMode = mode !== 'keyboard' && mode !== 'touch';
-    const usesGamepad =
-      mode === 'gamepad' || (isUnknownMode && this.inputType === Enum.ProximityPromptInputType.Gamepad);
-    if (usesGamepad) {
-      return glyphFor(undefined, this.prompt.GamepadKeyCode);
-    }
-    if (mode === 'keyboard' || this.inputType === Enum.ProximityPromptInputType.Keyboard) {
-      const glyph = glyphFor(this.prompt.KeyboardKeyCode, undefined);
-      glyph.text ??= this.prompt.KeyboardKeyCode.Name;
-      return glyph;
-    }
-    return { text: TOUCH_GLYPH };
   }
 
   // ---------- Eventos ----------
@@ -259,24 +286,39 @@ class PromptCard {
     const prompt = this.prompt;
     this.connections.push(prompt.GetPropertyChangedSignal('ActionText').Connect(() => this.refreshTexts()));
     this.connections.push(prompt.GetPropertyChangedSignal('ObjectText').Connect(() => this.refreshTexts()));
+    this.connections.push(
+      prompt.GetPropertyChangedSignal('UIOffset').Connect(() => {
+        this.billboard.SizeOffset = new Vector2(prompt.UIOffset.X / WIDTH, prompt.UIOffset.Y / HEIGHT);
+      }),
+    );
+    this.connections.push(
+      prompt.GetPropertyChangedSignal('HoldDuration').Connect(() => {
+        this.resetBar();
+        this.refreshTexts();
+      }),
+    );
+    this.connections.push(
+      prompt.GetPropertyChangedSignal('KeyboardKeyCode').Connect(() => this.refreshKey()),
+    );
+    this.connections.push(prompt.GetPropertyChangedSignal('GamepadKeyCode').Connect(() => this.refreshKey()));
     this.inputModeConnection = InputModeChanged.connect(() => this.refreshKey());
 
     this.connections.push(prompt.PromptButtonHoldBegan.Connect(() => this.startHoldBar()));
-    this.connections.push(
-      prompt.PromptButtonHoldEnded.Connect(() => {
-        this.holdTween?.Cancel();
-        this.holdFill.Size = UDim2.fromScale(0, 1);
-      }),
-    );
+    this.connections.push(prompt.PromptButtonHoldEnded.Connect(() => this.resetBar()));
     this.connections.push(prompt.Triggered.Connect(() => this.bounce()));
 
-    if (prompt.ClickablePrompt) {
-      this.connectClicks();
-    }
+    this.connectClicks();
+  }
+
+  private resetBar() {
+    this.holdTween?.Cancel();
+    this.holdTween = undefined;
+    this.holdFill.Size = UDim2.fromScale(0, 1);
   }
 
   private startHoldBar() {
-    this.holdFill.Size = UDim2.fromScale(0, 1);
+    this.resetBar();
+    if (this.prompt.HoldDuration <= 0) return;
     const fillInfo = new TweenInfo(this.prompt.HoldDuration, Enum.EasingStyle.Linear);
     this.holdTween = TweenService.Create(this.holdFill, fillInfo, { Size: UDim2.fromScale(1, 1) });
     this.holdTween.Play();
@@ -286,32 +328,54 @@ class PromptCard {
   private bounce() {
     Sfx.play('ui.click', { volume: 0.3, vary: 0.05 });
     rumble(0.16, 0.05);
+    if (Ui.reducedMotion()) return;
     this.scale.Scale = 1.15 * this.sizeMultiplier;
     TweenService.Create(this.scale, new TweenInfo(0.2, Enum.EasingStyle.Back), {
       Scale: this.sizeMultiplier,
     }).Play();
   }
 
-  // Tocar o hacer clic en la tarjeta = mantener la tecla.
+  private finishPress() {
+    if (!this.pressed) return;
+    this.pressed = undefined;
+    this.release?.Disconnect();
+    this.release = undefined;
+    this.resetBar();
+    if (this.prompt.Parent) this.prompt.InputHoldEnd();
+  }
+
+  // El dedo del joystick no debe soltar el de la tarjeta. El ratón puede terminar fuera de ella.
   private connectClicks() {
-    let isHolding = false;
     this.connections.push(
       this.cardButton.InputBegan.Connect((input) => {
-        if (!isPress(input)) {
-          return;
-        }
-        isHolding = true;
+        if (this.hidden || this.pressed || !isPress(input)) return;
+        if (input.UserInputType !== Enum.UserInputType.Touch && !this.prompt.ClickablePrompt) return;
+        this.pressed = input;
+        this.release = input.GetPropertyChangedSignal('UserInputState').Connect(() => {
+          const state = input.UserInputState;
+          if (
+            input === this.pressed &&
+            (state === Enum.UserInputState.Cancel || state === Enum.UserInputState.End)
+          ) {
+            this.finishPress();
+          }
+        });
         this.prompt.InputHoldBegin();
       }),
     );
+    const finish = (input: InputObject) => {
+      const mouse = Enum.UserInputType.MouseButton1;
+      if (
+        input === this.pressed ||
+        (input.UserInputType === mouse && this.pressed?.UserInputType === mouse)
+      ) {
+        this.finishPress();
+      }
+    };
     this.connections.push(
-      this.cardButton.InputEnded.Connect((input) => {
-        if (!isHolding || !isPress(input)) {
-          return;
-        }
-        isHolding = false;
-        this.prompt.InputHoldEnd();
-      }),
+      this.cardButton.InputEnded.Connect(finish),
+      UserInputService.InputEnded.Connect(finish),
+      UserInputService.WindowFocusReleased.Connect(() => this.finishPress()),
     );
   }
 }
@@ -332,22 +396,17 @@ export function startPromptUi() {
     }
   });
 
-  ProximityPromptService.PromptShown.Connect((prompt, inputType) => {
-    if (prompt.Style !== Enum.ProximityPromptStyle.Custom) {
+  const visible = new Map<ProximityPrompt, PromptCard>();
+  ProximityPromptService.PromptShown.Connect((prompt) => {
+    if (prompt.Style !== Enum.ProximityPromptStyle.Custom || visible.has(prompt)) {
       return;
     }
-    const card = new PromptCard(prompt, inputType);
-    card.show(folder);
-
-    // Se oculta una sola vez, aunque el prompt se esconda y además se destruya
-    let isHidden = false;
-    const hideOnce = () => {
-      if (!isHidden) {
-        isHidden = true;
-        card.hide();
-      }
-    };
-    prompt.PromptHidden.Once(hideOnce);
-    prompt.Destroying.Once(hideOnce);
+    const card = new PromptCard(prompt);
+    visible.set(prompt, card);
+    card.show(folder, () => {
+      if (visible.get(prompt) !== card) return;
+      visible.delete(prompt);
+      card.hide();
+    });
   });
 }

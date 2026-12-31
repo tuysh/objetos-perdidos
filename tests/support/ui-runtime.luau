@@ -82,12 +82,15 @@ return function(place)
 	end
 	local tweens = {}
 	r.implementMethod("TweenService", "Create", function(_, obj, _, props)
+		local completed = rt.signal()
 		return {
+			Completed = completed,
 			Play = function()
 				table.insert(tweens, obj)
 				for k, v in props do
 					obj[k] = v
 				end
+				completed:Fire(r.Enum.PlaybackState.Completed)
 			end,
 			Cancel = function() end,
 		}
