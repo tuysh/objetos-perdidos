@@ -27,6 +27,7 @@ export const lines = {
   title: 'El otro lado',
   crossing: '18 YEARS',
   credits: 'OBJETOS PERDIDOS     /     CAPÍTULO 1',
+  returning: 'Volviendo al vestíbulo…',
   failed: 'No se pudo volver. Inténtalo de nuevo.',
   quickBlink: 'Parpadear',
   blink: 'Mantén los ojos cerrados',

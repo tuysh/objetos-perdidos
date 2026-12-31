@@ -18,6 +18,7 @@ import {
 } from 'game/shared/road/Journey';
 import { actions, lines } from 'game/shared/story/Road';
 import { ActionBar, actionIndex } from './ActionBar';
+import { showCredits } from './Credits';
 import { Eyelids } from './Eyelids';
 import type { Lens } from './Lens';
 
@@ -68,7 +69,6 @@ export class Controls {
     {
       Name: 'Agarre',
       AnchorPoint: new Vector2(0.5, 0.5),
-
       BorderSizePixel: 0,
       BackgroundColor3: Colors.void,
       Visible: false,
@@ -99,6 +99,7 @@ export class Controls {
   private input?: InputObject;
   private hideAt = 0;
   private lastEffect = 0;
+  private ended = false;
 
   constructor(private readonly lens: Lens) {
     this.gui.DisplayOrder = 500;
@@ -200,6 +201,11 @@ export class Controls {
 
   effect(id: Effect) {
     if (id === 'alarm' || id === 'sleep' || id === 'warning') return;
+    if (id === 'end' && this.ended) return;
+    if (id === 'failed') {
+      this.blockUntil = os.clock() + 3;
+      return this.say(lines.failed);
+    }
     if (id in lines) this.say(lines[id as keyof typeof lines]);
     if (id === 'fall' || id === 'cloud' || id === 'caught' || id === 'tooLate' || id === 'end') {
       this.release(true);
@@ -210,24 +216,9 @@ export class Controls {
       this.veil.BackgroundColor3 = id === 'cloud' || id === 'fall' ? Colors.paper : Colors.void;
       this.fade(0, 0.3);
       if (finale) {
-        task.delay(3, () => {
-          this.say(lines.title, math.huge);
-          this.caption.AnchorPoint = new Vector2(0.5, 0.5);
-          this.caption.Position = UDim2.fromScale(0.5, 0.51);
-          this.caption.Size = UDim2.fromScale(0.8, 0.065);
-          this.caption.FontFace = Fonts.typewriter;
-          Ui.label(
-            {
-              Text: lines.credits,
-              FontFace: Fonts.title,
-              TextColor3: Colors.paperDim,
-              Position: UDim2.fromScale(0.15, 0.409),
-              Size: UDim2.fromScale(0.7, 0.032),
-              ZIndex: 6,
-            },
-            this.gui,
-          );
-        });
+        this.ended = true;
+        this.caption.Text = '';
+        task.delay(3, () => showCredits(this.gui));
       } else
         task.delay(id === 'tooLate' ? ROAD.lateNotice - 0.28 : 0.59, () => {
           if (this.lastEffect === stamp) this.fade(1, 0.74);
@@ -319,15 +310,21 @@ export class Controls {
     else this.lids.update(now);
     if (s.phase === 'down') this.caption.Text = lines.stumble;
     else if (
-      now > this.hideAt ||
+      now >= this.hideAt ||
       this.caption.Text === lines.stumble ||
       (s.repaired && this.caption.Text === lines.mend)
     )
       this.caption.Text = '';
     const highlightKey = this.gripPrompt(message);
-    if (s.phase !== 'done' || this.caption.Text !== lines.title) {
-      this.bar.layout(this.caption, this.timer, this.bindings[1] !== undefined, shadow, this.timer.Visible);
-    }
+    if (s.returning) this.say(lines.returning, 0.1);
+    this.bar.layout(
+      this.caption,
+      this.timer,
+      this.bindings[1] !== undefined,
+      shadow,
+      this.timer.Visible,
+      s.phase === 'done',
+    );
     this.drawButtons(s, ready && !viewing, shadow, now, highlightKey);
   }
 

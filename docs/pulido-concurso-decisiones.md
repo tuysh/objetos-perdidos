@@ -25,3 +25,9 @@ A confirmar, la composición de 420 por 338 unidades ocupa como máximo el 94 po
 ## Acciones del capítulo
 
 Los márgenes y tamaños son ajustes visuales a confirmar en dispositivo. Los controles miden como mínimo 48 píxeles de alto con una separación de 10. En móvil apaisado se apartan de los extremos y en vertical se reserva la franja inferior. La barra del parpadeo representa los 1,2 segundos del gesto local. La del tropiezo refleja las pulsaciones aceptadas por el servidor. Se conservan los requisitos, la pulsación automática y los atajos existentes.
+
+## Viajes individuales
+
+La pantalla de cierre conserva los tres segundos hasta el título y los cinco hasta habilitar la salida. Tras un error, el aviso ocupa el sitio del botón durante los tres segundos de espera que ya usaba el servidor. Solo un nuevo gesto del jugador inicia otro viaje.
+
+A confirmar, si Roblox acepta la solicitud y pasan 30 segundos sin salida ni notificación de fallo, `SoloTravel` permite intentarlo otra vez. Los temporizadores se asocian al intento concreto y se descartan al salir. La regla solo cubre el billete individual y el final del capítulo.

@@ -1,5 +1,5 @@
 local r = require("@lune/roblox")
-local rt = require("../support/chapter-runtime")("game")
+local rt = require("../support/chapter-runtime")("game", true)
 local game, req, task = rt.game, rt.req, rt.task
 local group
 r.implementMethod("PhysicsService", "RegisterCollisionGroup", function(_, name)
@@ -22,6 +22,21 @@ for _, name in party do
 	table.insert(people, p)
 end
 local a, b = table.unpack(people)
+local journeys = {}
+local reject = false
+local failedReturns = 0
+rt.test.overrides.warn = function(tag, player, problem)
+ if tag=="[RoadServer]" and player==b.Name then
+  assert(problem and #journeys>0)
+  failedReturns+=1
+ else
+  warn(tag,player,problem)
+ end
+end
+r.implementMethod("TeleportService", "TeleportAsync", function(_, place, people)
+ table.insert(journeys, {place=place,people=people})
+ if reject then error("fallo simulado") end
+end)
 local function part(class, name, parent)
 	local obj = r.Instance.new(class)
 	obj.Name = name
@@ -715,4 +730,35 @@ assert(status[b].self.phase=="overlook")
 step(.15)
 send(people[3],"ready")
 assert(status[b].self.phase=="done" and effects[b]=="end" and status[people[3]].self.phase=="bed")
+-- El botón de regreso no debe duplicar el viaje aunque expire el límite de pulsaciones.
+local places=req(game.ReplicatedStorage.Common.Places).Places
+local errors=game:GetService("TeleportService").TeleportInitFailed
+assert(#journeys==0)
+send(b,"lobby")
+assert(status[b].self.returning and #journeys==1 and journeys[1].place==places.LOBBY)
+assert(#journeys[1].people==1 and journeys[1].people[1]==b)
+step(4)
+send(b,"lobby")
+errors:Fire(b,nil,"otro lugar",places.GAME)
+errors:Fire(a,nil,"otra persona",places.LOBBY)
+assert(#journeys==1 and status[b].self.returning and effects[b]=="end")
+errors:Fire(b,nil,"prueba",places.LOBBY)
+assert(not status[b].self.returning and effects[b]=="failed")
+reject=true
+send(b,"lobby")
+assert(#journeys==2 and not status[b].self.returning and effects[b]=="failed")
+reject=false
+step(4)
+send(b,"lobby")
+assert(#journeys==3 and status[b].self.returning)
+step(23)
+assert(status[b].self.returning, "El plazo del primer viaje afectó al último")
+step(8)
+assert(not status[b].self.returning and effects[b]=="failed")
+send(b,"lobby")
+assert(#journeys==4 and status[b].self.returning and status[people[3]].self.phase=="walk")
+players.PlayerRemoving:Fire(b)
+effects[b]=nil
+step(35)
+assert(not effects[b] and failedReturns==3)
 print("Cinco minutos más y El otro lado · escalera, vaguada, valla, reintento y mirador independiente.")

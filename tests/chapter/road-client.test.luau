@@ -1397,7 +1397,31 @@ end
 assert(noticed and #visibleActions()==0)
 msg.self.phase="done"
 update("end")
+render(2.8)
+assert(#visibleActions()==0)
+update("end")
 render(6)
+local credits=assert(gui.FiveMinutes:FindFirstChild("Creditos"))
+assert(credits.Titulo.Text=="El otro lado" and credits.Capitulo.Text:find("CAPÍTULO 1"))
+assert(credits.Titulo.TextTransparency==0 and #visibleActions()==1)
 press(keys.E)
+assert(last=="lobby")
+msg.self.returning=true
+update()
+render(5)
+last=nil
+press(keys.ButtonX)
+assert(last==nil and #visibleActions()==0 and gui.FiveMinutes.Subtitulo.Text:find("Volviendo"))
+msg.self.returning=nil
+update("failed")
+render(.1)
+assert(gui.FiveMinutes.Subtitulo.Text:find("No se pudo") and credits.Titulo.Text=="El otro lado")
+render(3.1)
+assert(gui.FiveMinutes.Subtitulo.Text=="" and #visibleActions()==1)
+assert(credits==gui.FiveMinutes.Creditos and credits.Titulo.TextTransparency==0)
+local layers=0
+for _,v in gui.FiveMinutes:GetChildren() do if v.Name=="Creditos" then layers+=1 end end
+assert(layers==1)
+press(keys.ButtonX)
 assert(last=="lobby")
 print("Cliente del capítulo · alarma, vista, teclado, mando, tacto, parpadeo, ambiente, censura, cámara del prado y final.")

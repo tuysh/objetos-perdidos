@@ -1,7 +1,8 @@
 // Una confirmación reserva un servidor solo para quien la envía. Dos personas
 // junto a la misma cama pueden salir a la vez y elegir destinos distintos.
-import { Players, RunService, TeleportService } from '@rbxts/services';
+import { Players, RunService } from '@rbxts/services';
 import { Collection } from 'common/server/Collection';
+import { SoloTravel } from 'common/server/SoloTravel';
 import { MODIFIERS, modifierById } from 'common/shared/Catalog';
 import { type Destination, isDestination, tripFor } from 'common/shared/GameMode';
 import { Places } from 'common/shared/Places';
@@ -44,9 +45,13 @@ function allowedMods(player: Player, mode: Destination, request: unknown[]) {
 }
 
 class SoloDeparture {
-  private readonly departing = new Set<Player>();
+  private readonly departing = new SoloTravel(Places.GAME, (player, problem) => {
+    warn('[Departure]', player.Name, problem);
+    Remotes.Notice.fireClient(player, Story.doorFailed);
+  });
 
   start() {
+    this.departing.start();
     const prompt = new Instance('ProximityPrompt');
     prompt.ActionText = Story.action;
     prompt.ObjectText = Story.solo;
@@ -70,12 +75,6 @@ class SoloDeparture {
       }
       this.launch(player, mode, allowedMods(player, mode, mods as unknown[]));
     });
-    TeleportService.TeleportInitFailed.Connect((player, _result, message, placeId) => {
-      if (placeId === Places.GAME) {
-        this.failed(player, message);
-      }
-    });
-    Players.PlayerRemoving.Connect((player) => this.departing.delete(player));
   }
 
   private launch(player: Player, mode: Destination, mods: string[]) {
@@ -83,24 +82,11 @@ class SoloDeparture {
       Remotes.Notice.fireClient(player, RunService.IsStudio() ? Story.doorStudio : Story.doorNotConfigured);
       return;
     }
-    this.departing.add(player);
     Remotes.Notice.fireClient(player, Story.doorOpening);
     const options = new Instance('TeleportOptions');
     options.ShouldReserveServer = true;
     options.SetTeleportData(tripFor(mode, 1, mods));
-    const [ok, problem] = pcall(() => TeleportService.TeleportAsync(Places.GAME, [player], options));
-    if (!ok) {
-      this.failed(player, problem);
-    }
-  }
-
-  private failed(player: Player, problem: unknown) {
-    if (!this.departing.has(player)) {
-      return;
-    }
-    this.departing.delete(player);
-    warn('[Departure]', player.Name, problem);
-    Remotes.Notice.fireClient(player, Story.doorFailed);
+    this.departing.send(player, options);
   }
 }
 

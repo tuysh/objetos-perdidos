@@ -78,6 +78,7 @@ export interface Personal extends CarTake {
   vistaAt?: number;
   doubtAt?: number;
   overlookAt?: number;
+  returning?: boolean;
   cp: number;
   fails: number;
   help: boolean;
@@ -179,7 +180,7 @@ export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   if (s.phase === 'hang') return ['left', 'right'];
   if (s.phase === 'climb') return ['pause'];
   if (s.phase === 'pause') return ['resume'];
-  if (s.phase === 'done') return ['lobby'];
+  if (s.phase === 'done') return s.returning ? [] : ['lobby'];
   if (s.phase === 'warning' || s.phase === 'run') {
     const choices: Action[] = s.sprinting ? [] : ['sprint'];
     if (s.phase === 'warning' && s.fails >= 2 && !s.help) choices.push('help');

@@ -146,12 +146,16 @@ won = true
 local c = visitor(3)
 local unlocked = assert(send(c, "normal", { "SinEco", "SinEco", "SinLampara" })).data
 assert(#unlocked.mods == 1 and unlocked.mods[1] == "SinEco")
+lobby.task.wait(31)
+assert(notices[b] == story.doorFailed and send(b, "hard", {}))
 for _, p in { a, b, c } do
 	game.Players.PlayerRemoving:Fire(p)
-	assert(not departure.departing[p])
+	assert(not departure.departing:has(p))
 	p.Character:Destroy()
 	p:Destroy()
 end
+lobby.task.wait(31)
+assert(notices[b] == story.doorOpening)
 -- En Studio se llega a la confirmación y se puede abrir de nuevo el billete.
 local studio = open("lobby", false)
 local scripts = studio.game.ServerScriptService

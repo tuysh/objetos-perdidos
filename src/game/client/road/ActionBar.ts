@@ -102,6 +102,7 @@ export class ActionBar {
   private primaryPair = false;
   private blinkPair = false;
   private grip = false;
+  private finale = false;
 
   constructor(gui: ScreenGui, press: (index: number, input: InputObject) => void) {
     for (let i = 0; i < keys.size(); i++) {
@@ -110,7 +111,14 @@ export class ActionBar {
   }
 
   // La posición de una acción no cambia bajo el dedo al empezar a mantenerla.
-  layout(caption: TextLabel, timer: Frame, primaryPair: boolean, blinkPair: boolean, grip: boolean) {
+  layout(
+    caption: TextLabel,
+    timer: Frame,
+    primaryPair: boolean,
+    blinkPair: boolean,
+    grip: boolean,
+    finale: boolean,
+  ) {
     const view = Workspace.CurrentCamera?.ViewportSize;
     const mode = inputMode();
     if (!view || view.X < 1 || view.Y < 1) return;
@@ -119,7 +127,8 @@ export class ActionBar {
       mode === this.mode &&
       primaryPair === this.primaryPair &&
       blinkPair === this.blinkPair &&
-      grip === this.grip
+      grip === this.grip &&
+      finale === this.finale
     )
       return;
     this.viewport = view;
@@ -127,6 +136,7 @@ export class ActionBar {
     this.primaryPair = primaryPair;
     this.blinkPair = blinkPair;
     this.grip = grip;
+    this.finale = finale;
     const { X: w, Y: h } = view;
     const touch = mode === 'touch';
     const wide = w >= h;
@@ -135,7 +145,7 @@ export class ActionBar {
     const bottom = touch && !wide ? math.clamp(h * 0.19, 142, 200) : 16;
     const height = math.clamp(math.floor(h * 0.09), MIN_HEIGHT, tv ? 62 : 50);
     const blink = math.min(h * 0.91, h - bottom - height / 2);
-    const primary = math.min(h * 0.78, blink - height - GAP);
+    const primary = finale ? h * 0.72 : math.min(h * 0.78, blink - height - GAP);
     const timerY = primary - height / 2 - 12;
     const available = w - 2 * side;
     const maxWidth = tv ? 300 : 240;
@@ -143,7 +153,7 @@ export class ActionBar {
     const captionY = math.min(h * 0.68, timerY - captionHeight / 2 - (grip ? 12 : 0));
     caption.AnchorPoint = new Vector2(0.5, 0.5);
     caption.Size = UDim2.fromOffset(math.min(w * 0.9, tv ? 980 : 780), captionHeight);
-    caption.Position = UDim2.fromOffset(w / 2, captionY);
+    caption.Position = UDim2.fromOffset(w / 2, finale ? primary : captionY);
     timer.Position = UDim2.fromOffset(w / 2, timerY);
     timer.Size = UDim2.fromOffset(math.min(w * 0.65, 420), 6);
 

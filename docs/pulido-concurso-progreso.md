@@ -28,6 +28,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Aclarar las acciones de la carretera y del mirador.
   - `ActionBar` y `Controls` separan los botones del subtítulo, usan el glifo del dispositivo y muestran el avance al cerrar los ojos o levantarse. «Más distancia» conserva R e Y tras pulsar «Correr».
   - `road-client` reprodujo el cambio accidental de tecla y pasó con el arreglo. Cubrió cinco tamaños, dos dedos a la vez, cancelación y progreso. Pasaron también `road`, `road-start`, tipos, compilación y ciclos.
+- [x] Mantener el título y permitir un nuevo intento cuando falle un viaje.
+  - `Credits` separa la tarjeta final de los avisos. `SoloTravel` coordina por jugador la ida desde el billete y el regreso del capítulo, ignora fallos de otros destinos y libera la reserva local al salir.
+  - `road-client`, `road` y `trips` simularon créditos repetidos, pulsaciones dobles, un rechazo inmediato, un error posterior, falta de salida y un segundo intento. Pasaron compilación, tipos y ciclos.
 
 ## Pendiente en Roblox
 
@@ -36,6 +39,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] En un entorno de prueba, equipar y quitar un cosmético. Cambiar de lugar y comprobar que sigue desbloqueado y se quedó sin poner.
 - [ ] Girar el dispositivo durante la carga. Verificar la nitidez del texto y el paso a la habitación con gráficos bajos, movimiento reducido y VR.
 - [ ] En el sedán y la carrera, mantener un dedo en el control de dirección y el otro en el parpadeo. Probar también mando de PlayStation y Xbox. Comprobar el contraste en la rotura de la escalera.
+- [ ] En una copia publicada de prueba, viajar de la parada al capítulo y volver desde el mirador. Studio no realiza el traslado real.
 
 ## Cómo retomar
 

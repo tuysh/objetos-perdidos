@@ -1,5 +1,6 @@
 // Un servidor reservado, un trazado. Las memorias personales duran la sesión del servidor.
-import { PhysicsService, Players, RunService, TeleportService, Workspace } from '@rbxts/services';
+import { PhysicsService, Players, RunService, Workspace } from '@rbxts/services';
+import { SoloTravel } from 'common/server/SoloTravel';
 import { Places } from 'common/shared/Places';
 import { prairie } from 'game/shared/appearances/road/Prairie';
 import { bedroom, RoadWorld } from 'game/shared/appearances/road/World';
@@ -53,6 +54,13 @@ class Session {
   private readonly group = newShared();
   private readonly memories = new Map<number, Personal>();
   private readonly visits = new Map<Player, Visit>();
+  private readonly home = new SoloTravel(Places.LOBBY, (player, problem) => {
+    warn('[RoadServer]', player.Name, problem);
+    const visit = this.visits.get(player);
+    if (!visit) return;
+    visit.state.returning = undefined;
+    visit.traveler?.send('failed');
+  });
 
   start() {
     if (!PhysicsService.IsCollisionGroupRegistered(GROUP)) PhysicsService.RegisterCollisionGroup(GROUP);
@@ -62,13 +70,11 @@ class Session {
     if (this.initial !== undefined && this.initial >= 10) prairie(this.map.root);
     else task.defer(() => prairie(this.map.root));
     Remotes.RoadIntent.onServer((p, op) => this.intent(p, op));
-    TeleportService.TeleportInitFailed.Connect((p) => {
-      const t = this.visits.get(p)?.traveler;
-      if (t?.state.phase === 'done') t.send('failed');
-    });
+    this.home.start();
     Players.PlayerAdded.Connect((p) => this.join(p));
     Players.PlayerRemoving.Connect((p) => {
       const visit = this.visits.get(p);
+      if (visit) visit.state.returning = undefined;
       if (visit?.traveler) visit.traveler.ready = false;
       visit?.room?.Destroy();
       this.visits.delete(p);
@@ -209,7 +215,7 @@ class Session {
       t.start();
       return;
     }
-    if (!t.canAct()) return;
+    if (!t.canAct() || this.home.has(p)) return;
     const s = t.state;
     const pos = t.root.Position;
     if (op === 'close' && s.phase === 'bench') return t.closeEyes();
@@ -288,8 +294,10 @@ class Session {
       case 'resume':
         return t.toggleClimb();
       case 'lobby':
-        if (RunService.IsStudio() || !pcall(() => TeleportService.TeleportAsync(Places.LOBBY, [t.player]))[0])
-          t.send('failed');
+        if (RunService.IsStudio() || Places.LOBBY === 0) return t.send('failed');
+        s.returning = true;
+        t.send();
+        this.home.send(t.player);
         return;
     }
     this.broadcast();
