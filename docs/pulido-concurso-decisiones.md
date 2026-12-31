@@ -39,3 +39,7 @@ Solo el panel superior puede elegir un botón. Si se actualizan los datos de una
 ## Ventanas y fuentes
 
 A confirmar, las ventanas conservan el 92 por ciento de ancho y el 86 de alto hasta el límite de cada panel. La reducción de sus controles se detiene en 0,88. Se conserva la escala habitual para las tarjetas sueltas. Las aperturas esperan hasta tres segundos desde el comienzo de la precarga de fuentes. Si la descarga tarda más, Roblox sigue usando su fuente de respaldo mientras termina.
+
+## Controles de panel
+
+A confirmar en pantalla pequeña, la cabecera mide 56 unidades y el aspa usa una superficie de 50 por 46. Las pestañas miden 50 de alto, se separan por 8 y, si hay más de tres, se reparten en dos filas cuando quedan menos de 88 píxeles por opción. Cada glifo reserva 34 unidades. Los botones de fila ocupan el 26 por ciento del ancho y dejan margen a cada lado del texto.

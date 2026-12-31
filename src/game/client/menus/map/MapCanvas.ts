@@ -161,7 +161,7 @@ export class MapCanvas {
 
     const content = Ui.make(
       'Frame',
-      { Size: new UDim2(1, -22, 1, -64), Position: UDim2.fromOffset(11, 56), BackgroundTransparency: 1 },
+      { Size: body.Size, Position: body.Position, BackgroundTransparency: 1 },
       this.panelFrame,
     );
 

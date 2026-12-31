@@ -452,13 +452,14 @@ export function row(parent: Instance, options: RowOptions): GuiObject {
       stroke.Transparency = 0.45;
     });
   }
-  const textWidth = options.action ? -132 : -16;
+  const textWidth = options.action ? new UDim(0.74, -26) : new UDim(1, -20);
+  const described = options.description !== undefined && options.description !== '';
   const title = label(
     {
       Text: options.title,
       RichText: options.richText === true,
-      Size: new UDim2(1, textWidth, 0, 24),
-      Position: UDim2.fromOffset(10, 5),
+      Size: new UDim2(textWidth, new UDim(0, 24)),
+      Position: described ? UDim2.fromOffset(10, 5) : new UDim2(0, 10, 0.5, -12),
       TextXAlignment: Enum.TextXAlignment.Left,
       FontFace: Fonts.bodyBold,
       TextColor3: options.dim ? Colors.inkSoft : Colors.ink,
@@ -466,11 +467,11 @@ export function row(parent: Instance, options: RowOptions): GuiObject {
     frame,
   );
   make('UITextSizeConstraint', { MaxTextSize: 20 }, title);
-  if (options.description !== undefined && options.description !== '') {
+  if (described) {
     const description = label(
       {
         Text: options.description,
-        Size: new UDim2(1, textWidth, 1, -33),
+        Size: new UDim2(textWidth, new UDim(1, -33)),
         Position: UDim2.fromOffset(10, 29),
         TextScaled: false,
         TextSize: TextSizes.small,
@@ -483,7 +484,7 @@ export function row(parent: Instance, options: RowOptions): GuiObject {
     );
     if (options.grow) {
       frame.AutomaticSize = Enum.AutomaticSize.Y;
-      description.Size = new UDim2(1, textWidth, 0, 0);
+      description.Size = new UDim2(textWidth, new UDim(0, 0));
       description.AutomaticSize = Enum.AutomaticSize.Y;
       padding(description, 0, 0, 0, 7);
     }
@@ -494,7 +495,7 @@ export function row(parent: Instance, options: RowOptions): GuiObject {
       options.action.text,
       {
         Name: options.action.name ?? `Action_${order}`,
-        Size: new UDim2(0, 112, 0, math.min(40, height - 14)),
+        Size: new UDim2(0.26, 0, 0, math.min(48, height - 10)),
         Position: new UDim2(1, -10, 0.5, 0),
         AnchorPoint: new Vector2(1, 0.5),
         BackgroundColor3: options.action.color ?? Colors.mint,

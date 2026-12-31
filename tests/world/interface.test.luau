@@ -78,4 +78,43 @@ close.MouseEnter:Fire()
 assert(close.UIScale.Scale > 1)
 close.MouseLeave:Fire()
 assert(close.UIScale.Scale == 1)
+assert(close.Size.Y.Offset >= 46 and close:FindFirstChild("Icon"))
+-- Las cinco pestañas de la colección deben seguir siendo legibles en vertical.
+local names = { "Álbum", "Logros", "Cosas", "Cosméticos", "Récords" }
+local tabs, picked = {}, nil
+for _, name in names do table.insert(tabs, { id = name, label = name }) end
+local wrap = ui.tabs(panel.body, frame, tabs, names[2], function(name) picked = name end)
+local bar = wrap.TabButtons
+local function fitTabs(width, rows, device)
+	rt.device:use(device)
+	wrap.AbsoluteSize = r.Vector2.new(width, wrap.Size.Y.Offset)
+	rt.changed[wrap].AbsoluteSize:Fire()
+	assert((wrap.Size.Y.Offset > 80) == (rows == 2))
+	local available = width + bar.Size.X.Offset
+	local last, level
+	for _, name in names do
+		local tab = bar["tab_" .. name]
+		local size = tab.Size.X.Scale * available + tab.Size.X.Offset
+		local x = tab.Position.X.Scale * available + tab.Position.X.Offset - tab.AnchorPoint.X * size
+		local y = tab.Position.Y.Offset
+		assert(size >= 65 and tab.Size.Y.Offset >= 46)
+		assert(x >= -0.01 and x + size <= available + 0.01)
+		assert(not last or level < y or x > last + 3)
+		last, level = x + size, y
+	end
+end
+fitTabs(296, 2, "touch")
+fitTabs(474, 1, "keyboard")
+fitTabs(474, 2, "gamepad")
+fitTabs(580, 1, "gamepad")
+bar["tab_Cosméticos"].Activated:Fire()
+assert(picked == "Cosméticos" and bar.tab_Logros:FindFirstChild("Current"))
+local row = ui.row(panel.body, {
+	title = "Sin lámpara",
+	description = "Detalle de la opción.",
+	grow = true,
+	action = { text = "Llevar", onClick = function() end },
+})
+assert(row.Action_0.Size.Y.Offset >= 46)
+assert(row.Action_0.Size.X.Scale * 296 + row.Action_0.Size.X.Offset >= 75)
 print("Ventanas en nueve configuraciones, rotación, sustitución de cámara, VR y movimiento reducido.")
