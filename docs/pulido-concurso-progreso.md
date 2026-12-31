@@ -83,6 +83,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `Lures` retira tanto el registro como la radio, la luz o la repulsión al expirar, reemplazar, salir o reintentar. `Throwing` comprueba qué se lleva, el alcance de recogida, la dirección y la vida del jugador antes de gastar. Calcula la parábola desde el origen.
   - `lures` reprodujo la radio que seguía sonando. Pasaron la duración de 15 s, dos dueños, la bengala, impactos, trayectorias a 10 y 60 cuadros por segundo, reinicio en vuelo, equipamiento, distancia y recogida doble. También Eco, postura, barra, tipos, compilación y ciclos.
 
+## Pantalla final de supervivencia
+
+- [x] Reconocer las marcas que se guardan antes de llegar al resumen.
+  - `RunRecords` recuerda la mejora lograda por cada jugador durante esta partida. `Endings` distingue entre la nueva marca y un empate en el reintento, sin cambiar el cómputo de noches ni duplicar los envíos a las tablas.
+  - `records` reprodujo la marca olvidada en la pantalla final. Pasaron tres perfiles, empates, varios amaneceres, reintentos, salida y ambos modos. Pasaron también fantasmas, colección, calendario, tipos, compilación y ciclos.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.

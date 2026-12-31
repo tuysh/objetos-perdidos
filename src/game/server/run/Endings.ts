@@ -89,8 +89,7 @@ function finishFor(player: Player, kind: FinalKind, survived: number) {
   const profile = PlayerData.get(player);
   const hardInfo = Run.isHard() ? finalHook?.(player, survived) : undefined;
   // Cada modo tiene sus récords: una partida dura nunca toca los normales (RunRecords).
-  const before = Collection.records(player, Run.mode()).best;
-  RunRecords.final(player, survived);
+  const record = RunRecords.final(player, survived);
   Collection.addCounter(player, 'runsFinished', 1);
   if (profile) {
     Collection.setLastRun(player, profile.money);
@@ -105,9 +104,7 @@ function finishFor(player: Player, kind: FinalKind, survived: number) {
     lines: text.lines,
     continued: text.continued,
     night: survived,
-    best: math.max(before, survived),
-    newBest: survived > before,
-    missing: math.max(0, before - survived),
+    ...record,
     fragments: Collection.count(player, 'fragments'),
     totalFragments: FRAGMENTS.size(),
     hint: nextFragmentHint(player),
@@ -127,6 +124,7 @@ class EndingsSystem {
   // El modo se sabe antes de arrancar (main.server.ts). En el difícil entregar el 8.º objeto no
   // termina la partida (Sol muere y empieza la supervivencia): ese gancho lo conecta HardServer.
   start(mode: GameMode) {
+    RunRecords.start();
     if (mode === 'normal') {
       Run.allDelivered.connect(() => this.onAllDelivered());
     }
