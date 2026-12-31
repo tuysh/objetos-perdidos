@@ -75,3 +75,7 @@ A confirmar en teléfono. Reservé 46 píxeles de alto para cada acción y dos f
 ## Ladrido de Eco
 
 El servidor aplica a la altura el mismo límite que a los otros dos ejes del punto de destino. Es un margen técnico para descartar coordenadas inválidas (no está en el anexo). El tiempo de desplazamiento de Eco, los 60 s entre órdenes y los 8 s del señuelo se conservan.
+
+## Sustitución de señuelos
+
+A confirmar en el campo. El tope de un señuelo por jugador del §13 de modo difícil se aplica al efecto completo. Una radio deja de llamar al cazador y una bengala se apaga al reemplazarlas. Se mantiene el límite de tres bengalas en la bolsa. El lanzamiento usa la misma velocidad y gravedad, con la posición calculada desde el inicio de la trayectoria.

@@ -4,12 +4,14 @@
 import { Debris, Players, RunService, Workspace } from '@rbxts/services';
 import * as Sfx from 'common/shared/Sfx';
 import { Consumables } from 'game/server/economy/Consumables';
+import { livingRoot } from 'game/server/economy/digging/Field';
 import { PlayerData } from 'game/server/run/PlayerData';
 import { Run } from 'game/server/run/Run';
 import { TerrainGen } from 'game/server/world/TerrainGen';
 import * as ItemsLook from 'game/shared/appearances/Items';
 import * as Config from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
+import { HardStory } from 'game/shared/story/hard/HardStory';
 import { Hazards } from '../hunt/Hazards';
 import { Learning } from '../heat/Learning';
 import { Noise } from '../Noise';
@@ -21,6 +23,7 @@ const GRAVITY = new Vector3(0, -32, 0);
 const THROW_DEBOUNCE = 0.4;
 
 class ThrowingSystem {
+  private readonly flights = new Map<Model, { owner: Player; connection: RBXScriptConnection }>();
   private rocksFolder?: Folder;
   private nextFlareId = 1;
   private readonly lastThrow = new Map<Player, number>();
@@ -30,7 +33,10 @@ class ThrowingSystem {
       this.handleUseTool(player, kind, ax, ay, az);
     });
 
-    Players.PlayerRemoving.Connect((player) => this.lastThrow.delete(player));
+    Players.PlayerRemoving.Connect((player) => {
+      this.lastThrow.delete(player);
+      this.cancelFlights(player);
+    });
     this.spawnLooseRocks();
 
     Run.restarted.connect(() => {
@@ -50,36 +56,29 @@ class ThrowingSystem {
     if (kind !== 'LataTiro' && kind !== 'Piedra' && kind !== 'Bengala') {
       return;
     }
-    if (ax !== ax || ay !== ay || az !== az) {
-      return; // NaN guard
-    }
+    // La cámara envía un vector de vista. Evitar normalizar un vector nulo o no finito.
+    const direction = new Vector3(ax, ay, az);
+    if (!(direction.Magnitude > 0.05 && direction.Magnitude < math.huge)) return;
     const now = os.clock();
-    const last = this.lastThrow.get(player) ?? 0;
-    if (now - last < THROW_DEBOUNCE) {
-      return;
-    }
+    const last = this.lastThrow.get(player);
+    if (last !== undefined && now - last < THROW_DEBOUNCE) return;
+    const root = livingRoot(player);
+    const tool = player.Character?.FindFirstChildOfClass('Tool');
+    if (!root || player.Parent !== Players || tool?.GetAttribute('Consumable') !== kind) return;
+    if (!Consumables.take(player, kind)) return;
+
     this.lastThrow.set(player, now);
-    this.throwFrom(player, kind, new Vector3(ax, ay, az));
+    const origin = root.Position.add(new Vector3(0, 1.5, 0));
+    this.launchProjectile(player, kind, origin, direction.Unit);
   }
 
-  // Lanza una herramienta desde el jugador en la dirección dada (o frontal si no se especifica)
-  throwFrom(player: Player, kind: string, dir?: Vector3) {
-    if (!Run.isHard()) {
-      return;
+  private cancelFlights(player?: Player) {
+    for (const [model, flight] of this.flights) {
+      if (player && flight.owner !== player) continue;
+      flight.connection.Disconnect();
+      this.flights.delete(model);
+      model.Destroy();
     }
-    const character = player.Character;
-    const root = character?.FindFirstChild('HumanoidRootPart') as BasePart | undefined;
-    if (!character || !root) {
-      return;
-    }
-
-    if (!Consumables.take(player, kind)) {
-      return;
-    }
-
-    const lookDir = dir && dir.Magnitude > 0.05 ? dir.Unit : root.CFrame.LookVector;
-    const origin = root.Position.add(new Vector3(0, 1.5, 0));
-    this.launchProjectile(player, kind, origin, lookDir);
   }
 
   // Trayectoria paso a paso del proyectil
@@ -92,8 +91,8 @@ class ThrowingSystem {
     }
 
     let pos = origin;
-    let vel = dir.mul(55).add(new Vector3(0, 12, 0));
-    const startTime = os.clock();
+    const initialSpeed = dir.mul(55).add(new Vector3(0, 12, 0));
+    let elapsed = 0;
 
     const rayParams = new RaycastParams();
     rayParams.FilterType = Enum.RaycastFilterType.Exclude;
@@ -103,29 +102,29 @@ class ThrowingSystem {
     }
     rayParams.FilterDescendantsInstances = ignoreList;
 
-    let conn: RBXScriptConnection | undefined;
-    conn = RunService.Heartbeat.Connect((dt) => {
-      if (!model.Parent || os.clock() - startTime > 3) {
-        conn?.Disconnect();
-        this.landed(pos, player, kind, model);
+    const connection = RunService.Heartbeat.Connect((dt) => {
+      if (!this.flights.has(model)) return;
+      if (!model.Parent) {
+        connection.Disconnect();
+        this.flights.delete(model);
         return;
       }
 
-      vel = vel.add(GRAVITY.mul(dt));
-      const step = vel.mul(dt);
-      const nextPos = pos.add(step);
-
-      const hit = Workspace.Raycast(pos, step, rayParams);
-      if (hit) {
-        conn?.Disconnect();
-        pos = hit.Position;
+      // Ecuación balística desde el origen. La curva no cambia al variar los cuadros por segundo.
+      elapsed = math.min(3, elapsed + dt);
+      const nextPos = origin.add(initialSpeed.mul(elapsed)).add(GRAVITY.mul(0.5 * elapsed * elapsed));
+      const hit = Workspace.Raycast(pos, nextPos.sub(pos), rayParams);
+      pos = hit ? hit.Position : nextPos;
+      if (hit || elapsed >= 3) {
+        connection.Disconnect();
+        this.flights.delete(model);
         model.PivotTo(new CFrame(pos));
         this.landed(pos, player, kind, model);
       } else {
-        pos = nextPos;
         model.PivotTo(new CFrame(pos).mul(CFrame.Angles(pos.X * 0.1, pos.Y * 0.1, pos.Z * 0.1)));
       }
     });
+    this.flights.set(model, { owner: player, connection });
   }
 
   // Al impactar contra el suelo o un obstáculo
@@ -138,6 +137,9 @@ class ThrowingSystem {
         until: os.clock() + 8,
         radius: 30,
         owner: player,
+        dispose: () => {
+          if (model.Parent) model.Destroy();
+        },
       });
       Learning.noteDecoy('throw');
       Sfx.at(pos, 'drop.box', { volume: 0.8, maxDistance: 50 });
@@ -151,6 +153,10 @@ class ThrowingSystem {
         until: os.clock() + H.FLARE_TIME,
         radius: 60,
         owner: player,
+        dispose: () => {
+          Hazards.removeFlare(flareId);
+          model.Destroy();
+        },
       });
       Learning.noteDecoy('flare');
       Noise.emit(pos, H.NOISE_FLARE, 'flare', player, 'flare');
@@ -168,7 +174,6 @@ class ThrowingSystem {
       Sfx.at(pos, 'mine.blast', { volume: 0.6, maxDistance: 60 });
       // Si impacta cerca del hijo: aturdimiento
       Hazards.stunAt(pos, 4, H.FLARE_STUN);
-      Debris.AddItem(model, H.FLARE_TIME);
     }
   }
 
@@ -194,28 +199,33 @@ class ThrowingSystem {
       }
 
       const prompt = new Instance('ProximityPrompt');
-      prompt.ActionText = 'Recoger piedra';
-      prompt.ObjectText = 'Piedra';
+      prompt.ActionText = HardStory.pickRock;
+      prompt.ObjectText = HardStory.rock;
       prompt.KeyboardKeyCode = Enum.KeyCode.E;
       prompt.HoldDuration = 0;
       prompt.MaxActivationDistance = 8;
       prompt.Parent = primary;
 
       prompt.Triggered.Connect((player) => {
+        const root = livingRoot(player);
+        if (!root || !rockModel.Parent || rockModel.Parent !== this.rocksFolder) return;
+        if (root.Position.sub(pos).Magnitude > prompt.MaxActivationDistance) return;
         const profile = PlayerData.get(player);
-        const throwables = (profile?.consumables.LataTiro ?? 0) + (profile?.consumables.Piedra ?? 0);
+        if (!profile) return;
+        const throwables = (profile.consumables.LataTiro ?? 0) + (profile.consumables.Piedra ?? 0);
         if (throwables < H.THROWABLES_MAX) {
+          rockModel.Destroy();
           Consumables.give(player, 'Piedra', 1);
           Sfx.at(pos, 'drop.box', { volume: 0.6, maxDistance: 20 });
-          rockModel.Destroy();
         } else {
-          Remotes.Notify.fireClient(player, 'Llevas el máximo de lanzables.');
+          Remotes.Notify.fireClient(player, HardStory.throwablesFull);
         }
       });
     }
   }
 
   reset() {
+    this.cancelFlights();
     this.lastThrow.clear();
     this.rocksFolder?.Destroy();
     this.rocksFolder = undefined;

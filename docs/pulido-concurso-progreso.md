@@ -79,6 +79,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Permitir la primera orden de Eco y retirar las que no pertenecen a la noche actual.
   - `Eco` publica si tiene cuerpo y puede acudir. El cliente retira la acción al perderlo. `EcoBark` valida punto, noche, personaje y compañero al aceptar y al completar la orden. El minuto de espera solo se cuenta desde una orden aceptada.
   - `bark` reprodujo el bloqueo al principio del servidor. Pasaron 8 s de señuelo, espera restante, primera orden, reinicio, salida, reemplazo del personaje, noche nueva, coordenadas inválidas, Eco perdido y modo normal. También controles, fantasmas, modos, tipos, compilación y ciclos.
+- [x] Respetar un señuelo activo por jugador y limpiar los lanzamientos pendientes.
+  - `Lures` retira tanto el registro como la radio, la luz o la repulsión al expirar, reemplazar, salir o reintentar. `Throwing` comprueba qué se lleva, el alcance de recogida, la dirección y la vida del jugador antes de gastar. Calcula la parábola desde el origen.
+  - `lures` reprodujo la radio que seguía sonando. Pasaron la duración de 15 s, dos dueños, la bengala, impactos, trayectorias a 10 y 60 cuadros por segundo, reinicio en vuelo, equipamiento, distancia y recogida doble. También Eco, postura, barra, tipos, compilación y ciclos.
 
 ## Pendiente en Roblox
 

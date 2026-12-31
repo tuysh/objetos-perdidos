@@ -2,7 +2,6 @@
 // ladrido de Eco, radio, lanzables (lata/piedra) y bengala.
 // Regla del §13: máximo 1 señuelo activo por jugador (owner); si ya tenía uno activo, se reemplaza.
 // HardSon y Noise consultan aquí; Lures nunca importa cazadores.
-import { Run } from 'game/server/run/Run';
 
 export type LureKind = 'bark' | 'radio' | 'throw' | 'flare';
 
@@ -13,41 +12,37 @@ export interface Lure {
   until: number;
   radius: number;
   owner?: Player;
+  dispose?: () => void;
 }
 
 class LureSystem {
   private lures = new Map<string, Lure>();
   private nextId = 1;
 
-  constructor() {
-    Run.restarted.connect(() => this.reset());
+  removeOwner(player: Player) {
+    for (const [id, lure] of this.lures) {
+      if (lure.owner === player) this.remove(id);
+    }
   }
 
-  // Agrega un señuelo. Si el jugador ya tenía un señuelo activo, lo reemplaza (§13).
+  // Cada señuelo conserva la retirada de su efecto, aunque se reemplace o nadie lo consulte.
   add(data: Omit<Lure, 'id'> & { id?: string }): Lure {
-    if (data.owner) {
-      for (const [id, existing] of this.lures) {
-        if (existing.owner === data.owner) {
-          this.lures.delete(id);
-        }
-      }
-    }
-
+    if (data.owner) this.removeOwner(data.owner);
     const id = data.id ?? `lure_${this.nextId++}`;
-    const lure: Lure = {
-      id,
-      position: data.position,
-      kind: data.kind,
-      until: data.until,
-      radius: data.radius,
-      owner: data.owner,
-    };
+    this.remove(id);
+    const lure = { ...data, id };
     this.lures.set(id, lure);
+    task.delay(math.max(0, lure.until - os.clock()), () => {
+      if (this.lures.get(id) === lure) this.remove(id);
+    });
     return lure;
   }
 
-  remove(id: string) {
+  private remove(id: string) {
+    const lure = this.lures.get(id);
+    if (!lure) return;
     this.lures.delete(id);
+    lure.dispose?.();
   }
 
   nearest(from: Vector3): Lure | undefined {
@@ -57,7 +52,7 @@ class LureSystem {
 
     for (const [id, lure] of this.lures) {
       if (now >= lure.until) {
-        this.lures.delete(id);
+        this.remove(id);
         continue;
       }
       const distance = from.sub(lure.position).Magnitude;
@@ -77,14 +72,14 @@ class LureSystem {
       if (now < lure.until) {
         result.push(lure);
       } else {
-        this.lures.delete(id);
+        this.remove(id);
       }
     }
     return result;
   }
 
   reset() {
-    this.lures.clear();
+    for (const [id] of this.lures) this.remove(id);
   }
 }
 

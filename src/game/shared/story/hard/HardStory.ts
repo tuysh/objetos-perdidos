@@ -48,6 +48,9 @@ export const HardStory = {
   pactAcceptedNotice: 'Pacto aceptado: +300. La lámpara estará muerta esta noche.',
 
   // Consumibles / tienda
+  pickRock: 'Recoger piedra',
+  rock: 'Piedra',
+  throwablesFull: 'Llevas el máximo de lanzables.',
   candleDailyLimit: 'No quedan más velas por hoy (máximo 3 por día).',
   sinLamparaLocked: 'Modificador activo: no puedes usar ni mejorar la lámpara.',
   bandageHealing: 'Curando... (inmóvil)',
