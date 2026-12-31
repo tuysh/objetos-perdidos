@@ -66,10 +66,12 @@ class HardTablesService {
       return;
     }
     const userId = player.UserId;
+    // UpdateAsync puede cruzar la medianoche. Las cuatro tablas corresponden al mismo amanecer.
+    const at = os.time();
     submitMax(orderedStore(GLOBAL_STORE), userId, nights);
-    submitMax(orderedStore(WEEK_STORE_PREFIX + weekKey()), userId, nights);
+    submitMax(orderedStore(WEEK_STORE_PREFIX + weekKey(at)), userId, nights);
     submitMax(orderedStore(SCORE_STORE), userId, score * SCORE_SCALE);
-    Records.submit(player, nights, 'hard');
+    Records.submit(player, nights, 'hard', at);
   }
 
   // Las mejores filas de una tabla (con una caché corta). `friends` va aparte: friendsTop.

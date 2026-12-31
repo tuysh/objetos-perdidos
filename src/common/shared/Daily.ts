@@ -10,9 +10,10 @@ export function daySeed(time = os.time()): number {
   return tonumber(dateKey(time)) ?? 0;
 }
 
-// Semana aproximada ("2026-W43"): basta para comparar récords semanales.
+// ISO 8601: los siete días pertenecen al año de su jueves, incluso al pasar de diciembre a enero.
 export function weekKey(time = os.time()): string {
-  const date = os.date('!*t', time);
-  const week = math.floor((date.yday - 1 + ((date.wday + 5) % 7)) / 7) + 1;
-  return string.format('%d-W%02d', date.year, week);
+  const dayFromMonday = (os.date('!*t', time).wday + 5) % 7;
+  const thursday = os.date('!*t', time + (3 - dayFromMonday) * 24 * 60 * 60);
+  const week = math.floor((thursday.yday - 1) / 7) + 1;
+  return string.format('%d-W%02d', thursday.year, week);
 }

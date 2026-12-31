@@ -34,8 +34,8 @@ class DailyRecords {
   private names = new Map<number, string>();
 
   // El juego lo llama al amanecer: solo sube si es mejor que lo de hoy.
-  submit(player: Player, nights: number, mode: GameMode = 'normal') {
-    const store = this.storeFor(mode, dateKey());
+  submit(player: Player, nights: number, mode: GameMode = 'normal', at = os.time()) {
+    const store = this.storeFor(mode, dateKey(at));
     if (!store) {
       return;
     }
@@ -59,18 +59,20 @@ class DailyRecords {
     }
     const rows: DailyRow[] = [];
     const store = this.storeFor(mode, key);
-    if (store) {
-      const [ok, pages] = pcall(() => store.GetSortedAsync(false, count));
-      if (ok) {
-        for (const entry of pages.GetCurrentPage()) {
-          const userId = tonumber(entry.key) ?? 0;
-          rows.push({
-            name: this.nameOf(userId),
-            nights: entry.value as number,
-            userId,
-          });
-        }
-      }
+    if (!store) {
+      return rows;
+    }
+    const [ok, pages] = pcall(() => store.GetSortedAsync(false, count));
+    if (!ok) {
+      return rows; // Una interrupción no es una tabla vacía. El siguiente pedido puede reintentar.
+    }
+    for (const entry of pages.GetCurrentPage()) {
+      const userId = tonumber(entry.key) ?? 0;
+      rows.push({
+        name: this.nameOf(userId),
+        nights: entry.value as number,
+        userId,
+      });
     }
     this.caches[mode] = {
       key,
@@ -91,7 +93,10 @@ class DailyRecords {
     let name = this.names.get(userId);
     if (name === undefined) {
       const [ok, result] = pcall(() => Players.GetNameFromUserIdAsync(userId as unknown as User)); // el tipo de @rbxts pide un User; un número sirve
-      name = ok ? result : '???';
+      if (!ok) {
+        return '???';
+      }
+      name = result;
       this.names.set(userId, name);
     }
     return name;

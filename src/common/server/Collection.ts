@@ -138,20 +138,28 @@ function sanitizeRecords(raw: unknown): SavedRecords {
 }
 
 // Une dos juegos de récords: el mayor de cada cosa, y la semana más nueva.
-function mergeRecords(out: SavedRecords, mine: SavedRecords) {
+function mergeRecords(out: SavedRecords, mine: SavedRecords, currentWeek: string) {
   out.best = math.max(out.best, mine.best);
   out.bestScore = math.max(out.bestScore, mine.bestScore);
-  if (mine.week !== undefined && mine.week > (out.week ?? '')) {
+  // El cálculo anterior a veces daba una semana futura. No debe desplazar el récord vigente.
+  if (mine.week === out.week) {
+    out.weekBest = math.max(out.weekBest, mine.weekBest);
+  } else if (
+    mine.week === currentWeek ||
+    (mine.week !== undefined && mine.week < currentWeek && mine.week > (out.week ?? ''))
+  ) {
     out.week = mine.week;
     out.weekBest = mine.weekBest;
-  } else if (mine.week === out.week) {
-    out.weekBest = math.max(out.weekBest, mine.weekBest);
   }
 }
 
 // Anota una partida en unos récords. true si algo cambió.
-function applyRecord(records: SavedRecords, nights: number, score: number | undefined): boolean {
-  const week = weekKey();
+function applyRecord(
+  records: SavedRecords,
+  nights: number,
+  score: number | undefined,
+  week: string,
+): boolean {
   let changed = false;
   if (nights > records.best) {
     records.best = nights;
@@ -233,8 +241,9 @@ function merge(saved: unknown, mine: SavedData): SavedData {
   for (const [key, value] of mine.counters) {
     out.counters.set(key, math.max(out.counters.get(key) ?? 0, value));
   }
-  mergeRecords(out.records, mine.records);
-  mergeRecords(out.hardRecords, mine.hardRecords);
+  const currentWeek = weekKey();
+  mergeRecords(out.records, mine.records, currentWeek);
+  mergeRecords(out.hardRecords, mine.hardRecords, currentWeek);
   if (mine.hardGhost !== undefined && mine.hardGhostNights >= out.hardGhostNights) {
     out.hardGhost = mine.hardGhost;
     out.hardGhostNights = mine.hardGhostNights;
@@ -410,9 +419,10 @@ class CollectionService {
   // Récord de noches. `score` = noches × multiplicador de modificadores (tabla aparte).
   // Cada modo tiene sus propios récords: una partida dura nunca toca los normales.
   submitRecord(player: Player, nights: number, score?: number, mode: GameMode = 'normal') {
+    const week = weekKey();
     this.whenLoaded(player, (profile) => {
       const records = mode === 'hard' ? profile.data.hardRecords : profile.data.records;
-      if (applyRecord(records, nights, score)) {
+      if (applyRecord(records, nights, score, week)) {
         this.markDirty(profile);
       }
     });
@@ -468,12 +478,14 @@ class CollectionService {
   ): {
     best: number;
     bestScore: number;
+    week?: string;
     weekBest: number;
   } {
     const records = this.recordsOf(player, mode);
     return {
       best: records.best,
       bestScore: records.bestScore,
+      week: records.week,
       weekBest: records.week === weekKey() ? records.weekBest : 0,
     };
   }
@@ -550,8 +562,8 @@ class CollectionService {
       skins: setToRecord(data.skins),
       requests: setToRecord(data.requests),
       counters,
-      records: { ...data.records },
-      hardRecords: { ...data.hardRecords },
+      records: this.records(player),
+      hardRecords: this.records(player, 'hard'),
       equipped,
     };
   }

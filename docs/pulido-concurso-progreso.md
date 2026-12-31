@@ -11,9 +11,16 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `blender-capitulo.py -- --pasos` comprobó ambos tramos, las cámaras, el paso de la valla y el camino al mirador.
   - `export-awakening.py`, `export-ascent.py` y `export-vigilia.py` con `-- --check` coincidieron con las pistas del juego. Se conservaron las fuentes.
 
+## Colección y récords
+
+- [x] Usar semanas completas y mantener las tablas de cada modo separadas.
+  - `Daily`, `Collection`, `HardTables` y `Records` fijan la fecha del amanecer, descartan el puntaje semanal vencido y permiten volver a consultar tras un fallo de red.
+  - `calendar.test.luau` falló antes del arreglo y ahora cubre cambios de año, febrero bisiesto y una escritura que cruza la medianoche. Pasaron `modes`, tipos, compilación y ciclos. Una comparación local adicional con el calendario ISO coincidió en los 47 847 días de 1970 a 2100.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
+- [ ] Consultar los dos diarios y la tabla semanal con cuentas de prueba. Verificar que el récord normal queda intacto después de una noche difícil.
 
 ## Cómo retomar
 
