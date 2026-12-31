@@ -74,6 +74,8 @@ rt.attribute(player, "LampBlackout", true)
 assert(not controls.Lamp.Visible)
 rt.attribute(player, "LampBlackout", false)
 rt.attribute(world, "Phase", "Night")
+assert(not controls.Bark.Visible)
+rt.attribute(player, "EcoReady", true)
 assert(controls.Bark.Visible)
 rt.attribute(world, "HardMods", '["SinEco","SinLampara"]')
 assert(not controls.Bark.Visible and not controls.Lamp.Visible)
@@ -129,6 +131,11 @@ for _, interrupt in {
 	function()
 		rt.attribute(world, "Phase", "Day")
 		rt.attribute(world, "Phase", "Night")
+	end,
+	function()
+		rt.attribute(player, "EcoReady", false)
+		assert(not controls.Bark.Visible)
+		rt.attribute(player, "EcoReady", true)
 	end,
 	function() rt.device:use("keyboard") end,
 } do

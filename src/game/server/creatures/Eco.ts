@@ -22,6 +22,7 @@ import * as Config from 'game/shared/Config';
 import { Remotes } from 'game/shared/Remotes';
 import { EcoLines } from 'game/shared/story/EcoLines';
 import { EventCopy } from 'game/shared/story/EventCopy';
+import { writePlayer } from 'game/shared/WorldState';
 import { addNameTag, SpeechBubble } from './EcoBillboards';
 
 // R: va por un objeto suelto.
@@ -167,6 +168,10 @@ export class Eco {
     return this.parts !== undefined;
   }
 
+  canBark(): boolean {
+    return !this.dead && !this.lost && this.parts?.humanoid !== undefined;
+  }
+
   // Lo pone junto al dueño (o donde le toque, si está hueco o perdido).
   spawn() {
     const owner = ownerRoot(this.player);
@@ -196,6 +201,8 @@ export class Eco {
   removeBody(delaySeconds = 0) {
     const parts = this.parts;
     this.parts = undefined;
+    if (Run.isHard()) writePlayer(this.player, 'EcoReady', false);
+    this.promptFetch = undefined;
     if (parts) {
       task.delay(delaySeconds, () => parts.model.Destroy());
     }
@@ -274,6 +281,7 @@ export class Eco {
       return;
     }
     this.lost = true;
+    if (Run.isHard()) writePlayer(this.player, 'EcoReady', false);
     if (DayNight.getPhase() === 'Day') {
       this.placeLost();
     }
@@ -670,7 +678,7 @@ export class Eco {
   }
 
   commandBark(target: Vector3, onBark?: () => void) {
-    if (this.dead || this.lost || !this.parts) {
+    if (!this.parts || !this.canBark()) {
       return;
     }
     const humanoid = this.parts.humanoid;
@@ -754,6 +762,7 @@ export class Eco {
       speech: new SpeechBubble(body.head, speechDistance),
     };
     this.parts = parts;
+    if (Run.isHard()) writePlayer(this.player, 'EcoReady', this.canBark());
     this.activity = FOLLOW;
     this.hold = undefined;
     this.staring = false;

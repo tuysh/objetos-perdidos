@@ -60,6 +60,7 @@ export class TouchActions {
     onWorldChanged('Phase', () => this.refresh());
     onWorldChanged('HardMods', () => this.refresh());
     const player = Players.LocalPlayer;
+    onPlayerChanged(player, 'EcoReady', () => this.refresh());
     onPlayerChanged(player, 'Lv_Lamp', () => this.refresh());
     onPlayerChanged(player, 'LampOn', () => this.refresh());
     onPlayerChanged(player, 'LampBlackout', () => this.refresh());
@@ -85,7 +86,8 @@ export class TouchActions {
       readPlayer(player, 'LampBlackout') !== true;
     this.lamp.Text = lampOn ? COPY.lampOff : COPY.lampOn;
     this.lamp.BackgroundColor3 = lampOn ? Colors.butter : Colors.paper;
-    this.bark.Visible = readWorld('Phase') === 'Night' && !hasMod('SinEco');
+    this.bark.Visible =
+      readWorld('Phase') === 'Night' && readPlayer(player, 'EcoReady') === true && !hasMod('SinEco');
     this.place(this.area);
   }
 

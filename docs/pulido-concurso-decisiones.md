@@ -71,3 +71,7 @@ A confirmar, en táctil cada ranura reserva como mínimo 48 píxeles y los extre
 ## Acciones de noche en móvil
 
 A confirmar en teléfono. Reservé 46 píxeles de alto para cada acción y dos filas cuando las cuatro no caben a lo ancho. Correr y agacharse se alternan en móvil. Al mandar a Eco se mantiene pulsado medio segundo y el objetivo está en el centro de la vista, igual que en mando. Se conservan los tiempos y las reglas del servidor.
+
+## Ladrido de Eco
+
+El servidor aplica a la altura el mismo límite que a los otros dos ejes del punto de destino. Es un margen técnico para descartar coordenadas inválidas (no está en el anexo). El tiempo de desplazamiento de Eco, los 60 s entre órdenes y los 8 s del señuelo se conservan.

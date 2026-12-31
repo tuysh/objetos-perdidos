@@ -76,6 +76,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Completar los controles táctiles de postura, luz y ladrido.
   - `TouchActions` comparte márgenes con la barra, alterna agacharse y correr, muestra el estado de luz y pide mantener el dedo medio segundo para apuntar al centro de la vista. El mando apunta al mismo sitio. La cámara respeta el movimiento reducido. Las ventanas, los cambios de dispositivo y la pérdida de foco interrumpen la acción.
   - `posture` reprodujo la carrera que continuaba al salir de la ventana. Pasaron los tres tipos de entrada, dos dedos, seis tamaños, interrupciones, apagón, día y modificadores. Pasaron barra, ventanas, billete, globo, tipos, compilación y ciclos.
+- [x] Permitir la primera orden de Eco y retirar las que no pertenecen a la noche actual.
+  - `Eco` publica si tiene cuerpo y puede acudir. El cliente retira la acción al perderlo. `EcoBark` valida punto, noche, personaje y compañero al aceptar y al completar la orden. El minuto de espera solo se cuenta desde una orden aceptada.
+  - `bark` reprodujo el bloqueo al principio del servidor. Pasaron 8 s de señuelo, espera restante, primera orden, reinicio, salida, reemplazo del personaje, noche nueva, coordenadas inválidas, Eco perdido y modo normal. También controles, fantasmas, modos, tipos, compilación y ciclos.
 
 ## Pendiente en Roblox
 

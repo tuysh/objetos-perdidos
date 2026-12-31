@@ -62,6 +62,7 @@ export interface PlayerAttributes {
   GrietasMax: number;
   Streak: number; // noches seguidas sin morir
   // Modo difícil (hard/Presence): sin valor en el modo normal
+  EcoReady: boolean; // Eco tiene cuerpo y puede acudir al ladrido
   LampOn: boolean; // la lámpara está encendida (sin valor = encendida)
   LampBlackout: boolean; // Lamp: la lámpara está apagada por fallo/muerte
   CandlesBoughtToday: number; // Shop: velas compradas hoy (tope 3 en noches >= 18)

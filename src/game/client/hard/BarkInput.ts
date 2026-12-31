@@ -5,7 +5,7 @@ import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
 import { hasMod } from 'game/client/Mode';
 import { Remotes } from 'game/shared/Remotes';
-import { onWorldChanged, readWorld } from 'game/shared/WorldState';
+import { onPlayerChanged, onWorldChanged, readPlayer, readWorld } from 'game/shared/WorldState';
 
 const ACTION_NAME = 'EcoBarkHold';
 const MIN_HOLD = 0.5;
@@ -16,6 +16,7 @@ function available() {
   return (
     readWorld('Phase') === 'Night' &&
     !Ui.isModalOpen() &&
+    readPlayer(Players.LocalPlayer, 'EcoReady') === true &&
     !hasMod('SinEco') &&
     humanoid !== undefined &&
     humanoid.Health > 0 &&
@@ -27,6 +28,7 @@ function cancelOnInterrupt(cancel: () => void) {
   UserInputService.WindowFocusReleased.Connect(cancel);
   Players.LocalPlayer.CharacterRemoving.Connect(cancel);
   onWorldChanged('Phase', cancel);
+  onPlayerChanged(Players.LocalPlayer, 'EcoReady', cancel);
   Ui.ModalChanged.connect((open) => {
     if (open) cancel();
   });

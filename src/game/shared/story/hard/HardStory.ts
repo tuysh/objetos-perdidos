@@ -34,6 +34,8 @@ export const HardStory = {
     bark: 'Ladrar',
   },
 
+  barkRest: (seconds: number) => `Eco descansa (${seconds} s).`,
+
   // Lámpara
   lampStable: 'Lámpara: estable',
   lampFailing: 'Lámpara: falla',
