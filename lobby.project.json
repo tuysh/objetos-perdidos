@@ -56,8 +56,8 @@
       },
       "$properties": {
         "LoadCharacterAppearance": true,
-        "CameraMaxZoomDistance": 14,
-        "CharacterWalkSpeed": 16,
+        "CameraMode": "LockFirstPerson",
+        "CharacterWalkSpeed": 10,
         "NameDisplayDistance": 0,
         "HealthDisplayDistance": 0
       }
@@ -69,19 +69,24 @@
     },
     "Lighting": {
       "$properties": {
-        "Ambient": [0.35, 0.32, 0.22],
-        "Brightness": 0,
+        "Ambient": [0.32, 0.35, 0.42],
+        "OutdoorAmbient": [0.56, 0.58, 0.62],
+        "Brightness": 3,
+        "FogColor": [0.84, 0.89, 0.96],
+        "FogStart": 48,
+        "FogEnd": 170,
         "GlobalShadows": true,
         "Outlines": false,
         "Technology": "Future",
-        "ClockTime": 0,
-        "EnvironmentSpecularScale": 0
+        "ClockTime": 7.35,
+        "EnvironmentDiffuseScale": 0.51,
+        "EnvironmentSpecularScale": 0.45
       }
     },
     "SoundService": {
       "$properties": {
         "RespectFilteringEnabled": true,
-        "AmbientReverb": "Hallway"
+        "AmbientReverb": "Plain"
       }
     }
   }

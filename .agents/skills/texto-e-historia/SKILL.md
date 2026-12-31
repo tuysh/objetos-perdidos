@@ -100,7 +100,7 @@ Nota de Sol (`SolNotes.ts`): cada acto tiene `notes: NoteText[]` (funciones de `
 - **Texto que crece solo** (`AutomaticSize`) en algo que aparece de golpe: `Ui.waitForFonts()` antes de mostrarlo (`common/client/ui/Fonts.ts`), o se mide con la fuente de respaldo.
 - **Formato de `EcoLines`:** `|` separa dos frases; no lo uses dentro de una frase normal. En `EcoLines` solo existe `%n` (`Eco.ts` lo cambia con `gsub`). `%s` es de `SolAmbient` y lo sustituye `SolMessages.ts`. Déjalos tal cual.
 - **`SolAmbient.late` va en mayúsculas** porque el código mayusculiza el objeto antes de sustituir; las notas del acto III también pierden la voz de Sol ("Sol no escribe así").
-- **Cadenas con `×`** existen en varios archivos (`SystemLines.ts`, `Story.ts`, `CollectionCopy.ts`, `ModsUi.ts`, `Consumables.ts`, `HotbarSlot.ts`); no las copies como modelo para símbolos nuevos.
+- **Cadenas con `×`** existen en varios archivos (`SystemLines.ts`, `CollectionCopy.ts`, `Consumables.ts`, `HotbarSlot.ts`); no las copies como modelo para símbolos nuevos.
 - **Ids de botón y de fragmento son contratos.** Renombrarlos rompe `server/npcs/*`, `Config.QUEST_ITEMS` o los finales; solo cambian los textos (`label`, `title`, `text`, `hint`), no el id ni la forma del objeto.
 - **No dupliques copy entre cliente y servidor.** El servidor puede mandar texto ya resuelto desde `story/` (patrón de `Notify` y `Dialogue.send`); lo que se evita es repetir la misma frase en cliente y servidor.
 - **Los fragmentos persisten entre partidas**; no cambies el `id` de uno ya publicado sin migrar la colección.

@@ -1,9 +1,10 @@
--- La cola del lobby empaqueta un viaje. El servidor del otro place recibe exactamente esos datos.
+-- La cama de la parada abre un billete individual. El servidor del otro place recibe exactamente esos datos.
 local r = require("@lune/roblox")
 local serde = require("@lune/serde")
 local open = require("../support/chapter-runtime")
 local payloads, joined = {}, {}
-local lastTrip
+local lastTrip, failNext
+local notices, tickets = {}, {}
 r.implementMethod("Players", "GetPlayers", function(players)
 	return players:GetChildren()
 end)
@@ -13,12 +14,20 @@ end)
 r.implementMethod("HttpService", "JSONEncode", function(_, data)
 	return serde.encode("json", data)
 end)
-r.implementMethod("RemoteEvent", "FireClient", function() end)
+r.implementMethod("RemoteEvent", "FireClient", function(event, who, value)
+	if event.Name == "OpenTicket" then tickets[who] = true end
+	if event.Name == "Notice" then notices[who] = value end
+end)
 r.implementMethod("TeleportOptions", "SetTeleportData", function(options, data)
 	payloads[options] = data
 end)
 r.implementMethod("TeleportService", "TeleportAsync", function(_, id, group, options)
-	lastTrip = { id = id, group = group, reserved = options.ShouldReserveServer, data = payloads[options] }
+	if failNext then
+		failNext = false
+		error("fallo simulado")
+	end
+	assert(#group == 1 and options.ShouldReserveServer)
+	lastTrip = { id = id, player = group[1], data = payloads[options], options = options }
 end)
 
 local function player(game, id)
@@ -43,82 +52,119 @@ lobby.test.provide(
 )
 lobby.test.provide(server.Common.Records, { Records = {} })
 lobby.test.provide(server.Common.HardTables, { HardTables = {}, HARD_TABLE_KINDS = {} })
--- El reloj de la prueba avanza por turnos. Evitar los bucles de refresco de las tablas y de la cola.
+-- Solo se omite el refresco periódico de récords. El montaje y el aviso son los de la parada real.
 lobby.task.spawn = function() end
-local bedrooms = {}
-for _, config in req(game.ReplicatedStorage.Lobby.Config).BEDROOMS do
-	local zone = r.Instance.new("Part")
-	zone.Size = r.Vector3.new(8, 6, 8)
-	table.insert(bedrooms, { size = config.size, countdown = config.countdown, zone = zone })
-end
-lobby.test.provide(server.Lobby.Room, { Room = { bedrooms = bedrooms } })
+lobby.test.overrides.warn = function() end
+local room = req(server.Lobby.Room).Room
 local boards = req(server.Lobby.Boards).Boards
-local queue = req(server.Lobby.Queue).Queue
-local placeId = req(game.ReplicatedStorage.Common.Places).Places.GAME
+local departure = req(server.Lobby.Departure).Departure
+local places = req(game.ReplicatedStorage.Common.Places).Places
+local placeId = places.GAME
+local story = req(game.ReplicatedStorage.Lobby.Story).Story
+room:start()
 boards:start()
-queue:start()
-assert(#game.Workspace.Boards:GetChildren() > 0)
+departure:start()
 local net = game.ReplicatedStorage.Remotes
-local function choose(who, mode)
-	net.SetMode.OnServerEvent:Fire(who, mode)
-end
-local function visitor(id)
-	local p = player(game, id)
+local stop = game.Workspace.Lobby
+local bed = stop.Bed.Ticket
+local prompt = bed.ProximityPrompt
+local point = bed.CFrame.Position + r.Vector3.new(0, -1, 4)
+local spawn = stop.Spawn.CFrame.Position
+local highway = stop.Highway
+assert(game.StarterPlayer.CameraMode == r.Enum.CameraMode.LockFirstPerson)
+assert(stop.Bed.Footboard.CanCollide and not bed.CanCollide)
+assert(bed.CFrame.Y > stop.Bed.Footboard.CFrame.Y and bed.CFrame.Z < stop.Bed.Footboard.CFrame.Z)
+assert((bed.CFrame.Position - spawn).Magnitude > prompt.MaxActivationDistance)
+assert((bed.CFrame.Position - stop.Parada07.Pane.CFrame.Position).Magnitude > prompt.MaxActivationDistance)
+assert(highway.Road.CanCollide and stop.Parada07.Platform.CanCollide and not stop.Spawn.CanCollide)
+assert(stop.Bed.Alarm and stop.Parada07.Route.SurfaceGui.TextLabel.Text == story.route)
+assert(game.Workspace.Boards.Hard.Sheet.ProximityPrompt and game.Workspace.Boards.Daily.Sheet)
+assert(not net:FindFirstChild("QueueState"))
+local function visitor(id, place)
+	place = place or game
+	local p = player(place, id)
 	local model = r.Instance.new("Model")
-	model.Parent = game.Workspace
+	model.Parent = place.Workspace
 	local root = r.Instance.new("Part")
 	root.Name = "HumanoidRootPart"
-	root.Position = r.Vector3.zero
+	root.Position = point
 	root.Parent = model
+	local hp = r.Instance.new("Humanoid")
+	hp.Health = 100
+	hp.Parent = model
 	p.Character = model
-	return p
+	return p, root, hp
 end
-
-local function depart(index, mode)
+local function send(who, mode, mods)
 	lastTrip = nil
-	local q = queue.queues[index]
-	local leader = visitor(1)
-	for _, bad in { true, {}, 0 / 0, "NORMAL" } do
-		choose(leader, bad)
-	end
-	assert(boards:mode(leader) == "dream")
-	choose(leader, "hard")
-	net.SetMods.OnServerEvent:Fire(leader, { "SinEco", "SinEco", "NochesLargas", 4, "desconocido" })
-	choose(leader, mode)
-	queue:tick(q)
-	local second = visitor(2)
-	choose(second, if mode == "dream" then "hard" else "dream")
-	queue:tick(q)
-	local state = queue:stateFor(second)
-	assert(state.mode == mode and state.waiting == (q.room.size == 1))
-	assert(not lastTrip)
-	lobby.task.wait(q.room.countdown)
-	queue:tick(q)
-	assert(lastTrip and lastTrip.id == placeId and lastTrip.reserved)
-	assert(#lastTrip.group == math.min(2, q.room.size) and lastTrip.group[1] == leader)
-	assert(lastTrip.data.mode == mode)
-	for _, p in { leader, second } do
-		game.Players.PlayerRemoving:Fire(p)
-		p.Character:Destroy()
-		p:Destroy()
-	end
-	queue:tick(q)
-	return lastTrip.data
+	net.Depart.OnServerEvent:Fire(who, mode, mods)
+	return lastTrip
 end
+local a, root, hp = visitor(1)
+local b = visitor(2)
+root.Position = spawn
+prompt.Triggered:Fire(a)
+assert(not tickets[a] and not send(a, "dream", {}) and notices[a] == story.doorFar)
+root.Position = point
+prompt.Triggered:Fire(a)
+assert(tickets[a] and not tickets[b])
+for _, bad in { true, {}, 0 / 0, "NORMAL", "duo" } do
+	assert(not send(a, bad, {}))
+end
+assert(not send(a, "dream", false))
+places.GAME = 0
+assert(not send(a, "dream", {}) and notices[a] == story.doorNotConfigured)
+places.GAME = placeId
+hp.Health = 0
+assert(not send(a, "dream", {}))
+hp.Health = 100
+root.Position = spawn
+assert(not send(a, "dream", {}))
+root.Position = point
+prompt.Triggered:Fire(a)
+prompt.Triggered:Fire(b)
+lobby.task.wait(25)
+assert(tickets[b] and not lastTrip)
+local mods = { "SinEco", "SinEco", "NochesLargas", 4, "desconocido" }
+local first = assert(send(a, "dream", mods))
+local second = assert(send(b, "hard", mods))
+assert(first.player == a and second.player == b and first.options ~= second.options)
+assert(first.id == placeId and second.id == placeId)
+local dream, hard = first.data, second.data
+assert(dream.mode == "dream" and dream.beds == 1 and not dream.mods)
+assert(hard.mode == "hard" and #hard.mods == 1 and hard.mods[1] == "SinEco")
+assert(not send(a, "normal", {}) and not send(b, "normal", {}))
 
-local dream
-for i, size in { 1, 2, 4, 6 } do
-	dream = depart(i, "dream")
-	assert(dream.beds == size and not dream.mods)
-end
-local normal = depart(2, "normal")
-assert(#normal.mods == 0)
-local hard = depart(3, "hard")
-assert(#hard.mods == 1 and hard.mods[1] == "SinEco")
+-- Fallo asíncrono y fallo inmediato. Solo queda libre el billete afectado.
+game:GetService("TeleportService").TeleportInitFailed:Fire(a, nil, "simulado", placeId)
+assert(notices[a] == story.doorFailed and not send(b, "hard", {}))
+failNext = true
+assert(not send(a, "normal", {}) and notices[a] == story.doorFailed)
+local normal = assert(send(a, "normal", { "SinEco" })).data
+assert(normal.mode == "normal" and #normal.mods == 0)
 won = true
-local unlocked = depart(4, "normal")
+local c = visitor(3)
+local unlocked = assert(send(c, "normal", { "SinEco", "SinEco", "SinLampara" })).data
 assert(#unlocked.mods == 1 and unlocked.mods[1] == "SinEco")
-print("Vestíbulo compilado, cuatro aforos, espera, selección del primer jugador y modificadores.")
+for _, p in { a, b, c } do
+	game.Players.PlayerRemoving:Fire(p)
+	assert(not departure.departing[p])
+	p.Character:Destroy()
+	p:Destroy()
+end
+-- En Studio se llega a la confirmación y se puede abrir de nuevo el billete.
+local studio = open("lobby", false)
+local scripts = studio.game.ServerScriptService
+studio.test.provide(scripts.Common.Collection, { Collection = {} })
+studio.req(scripts.Lobby.Room).Room:start()
+studio.req(scripts.Lobby.Departure).Departure:start()
+local tester = visitor(4, studio.game)
+lastTrip = nil
+studio.game.ReplicatedStorage.Remotes.Depart.OnServerEvent:Fire(tester, "dream", {})
+assert(not lastTrip and notices[tester] == story.doorStudio)
+studio.game.Workspace.Lobby.Bed.Ticket.ProximityPrompt.Triggered:Fire(tester)
+assert(tickets[tester])
+print("Parada 07, salidas individuales simultáneas, distancia, modificadores, Studio y reintentos.")
 
 -- Se ejecutan main y Run. De los demás sistemas solo nos interesa qué arranca y en qué orden.
 local function arrive(mode, data, studioMode)

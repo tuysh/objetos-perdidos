@@ -75,7 +75,7 @@ function isMapCoordinate(value: unknown): value is number {
 
 Variantes reales para copiar la idea:
 - Cadenas contra una lista: `Vote.ts` (`typeIs(choice, 'string') && vote.isOption(choice)`), `Shop.ts` (`onBuy` busca el `kind` en `this.handlers` y rechaza si no existe).
-- Tablas: `src/lobby/server/Boards.ts` (`SetMods`: `typeIs(ids, 'table')`, revisa cada elemento, evita repetidos y comprueba que este desbloqueado).
+- En `src/lobby/server/Departure.ts`, `Depart` valida la tabla con `typeIs(mods, 'table')`. `allowedMods` limita los elementos, descarta repetidos y comprueba el modo y los desbloqueos.
 - Enteros: `Markers.remove` (`typeIs(index, 'number') && index === math.floor(index)` y rango).
 - Anti-spam: `src/common/server/Collection.ts` (`ClientAchievement`, cooldown con `os.clock()`), `src/game/server/npcs/Dialogue.ts` (`lastActionAt`).
 - Sin datos (`Dig`, `MoonStare`, `FinalChoice`): ignora cualquier argumento; igual valida el estado (`Digging.onDig`).

@@ -6,8 +6,9 @@ import { startNameTags } from 'common/client/NameTags';
 import { startPromptUi } from 'common/client/PromptUi';
 import { startShell } from 'common/client/Shell';
 import { startHardBoardUi } from './HardBoardUi';
-import { startModsUi } from './ModsUi';
-import { startQueueUi } from './QueueUi';
+import { startMorning } from './Morning';
+import { startTicketUi } from './TicketUi';
+import { startTravelUi } from './TravelUi';
 
 function startSafely(name: string, start: () => void) {
   task.spawn(() => {
@@ -26,6 +27,7 @@ startSafely('Animator', startAnimator);
 startSafely('CollectionUi', () => collectionUi.start());
 
 // Los del lobby
-startSafely('QueueUi', startQueueUi);
-startSafely('ModsUi', startModsUi);
+startSafely('Morning', startMorning);
+startSafely('TravelUi', startTravelUi);
+startSafely('TicketUi', startTicketUi);
 startSafely('HardBoardUi', startHardBoardUi);

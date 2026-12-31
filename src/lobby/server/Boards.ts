@@ -1,29 +1,15 @@
-// Los tableros del pasillo del lobby (docs/diseno-loop.md, sección 11):
-//   · Récords de hoy: la tabla diaria (common/server/Records). Con la semilla del día todos juegan
-//     el mismo campo, así que se pueden comparar. Se actualiza cada minuto.
-//   · Modificadores: un atril que abre el panel (client/ModsUi). Cada jugador elige entre los que
-//     tiene desbloqueados; al viajar, el grupo lleva los del primero que entró al cuarto (Queue).
-//     En el mismo atril se elige el capítulo o la supervivencia (normal o difícil): el difícil solo admite los
-//     modificadores que dicen `modes: ['hard']`, y al cambiar de modo se quitan los que no valen.
+// Récords en las dos vitrinas de la parada. El panel de difícil conserva sus cinco tablas.
 import { Players, Workspace } from '@rbxts/services';
-import { Collection } from 'common/server/Collection';
 import { HARD_TABLE_KINDS, type HardRow, type HardTableKind, HardTables } from 'common/server/HardTables';
 import { Records } from 'common/server/Records';
-import { modifierById } from 'common/shared/Catalog';
-import { DEFAULT_DESTINATION, type Destination, isDestination } from 'common/shared/GameMode';
-import * as LowPoly from 'common/shared/LowPoly';
 import { readTitle } from 'common/shared/PlayerTitle';
 import { Colors, Fonts } from 'common/shared/Theme';
-import * as Config from 'lobby/shared/Config';
+import { timetable } from 'lobby/shared/appearances/Timetable';
 import { type HardTableRow, Remotes } from 'lobby/shared/Remotes';
 import { Story } from 'lobby/shared/Story';
 
-const WOOD = Color3.fromRGB(232, 206, 180);
-const CREAM = Color3.fromRGB(252, 246, 236);
-const INK = Color3.fromRGB(60, 44, 56);
 const HARD_BOARD_ROWS = 6; // filas del tablero de la pared
 const HARD_PANEL_ROWS = 20; // filas de cada tabla del panel
-const HARD_BOARD_BACKGROUND = Color3.fromRGB(70, 56, 84); // fondo oscuro del tablero duro
 const BOARD_REFRESH_SECONDS = 60; // cada cuánto se repintan los tableros de la pared
 
 function textLabel(
@@ -48,37 +34,12 @@ function textLabel(
   return label;
 }
 
-// Tablero en la pared del pasillo: `cf` sobre la pared, mirando al pasillo.
-function buildBoard(cf: CFrame, parent: Instance, color: Color3): [Part, SurfaceGui] {
-  LowPoly.bevelBox(cf, new Vector3(6.4, 4.6, 0.3), 0.5, {
-    Color: WOOD,
-    Material: Enum.Material.Wood,
-    Parent: parent,
-  });
-  const face = LowPoly.part(
-    { Color: color, Parent: parent },
-    {
-      Size: new Vector3(5.8, 4, 0.05),
-      CFrame: cf.mul(new CFrame(0, 0, -0.18)),
-    },
-  );
-  const gui = new Instance('SurfaceGui');
-  gui.Face = Enum.NormalId.Front;
-  gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud;
-  gui.PixelsPerStud = 50;
-  gui.LightInfluence = 0.3;
-  gui.Parent = face;
-  return [face, gui];
-}
-
 // El texto de una fila con el título de quien aparece (si lo tiene).
 function titled(text: string, title: string | undefined): string {
   return title !== undefined ? Story.hardRowTitle(text, title) : text;
 }
 
 class LobbyBoards {
-  private readonly chosen = new Map<Player, string[]>();
-  private readonly chosenMode = new Map<Player, Destination>();
   private readonly hardBusy = new Set<Player>(); // jugadores con una tabla dura en camino
   private readonly hardPending = new Map<Player, HardTableKind>(); // el último pedido que llegó mientras tanto
 
@@ -87,82 +48,23 @@ class LobbyBoards {
     folder.Name = 'Boards';
     folder.Parent = Workspace;
     this.buildRecords(folder);
-    this.buildMods(folder);
     this.buildHardBoard(folder);
-    this.buildDreamNote(folder);
 
     Remotes.AskHardTable.onServer((player, kind) => this.onAskHardTable(player, kind));
-    Remotes.SetMods.onServer((player, ids) => {
-      const mode = this.mode(player);
-      if (mode === 'dream' || !typeIs(ids, 'table')) {
-        return;
-      }
-      const out: string[] = [];
-      for (const [, id] of pairs(ids as Record<number, unknown>)) {
-        if (!typeIs(id, 'string') || out.includes(id)) {
-          continue;
-        }
-        if (this.canUse(player, mode, id)) {
-          out.push(id);
-        }
-      }
-      this.chosen.set(player, out);
-      Remotes.Mods.fireClient(player, out);
-    });
-
-    Remotes.SetMode.onServer((player, mode) => {
-      if (!isDestination(mode)) {
-        return;
-      }
-      this.setMode(player, mode);
-    });
-
     Players.PlayerRemoving.Connect((player) => {
-      this.chosen.delete(player);
-      this.chosenMode.delete(player);
       this.hardBusy.delete(player);
       this.hardPending.delete(player);
     });
   }
 
-  // Modo elegido por este jugador (capítulo si no eligió).
-  mode(player: Player): Destination {
-    return this.chosenMode.get(player) ?? DEFAULT_DESTINATION;
-  }
-
-  // Un modificador libre en difícil puede seguir bloqueado al volver a normal.
-  private canUse(player: Player, mode: Destination, id: string) {
-    const modifier = modifierById.get(id);
-    if (mode === 'dream' || !modifier?.modes.includes(mode)) {
-      return false;
-    }
-    return mode === 'hard' || Collection.has(player, 'achievements', modifier.unlockedBy);
-  }
-
-  // Cambia el modo y quita los modificadores que no valen en el modo nuevo.
-  private setMode(player: Player, mode: Destination) {
-    this.chosenMode.set(player, mode);
-    const kept = this.mods(player).filter((id) => this.canUse(player, mode, id));
-    this.chosen.set(player, kept);
-    Remotes.Mode.fireClient(player, mode);
-    Remotes.Mods.fireClient(player, kept);
-  }
-
-  // Modificadores elegidos por este jugador (solo los que tiene desbloqueados).
-  mods(player: Player): string[] {
-    return this.chosen.get(player) ?? [];
-  }
-
   private buildRecords(parent: Instance) {
-    const hall = Config.HALL_WIDTH / 2 - 0.5;
-    const cf = CFrame.lookAt(new Vector3(-hall + 0.2, 4.2, 22), new Vector3(0, 4.2, 22));
-    const [, gui] = buildBoard(cf, parent, CREAM);
+    const [, gui] = timetable(parent, false, Colors.paper);
     textLabel(
       gui,
       Story.recordsTitle,
       UDim2.fromScale(0.05, 0.03),
       UDim2.fromScale(0.9, 0.14),
-      Color3.fromRGB(214, 96, 140),
+      Colors.plum,
       Fonts.title,
     );
     const rows = textLabel(
@@ -170,11 +72,11 @@ class LobbyBoards {
       '',
       UDim2.fromScale(0.07, 0.2),
       UDim2.fromScale(0.86, 0.68),
-      INK,
+      Colors.ink,
       Fonts.body,
       false,
     );
-    rows.TextSize = 20;
+    rows.TextSize = 22;
     rows.TextYAlignment = Enum.TextYAlignment.Top;
     rows.TextXAlignment = Enum.TextXAlignment.Left;
     textLabel(
@@ -182,7 +84,7 @@ class LobbyBoards {
       Story.recordsSeed,
       UDim2.fromScale(0.05, 0.88),
       UDim2.fromScale(0.9, 0.09),
-      Color3.fromRGB(150, 120, 140),
+      Colors.inkSoft,
       Fonts.hand,
     );
 
@@ -199,12 +101,8 @@ class LobbyBoards {
     });
   }
 
-  // El tablero de las tablas del modo difícil: en la pared de enfrente de los modificadores, junto
-  // al fondo. Muestra el histórico y su aviso abre el panel con las cinco tablas (client/HardBoardUi).
   private buildHardBoard(parent: Instance) {
-    const hall = Config.HALL_WIDTH / 2 - 0.5;
-    const cf = CFrame.lookAt(new Vector3(-hall + 0.2, 4.2, -22), new Vector3(0, 4.2, -22));
-    const [face, gui] = buildBoard(cf, parent, HARD_BOARD_BACKGROUND);
+    const [face, gui] = timetable(parent, true, Colors.night);
     textLabel(
       gui,
       Story.hardBoardTitle,
@@ -226,11 +124,11 @@ class LobbyBoards {
       '',
       UDim2.fromScale(0.07, 0.26),
       UDim2.fromScale(0.86, 0.68),
-      CREAM,
+      Colors.paper,
       Fonts.body,
       false,
     );
-    rows.TextSize = 20;
+    rows.TextSize = 22;
     rows.TextYAlignment = Enum.TextYAlignment.Top;
     rows.TextXAlignment = Enum.TextXAlignment.Left;
 
@@ -252,7 +150,7 @@ class LobbyBoards {
     prompt.ActionText = Story.hardBoardAction;
     prompt.ObjectText = Story.hardBoardTitle;
     prompt.RequiresLineOfSight = false;
-    prompt.MaxActivationDistance = 10;
+    prompt.MaxActivationDistance = 8;
     prompt.Parent = face;
     prompt.Triggered.Connect((player) => Remotes.OpenHardBoard.fireClient(player));
   }
@@ -301,56 +199,6 @@ class LobbyBoards {
         value: row.value,
         title: connected !== undefined ? readTitle(connected) : undefined,
       };
-    });
-  }
-
-  // En la pared libre, frente a los récords de difícil.
-  private buildDreamNote(parent: Instance) {
-    const hall = Config.HALL_WIDTH / 2 - 0.7;
-    const cf = CFrame.lookAt(new Vector3(hall, 4.2, -22), new Vector3(0, 4.2, -22));
-    const [, gui] = buildBoard(cf, parent, Colors.sky);
-    textLabel(
-      gui,
-      Story.dreamTitle,
-      UDim2.fromScale(0.05, 0.09),
-      UDim2.fromScale(0.9, 0.17),
-      Colors.plum,
-      Fonts.typewriter,
-    );
-    textLabel(
-      gui,
-      Story.dreamBody,
-      UDim2.fromScale(0.08, 0.34),
-      UDim2.fromScale(0.84, 0.54),
-      Colors.ink,
-      Fonts.hand,
-    );
-  }
-
-  private buildMods(parent: Instance) {
-    const hall = Config.HALL_WIDTH / 2 - 0.5;
-    const cf = CFrame.lookAt(new Vector3(hall - 0.2, 4.2, 22), new Vector3(0, 4.2, 22));
-    const [face, gui] = buildBoard(cf, parent, Color3.fromRGB(206, 196, 240));
-    textLabel(
-      gui,
-      Story.modsTitle,
-      UDim2.fromScale(0.05, 0.05),
-      UDim2.fromScale(0.9, 0.2),
-      Color3.fromRGB(110, 70, 150),
-      Fonts.title,
-    );
-    textLabel(gui, Story.modsBody, UDim2.fromScale(0.08, 0.32), UDim2.fromScale(0.84, 0.5), INK, Fonts.hand);
-
-    const prompt = new Instance('ProximityPrompt');
-    prompt.ActionText = Story.modsAction;
-    prompt.ObjectText = Story.modsTitle;
-    prompt.RequiresLineOfSight = false;
-    prompt.MaxActivationDistance = 10;
-    prompt.Parent = face;
-    prompt.Triggered.Connect((player) => {
-      Remotes.Mode.fireClient(player, this.mode(player));
-      Remotes.Mods.fireClient(player, this.mods(player));
-      Remotes.OpenMods.fireClient(player);
     });
   }
 }

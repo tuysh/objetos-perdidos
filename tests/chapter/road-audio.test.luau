@@ -275,17 +275,17 @@ end
 assert(#plays == 2 and plays[1].Name == "foley.crank" and plays[2].Name == "foley.stall")
 local lobby, client = setup("lobby", "12345")
 local rooms = lobby.req(client.Lobby.RoomAudio).RoomAudio.new()
-for size, name in { [1] = "quilt", [2] = "water", [4] = "pivot", [6] = "paper" } do
-	table.clear(plays)
-	rooms:enter(size)
-	rooms:enter(size)
-	assert(#plays == 2 and plays[1].Looped and plays[2].Name == "foley."..name)
-end
-rooms:enter(0)
+table.clear(plays)
+rooms:enter(true)
+rooms:enter(true)
+assert(#plays == 2 and plays[1].Looped and plays[2].Name == "foley.quilt")
+rooms:enter(false)
+rooms:enter(false)
+assert(#plays == 3 and plays[3].Looped)
 lobby.task.wait(1)
 local loops = 0
 for _, sound in lobby.game:GetService("SoundService"):GetChildren() do
 	if sound:IsA("Sound") and sound.Looped then loops += 1 end
 end
 assert(loops == 1)
-print("Paisaje sonoro · carga, 63 regiones, pasos, charcos, sedán, parada, persecución, escalera, mirador y cuatro cuartos.")
+print("Paisaje sonoro · carga, 63 regiones, pasos, charcos, sedán, parada, persecución, escalera, mirador y Parada 07.")

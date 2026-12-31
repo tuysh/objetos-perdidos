@@ -9,7 +9,7 @@ Antes de tocar nada: trabaja en un worktree (`AGENTS.md` §1) y lee `docs/direcc
 
 ## Checklist
 
-1. **Dónde va el archivo.** Solo el juego: `src/game/client/menus/` (ventanas modales), `src/game/client/hud/` (tarjetas fijas) o `src/game/client/fx/` (efectos). Solo el lobby: `src/lobby/client/` (ver `QueueUi.ts`, `ModsUi.ts`). Los dos places: `src/common/client/` (nunca importa de `game/*` ni `lobby/*`).
+1. **Dónde va el archivo.** Solo el juego: `src/game/client/menus/` (ventanas modales), `src/game/client/hud/` (tarjetas fijas) o `src/game/client/fx/` (efectos). Solo el lobby: `src/lobby/client/` (ver `TicketUi.ts`, `TravelUi.ts`). Los dos places: `src/common/client/` (nunca importa de `game/*` ni `lobby/*`).
 2. **Textos fuera de la lógica.** El copy va en `src/game/shared/story/SystemLines.ts` (el lobby, en `src/lobby/shared/Story.ts`). Ejemplo: `SystemLines.shopUi.title`. Solo letras, números y puntuación (— “ ” … • ·).
 3. **Comunicación con el servidor.** El servidor es autoritativo. Si hace falta un remote nuevo, defínelo en `src/game/shared/Remotes.ts` (`ServerToClient` / `ClientToServer`, mira `OpenShop` y `Buy`) y valida con `typeIs` en el servidor lo que reciba. Estado leído: `readWorld` / `readPlayer` / `onWorldChanged` / `onPlayerChanged` de `game/shared/WorldState.ts`, nunca `GetAttribute` suelto.
 4. **Escribe la clase** (plantilla abajo): el constructor arma la interfaz con un método `buildX()` por pieza; `start()` solo conecta eventos. Un archivo = una clase + `export function startX() { new X().start(); }`.

@@ -6,7 +6,7 @@ Para repetir un recorrido, asigna `mapId: 2` y `variant: 0` en el bloque `DREAM`
 
 ## Elección en el vestíbulo
 
-En `lobby.rbxlx`, usa **Elige tu sueño** y prueba las tres opciones. Al elegir capítulo 1 aparece la nota de Sol. En normal y difícil aparecen los modificadores compatibles. Comprueba que la cuenta atrás indique el recorrido de la primera persona que se acostó. En el juego publicado, usa el mismo cuarto para reunir al grupo.
+En `lobby.rbxlx`, pulsa **Play** y cruza hasta la cama de la parada 07. Abre **Elegir destino** y prueba las tres pestañas. Comprueba que solo las de supervivencia muestran modificadores y que puedes cerrar el billete sin viajar. En Studio, **Jugar en solitario** debe mostrar el aviso de publicación. [Prueba del vestíbulo](lobby-individual-progreso.md).
 
 En `game.rbxlx`, el atributo `StudioMode` admite también `normal` y `hard`. Detén Play antes de cambiarlo. En supervivencia, C debe abrir la colección y deben aparecer las herramientas. En el capítulo, C debe abrir el álbum de exploración.
 
@@ -84,5 +84,5 @@ Para comprobar las órdenes de reproducción fuera de Studio, ejecuta `lunarc te
 - Dejad a cinco en el dormitorio y entrad con la última persona sin audio. Debe leer la invitación, encontrar cinco nombres en Caminos y ver la cuenta junto al botón de la foto familiar. Si alguien sale, debe cambiar el número sin perder la selección en mando.
 - Si hay seis clientes, comprobad las seis posiciones al despertar, tras la foto familiar, al regresar y al compartir un negativo. Nadie debería tener que mover a otro para leer la nota.
 - Comprobad el mapa en móvil y con mando. Cambiad de página con LB y RB, desplazad la lista de objetos y cerrad con B. En un primer plano, probad Volver, B o Espacio.
-- En una experiencia de prueba publicada, entrad dos personas al cuarto de seis. Comprobad el número de camas y de soñadores desde la ventana. Al terminar, probad regresar al vestíbulo. Si una persona sigue explorando, el resto debe poder abrir su propia puerta.
+- En una experiencia de prueba publicada, abrid dos billetes en la misma cama y elegid distintos destinos. Comprobad que cada persona viaja a su propio servidor y que puede volver al vestíbulo por separado.
 - Con conexión lenta, un destino que tarde demasiado debe devolver el control. Aléjate de la puerta y vuelve a probarla. Revisa movimiento, cámara, sonido y tiempo de carga en dispositivos reales.

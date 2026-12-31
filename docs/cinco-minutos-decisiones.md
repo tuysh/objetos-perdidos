@@ -4,7 +4,7 @@
 
 El destino `dream` abre el sueño del padre en 1999. El recorrido empieza en la cama y reúne dos mapas en la misma partida. Al subir por el muro, *Cinco minutos más* da paso a *El otro lado*. El nuevo final es el mirador de la ciudad hundida. Los archivos originales de Blender siguen intactos.
 
-La cámara es personal y sigue la mirada del jugador durante la marcha. Al coronar el muro y en el mirador se aleja para mostrar el avatar. El vestíbulo y el juego cargan la apariencia de Roblox de cada usuario. Las rutinas para colorear miniaturas de Vigilia siguen aisladas del arranque. Se conservan las opciones de supervivencia y los tamaños de grupo del vestíbulo. El recorrido de cooperación se ha comprobado con cuatro jugadores simulados.
+La cámara es personal y sigue la mirada del jugador durante la marcha. Al coronar el muro y en el mirador se aleja para mostrar el avatar. El vestíbulo y el juego cargan la apariencia de Roblox de cada usuario. Las rutinas para colorear miniaturas de Vigilia siguen aisladas del arranque. La [parada 07](lobby-individual-decisiones.md) conserva las opciones de supervivencia y solo inicia partidas individuales. La prueba interna con cuatro jugadores simulados sigue cubriendo la cooperación.
 
 ## Primera persona y fotografía
 

@@ -82,7 +82,7 @@ Casi nada se prueba fuera de Studio. Con tu worktree:
    - `lunarc serve lobby 34880`
 4. Abre `game.rbxlx` (o `lobby.rbxlx`) en Studio, conecta el plugin de Rojo a ese puerto y pulsa Play.
 5. Para forzar una carta de evento, en la consola del servidor de Studio: `_G.forceEvent("Nido")` (ids en `Config.CARDS`, `src/game/shared/Config.ts`; código en `src/game/server/cycle/Deck.ts`).
-6. **No se puede probar en Studio:** el viaje lobby a juego (`TeleportService.TeleportAsync` en `src/lobby/server/Queue.ts`; los IDs están en `src/common/shared/Places.ts`) ni el audio subido. Dilo en el reporte.
+6. **No se puede probar en Studio:** el viaje lobby a juego (`TeleportService.TeleportAsync` en `src/lobby/server/Departure.ts`; los IDs están en `src/common/shared/Places.ts`) ni el audio subido. Dilo en el reporte.
 7. Cierra `lunarc serve` al terminar para liberar el puerto.
 
 ## Qué reportar al usuario

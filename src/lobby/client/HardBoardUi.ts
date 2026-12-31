@@ -1,4 +1,4 @@
-// Panel de las tablas del modo difícil (tablero del pasillo, server/Boards.ts): Hoy, Semana,
+// Panel de las tablas del modo difícil (tablero de la parada, server/Boards.ts): Hoy, Semana,
 // Histórico, Amigos y Puntaje. Pide cada tabla al servidor al abrirla y al cambiar de pestaña.
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';

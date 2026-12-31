@@ -1,11 +1,11 @@
 // Punto de entrada del servidor del LOBBY: crea los remotes y arranca cada sistema en orden.
-// El orden importa: la cola usa los cuartos de Room.
+// El orden importa: Departure necesita la cama de Room.
 import 'lobby/shared/Remotes';
 import { Collection } from 'common/server/Collection';
 import { removeTemplateLeftovers } from 'common/server/TemplateCleanup';
 import { Titles } from 'common/server/Titles';
 import { Boards } from './Boards';
-import { Queue } from './Queue';
+import { Departure } from './Departure';
 import { Room } from './Room';
 
 function startSafely(name: string, start: () => void) {
@@ -22,4 +22,4 @@ startSafely('Titles', () => Titles.start()); // título del modo difícil junto 
 // Los del lobby
 startSafely('Room', () => Room.start());
 startSafely('Boards', () => Boards.start());
-startSafely('Queue', () => Queue.start());
+startSafely('Departure', () => Departure.start());

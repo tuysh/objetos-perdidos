@@ -1,61 +1,39 @@
-// Textos del lobby. Sol es una cosa: nunca "él" ni "ella" (ver docs/lore.md).
-
+// La parada un minuto antes del despertar de «Cinco minutos más».
 export const Story = {
-  welcomeTitle: 'BIENVENIDO A CASA',
-  welcomeBody:
-    'Sol te estaba esperando.\nEn el tablero junto a la entrada puedes cambiar de sueño.\n\nElige un cuarto y acuéstate.\nSi vienes con alguien, entren al mismo cuarto.',
-
-  // Cartel sobre la puerta de cada cuarto (por tamaño de grupo)
-  roomSigns: {
-    1: '1\nsolo tú',
-    2: '2\npara dos',
-    4: '4\npara cuatro',
-    6: '6\npara todos',
-  } as Record<number, string>,
-
-  // Decoración de los cuartos (appearances/Themes.ts)
-  dreamcoreWall: 'estás a salvo aquí',
-  aeroScreen: 'Bienvenido',
-  vaporSign: 'D U E R M E',
-  kidcoreBlocks: ['S', 'O', 'L'],
-  kidcoreWindow: '¿recuerdas este cuarto?',
-
-  hallSign: 'SALIDA',
-  hallSignSmall: '(no es una salida)',
-
-  // Banner de la cola
-  queueCountdown: (seconds: number, count: number, max: number) =>
-    `Te quedas dormido en ${seconds}… (${count}/${max})`,
-  queueFull: 'No quedan camas. Espera al siguiente sueño.',
-
-  // Tableros del pasillo (server/Boards.ts, client/ModsUi.ts)
-  recordsTitle: 'LAS NOCHES DE HOY',
-  recordsEmpty: 'Nadie sobrevivió hoy todavía.',
-  recordsRow: (rank: number, name: string, nights: number) => `${rank}. ${name} — Noche ${nights}`,
-  recordsSeed: 'Hoy todos juegan el mismo campo.',
-  dreamTitle: 'ANTES DE DORMIR',
-  dreamBody: 'Cuando suene la alarma,\n¿te vas a levantar?',
-  dreamNote: 'Son las siete. Si algo deja su sombra, cierra los ojos.',
-  modsTitle: 'ELIGE TU SUEÑO',
-  modsBody: 'Capítulo 1\nSupervivencia normal o difícil',
-  modsAction: 'Elegir',
-  modsPanel: 'Elige tu sueño',
-  modsNone: 'Sin modificadores',
-  modsMult: (multiplier: number) => string.format('Récord ×%.2f', multiplier),
-  modsLocked: (unlockName: string) => `Se desbloquea con: ${unlockName}`,
-  modsHint: 'Quien entra primero al cuarto elige por todo el grupo.',
+  station: 'Objetos Perdidos',
+  route: '07',
+  stop: 'Parada 07',
+  service: 'Servicio cada\ncinco minutos',
+  solo: 'Un jugador',
+  action: 'Elegir destino',
+  play: 'Jugar en solitario',
+  modes: {
+    dream: {
+      tab: 'Capítulo 1',
+      title: 'Cinco minutos más',
+      desc: 'Pusiste la alarma a las siete.\nEsta vez, ¿vas a levantarte?',
+    },
+    normal: {
+      tab: 'Normal',
+      title: 'Supervivencia normal',
+      desc: 'Encuentra las ocho cosas de Sol.\nVuelve al refugio antes de que oscurezca.',
+    },
+    hard: {
+      tab: 'Difícil',
+      title: 'Supervivencia difícil',
+      desc: 'El hijo aprende tus hábitos.\nSobrevive tantas noches como puedas.',
+    },
+  },
+  modifiers: 'Modificadores',
+  modsMult: (multiplier: number) => string.format('Récord x%.2f', multiplier),
+  modsLocked: (unlockName: string) => `Se desbloquea con «${unlockName}»`,
   modsTake: 'Llevar',
   modsRemove: 'Quitar',
-  modes: {
-    dream: { title: 'Capítulo 1', desc: 'Cinco minutos más. Una carretera sobre las nubes.' },
-    normal: { title: 'Normal', desc: 'Devuelve los objetos a Sol y sobrevive a la noche.' },
-    hard: { title: 'Difícil', desc: 'El hijo aprende tus hábitos. Sobrevive todo lo que puedas.' },
-  },
-  selected: 'Elegido',
-  change: 'Elegir',
-  modifiers: 'Modificadores',
 
-  // Tablero y panel de las tablas del modo difícil (server/Boards.ts, client/HardBoardUi.ts)
+  recordsTitle: 'LAS NOCHES DE HOY',
+  recordsEmpty: 'Nadie ha sobrevivido hoy.',
+  recordsRow: (rank: number, name: string, nights: number) => `${rank}. ${name} — Noche ${nights}`,
+  recordsSeed: 'Hoy todos juegan el mismo campo.',
   hardBoardTitle: 'MODO DIFÍCIL',
   hardBoardEmpty: 'Nadie ha sobrevivido todavía.',
   hardBoardSubtitle: 'Récord de noches',
@@ -75,13 +53,9 @@ export const Story = {
     string.format('%d. %s — %.2f puntos', rank, name, score),
   hardRowTitle: (text: string, title: string) => `${text}  ·  ${title}`,
 
-  // Avisos
-  doorOpening: 'Cierras los ojos.',
-  doorStudio: 'No se puede dormir en Studio. Publica la experiencia para probar el viaje.',
-  doorNotConfigured: 'El sueño no lleva a ningún lado todavía (falta Places.GAME).',
-  doorFailed: 'No pudiste dormir. Inténtalo otra vez.',
-
-  // Pantalla del viaje al sueño (client/QueueUi.ts, TeleportService.SetTeleportGui)
-  travelTitle: 'Cierras los ojos…',
-  travelLine: 'El campo te estaba esperando.',
+  doorOpening: 'Cierras los ojos…',
+  doorStudio: 'El viaje solo está disponible en la experiencia publicada.',
+  doorNotConfigured: 'Falta configurar Places.GAME.',
+  doorFar: 'Vuelve a la cama para salir.',
+  doorFailed: 'El viaje falló. Puedes volver a intentarlo.',
 };

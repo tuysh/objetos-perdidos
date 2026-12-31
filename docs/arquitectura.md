@@ -53,7 +53,7 @@ src/
     shared/      → ReplicatedStorage.Game
     server/      → ServerScriptService.Game
     client/      → StarterPlayerScripts.Game
-  lobby/         la casa con cuartos para 1, 2, 4 y 6 jugadores (nunca importa de game/)
+  lobby/         la parada 07 con salidas individuales (nunca importa de game/)
     shared/      → ReplicatedStorage.Lobby
     server/      → ServerScriptService.Lobby
     client/      → StarterPlayerScripts.Lobby
@@ -176,16 +176,20 @@ src/game/
 
 ### Arranque en el servidor (`src/game/server/main.server.ts`)
 
-El servidor prepara el avatar y limpia la plantilla. Luego `firstTrip()` lee el viaje del primer jugador y fija el destino. El tablero del vestíbulo guarda la selección. `Queue` toma la del primero del cuarto y `tripFor` arma los datos de viaje que valida `readTrip` en [GameMode.ts](../src/common/shared/GameMode.ts).
+En la [parada 07](lobby-individual-decisiones.md), `Room` coloca la cama y `Boards` monta los récords. Al acercarse, cada visitante puede abrir `TicketUi`. La selección permanece en su cliente hasta confirmar. `Departure` comprueba la distancia, el destino y los modificadores, construye los datos con `tripFor` y reserva un servidor para una sola persona.
+
+En el lugar de juego, el servidor prepara el avatar y limpia la plantilla. Luego `firstTrip()` fija el destino con `readTrip` de [GameMode.ts](../src/common/shared/GameMode.ts).
 
 | Destino | Datos de viaje | Arranque |
 | --- | --- | --- |
-| Capítulo 1 | `{ mode: "dream", beds }` | `DreamServer` construye el plano y las salas, conecta los mensajes y prepara los personajes. Después se publica `Mode`. |
+| Capítulo 1 | `{ mode: "dream", beds: 1 }` | `RoadServer` monta la carretera y prepara la sesión. Después se publica `Mode`. |
 | Supervivencia | `{ mode: "normal" o "hard", mods }` | Se publica `Mode` y se llama a `startSurvival`. `Run.start` filtra los modificadores compatibles con el modo. |
 
-El número de camas viene del aforo del cuarto. Un servidor publicado sin datos de viaje conserva el arranque normal. Studio consulta `StudioMode` y por defecto abre el capítulo 1. Los que se incorporan más tarde reciben el recorrido del grupo.
+Un servidor publicado sin datos de viaje conserva el arranque normal. Studio consulta `StudioMode` y por defecto abre el capítulo 1.
 
-### El capítulo 1
+### El prototipo anterior de Vigilia
+
+El capítulo actual arranca con `RoadServer` y `RoadClient`. Consulta el [recorrido de Cinco minutos más](cinco-minutos-progreso.md). Estos módulos del prototipo se conservan por separado.
 
 - `Journey` comparte el orden de entrega, los hallazgos, el hilo rosa, los negativos y las señales. `server/dream/Trials.ts` guarda el intento de cada persona durante la senda y la canción. `client/dream/Trials.ts` muestra las pistas con el reloj del servidor.
 - `World` dibuja las diez salas y actualiza los objetos visibles. Solo se copian en el álbum las conexiones que el grupo ha recorrido.
@@ -238,7 +242,7 @@ Para evitar ciclos de imports entre sistemas:
 | 8        | Refugio por partes, robo, reparar, bote                                           | `server/world/World.ts`, `server/world/refuge/`, `shared/appearances/Refuge.ts`                                                                                     |
 | 9        | Bulto, mejora agrietada, grietas, regreso, rescate                                | `server/run/Death.ts`, `server/run/Bundle.ts`, `client/menus/DeathScreen.ts`, `client/menus/SpectateUi.ts`                                                          |
 | 10       | Fragmentos, álbum, finales, peticiones del visitante                              | `common/shared/Fragments.ts`, `common/client/CollectionUi.ts`, `client/menus/Album.ts`, `server/run/Endings.ts`, `server/npcs/Visitor.ts`                           |
-| 11       | Récords, tabla diaria, logros, cosméticos, modificadores, semilla del día         | `common/server/Collection.ts`, `common/server/Records.ts`, `common/shared/Catalog.ts`, `common/shared/Daily.ts`, `lobby/server/Boards.ts`, `lobby/client/ModsUi.ts` |
+| 11       | Récords, tabla diaria, logros, cosméticos, modificadores, semilla del día         | `common/server/Collection.ts`, `common/server/Records.ts`, `common/shared/Catalog.ts`, `common/shared/Daily.ts`, `lobby/server/Boards.ts`, `lobby/server/Departure.ts`, `lobby/client/TicketUi.ts` |
 | 12       | Coop: partida compartida, votos, más hijos, rescates                              | `server/run/Run.ts`, `server/run/Vote.ts`, `client/menus/VoteUi.ts`, `Creature.count()`                                                                             |
 | 14       | Métricas (AnalyticsService)                                                       | `server/run/Metrics.ts`                                                                                                                                             |
 | 16       | Textos de Paco: objetos, fragmentos, etapas de Eco                                | `common/shared/Fragments.ts`, `shared/story/SolNotes.ts`, `shared/story/EcoLines.ts`                                                                                |

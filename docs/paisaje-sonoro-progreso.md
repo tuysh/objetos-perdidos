@@ -21,7 +21,7 @@
 ## Cómo retomar
 
 1. Revisa [las decisiones](paisaje-sonoro-decisiones.md) y [la guía de importación](../assets/audio/README.md#cómo-subirlos-a-roblox). Para activar el banco, asigna el ID a `paisaje` en `src/common/shared/Sounds.ts`. Ejecuta `npm run build` y `npm run check`.
-2. Abre `lobby.rbxlx` en Studio. Prueba pasillo y cuartos de 1, 2, 4 y 6 personas. Entra y sal rápido. El sonido de entrada debe sonar una sola vez y el ambiente anterior debe desaparecer.
+2. Abre `lobby.rbxlx` en Studio. Acércate a la cama y abre y cierra el billete varias veces. Debe sonar un roce de manta por apertura, sin superponer el ambiente anterior.
 3. Abre `game.rbxlx` con auriculares. Comprueba reloj, manta y alarma, luego camina del asfalto al arcén y al pasto. Cierra los ojos y escucha el fondo. Comprueba los dos arranques. Si otra persona ya dejó la llave puesta, el giro del interruptor debe omitirse. En el banco espera el aviso, cierra los ojos y avanza. El claxon debe cesar al abrir los ojos y el pitido debe desvanecerse al levantar el cuerpo.
 4. Revisa la cabina, el recibo, el sello, el espejo, la pasarela y el puente. Gira la cámara durante la persecución. La dirección de los pasos debe cambiar y la del pulso se mantiene. Al recuperar distancia se oye otra vez el viento. Pausa la escalera, escucha el avión y comprueba la rotura y los agarres. Al pasar a El otro lado, sigue las pisadas hasta el mirador y comprueba los pasos de Vigilia antes de los créditos.
 5. Prueba `StudioMode` con `normal` y `hard`. Compara refugio, campo y alcantarilla. Camina dentro y fuera de los charcos. En Silencio total deben permanecer los pasos y apagarse el fondo del campo.

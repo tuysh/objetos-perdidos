@@ -4,7 +4,7 @@
 
 A las siete suena la alarma. Cuando te vuelves a dormir, el asfalto está bajo tus pies y las nubes quedan debajo de la carretera. Si la carretera te devuelve a la parada, siéntate a esperar el autobús.
 
-[Compila el proyecto](#desarrollo), abre **`game.rbxlx`** en Roblox Studio y pulsa **Play**. El capítulo se construye durante la partida. También puedes elegir **Capítulo 1** en el vestíbulo de la experiencia publicada. Cada persona conserva su avatar de Roblox. El recorrido se juega en primera persona y la cámara se separa del personaje en la pradera y el mirador.
+[Compila el proyecto](#desarrollo), abre **`game.rbxlx`** en Roblox Studio y pulsa **Play**. El capítulo se construye durante la partida. En la experiencia publicada, **Capítulo 1** aparece seleccionado al abrir el [billete de la parada 07](#vestíbulo--parada-07). Cada persona conserva su avatar de Roblox. El recorrido se juega en primera persona y la cámara se separa del personaje en la pradera y el mirador.
 
 **Para probar el final en Studio**, abre el `game.rbxlx` actualizado, detén Play y pega [probar-final.luau](tools/probar-final.luau) en la barra de comandos. Ejecútalo y pulsa **Play**. El valor inicial `"pradera"` te deja arriba de la escalera. También puedes elegir `"mirador"` para la última cuesta, `"escalera"` para la subida completa o `"rotura"` para el primer descanso, donde debes pulsar **Continuar**. Vuelve a ejecutar el script con `local inicio = nil` para empezar en el dormitorio. El servidor ignora este ajuste fuera de Studio.
 
@@ -24,9 +24,8 @@ Para ver estos materiales, el relieve de Blender, la textura del prado vertical,
 | Cierre automático junto a una sombra | C | B | Un toque |
 | Correr durante la persecución | E o Mayús izquierda | X | Correr |
 | Levantarse durante la persecución | Pulsar E varias veces | Pulsar X varias veces | Tocar varias veces «¡Levántate!» |
-| Reunirse con el grupo | G | Cruceta arriba | Reunirme |
 
-Cierra los ojos durante 1,2 segundos junto a una sombra. Puedes soltar antes para cancelar. Los cambios del camino se comparten durante la sesión. La alarma, la persecución, el ascenso y el final del mirador son personales.
+Cierra los ojos durante 1,2 segundos junto a una sombra. Puedes soltar antes para cancelar. Los cambios del camino duran toda la sesión.
 
 En la parada, espera sentado hasta que aparezca **Cerrar los ojos**. Pulsa F, LT o el botón táctil una vez. Cuando aparezca **Avanzar**, usa W, el stick izquierdo hacia delante o la acción principal. Los ojos se abren solos al recibir el golpe. Recuperas el control cuando vuelves a estar de pie.
 
@@ -44,7 +43,11 @@ A media escalera, [Cinco minutos más](mapas/capitulo-1/01-cinco-minutos-mas/) d
 
 En Codex, escribe [`$direccion-dreamcore`](.agents/skills/direccion-dreamcore/SKILL.md) para empezar, [`$modelar-escenarios-blender`](.agents/skills/modelar-escenarios-blender/SKILL.md) para editar el escenario o [`$validar-mapa-blender`](.agents/skills/validar-mapa-blender/SKILL.md) para probarlo. Consulta [todas las skills](.agents/skills/) del repositorio.
 
-El vestíbulo también ofrece [supervivencia normal](docs/diseno-loop.md) y [supervivencia difícil](docs/modo-dificil.md).
+## Vestíbulo · Parada 07
+
+Cruza el paso de peatones hasta la cama. Para **Elegir destino**, pulsa **E**, usa **X** en el mando o toca la tarjeta. Puedes cerrar el billete sin salir. El viaje empieza al confirmar **Jugar en solitario**. Aunque haya más personas en la parada, cada partida tiene un solo jugador.
+
+El billete abre **Cinco minutos más** por defecto. Las otras pestañas permiten elegir [supervivencia normal](docs/diseno-loop.md) o [difícil](docs/modo-dificil.md) y sus modificadores. Las vitrinas de la derecha muestran los récords. [Decisiones del vestíbulo](docs/lobby-individual-decisiones.md) · [Pruebas](docs/lobby-individual-progreso.md)
 
 ## Supervivencia normal
 
@@ -58,13 +61,13 @@ El vestíbulo también ofrece [supervivencia normal](docs/diseno-loop.md) y [sup
 
 **Los objetos de Sol:** salen de los hoyos y de los puntos brillantes por una **piedad** que nunca se ve (cada día seco hace más probable el siguiente), del lugar que señalan los destellos y de algunos eventos. Se cargan y se **entregan a Sol en la mesa** del refugio: cada entrega paga y deja una nota.
 
-**El refugio** se compra por partes, para todos: Puerta, Cerca, Luces, Paredes, Alarma y Refuerzo. Desde la Noche 3 el hijo puede entrar si faltan partes; desde la 10 intenta romper una.
+**El refugio** se compra por partes. Puedes añadir Puerta, Cerca, Luces, Paredes, Alarma y Refuerzo. Desde la Noche 3 el hijo puede entrar si faltan partes; desde la 10 intenta romper una.
 
-**Morir duele pero no hunde:** lo que cargabas cae en un **bulto** que puedes recuperar (o rescatar el de otro), una mejora queda **agrietada** y se abre una **grieta**. Con 3 grietas, el hijo te lleva y la partida termina para ti. Lo ya entregado a Sol nunca se pierde.
+**Morir duele pero no hunde:** lo que cargabas cae en un **bulto** que puedes recuperar, una mejora queda **agrietada** y se abre una **grieta**. Con 3 grietas, el hijo te lleva y la partida termina para ti. Lo ya entregado a Sol nunca se pierde.
 
 **Entre partidas se guarda:** récords (mejor, semanal y con modificadores), una tabla diaria (todos juegan el mismo campo ese día), logros, coleccionables, cosméticos y los **27 fragmentos de historia**, que abren los tres finales en cualquier orden. Los modificadores (Una grieta, Siempre Roja, Sin Eco, Noches largas, Sin piedad) se eligen en el lobby y multiplican el récord.
 
-**Coop de 1 a 6:** una partida por servidor, refugio y objetos compartidos, bote en la mesa para pagar partes entre todos, más hijos con más jugadores y votos para las decisiones de historia.
+El vestíbulo solo inicia partidas individuales. La lógica cooperativa de supervivencia sigue disponible para pruebas en Studio.
 
 ### Controles de supervivencia
 
@@ -157,7 +160,7 @@ workspace:SetAttribute("StudioMode", "hard")
 workspace:SetAttribute("StudioMode", "dream")
 ```
 
-Abre **`lobby.rbxlx`** para probar los cuatro cuartos y el selector. Rojo permite sincronizar cambios durante el desarrollo. El viaje entre lugares requiere que ambos estén publicados en la misma experiencia. Los identificadores se encuentran en [Places.ts](src/common/shared/Places.ts).
+Abre **`lobby.rbxlx`** y pulsa **Play** para probar la parada y el selector individual. Rojo permite sincronizar cambios durante el desarrollo. El viaje entre lugares requiere que ambos estén publicados en la misma experiencia. Los identificadores se encuentran en [Places.ts](src/common/shared/Places.ts).
 
 El [recorrido de comprobación](docs/cinco-minutos-progreso.md) cubre el capítulo actual. Las pruebas de Vigilia conservan los recorridos del álbum anterior. Consulta la [dirección de arte](docs/direccion-arte.md) para revisar imagen, sonido y controles.
 
@@ -196,10 +199,10 @@ src/
                                                   FinalUi, DeathScreen, SpectateUi, VisionUi, map/); world/ (Moon, Clouds,
                                                   NightSky, FarRing, Scenery, DistantHouse, Border, Beacons, Runner, Ambience);
                                                   fx/ (Eye, EyeTransition, Hallucination, Vhs, Glitches, SewerFx, CreatureFx)
-  lobby/         la casa de los cuartos
-    shared/      → ReplicatedStorage.Lobby        Config, Remotes, Story, appearances/ (Themes low-poly)
-    server/      → ServerScriptService.Lobby      main.server.ts, Room (la casa), Boards (recorrido, récords y modificadores), Queue
-    client/      → StarterPlayerScripts.Lobby     main.client.ts, QueueUi, ModsUi
+  lobby/         parada 07
+    shared/      → ReplicatedStorage.Lobby        Config, Remotes, Story, appearances/ (carretera, parada, cama y vitrinas)
+    server/      → ServerScriptService.Lobby      main.server.ts, Room, Boards, Departure (viaje individual)
+    client/      → StarterPlayerScripts.Lobby     main.client.ts, Morning, TicketUi, RoomAudio, TravelUi, HardBoardUi
 tools/           gen_audio.py (genera los sonidos y SoundAtlas.ts), check-imports.mjs (detector de ciclos de imports)
 assets/audio/    los 8 atlas de sonido y las 6 piezas de música (.ogg), listos para subir a Roblox
 docs/            diseño de juego (diseno-loop.md), lore (lore.md), dirección de arte (direccion-arte.md) y
