@@ -1,88 +1,19 @@
 -- El selector que recibe el jugador. Lune simula mando, distribución y cambios de propiedades.
 local r = require("@lune/roblox")
-local rt = require("../support/chapter-runtime")("lobby")
+local rt = require("../support/ui-runtime")("lobby")
 local test, game, req = rt.test, rt.game, rt.req
-local scripts = game.StarterPlayer.StarterPlayerScripts
-local common = scripts.Common
-local player = r.Instance.new("Player")
-player.Parent = game:GetService("Players")
-local gui = r.Instance.new("PlayerGui")
-gui.Parent = player
-game.Players.LocalPlayer = player
-local camera = r.Instance.new("Camera")
-camera.Parent = game.Workspace
-camera.ViewportSize = r.Vector2.new(1280, 720)
-game.Workspace.CurrentCamera = camera
-local keys = r.Enum.KeyCode
-local actions = {}
-test.services.GuiService = { GetPropertyChangedSignal = rt.signal }
-test.services.GamepadService = { GetPropertyChangedSignal = rt.signal }
-test.services.ContextActionService = {
-	BindActionAtPriority = function(_, key, fn)
-		actions[key] = fn
-	end,
-	UnbindAction = function(_, key)
-		actions[key] = nil
-	end,
-}
-test.provide(common.Input, {
-	isTenFoot = function()
-		return false
-	end,
-	isGamepadCursorOn = function()
-		return false
-	end,
-	inputMode = function()
-		return "gamepad"
-	end,
-	glyphFor = function()
-		return { text = "X" }
-	end,
-	InputModeChanged = {
-		connect = function()
-			return { disconnect = function() end }
-		end,
-	},
-	rumble = function() end,
-})
-rt.events("UserInputService", { "InputBegan", "InputEnded", "InputChanged" })
-rt.events("Sound", { "Ended", "Loaded" })
-rt.events("GuiButton", { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Down", "MouseButton1Up" })
-rt.events("GuiObject", { "InputBegan", "InputEnded", "SelectionGained", "SelectionLost" })
-r.implementMethod("Players", "GetPlayers", function()
-	return { player }
-end)
-r.implementMethod("UserInputService", "GetFocusedTextBox", function()
-	return nil
-end)
-r.implementMethod("ContentProvider", "PreloadAsync", function() end)
-r.implementMethod("Debris", "AddItem", function() end)
-for _, method in { "Play", "Pause", "Resume", "Stop" } do
-	r.implementMethod("Sound", method, function() end)
-end
-r.implementMethod("TweenService", "Create", function(_, obj, _, props)
-	return {
-		Play = function()
-			for k, v in props do
-				obj[k] = v
-			end
-		end,
-		Cancel = function() end,
-	}
-end)
-local changed = {}
-r.implementMethod("Instance", "GetPropertyChangedSignal", function(inst, key)
-	changed[inst] = changed[inst] or {}
-	changed[inst][key] = changed[inst][key] or rt.signal()
-	return changed[inst][key]
-end)
+local scripts, common, gui, camera = rt.scripts, rt.common, rt.gui, rt.camera
+local actions, changed, keys = rt.actions, rt.changed, r.Enum.KeyCode
 -- Asignar los valores de solo lectura que calcularía el motor al distribuir los controles.
 local ui = req(common.ui)
 local rebuild = ui.rebuildKeepingSelection
 ui.rebuildKeepingSelection = function(frame, build)
 	rebuild(frame, function()
 		-- Roblox quita el foco al destruir la selección anterior.
-		test.services.GuiService.SelectedObject = nil
+		local selected = test.services.GuiService.SelectedObject
+		if selected and selected:IsDescendantOf(frame) then
+			test.services.GuiService.SelectedObject = nil
+		end
 		build()
 		for _, item in frame:GetDescendants() do
 			if item:IsA("GuiObject") then

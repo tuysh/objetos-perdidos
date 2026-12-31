@@ -34,6 +34,7 @@ interface Tabs {
 const stack: GuiObject[] = [];
 const optionsOf = new Map<GuiObject, ModalOptions>();
 const tabsOf = new Map<GuiObject, Tabs>();
+const pausedSelection = new Map<GuiObject, string>();
 const promptBlocks = new Set<string>();
 
 // Apaga los prompts del mundo mientras alguna clave lo pida.
@@ -63,7 +64,7 @@ function mainScroller(frame: GuiObject): ScrollingFrame | undefined {
   let best: ScrollingFrame | undefined;
   let bestArea = 0;
   for (const descendant of frame.GetDescendants()) {
-    if (descendant.IsA('ScrollingFrame') && descendant.Visible) {
+    if (descendant.IsA('ScrollingFrame') && descendant.ScrollingEnabled && isShown(descendant, frame)) {
       const area = descendant.AbsoluteSize.X * descendant.AbsoluteSize.Y;
       if (area > bestArea) {
         [best, bestArea] = [descendant, area];
@@ -76,12 +77,12 @@ function mainScroller(frame: GuiObject): ScrollingFrame | undefined {
 function isShown(item: GuiObject, root: Instance): boolean {
   let current: Instance | undefined = item;
   while (current && current !== root) {
-    if (current.IsA('GuiObject') && !current.Visible) {
+    if (current.IsA('GuiObject') && (!current.Visible || !current.Interactable)) {
       return false;
     }
     current = current.Parent;
   }
-  return true;
+  return current === root;
 }
 
 // LayoutOrder del hijo directo de `root` que contiene a `item` (el orden de la lista recién
@@ -94,20 +95,22 @@ function layoutOrderUnder(item: GuiObject, root: Instance): number {
   return current.IsA('GuiObject') ? current.LayoutOrder : 0;
 }
 
-// Elementos seleccionables visibles dentro de `root`, en el orden de la lista y, dentro de cada
-// fila, de arriba a abajo y de izquierda a derecha.
+// Las pestañas y el aspa tienen sus propios mandos. No se cuentan como filas de lectura.
+function isEntry(item: Instance, root: Instance): item is GuiObject {
+  return (
+    item.IsA('GuiObject') &&
+    item.Selectable &&
+    item.Name !== 'Close' &&
+    item.Name.sub(1, 4) !== 'tab_' &&
+    isShown(item, root)
+  );
+}
+
+// Ordenar por fila y luego por posición. Agrupar las alturas antes de comparar da un orden estable.
 function selectablesIn(root: Instance): GuiObject[] {
   const items: GuiObject[] = [];
   for (const descendant of root.GetDescendants()) {
-    if (
-      descendant.IsA('GuiObject') &&
-      descendant.Selectable &&
-      descendant.Name !== 'Close' &&
-      descendant.Name.sub(1, 4) !== 'tab_' &&
-      isShown(descendant, root)
-    ) {
-      items.push(descendant);
-    }
+    if (isEntry(descendant, root)) items.push(descendant);
   }
   items.sort((a, b) => {
     const orderA = layoutOrderUnder(a, root);
@@ -115,9 +118,10 @@ function selectablesIn(root: Instance): GuiObject[] {
     if (orderA !== orderB) {
       return orderA < orderB;
     }
-    const dy = a.AbsolutePosition.Y - b.AbsolutePosition.Y;
-    if (math.abs(dy) > 6) {
-      return dy < 0;
+    const rowA = math.floor(a.AbsolutePosition.Y / 6);
+    const rowB = math.floor(b.AbsolutePosition.Y / 6);
+    if (rowA !== rowB) {
+      return rowA < rowB;
     }
     return a.AbsolutePosition.X < b.AbsolutePosition.X;
   });
@@ -132,14 +136,12 @@ export function chainList(container: Instance) {
     item.NextSelectionUp = items[i - 1];
     item.NextSelectionDown = items[i + 1];
   });
-  if (items.size() === 0) {
-    return;
-  }
   for (const descendant of container.GetDescendants()) {
     if (descendant.IsA('GuiObject') && descendant.Name.sub(1, 4) === 'tab_') {
       descendant.NextSelectionDown = items[0];
     }
   }
+  return items;
 }
 
 // Desplaza la lista que contiene `item` para que quede a la vista.
@@ -168,13 +170,15 @@ function scrollIntoView(item: GuiObject) {
 
 GuiService.GetPropertyChangedSignal('SelectedObject').Connect(() => {
   const selected = GuiService.SelectedObject;
-  if (selected) {
+  const frame = topModal();
+  if (selected && frame && isShown(selected, frame)) {
     scrollIntoView(selected);
   }
 });
 
-function selectInside(frame: GuiObject) {
+function selectInside(frame: GuiObject, preferred?: string) {
   if (
+    topModal() !== frame ||
     !usingGamepadSelection() ||
     !frame.Visible ||
     !frame.Parent ||
@@ -183,15 +187,18 @@ function selectInside(frame: GuiObject) {
     return;
   }
   const scroller = mainScroller(frame);
-  if (scroller) {
-    chainList(scroller);
+  const items = scroller ? chainList(scroller) : undefined;
+  const previous = preferred !== undefined ? frame.FindFirstChild(preferred, true) : undefined;
+  if (previous?.IsA('GuiObject') && previous.Selectable && isShown(previous, frame)) {
+    GuiService.SelectedObject = previous;
+    return;
   }
   const current = GuiService.SelectedObject;
-  if (current?.IsDescendantOf(frame) && current.Visible && current.Selectable) {
+  if (current?.Selectable && isShown(current, frame)) {
     return;
   }
   // Mejor el primer elemento de la lista que el botón X o la pestaña de la esquina
-  const first = (scroller ? selectablesIn(scroller)[0] : undefined) ?? selectablesIn(frame)[0];
+  const first = items?.[0] ?? selectablesIn(frame)[0];
   if (first) {
     GuiService.SelectedObject = first;
   } else {
@@ -212,19 +219,7 @@ export function rebuildKeepingSelection(root: GuiObject, rebuild: () => void) {
   const selected = GuiService.SelectedObject;
   const selectedName = selected?.IsDescendantOf(root) ? selected.Name : undefined;
   rebuild();
-  const scroller = mainScroller(root);
-  if (scroller) {
-    chainList(scroller);
-  }
-  if (!usingGamepadSelection()) {
-    return;
-  }
-  const again = selectedName !== undefined ? root.FindFirstChild(selectedName, true) : undefined;
-  if (again?.IsA('GuiObject') && again.Selectable && again.Visible) {
-    GuiService.SelectedObject = again;
-  } else if (root.Visible) {
-    selectInside(root);
-  }
+  selectInside(root, selectedName);
 }
 
 // Botones del modal de arriba ----------------------------------------------------------------
@@ -277,6 +272,14 @@ let rightStickY = 0;
 let leftStickY = 0;
 let dpadY = 0;
 
+function resetScroll() {
+  rightStickY = 0;
+  leftStickY = 0;
+  dpadY = 0;
+}
+
+UserInputService.WindowFocusReleased.Connect(resetScroll);
+
 function onRightStick(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult {
   rightStickY =
     state === Enum.UserInputState.End || state === Enum.UserInputState.Cancel ? 0 : input.Position.Y;
@@ -305,7 +308,12 @@ UserInputService.InputEnded.Connect((input) => {
 
 RunService.RenderStepped.Connect((dt) => {
   const frame = topModal();
-  const scroller = frame ? mainScroller(frame) : undefined;
+  if (!frame || !frame.Visible) return;
+  const right = math.abs(rightStickY) >= 0.2 ? rightStickY : 0;
+  const left = math.abs(leftStickY) >= 0.25 ? leftStickY : dpadY * 0.85;
+  // La mayoría de los cuadros no tienen entrada. No recorrer las filas del álbum en reposo.
+  if (right === 0 && (left === 0 || !usingGamepadSelection())) return;
+  const scroller = mainScroller(frame);
   if (!scroller) {
     return;
   }
@@ -313,18 +321,20 @@ RunService.RenderStepped.Connect((dt) => {
   if (maxY <= 1) {
     return;
   }
-  let speed = math.abs(rightStickY) >= 0.2 ? rightStickY : 0;
-  // En paneles de lectura (sin filas para recorrer, como las notas de Sol), también el stick
-  // izquierdo y la cruceta
-  if (speed === 0 && usingGamepadSelection() && selectablesIn(scroller).size() <= 1) {
-    speed = math.abs(leftStickY) >= 0.25 ? leftStickY : dpadY * 0.85;
+  // Si hay dos filas para elegir, la cruceta navega. Basta encontrarlas sin ordenar la lista.
+  if (right === 0) {
+    let entries = 0;
+    for (const item of scroller.GetDescendants()) {
+      if (!isEntry(item, scroller)) continue;
+      entries += 1;
+      if (entries === 2) return;
+    }
   }
-  if (math.abs(speed) > 0.05) {
-    scroller.CanvasPosition = new Vector2(
-      scroller.CanvasPosition.X,
-      math.clamp(scroller.CanvasPosition.Y - speed * 900 * dt, 0, maxY),
-    );
-  }
+  const speed = right !== 0 ? right : left;
+  scroller.CanvasPosition = new Vector2(
+    scroller.CanvasPosition.X,
+    math.clamp(scroller.CanvasPosition.Y - speed * 900 * dt, 0, maxY),
+  );
 });
 
 // La pila -----------------------------------------------------------------------------------
@@ -361,7 +371,7 @@ function syncBindings() {
   ContextActionService.UnbindAction('UiBack');
   ContextActionService.UnbindAction('UiTabs');
   ContextActionService.UnbindAction('UiScroll');
-  rightStickY = 0;
+  resetScroll();
   if (isGamepadCursorOn()) {
     pcall(() => GamepadService.DisableGamepadCursor());
   }
@@ -371,6 +381,12 @@ function openModal(frame: GuiObject) {
   if (stack.includes(frame)) {
     return;
   }
+  const below = topModal();
+  const selected = GuiService.SelectedObject;
+  if (below && selected && selected.IsDescendantOf(below)) {
+    pausedSelection.set(below, selected.Name);
+  }
+  resetScroll();
   frame.SelectionGroup = true;
   frame.SelectionBehaviorUp = Enum.SelectionBehavior.Stop;
   frame.SelectionBehaviorDown = Enum.SelectionBehavior.Stop;
@@ -390,7 +406,10 @@ function closeModal(frame: GuiObject) {
   if (index < 0) {
     return;
   }
+  const wasTop = frame === topModal();
   stack.remove(index);
+  pausedSelection.delete(frame);
+  if (wasTop) resetScroll();
   const selected = GuiService.SelectedObject;
   if (selected?.IsDescendantOf(frame)) {
     GuiService.SelectedObject = undefined;
@@ -400,8 +419,10 @@ function closeModal(frame: GuiObject) {
     Sfx.play('ui.close', { volume: 0.35 });
   }
   const below = topModal();
-  if (below) {
-    task.defer(selectInside, below);
+  if (below && wasTop) {
+    const previous = pausedSelection.get(below);
+    pausedSelection.delete(below);
+    task.defer(selectInside, below, previous);
   }
 }
 
@@ -423,9 +444,12 @@ export function registerModal(frame: GuiObject, options: ModalOptions = {}) {
 
 // Con mando, al cambiar de dispositivo con un panel abierto, elegir su primer botón.
 InputModeChanged.connect((mode) => {
+  resetScroll();
   const frame = topModal();
   if (mode === 'gamepad' && frame) {
     selectInside(frame);
+  } else if (frame && GuiService.SelectedObject?.IsDescendantOf(frame)) {
+    GuiService.SelectedObject = undefined;
   }
 });
 

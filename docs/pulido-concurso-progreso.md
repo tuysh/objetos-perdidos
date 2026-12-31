@@ -32,6 +32,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `Credits` separa la tarjeta final de los avisos. `SoloTravel` coordina por jugador la ida desde el billete y el regreso del capítulo, ignora fallos de otros destinos y libera la reserva local al salir.
   - `road-client`, `road` y `trips` simularon créditos repetidos, pulsaciones dobles, un rechazo inmediato, un error posterior, falta de salida y un segundo intento. Pasaron compilación, tipos y ciclos.
 
+## Menús y accesibilidad
+
+- [x] Mantener el foco del mando en la ventana superior sin recorrer la interfaz en reposo.
+  - `Modals` recuerda el botón de atrás por su nombre, evita filas ocultas y limpia la entrada al cerrar, cambiar de dispositivo o perder el foco. La cruceta distingue lectura y navegación sin ordenar todas las filas.
+  - `modals.test.luau` contó 180 búsquedas de descendientes en 180 cuadros sin entrada antes y cero después. Pasaron las selecciones aplazadas en orden inverso, billete, álbum, cliente del capítulo, tipos, compilación y ciclos.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.

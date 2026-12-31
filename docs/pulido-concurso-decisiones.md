@@ -31,3 +31,7 @@ Los márgenes y tamaños son ajustes visuales a confirmar en dispositivo. Los co
 La pantalla de cierre conserva los tres segundos hasta el título y los cinco hasta habilitar la salida. Tras un error, el aviso ocupa el sitio del botón durante los tres segundos de espera que ya usaba el servidor. Solo un nuevo gesto del jugador inicia otro viaje.
 
 A confirmar, si Roblox acepta la solicitud y pasan 30 segundos sin salida ni notificación de fallo, `SoloTravel` permite intentarlo otra vez. Los temporizadores se asocian al intento concreto y se descartan al salir. La regla solo cubre el billete individual y el final del capítulo.
+
+## Navegación con mando
+
+Solo el panel superior puede elegir un botón. Si se actualizan los datos de una ventana cubierta, la selección se restaura por nombre al volver. Al cambiar a ratón o pantalla táctil se descarta el marco de selección del mando. La prueba de rendimiento cuenta búsquedas en el árbol de interfaz. No mide FPS de un dispositivo.

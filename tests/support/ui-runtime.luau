@@ -1,0 +1,109 @@
+-- Servicios de un cliente con paneles. Cada prueba abre su propia instancia de los lugares compilados.
+local r = require("@lune/roblox")
+local open = require("./chapter-runtime")
+return function(place)
+	local rt = open(place or "lobby")
+	local test, game, req = rt.test, rt.game, rt.req
+	local scripts = game.StarterPlayer.StarterPlayerScripts
+	local common = scripts.Common
+	local player = r.Instance.new("Player")
+	player.Parent = game:GetService("Players")
+	local gui = r.Instance.new("PlayerGui")
+	gui.Parent = player
+	game.Players.LocalPlayer = player
+	local camera = r.Instance.new("Camera")
+	camera.Parent = game.Workspace
+	camera.ViewportSize = r.Vector2.new(1280, 720)
+	game.Workspace.CurrentCamera = camera
+	local device = { mode = "gamepad", tv = false, cursor = false }
+	local modes = rt.signal()
+	function device:use(mode)
+		self.mode = mode
+		modes:Fire(mode)
+	end
+	local actions = {}
+	local selected = rt.signal()
+	local services = test.services
+	services.GuiService = {
+		GetPropertyChangedSignal = function(_, key)
+			return if key == "SelectedObject" then selected else rt.signal()
+		end,
+		Select = function() end,
+		ReducedMotionEnabled = false,
+	}
+	services.VRService = { VREnabled = false }
+	test.services.GamepadService = { GetPropertyChangedSignal = rt.signal }
+	test.services.ContextActionService = {
+		BindAction = function(_, key, fn) actions[key] = fn end,
+		BindActionAtPriority = function(_, key, fn)
+			actions[key] = fn
+		end,
+		UnbindAction = function(_, key)
+			actions[key] = nil
+		end,
+	}
+	test.provide(common.Input, {
+		isTenFoot = function()
+			return device.tv
+		end,
+		isGamepadCursorOn = function()
+			return device.cursor
+		end,
+		inputMode = function()
+			return device.mode
+		end,
+		glyphFor = function(key, pad)
+			if device.mode == "gamepad" and pad then return { text = pad.Name:gsub("Button", "") } end
+			if device.mode == "keyboard" and key then return { text = key.Name } end
+			return {}
+		end,
+		InputModeChanged = {
+			connect = function(_, callback)
+				local link = modes:Connect(callback)
+				return { disconnect = function() link:Disconnect() end }
+			end,
+		},
+		rumble = function() end,
+	})
+	rt.events("UserInputService", { "InputBegan", "InputEnded", "InputChanged", "WindowFocusReleased" })
+	rt.events("Sound", { "Ended", "Loaded" })
+	rt.events("GuiButton", { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Down", "MouseButton1Up" })
+	rt.events("GuiObject", { "InputBegan", "InputEnded", "SelectionGained", "SelectionLost" })
+	r.implementMethod("Players", "GetPlayers", function()
+		return { player }
+	end)
+	r.implementMethod("UserInputService", "GetFocusedTextBox", function()
+		return nil
+	end)
+	r.implementMethod("ContentProvider", "PreloadAsync", function() end)
+	r.implementMethod("Debris", "AddItem", function() end)
+	for _, method in { "Play", "Pause", "Resume", "Stop" } do
+		r.implementMethod("Sound", method, function() end)
+	end
+	local tweens = {}
+	r.implementMethod("TweenService", "Create", function(_, obj, _, props)
+		return {
+			Play = function()
+				table.insert(tweens, obj)
+				for k, v in props do
+					obj[k] = v
+				end
+			end,
+			Cancel = function() end,
+		}
+	end)
+	local changed = {}
+	r.implementMethod("Instance", "GetPropertyChangedSignal", function(inst, key)
+		changed[inst] = changed[inst] or {}
+		changed[inst][key] = changed[inst][key] or rt.signal()
+		return changed[inst][key]
+	end)
+
+	rt.scripts, rt.common, rt.gui, rt.camera, rt.player = scripts, common, gui, camera, player
+	rt.actions, rt.changed, rt.device, rt.selected, rt.tweens = actions, changed, device, selected, tweens
+	function rt.show(frame, visible)
+		frame.Visible = visible
+		changed[frame].Visible:Fire()
+	end
+	return rt
+end

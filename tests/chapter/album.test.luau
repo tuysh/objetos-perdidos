@@ -62,7 +62,7 @@ test.provide(common.Input, {
 	},
 	rumble = function() end,
 })
-rt.events("UserInputService", { "InputBegan", "InputEnded", "InputChanged" })
+rt.events("UserInputService", { "InputBegan", "InputEnded", "InputChanged", "WindowFocusReleased" })
 rt.events("Sound", { "Ended", "Loaded" })
 rt.events("GuiButton", { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Down", "MouseButton1Up" })
 rt.events("GuiObject", { "InputBegan", "InputEnded", "SelectionGained", "SelectionLost" })
