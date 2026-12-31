@@ -1,7 +1,7 @@
 // Escala común. Las ventanas conservan el margen de la zona segura aunque su contenido
 // crezca en consola o se reduzca para una pantalla pequeña.
 import { GuiService, TweenService, VRService, Workspace } from '@rbxts/services';
-import { isTenFoot } from '../Input';
+import { InputModeChanged, isTenFoot } from '../Input';
 
 // Límite de reducción de los controles de una ventana (no está en el anexo).
 const MIN_PANEL_SCALE = 0.88;
@@ -21,6 +21,19 @@ export function screenScale(): number {
 
 export function reducedMotion(): boolean {
   return GuiService.ReducedMotionEnabled || VRService.VREnabled;
+}
+
+// Medir el área útil de la capa, ya descontadas la barra del sistema y las esquinas del móvil.
+export function watchArea(gui: ScreenGui, layout: (area: Vector2) => void) {
+  const update = () => {
+    if (!gui.Parent) return;
+    const area = gui.AbsoluteSize;
+    if (area.X > 0 && area.Y > 0) layout(area);
+  };
+  gui.GetPropertyChangedSignal('AbsoluteSize').Connect(update);
+  const connection = InputModeChanged.connect(update);
+  gui.Destroying.Connect(() => connection.disconnect());
+  update();
 }
 
 function resize(scale: UIScale, fit: Fit, target: number) {

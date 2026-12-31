@@ -66,6 +66,7 @@ return function(place)
 		rumble = function() end,
 	})
 	rt.events("UserInputService", { "InputBegan", "InputEnded", "InputChanged", "WindowFocusReleased" })
+	rt.events("Instance", { "ChildRemoved", "AttributeChanged" })
 	rt.events("Sound", { "Ended", "Loaded" })
 	rt.events("GuiButton", { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Down", "MouseButton1Up" })
 	rt.events("GuiObject", { "InputBegan", "InputEnded", "SelectionGained", "SelectionLost" })
@@ -95,8 +96,16 @@ return function(place)
 			Cancel = function() end,
 		}
 	end)
-	local changed = {}
+	local changed, attributes = {}, {}
+	r.implementMethod("Instance", "GetAttributeChangedSignal", function(inst, key)
+		attributes[inst] = attributes[inst] or {}
+		attributes[inst][key] = attributes[inst][key] or rt.signal()
+		return attributes[inst][key]
+	end)
 	r.implementMethod("Instance", "GetPropertyChangedSignal", function(inst, key)
+		if inst:IsA("ScreenGui") and key == "AbsoluteSize" then
+			inst.AbsoluteSize = game.Workspace.CurrentCamera.ViewportSize
+		end
 		changed[inst] = changed[inst] or {}
 		changed[inst][key] = changed[inst][key] or rt.signal()
 		return changed[inst][key]
@@ -104,6 +113,20 @@ return function(place)
 
 	rt.scripts, rt.common, rt.gui, rt.camera, rt.player = scripts, common, gui, camera, player
 	rt.actions, rt.changed, rt.device, rt.selected, rt.tweens = actions, changed, device, selected, tweens
+	function rt.viewport(width, height)
+		local current = game.Workspace.CurrentCamera
+		current.ViewportSize = r.Vector2.new(width, height)
+		if changed[current] and changed[current].ViewportSize then changed[current].ViewportSize:Fire() end
+		for _, layer in gui:GetChildren() do
+			if layer:IsA("ScreenGui") then layer.AbsoluteSize = current.ViewportSize end
+			if changed[layer] and changed[layer].AbsoluteSize then changed[layer].AbsoluteSize:Fire() end
+		end
+	end
+	function rt.attribute(instance, key, value)
+		instance:SetAttribute(key, value)
+		if attributes[instance] and attributes[instance][key] then attributes[instance][key]:Fire() end
+		instance.AttributeChanged:Fire(key)
+	end
 	function rt.show(frame, visible)
 		frame.Visible = visible
 		changed[frame].Visible:Fire()

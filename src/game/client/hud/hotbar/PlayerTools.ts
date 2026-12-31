@@ -1,6 +1,7 @@
 // Las herramientas del jugador local: la pala ("Pala") y los consumibles ("Vela", "Venda"), que el
 // servidor pone en la mochila de Roblox. Aquí solo se buscan, se equipan y se usan.
 import { Players } from '@rbxts/services';
+import * as Ui from 'common/client/ui';
 import * as Sfx from 'common/shared/Sfx';
 
 export const SHOVEL = 'Pala';
@@ -71,23 +72,28 @@ export function equip(kind: string, toggle: boolean) {
 
 // Usa lo que tienes en la mano; con las manos vacías, saca la pala y cava.
 export function useEquipped() {
+  if (Ui.isModalOpen() || !aliveHumanoid()) return;
   const tool = equippedTool();
   if (tool) {
     tool.Activate();
     return;
   }
   equip(SHOVEL, false);
-  task.defer(() => equippedTool()?.Activate());
+  task.defer(() => {
+    const shovel = equippedTool();
+    if (!Ui.isModalOpen() && shovel?.Name === SHOVEL) shovel.Activate();
+  });
 }
 
 // Al aparecer, la pala ya está en la mano (si no traes otra cosa): cavar es lo que más se hace.
 export function equipShovelOnSpawn(character: Model) {
+  if (character.FindFirstChildOfClass('Tool')) return;
   const shovel = Players.LocalPlayer.WaitForChild('Backpack', 10)?.WaitForChild(SHOVEL, 10);
   const humanoid = character.WaitForChild('Humanoid', 10);
   if (!shovel?.IsA('Tool') || !humanoid?.IsA('Humanoid')) {
     return;
   }
-  const isStillInWorld = character.Parent !== undefined;
+  const isStillInWorld = character.Parent !== undefined && Players.LocalPlayer.Character === character;
   const handsAreEmpty = character.FindFirstChildOfClass('Tool') === undefined;
   if (isStillInWorld && handsAreEmpty) {
     humanoid.EquipTool(shovel);

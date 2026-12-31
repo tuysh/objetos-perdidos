@@ -5,14 +5,15 @@
 //   Usar:   clic (la herramienta de siempre) · RT con mando (mantener = seguir cavando) ·
 //           el botón redondo en táctil
 // Al aparecer, la pala ya está en la mano: cavar es lo que más se hace.
-import { ContextActionService, Players, RunService } from '@rbxts/services';
-import { InputModeChanged, inputMode, isTenFoot, rumble } from 'common/client/Input';
+import { ContextActionService, Players, RunService, UserInputService } from '@rbxts/services';
+import { InputModeChanged, inputMode, rumble } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
 import { currentMode } from 'game/client/Mode';
 import * as Config from 'game/shared/Config';
 import { SystemLines } from 'game/shared/story/SystemLines';
-import { HotbarSlot, SLOT_SIZE } from './hotbar/HotbarSlot';
+import { HotbarSlot } from './hotbar/HotbarSlot';
+import { ToolStrip } from './hotbar/ToolStrip';
 import {
   aliveHumanoid,
   equip,
@@ -34,7 +35,6 @@ const SLOT_KEYS: Enum.KeyCode[] = [
   Enum.KeyCode.Eight,
   Enum.KeyCode.Nine,
 ];
-const SLOT_GAP = 10;
 const USE_LABELS = SystemLines.hotbar.use;
 // Con RT mantenido, cada cuánto se vuelve a cavar.
 const HELD_DIG_INTERVAL = 0.42;
@@ -46,55 +46,23 @@ function canUseTools(): boolean {
 class Hotbar {
   private readonly slots: HotbarSlot[] = [];
   private readonly useButton: TextButton;
-  private isUseHeld = false;
+  private readonly strip: ToolStrip;
+  private equipped?: HotbarSlot;
+  private hold = 0;
 
   constructor() {
     const gui = Ui.screenGui('Hotbar');
     gui.DisplayOrder = 5;
 
     const kinds: string[] = Config.toolOrder(currentMode());
-    const bar = this.buildBar(gui, kinds.size());
+    this.strip = new ToolStrip(gui, kinds.size());
     kinds.forEach((kind, index) => {
-      this.slots.push(new HotbarSlot(bar, index, kind, SLOT_KEYS[index]));
+      this.slots.push(new HotbarSlot(this.strip.slots, index, kind, SLOT_KEYS[index]));
     });
     this.useButton = this.buildTouchUseButton(gui);
   }
 
   // ---------- Construcción ----------
-
-  private buildBar(gui: ScreenGui, slotCount: number): Frame {
-    const bar = Ui.make(
-      'Frame',
-      {
-        Size: UDim2.fromOffset(slotCount * SLOT_SIZE + (slotCount - 1) * SLOT_GAP, SLOT_SIZE),
-        Position: new UDim2(0.5, 0, 1, isTenFoot() ? -20 : -14),
-        AnchorPoint: new Vector2(0.5, 1),
-        BackgroundTransparency: 1,
-      },
-      gui,
-    );
-    Ui.fitToScreen(bar);
-    Ui.listLayout(bar, SLOT_GAP, Enum.FillDirection.Horizontal);
-
-    // LB a la izquierda y RB a la derecha de la barra (cambiar de herramienta con mando)
-    Ui.glyph(
-      undefined,
-      Enum.KeyCode.ButtonL1,
-      {
-        Size: UDim2.fromOffset(0, 26),
-        Position: new UDim2(0, -10, 0.5, 0),
-        AnchorPoint: new Vector2(1, 0.5),
-      },
-      bar,
-    );
-    Ui.glyph(
-      undefined,
-      Enum.KeyCode.ButtonR1,
-      { Size: UDim2.fromOffset(0, 26), Position: new UDim2(1, 10, 0.5, 0), AnchorPoint: new Vector2(0, 0.5) },
-      bar,
-    );
-    return bar;
-  }
 
   // Táctil: un botón redondo grande para usar lo que tienes en la mano.
   private buildTouchUseButton(gui: ScreenGui): TextButton {
@@ -102,9 +70,8 @@ class Hotbar {
       USE_LABELS.dig,
       {
         Name: 'Use',
-        Size: UDim2.fromOffset(96, 96),
-        Position: new UDim2(1, -24, 1, -150),
         AnchorPoint: new Vector2(1, 1),
+        Selectable: false,
         BackgroundColor3: Colors.butter,
         Visible: false,
       },
@@ -115,7 +82,12 @@ class Hotbar {
     if (corner) {
       corner.CornerRadius = new UDim(0.5, 0);
     }
-    Ui.fitToScreen(button);
+    Ui.watchArea(gui, (area) => {
+      const small = math.min(area.X, area.Y) < 500;
+      const side = small ? 60 : 84;
+      button.Size = UDim2.fromOffset(side, side);
+      button.Position = new UDim2(1, -14, 1, small ? -108 : -166);
+    });
     return button;
   }
 
@@ -126,12 +98,14 @@ class Hotbar {
     this.bindGamepadCycle();
     this.bindGamepadUse();
     this.watchTools();
-    InputModeChanged.connect(() => this.refresh());
+    InputModeChanged.connect(() => {
+      this.hold += 1;
+      this.refresh();
+    });
+    UserInputService.WindowFocusReleased.Connect(() => this.hold++);
     this.refresh();
-    RunService.RenderStepped.Connect(() => {
-      for (const slot of this.slots) {
-        slot.spinIfEquipped();
-      }
+    RunService.RenderStepped.Connect((dt) => {
+      if (this.equipped && !Ui.reducedMotion() && !Ui.isModalOpen()) this.equipped.spin(dt);
     });
   }
 
@@ -171,9 +145,14 @@ class Hotbar {
   }
 
   private refresh() {
-    for (const slot of this.slots) {
-      slot.refresh();
-    }
+    const previous = this.equipped;
+    let active = -1;
+    this.slots.forEach((slot, index) => {
+      if (slot.refresh()) active = index;
+    });
+    this.equipped = this.slots[active];
+    if (this.equipped !== previous) this.hold += 1;
+    this.strip.select(active);
     this.useButton.Text = this.useLabel();
     this.useButton.Visible = inputMode() === 'touch' && aliveHumanoid() !== undefined;
   }
@@ -183,10 +162,12 @@ class Hotbar {
     if (!tool || tool.Name === SHOVEL) {
       return USE_LABELS.dig;
     }
-    if (tool.GetAttribute('Consumable') === 'Vela') {
-      return USE_LABELS.candle;
-    }
-    return USE_LABELS.bandage;
+    const id = tool.GetAttribute('Consumable');
+    if (id === 'Vela') return USE_LABELS.candle;
+    if (id === 'Venda') return USE_LABELS.bandage;
+    const mode = currentMode();
+    const kind = Config.consumableOrder(mode).find((name) => name === id);
+    return kind ? Config.consumableDef(kind, mode).name : USE_LABELS.dig;
   }
 
   // ---------- Teclas ----------
@@ -198,7 +179,12 @@ class Hotbar {
       'HotbarKeys',
       (_action, state, input) => {
         const slot = this.slots[activeKeys.indexOf(input.KeyCode)];
-        if (state === Enum.UserInputState.Begin && slot) {
+        if (
+          state === Enum.UserInputState.Begin &&
+          slot &&
+          canUseTools() &&
+          !UserInputService.GetFocusedTextBox()
+        ) {
           equip(slot.kind, true);
         }
         return Enum.ContextActionResult.Pass;
@@ -233,7 +219,8 @@ class Hotbar {
     }
     const tool = equippedTool();
     const currentIndex = tool ? ownedKinds.findIndex((kind) => isToolOfKind(tool, kind)) : -1;
-    const nextIndex = (currentIndex + direction + ownedKinds.size()) % ownedKinds.size();
+    const start = currentIndex < 0 && direction < 0 ? 0 : currentIndex;
+    const nextIndex = (start + direction + ownedKinds.size()) % ownedKinds.size();
     equip(ownedKinds[nextIndex], false);
   }
 
@@ -243,15 +230,15 @@ class Hotbar {
       'HotbarUse',
       (_action, state) => {
         if (state === Enum.UserInputState.End || state === Enum.UserInputState.Cancel) {
-          this.isUseHeld = false;
+          this.hold += 1;
           return Enum.ContextActionResult.Pass;
         }
         if (state !== Enum.UserInputState.Begin || !canUseTools()) {
           return Enum.ContextActionResult.Pass;
         }
-        this.isUseHeld = true;
         useEquipped();
-        task.spawn(() => this.keepDiggingWhileHeld());
+        const hold = ++this.hold;
+        task.spawn(() => this.keepDiggingWhileHeld(hold));
         return Enum.ContextActionResult.Sink;
       },
       false,
@@ -259,11 +246,11 @@ class Hotbar {
     );
   }
 
-  private keepDiggingWhileHeld() {
-    while (this.isUseHeld) {
+  private keepDiggingWhileHeld(hold: number) {
+    while (hold === this.hold) {
       task.wait(HELD_DIG_INTERVAL);
       const tool = equippedTool();
-      if (!this.isUseHeld || !canUseTools() || tool?.Name !== SHOVEL) {
+      if (hold !== this.hold || !canUseTools() || tool?.Name !== SHOVEL) {
         return;
       }
       tool.Activate();

@@ -1,50 +1,50 @@
-// Manejo de activación de herramientas arrojadizas en cliente (client/hard/):
-// Cuando el jugador activa una LataTiro, Piedra o Bengala equipada,
-// calcula la dirección de la cámara y la envía al servidor vía Remotes.UseTool.
+// Las herramientas arrojadizas usan la dirección de la cámara. Los demás consumibles se activan
+// en el servidor. Al cambiar de herramienta pueden entrar la nueva y salir la antigua en ese orden.
 import { Players, Workspace } from '@rbxts/services';
+import * as Ui from 'common/client/ui';
 import { Remotes } from 'game/shared/Remotes';
 
 const THROWABLE_KINDS = new Set<string>(['LataTiro', 'Piedra', 'Bengala']);
-const TOOL_ATTRIBUTE = 'Consumable';
 
 export function startToolInput() {
   const player = Players.LocalPlayer;
+  const links = new Map<Tool, RBXScriptConnection>();
+  let added: RBXScriptConnection | undefined;
+  let removed: RBXScriptConnection | undefined;
 
-  const hookCharacter = (character: Model) => {
-    let equippedConn: RBXScriptConnection | undefined;
-
-    const checkChild = (child: Instance) => {
-      if (!child.IsA('Tool')) {
-        return;
-      }
-      const kind = child.GetAttribute(TOOL_ATTRIBUTE);
-      if (!typeIs(kind, 'string') || !THROWABLE_KINDS.has(kind)) {
-        return;
-      }
-
-      equippedConn?.Disconnect();
-      equippedConn = child.Activated.Connect(() => {
-        const camera = Workspace.CurrentCamera;
-        const dir = camera ? camera.CFrame.LookVector : Vector3.zAxis;
-        Remotes.UseTool.fireServer(kind, dir.X, dir.Y, dir.Z);
-      });
-    };
-
-    character.ChildAdded.Connect(checkChild);
-    for (const child of character.GetChildren()) {
-      checkChild(child);
-    }
-
-    character.ChildRemoved.Connect((child) => {
-      if (child.IsA('Tool')) {
-        equippedConn?.Disconnect();
-        equippedConn = undefined;
-      }
-    });
+  const clear = () => {
+    added?.Disconnect();
+    removed?.Disconnect();
+    for (const [, link] of links) link.Disconnect();
+    links.clear();
   };
 
-  if (player.Character) {
-    hookCharacter(player.Character);
-  }
-  player.CharacterAdded.Connect(hookCharacter);
+  const watch = (character: Model) => {
+    clear();
+    const attach = (child: Instance) => {
+      if (!child.IsA('Tool') || links.has(child)) return;
+      const kind = child.GetAttribute('Consumable');
+      if (!typeIs(kind, 'string') || !THROWABLE_KINDS.has(kind)) return;
+      links.set(
+        child,
+        child.Activated.Connect(() => {
+          const camera = Workspace.CurrentCamera;
+          if (!camera || child.Parent !== player.Character || Ui.isModalOpen()) return;
+          const dir = camera.CFrame.LookVector;
+          Remotes.UseTool.fireServer(kind, dir.X, dir.Y, dir.Z);
+        }),
+      );
+    };
+    added = character.ChildAdded.Connect(attach);
+    removed = character.ChildRemoved.Connect((child) => {
+      if (!child.IsA('Tool')) return;
+      links.get(child)?.Disconnect();
+      links.delete(child);
+    });
+    for (const child of character.GetChildren()) attach(child);
+  };
+
+  player.CharacterRemoving.Connect(clear);
+  player.CharacterAdded.Connect(watch);
+  if (player.Character) watch(player.Character);
 }

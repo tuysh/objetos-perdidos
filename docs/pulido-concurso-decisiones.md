@@ -63,3 +63,7 @@ El día y el reinicio usan una lista vacía para retirar la silueta. La noche ce
 ## Reproducción de la ruta
 
 Las muestras antiguas solo contienen X y Z. La silueta sigue la altura del terreno de esta partida y mantiene el último punto hasta que vuelve a empezar. La ruta no guarda la altura de saltos, torres o escaleras. El movimiento entre posiciones es una aproximación local y no interviene en el cálculo de ruido o de las capturas.
+
+## Barra de herramientas
+
+A confirmar, en táctil cada ranura reserva como mínimo 48 píxeles y los extremos libres llegan a 96 por lado para dirección y salto. Se usa desplazamiento horizontal si no caben todas. Las teclas, el orden, el coste y los usos de cada objeto permanecen en su catálogo. El botón redondo mide 60 en el formato pequeño y 84 en el grande. La velocidad de giro reproduce los 0,02 radianes por cuadro originales a 60 Hz y se mantiene al cambiar la frecuencia.

@@ -68,6 +68,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `GhostFx` interpola las mismas muestras y calcula la altura con el terreno que utiliza el mapa. La silueta no proyecta sombras ni toca objetos. Cuando llega otra noche o se apaga, se retira el movimiento anterior.
   - `ghost-client` simuló un tejado a 40 studs sobre el suelo que antes elevaba la silueta. Pasaron el desplazamiento en 60 cuadros, el giro, dos muestras idénticas, el reemplazo, el final de la noche y la desconexión. También fantasma del servidor, modos, tipos, compilación y ciclos.
 
+## Herramientas y controles
+
+- [x] Navegar y usar toda la barra en móvil y mando.
+  - `ToolStrip` mantiene las ranuras dentro del área útil y desplaza la elegida hasta que se ve completa. `Hotbar` usa los nombres del catálogo para las herramientas difíciles, conserva solo el giro del modelo activo y cancela la repetición de RT al soltar o perder el foco. `ToolInput` desconecta la herramienta que salió.
+  - `hotbar` reprodujo «Curar» en la bengala. Pasaron las tres y las ocho ranuras, seis tamaños, interacción bloqueada por menú, cambios de herramienta, dos secuencias de RT y 180 cuadros sin consultar de nuevo qué se lleva. Pasaron además globo, billete, fantasma local, ventanas, mando, tipos, compilación y ciclos.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
@@ -77,6 +83,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] En el sedán y la carrera, mantener un dedo en el control de dirección y el otro en el parpadeo. Probar también mando de PlayStation y Xbox. Comprobar el contraste en la rotura de la escalera.
 - [ ] En una copia publicada de prueba, viajar de la parada al capítulo y volver desde el mirador. Studio no realiza el traslado real.
 - [ ] En difícil, terminar una noche, superar el récord y elegir **Otra vez**. Buscar la silueta en la noche correspondiente y comprobar que desaparece al amanecer sin cambiar la preferencia.
+- [ ] En un móvil físico, alternar las ocho herramientas en difícil. Comprobar el desplazamiento con el pulgar, la dirección de la bengala y el espacio para saltar.
 
 ## Cómo retomar
 

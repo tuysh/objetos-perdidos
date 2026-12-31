@@ -10,7 +10,7 @@ import { readPlayer } from 'game/shared/WorldState';
 import { equip, findTool, isEquipped, SHOVEL } from './PlayerTools';
 
 export const SLOT_SIZE = 66;
-const SPIN_PER_FRAME = 0.02;
+const SPIN_PER_SECOND = 1.2; // El giro de 0,02 radianes por cuadro a 60 Hz.
 const CAMERA_FIELD_OF_VIEW = 30;
 
 // El modelo 3D que se ve dentro de la ranura (anclado, con su pivote en el centro).
@@ -101,7 +101,9 @@ export class HotbarSlot {
     );
 
     // Tocar la ranura la elige; con ratón, tocarla otra vez la guarda.
-    Ui.clickArea(this.frame, () => equip(kind, inputMode() !== 'touch'));
+    Ui.clickArea(this.frame, () => {
+      if (!Ui.isModalOpen()) equip(kind, inputMode() !== 'touch');
+    });
   }
 
   private buildView(): Model {
@@ -151,12 +153,10 @@ export class HotbarSlot {
     this.stroke.Color = inHand ? Colors.rose : Colors.ink;
     this.stroke.Thickness = inHand ? 3 : 2;
     this.useGlyph.Visible = inHand && inputMode() === 'gamepad';
+    return inHand;
   }
 
-  // La cosa que tienes en la mano gira despacio en su ranura.
-  spinIfEquipped() {
-    if (isEquipped(this.kind)) {
-      this.model.PivotTo(this.model.GetPivot().mul(CFrame.Angles(0, SPIN_PER_FRAME, 0)));
-    }
+  spin(dt: number) {
+    this.model.PivotTo(this.model.GetPivot().mul(CFrame.Angles(0, SPIN_PER_SECOND * dt, 0)));
   }
 }
