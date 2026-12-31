@@ -22,11 +22,11 @@ function limb(source: BasePart, model: Model) {
   return part;
 }
 
-export function avatarArm(avatar: Model) {
+export function avatarArm(avatar: Model, side: 'Right' | 'Left' = 'Right') {
   const body = avatar.FindFirstChildOfClass('Humanoid');
   if (!body) return;
   const r6 = body.RigType === Enum.HumanoidRigType.R6;
-  const names = r6 ? ['Right Arm'] : ['RightHand', 'RightLowerArm', 'RightUpperArm'];
+  const names = r6 ? [side + ' Arm'] : [side + 'Hand', side + 'LowerArm', side + 'UpperArm'];
   const sources: BasePart[] = [];
   for (const name of names) {
     const source = avatar.FindFirstChild(name);

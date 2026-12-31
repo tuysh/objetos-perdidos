@@ -1,7 +1,9 @@
 import { GuiService, Players, RunService, VRService, Workspace } from '@rbxts/services';
 import { setPlayerGait } from 'common/client/animation/PlayerAnimation';
 import type { Phase } from 'game/shared/road/Journey';
-import { type ArmView, BodyView } from './BodyView';
+import { BodyView } from './BodyView';
+import { DriverHands } from './DriverHands';
+import type { Take } from './DriverPose';
 import { Walk } from './Walk';
 
 // Márgenes del pecho, las paredes y la vertical en la cámara v2.
@@ -24,6 +26,7 @@ export class FirstPerson {
   private subject?: Humanoid;
   private adjusted?: Adjustment;
   private readonly view = new BodyView();
+  private readonly hands = new DriverHands();
   private readonly walls = new RaycastParams();
 
   start() {
@@ -38,6 +41,7 @@ export class FirstPerson {
     RunService.BindToRenderStep('RoadEyes', Enum.RenderPriority.Input.Value - 1, () => this.restore());
     Players.LocalPlayer.CharacterRemoving.Connect(() => {
       this.restore();
+      this.hands.release();
       this.view.update(undefined, false);
       this.subject = undefined;
       this.walls.FilterDescendantsInstances = [];
@@ -91,8 +95,9 @@ export class FirstPerson {
     return chestFade;
   }
 
-  follow(camera: Camera, root: BasePart, phase: Phase, fixed: boolean, arms?: ArmView) {
+  follow(camera: Camera, root: BasePart, phase: Phase, fixed: boolean, take?: Take) {
     const player = Players.LocalPlayer;
+    const arms = this.hands.update(camera, player.Character, take);
     if (player.CameraMode !== Enum.CameraMode.LockFirstPerson) {
       player.CameraMode = Enum.CameraMode.LockFirstPerson;
     }

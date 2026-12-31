@@ -182,6 +182,10 @@ El servidor ofrece «Subirme al carro» junto a la puerta delantera izquierda. L
 
 [El último intento](../mapas/capitulo-1/01-cinco-minutos-mas/El_ultimo_intento.blend) conserva el sedán y el entorno inmediato en metros. La escena de referencia incluye párpados y manos. [DriverPose](../src/game/client/road/DriverPose.ts) anima las articulaciones del avatar real mediante `Motor6D`. R15 flexiona los codos según el largo de los brazos y R6 apunta con el hombro. Cada cliente reproduce la misma toma con el reloj del servidor. Solo quien conduce cede el control de su cámara.
 
+En primera persona, [DriverHands](../src/game/client/road/DriverHands.ts) copia a la cámara las piezas de cada brazo del avatar con [AvatarArm](../src/game/shared/appearances/road/AvatarArm.ts), igual que al apagar el despertador. Las coloca al dibujar cada fotograma para que las manos sigan la puerta y el llavero aunque la marcha o el paso de física vayan a otro ritmo. En R6 se apoya la punta del brazo y en R15 se orientan la palma y la muñeca. Las copias se eliminan al salir o cambiar de personaje. Los demás jugadores ven las articulaciones del avatar en el mundo.
+
+**A confirmar en Studio.** El apoyo visual del hombro se encuentra 1,1 studs a cada lado y 1,35 por debajo de la cámara. Revisar las mangas de distintos paquetes y la ropa por capas.
+
 El FBX del sedán agrupa las puertas con la carrocería. Mientras la puerta del conductor está abierta, [DriverScene](../src/game/client/road/Driver.ts) sustituye la carrocería y los cristales por las piezas separadas de [Sedan](../src/game/shared/appearances/road/Sedan.ts). Las ruedas y el interior permanecen en su sitio.
 
 Tras editar los movimientos, regenera la pista y revisa que los marcadores coincidan con `ROAD.car`. El muestreo toma un fotograma de cada dos e interpola en el cliente.

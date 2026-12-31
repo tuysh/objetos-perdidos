@@ -391,6 +391,22 @@ do
  local door=car.OpenBody.DriverDoor["Puerta.002"]
  local closed=door.CFrame
  local right=hand
+ limb("LeftHand")
+ limb("LeftUpperArm")
+ limb("LeftLowerArm")
+ local function visible(side)
+  local copy=camera["Driver"..side]
+  local palm=copy[side.."Hand"]
+  local original=avatar[side.."Hand"]
+  assert(palm~=original and palm.Color==original.Color and palm.Size==original.Size)
+  assert(palm.LocalTransparencyModifier==0 and palm.Transparency==0 and original.LocalTransparencyModifier==1)
+  assert(palm.Anchored and not palm.CanCollide and not palm.CanQuery and not palm:FindFirstChildOfClass("Motor6D"))
+  -- WorldToViewportPoint está simulado. Proyectar la palma con la cámara real de la toma.
+  local view=camera.CFrame:PointToObjectSpace(palm.CFrame.Position)
+  local half=-view.Z*math.tan(math.rad(camera.FieldOfView/2))
+  assert(view.Z<-.5 and math.abs(view.Y)<half and math.abs(view.X)<half*camera.ViewportSize.X/camera.ViewportSize.Y)
+  return palm.CFrame.Position
+ end
  local function drive(phase,f)
   msg.self.phase=phase
   local start=if phase=="ignition" then 242 else 1
@@ -400,11 +416,23 @@ do
  end
  drive("car",1)
  drive("car",19)
- assert(camera.CameraType==r.Enum.CameraType.Scriptable and right.LocalTransparencyModifier==0)
+ assert(camera.CameraType==r.Enum.CameraType.Scriptable)
+ assert((visible("Right")-door.Parent["Manija.001"].CFrame.Position).Magnitude<.3)
+ for _,f in {25,29,35,39,43} do
+  drive("car",f)
+  visible("Right")
+ end
  drive("car",46)
  assert((door.CFrame.Position-closed.Position).Magnitude>1)
  assert(door.Transparency==0 and car.FBX.Cuerpo_001.LocalTransparencyModifier==1)
+ drive("car",87)
+ assert((visible("Left")-door.Parent.Pull.CFrame.Position).Magnitude<.3)
+ drive("car",139)
+ visible("Right")
+ drive("car",183)
+ visible("Left")
  drive("keys",209)
+ assert(not camera:FindFirstChild("DriverRight") and not camera:FindFirstChild("DriverLeft"))
  assert(door.Transparency==1 and car.FBX.Cristal_001.LocalTransparencyModifier==0)
  assert((door.CFrame.Position-closed.Position).Magnitude<.01)
  press(keys.ButtonL2,1.25)
@@ -413,23 +441,41 @@ do
  msg.shared.restored.Sun=true
  local key=chapter.root.Sun.Llavero_001
  local hanging=key.CFrame.Position
+ drive("ignition",261)
+ assert((visible("Right")-route.point(6.576,25.849,3.865)).Magnitude<.35)
+ drive("ignition",299)
+ assert((visible("Right")-car.Slot.CFrame.Position).Magnitude<.6)
  drive("ignition",305)
  assert((hanging-key.CFrame.Position).Magnitude>1)
+ drive("ignition",323)
+ assert((visible("Left")-car.Selector.CFrame.Position).Magnitude<.4)
  drive("ignition",325)
  assert(car.Dome.PointLight.Brightness>0)
  drive("ignition",340)
  assert(car.Dome.PointLight.Brightness==0)
+ drive("ignition",367)
+ visible("Right")
  drive("ignition",371)
  assert(car.Tablero.PointLight.Brightness>0)
+ drive("ignition",391)
+ visible("Right")
+ visible("Left")
  drive("ignition",414)
  assert(car.Tablero.PointLight.Brightness==0)
+ drive("ignition",461)
+ visible("Left")
  drive("ignition",473)
  assert((door.CFrame.Position-closed.Position).Magnitude>1)
+ for _,f in {515,519,523,529,535} do
+  drive("ignition",f)
+  visible("Right")
+ end
  msg.shared.driver=nil
  msg.self.phase="walk"
  msg.self.entered=true
  update()
  render()
+ assert(not camera:FindFirstChild("DriverRight") and not camera:FindFirstChild("DriverLeft"))
  assert(door.Transparency==1 and car.FBX.Cuerpo_001.LocalTransparencyModifier==0)
  assert((door.CFrame.Position-closed.Position).Magnitude<.01 and right.LocalTransparencyModifier==0)
 end
@@ -457,6 +503,7 @@ do
  frame()
  test.services.RunService.PreSimulation:Fire(.016)
  assert(camera.CameraType==r.Enum.CameraType.Custom and camera.CFrame==before)
+ assert(not camera:FindFirstChild("DriverRight") and not camera:FindFirstChild("DriverLeft"))
  assert(base.Transform.Position.Magnitude>3 and chapter.root.Wake.Car.Dome.PointLight.Brightness>0)
  msg.shared.driver=nil
  update()

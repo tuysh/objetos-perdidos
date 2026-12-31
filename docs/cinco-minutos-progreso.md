@@ -74,6 +74,7 @@
 - [x] Animar la prueba del sedán con el avatar personal.
   - La toma independiente [El último intento](../mapas/capitulo-1/01-cinco-minutos-mas/El_ultimo_intento.blend) se revisó en Cycles. `export-driver.py` toma las curvas y `export-relief.py` separa de la malla fija las piezas que se mueven.
   - `Journey`, `Traveler` y `RoadServer` reservan el asiento y validan la puerta, el parpadeo y el intento único. `DriverScene` y `DriverPose` sincronizan la cámara, las articulaciones y las piezas del auto.
+  - Tras el informe de manos invisibles, se corrigieron el agarre del canto de la puerta y la mirada en Blender. En primera persona se usan copias locales de ambos brazos. Las pruebas miden el contacto con la manija, el tirador, el llavero y el encendido, proyectan las palmas en pantalla y comprueban la retirada de las copias.
   - Lune simula las dos rutas y la vista de otro jugador. `road-driver.test.luau` recorre los 552 fotogramas con R6 y dos proporciones R15. Queda comprobar en Studio el contacto con accesorios y ropa por capas y la sincronización con latencia real.
 - [ ] Comprobar la experiencia con varios clientes reales, escuchar los efectos y perfilar el rendimiento en móvil.
 - [ ] Conectar los identificadores de la nueva música cuando estén disponibles.

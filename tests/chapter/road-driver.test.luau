@@ -3,6 +3,7 @@ local r = require("@lune/roblox")
 local rt = require("../support/chapter-runtime")("game")
 local game = rt.game
 local track = rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.DriverPose)
+local hands = rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.DriverHands)
 local cf = r.CFrame
 local v = r.Vector3
 
@@ -36,6 +37,30 @@ local function check(classic, scale)
   wrist=motor("RightWrist",cf.new(0,-.43*scale,0),cf.new(0,.19,0))
   motor("LeftKnee")
  end
+ local camera = make("Camera","DriverCamera",game.Workspace)
+ local view = hands.DriverHands.new()
+ for _,side in {"Left","Right"} do
+  for _,piece in if classic then {" Arm"} else {"Hand","LowerArm","UpperArm"} do
+   local part=make("Part",side..piece,avatar)
+   part.Size=v.new(.65,.6,.65)*scale
+   part.Archivable=true
+   part.Transparency,part.LocalTransparencyModifier=1,1
+  end
+ end
+ local function contact(side,goal,weight)
+  local model=camera:FindFirstChild("Driver"..side)
+  if not goal or weight==0 then assert(not model) return end
+  local part=model[side..(if classic then " Arm" else "Hand")]
+  local tip=part.CFrame:PointToWorldSpace(v.new(0,if classic then -part.Size.Y/2 else 0,0))
+  assert((tip-goal.Position).Magnitude<.001)
+  assert(part.Transparency==0 and math.abs(part.LocalTransparencyModifier-(1-weight))<.001)
+  assert(part.Anchored and not part.CastShadow and not part.CanCollide and not part.CanTouch)
+  if not classic then
+   local forearm=model[side.."LowerArm"]
+   local wrist=forearm.CFrame:PointToWorldSpace(v.new(0,-forearm.Size.Y/2,0))
+   assert((wrist-part.CFrame:PointToWorldSpace(v.new(0,part.Size.Y/2,0))).Magnitude<.001)
+  end
+ end
  local pose = track.DriverPose.new(avatar)
  local driver = {origin=root.CFrame}
  local function after(before,m)
@@ -43,6 +68,10 @@ local function check(classic, scale)
  end
  for frame=1,552 do
   local sample=track.performanceAt(frame)
+  camera.CFrame=sample.eyes
+  view:update(camera,avatar,sample)
+  contact("Right",sample.right,sample.rightWeight)
+  contact("Left",sample.left,sample.leftWeight)
   pose:apply(driver,sample)
   local pelvis = after(root.CFrame,base)
   assert(pelvis.Position.Magnitude < 40 and neck.Transform.LookVector.Magnitude > .99)
@@ -56,6 +85,10 @@ local function check(classic, scale)
   end
   if frame==209 then assert(leg.Transform~=cf.identity and pelvis.Position.Y<2.7) end
  end
+ view:update(camera,avatar,track.performanceAt(391))
+ assert(camera.DriverLeft and camera.DriverRight)
+ view:release()
+ assert(#camera:GetChildren()==0)
  pose:release()
  assert(neck.Transform==cf.identity and (not wrist or wrist.Transform==cf.identity))
 end
