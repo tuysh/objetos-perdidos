@@ -48,7 +48,7 @@ export function road(d: number) {
 export const roomOffset = (slot: number) => new Vector3(0, slot * 120, 0);
 export const foot = point(-11.196, 2519.51);
 export const door = point(-11.196, 2585, 455);
-export const stages = ['Room', 'Wake', 'Road', 'Rest', 'Crash', 'Bridge', 'Chase', 'Wall'] as const;
+export const stages = ['Room', 'Wake', 'Road', 'Rest', 'Crash', 'Bridge', 'Chase', 'Wall', 'Hills'] as const;
 export type Stage = (typeof stages)[number];
 export function stageAt(d: number): Stage {
   if (d < 180) return 'Wake';

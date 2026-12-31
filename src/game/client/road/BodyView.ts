@@ -40,6 +40,7 @@ function region(part: BasePart, avatar: Model): Region {
 export class BodyView {
   private avatar?: Model;
   private fixed = false;
+  private full = false;
   private arms?: ArmView;
   private chestFade = 0;
   private added?: RBXScriptConnection;
@@ -47,7 +48,7 @@ export class BodyView {
   private readonly pieces = new Map<Piece, { original: number; region: Region }>();
 
   private apply(item: Piece, area: Region) {
-    let alpha = this.fixed || area === 'head' ? 1 : area === 'chest' ? this.chestFade : 0;
+    let alpha = this.full ? 0 : this.fixed || area === 'head' ? 1 : area === 'chest' ? this.chestFade : 0;
     if (this.arms && area === 'left') alpha = 1 - this.arms.leftWeight;
     if (this.arms && area === 'right') alpha = 1 - this.arms.rightWeight;
     if (item.LocalTransparencyModifier !== alpha) item.LocalTransparencyModifier = alpha;
@@ -69,7 +70,8 @@ export class BodyView {
     this.pieces.delete(item);
   }
 
-  update(avatar: Model | undefined, fixed: boolean, chestFade = 0, arms?: ArmView) {
+  update(avatar: Model | undefined, fixed: boolean, chestFade = 0, arms?: ArmView, full = false) {
+    this.full = full;
     this.arms = arms;
     this.chestFade = chestFade;
     if (avatar === this.avatar && fixed === this.fixed) {

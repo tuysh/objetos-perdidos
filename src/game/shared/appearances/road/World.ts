@@ -60,7 +60,7 @@ function buildWall(parent: Model) {
     new CFrame(point(foot.X, 2588.86, 447)),
     new Vector3(300, 6, 129.3),
     moss,
-    true,
+    false,
     Enum.Material.Grass,
   );
   block(
@@ -85,7 +85,18 @@ function buildWall(parent: Model) {
     // El hueco central de los listones deja pasar la escalera.
     collider(parent, 'Landing', new CFrame(point(foot.X, 2517.9, h - 0.24)), new Vector3(12, 0.46, 10));
   }
-  for (const key of ['Ladder', 'Landings', 'House', 'Yard'] as const) assemble(parent, key);
+  for (const key of ['Ladder', 'Landings', 'House', 'Yard'] as const) {
+    const piece = assemble(parent, key);
+    if (key === 'House' || key === 'Yard') {
+      // El primer porche solo se ve desde la carretera. El nuevo carril
+      // pasa por debajo de esta fachada al bajar hacia la vaguada.
+      for (const p of piece.GetDescendants())
+        if (p.IsA('BasePart')) {
+          p.CanCollide = false;
+          p.CanQuery = false;
+        }
+    }
+  }
 }
 
 function boat() {

@@ -18,7 +18,7 @@ const bands = {
   tower: { range: 780, opacity: 0.96, wind: 16 },
   mist: { range: 116, opacity: 0.76, wind: 6 },
   upper: { range: 166, opacity: 0.9, wind: 7 },
-  crosswind: { range: 490, opacity: 0.67, wind: 8 },
+  crosswind: { range: 585, opacity: 0.88, wind: 18 },
   cirrus: { range: 228, opacity: 0.55, wind: 78 },
   sedan: { range: 222, opacity: 0.95, wind: 4 },
 };
@@ -69,12 +69,20 @@ const accents: [Band, Shape, number, number, number, number, number][] = [
   ['bank', 'B1', 75, 1190, 2, 96, 51],
   ['bank', 'B5', 64, 1296, -4, 87, 41],
   ['drift', 'W1', -28, 1160, 1.9, 48, 4],
-  // El centro queda despejado desde la cámara 34 y frente al primer peldaño.
-  ['crosswind', 'W3', -127, 2449, 176, 170, 36],
-  ['crosswind', 'B6', -166, 2462, 201, 128, 55],
-  ['crosswind', 'W1', 99, 2446, 208, 130, 36],
-  ['crosswind', 'B5', 145, 2459, 239, 141, 57],
-  ['crosswind', 'W2', -141, 2470, 127, 82, 23],
+  // La base fría queda al fondo, los copos iluminados a diferentes
+  // profundidades y el vapor más fino se desprende hacia el centro.
+  ['crosswind', 'B6', -185, 2496, 186, 181, 55],
+  ['crosswind', 'B1', -195, 2464, 195, 124, 72],
+  ['crosswind', 'B3', -145, 2451, 170, 112, 44],
+  ['crosswind', 'B5', -101, 2437, 156, 79, 32],
+  ['crosswind', 'W1', -86, 2418, 143, 92, 19],
+  ['crosswind', 'W2', -161, 2468, 122, 82, 21],
+  ['crosswind', 'B2', 173, 2494, 257, 169, 67],
+  ['crosswind', 'B4', 158, 2468, 258, 118, 78],
+  ['crosswind', 'B3', 113, 2456, 226, 106, 41],
+  ['crosswind', 'B6', 76, 2440, 213, 83, 32],
+  ['crosswind', 'W4', 64, 2418, 192, 80, 17],
+  ['crosswind', 'W3', 115, 2436, 197, 82, 21],
   ['bank', 'B3', 62, 2375, -8, 78, 45],
   ['bank', 'B2', -73, 2422, -7, 74, 43],
 ];
@@ -224,6 +232,7 @@ export class CloudField {
     part.CastShadow = false;
     let tint = WHITE;
     if (band === 'shadow') tint = SHADE;
+    if (band === 'crosswind') tint = WHITE.Lerp(SHADE, smooth((-origin.Z - 2440) / 60) * 0.7);
     if (band === 'deep') tint = WHITE.Lerp(SHADE, 0.46);
     const images = paint(part, shape, tint, this.atlas);
     const phase = this.clouds.size() * 2.4;
@@ -257,9 +266,13 @@ export class CloudField {
       const { wind, range, opacity } = bands[band];
       const low = band === 'ribbon' || band === 'drift';
       const overhead = band === 'cirrus';
-      const a = now * (low ? RIBBON_BREEZE : BREEZE) + phase;
+      const high = band === 'crosswind';
+      const depth = (origin.Z + 2496) / 78;
+      const a = high
+        ? now * (0.065 + 0.052 * depth) + origin.X * 0.004 + depth
+        : now * (low ? RIBBON_BREEZE : BREEZE) + phase;
       const drift = wind * math.sin(a);
-      const rise = band === 'sedan' ? 0 : wind * 0.11 * math.sin(1.7 * a);
+      const rise = band === 'sedan' ? 0 : wind * (high ? 0.26 : 0.11) * math.sin(1.7 * a);
       // Mantener el centro de las hebras por encima del asfalto.
       const height = low ? math.max(part.Size.Y * 0.31, origin.Y + rise) : origin.Y + rise;
       const center = new Vector3(origin.X + drift, height, origin.Z + wind * 0.3 * math.cos(a));
@@ -276,7 +289,10 @@ export class CloudField {
       // Una hebra ancha a la altura de los ojos debe perderse antes de
       // ocultar el carril. Los bancos del desvío tienen su propio fundido.
       const fade = low ? math.max(NEAR_FADE, part.Size.X * 0.52) : NEAR_FADE;
-      const alpha = opacity * edge * smooth((distance - 3) / fade) * smooth(reach / POLE_FADE);
+      // Las hebras respiran a distinta velocidad. El eje libre y la
+      // separación del muro se mantienen incluso con el viento al máximo.
+      const density = high ? 0.83 + 0.15 * math.sin(2 * a + phase) : 1;
+      const alpha = density * opacity * edge * smooth((distance - 3) / fade) * smooth(reach / POLE_FADE);
       if (alpha < VANISH) {
         if (part.Parent) part.Parent = undefined;
         continue;
@@ -287,7 +303,8 @@ export class CloudField {
         : horizontal
           ? surface(offset, part.Size.X)
           : CFrame.lookAt(eye, center).Rotation;
-      part.CFrame = rotation.add(center);
+      const roll = high ? 0.08 * math.sin(a + phase) + math.sign(origin.X) * 0.11 : 0;
+      part.CFrame = high ? rotation.mul(CFrame.Angles(0, 0, roll)).add(center) : rotation.add(center);
       for (const image of cloud.images) {
         if (math.abs(1 - image.ImageTransparency - alpha) > VANISH) image.ImageTransparency = 1 - alpha;
       }

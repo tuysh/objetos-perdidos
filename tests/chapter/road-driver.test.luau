@@ -85,6 +85,41 @@ local function check(classic, scale)
   end
   if frame==209 then assert(leg.Transform~=cf.identity and pelvis.Position.Y<2.7) end
  end
+ -- La cámara avanza con las manos. La palma que sostiene el cuerpo
+ -- conserva el mismo peldaño durante el primer medio ciclo.
+ local climb=rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.Climb)
+ local function hold(phase,at,atHeight,count)
+  local a={height=atHeight,at=0,phase=phase,grips=count or 0,brokenAt=0}
+  local take=climb.sampleClimb(a,at)
+  root.CFrame=cf.new(take.origin)
+  pose:climb(take)
+  assert(take.eyes.LookVector.Z<0 and neck.Transform.LookVector.Magnitude>.99)
+  assert(leg.Transform~=cf.identity and shoulder.Transform~=cf.identity)
+  return take
+ end
+ local start=hold("climb",0,207)
+ local half=hold("climb",.25,207)
+ assert((start.right.palm.Position-half.right.palm.Position).Magnitude<.001)
+ assert(half.left.palm.Y>start.left.palm.Y+1.6)
+ local snap=hold("hang",.4,207)
+ assert(snap.eyes.LookVector.Y<-.85)
+ local t1=hold("hang",1,207)
+ local t2=hold("hang",1,207,4)
+ assert(t2.origin.Y>t1.origin.Y+1.1 and t2.left.palm.Y>t1.left.palm.Y+2)
+ hold("pull",.7,208.45,8)
+ hold("drop",.3,207)
+ local bent=hold("crest",2.4,444.6)
+ local tired=hold("crest",3.1,444.6)
+ assert(bent.pitch<-.8 and math.abs(tired.bob-bent.bob)>.025)
+ local acting=rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.LastLook)
+ pose:react(acting.gesture(1.92,false))
+ local right=neck.Transform
+ pose:react(acting.gesture(3.14,false))
+ assert(right.LookVector.X>.4 and neck.Transform.LookVector.X<-.4)
+ assert(shoulder.Transform~=cf.identity)
+ if wrist then assert(wrist.Transform~=cf.identity) end
+ pose:react(acting.gesture(4.54,true))
+ assert(neck.Transform.LookVector.Y<-.15)
  view:update(camera,avatar,track.performanceAt(391))
  assert(camera.DriverLeft and camera.DriverRight)
  view:release()

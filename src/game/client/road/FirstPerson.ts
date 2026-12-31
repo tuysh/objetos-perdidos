@@ -110,6 +110,8 @@ export class FirstPerson {
     take?: Take,
     frame?: number,
     gesture?: Gesture,
+    led = false,
+    full = false,
   ) {
     const player = Players.LocalPlayer;
     if (player.CameraMode !== Enum.CameraMode.LockFirstPerson) {
@@ -119,6 +121,15 @@ export class FirstPerson {
     if (this.subject !== body) {
       this.subject = body;
       this.walls.FilterDescendantsInstances = body?.Parent ? [body.Parent] : [];
+    }
+    if (led || full) this.hands.release();
+    if (full) {
+      this.view.update(player.Character, true, 0, undefined, true);
+      return;
+    }
+    if (led) {
+      this.view.update(player.Character, false, 0.8);
+      return;
     }
     if (body && !fixed) {
       if (camera.CameraSubject !== body) camera.CameraSubject = body;

@@ -7,14 +7,25 @@ import { Tile } from './Resources';
 import { quilt } from 'game/shared/appearances/road/Quilt';
 import { Meadow } from 'game/shared/appearances/road/Meadow';
 import { foot, roomOffset } from 'game/shared/road/Route';
+import { lip } from 'game/shared/road/Hills';
+import { hills } from './baked/Hills';
 import { sculptures } from './baked/Sculptures';
 import { type Drawing, sculpt } from './Sculpt';
 
 type Batch = (typeof sculptures)[number] | (typeof finishes)[number];
+const field: Batch = {
+  path: 'ElOtroLado/Relieve',
+  material: Enum.Material.Grass,
+  lo: lip,
+  hi: lip,
+  hide: 'Hierba',
+  pages: hills,
+};
 // También sin plantillas FBX, la calzada conserva la misma superficie hasta la pluma.
 const batches: Batch[] = [
   ...sculptures.filter((batch) => batch.material !== Enum.Material.Asphalt),
   ...finishes,
+  field,
 ];
 // Las grietas y los guardarraíles fuera del puente siguen siendo capas independientes.
 const roadMasks = new Set(['Asphalt', 'Axis', 'Shoulder', 'Verge', 'Cliff', 'Cornisa']);
@@ -98,7 +109,7 @@ export class Detail {
           const verge =
             batch.material === Enum.Material.Grass && (batch.path === 'Chase' || batch.path === 'Wall');
           let tile: Tile | undefined;
-          if (bank || verge) tile = this.leaves;
+          if (bank || verge || batch === field) tile = this.leaves;
           const surface = tile?.acquire();
           if (surface) layer.tile = tile;
           for (const pages of batch.pages) {
@@ -147,7 +158,16 @@ export class Detail {
     });
   }
 
-  update(world: Instance, slot: number, inside: boolean, d: number, p: Vector3, now: number, broken = false) {
+  update(
+    world: Instance,
+    slot: number,
+    inside: boolean,
+    d: number,
+    p: Vector3,
+    now: number,
+    beyond = false,
+    broken = false,
+  ) {
     if (now < this.next) return;
     this.next = now + 0.16;
     if (inside) {
@@ -177,9 +197,11 @@ export class Detail {
       // Precargar el talud antes de salir de la nube. Las matas se sitúan
       // en coordenadas locales, centradas sobre el peldaño actual.
       const radius = loadingRadius(batch, layer !== undefined);
-      const near = room ? inside : (!inside && range < radius) || warm;
-      // Las mallas de detalle abarcan toda la curva. Retirar solo los tramos nativos del hueco.
-      const covered = (importedRoad && roadLayers.has(batch)) || (broken && batch.path === 'Chase');
+      const near = batch === field ? beyond : room ? inside : (!inside && range < radius) || warm;
+      const covered =
+        (importedRoad && roadLayers.has(batch)) ||
+        (broken && batch.path === 'Chase') ||
+        (beyond && (batch.path === 'Wall/House' || batch.path === 'Wall/Yard'));
       let target = near && !covered ? resolve(world, batch.path, slot) : undefined;
       if (target && replacedByImport(target, batch)) target = undefined;
       if (layer && (!target || target !== layer.target)) {
@@ -200,7 +222,7 @@ export class Detail {
         if (bank) flatBank = true;
         continue;
       }
-      const rank = bank ? -1 : warm ? 70 : range;
+      const rank = batch === field ? 0 : bank ? -1 : warm ? 70 : range;
       if (rank < nearest) {
         best = batch;
         owner = target;
@@ -208,14 +230,18 @@ export class Detail {
       }
     }
     if (inside) this.meadow.clear();
-    else this.meadow.update(world, grass, d, p);
+    else this.meadow.update(world, grass, d, p, beyond);
     const wall = !inside && wallDistance < 490 ? world.FindFirstChild('Wall') : undefined;
     const loam = !bankReady ? wall?.FindFirstChild('Bank')?.FindFirstChild('Loam') : undefined;
     this.bank.project(loam?.IsA('BasePart') ? loam : undefined, flatBank ? this.print : undefined);
     const close = wallDistance < 55 && p.Y < 456 && math.abs(p.X - foot.X) < 49;
     this.bank.update(close ? wall?.FindFirstChild('Blades') : undefined, blades, p);
     if (best && owner && !this.building && now >= this.retry) {
-      this.prepare(best, owner, best.path === 'Room' ? roomOffset(slot) : Vector3.zero);
+      this.prepare(
+        best,
+        owner,
+        best === field ? lip : best.path === 'Room' ? roomOffset(slot) : Vector3.zero,
+      );
     }
   }
 }

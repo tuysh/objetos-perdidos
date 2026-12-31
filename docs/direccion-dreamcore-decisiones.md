@@ -4,12 +4,12 @@ La casa llama la atención. Las huellas cambian el rumbo. La ciudad solo se enti
 
 ## Qué cambia en esta versión
 
-| Aspecto | Capítulo que ejecuta Roblox | Recorrido de Blender |
+| Aspecto | Vigilia en Roblox | Recorrido de Blender y destino dream |
 |---|---|---|
 | Inicio | El Campo, la nota de Sol y la búsqueda de ocho cosas | Dormitorio a las siete, sedán y carretera suspendida |
 | Orientación | Visor, álbum, conexiones entre habitaciones y señales compartidas | Dirección de la luz, pendientes, repetición de casas, vallas y pisadas |
 | Casa | Abrir la puerta forma parte de la resolución | La casa rosa fija el rumbo aparente desde lejos |
-| Final | El grupo completa la foto y las entregas | El jugador llega al mirador y reconoce el tamaño de la ciudad hundida |
+| Final | El grupo completa la foto y las entregas | El jugador ve la ciudad hundida y a Vigilia desplazándose entre las casas |
 | Fuente | TypeScript y Rojo. Véase [el atlas](mundo-de-los-suenos.md) | Dos archivos editables, escenas enlazadas, materiales, cámaras y volúmenes |
 
 Usa la etiqueta anotada `direccion-dreamcore-v1` para recuperar la primera edición del mapa completo. Su padre es el estado anterior, `bc3e4ca`. Para comparar ambos estados sin cambiar de rama usa estos comandos.
@@ -36,6 +36,8 @@ git diff --stat direccion-dreamcore-v1~1 direccion-dreamcore-v1
 
 Las referencias visuales informan la composición. Conserva el texto de juego, las reglas de supervivencia, el comportamiento de las entidades y los controles de Roblox en sus sistemas actuales salvo encargo específico. El disco solar del cielo y Sol, la cosa del [relato](lore.md), son conceptos distintos.
 
+**Cinemática para Roblox.** Al salir de la escalera la cámara primero aísla el porche y después muestra al avatar dudando al ver las dos cercas. La ciudad y la criatura se reservan para el otro extremo del camino. Allí Vigilia cruza las calles apoyando las palmas entre las casas. El [montaje del mirador](cinco-minutos-decisiones.md#vigilia-entre-las-casas) mantiene separada la aparición censurada del carril.
+
 ## Medidas de esta edición
 
 Estas cifras describen el archivo entregado. Sirven para volver a situar una cámara o detectar un desplazamiento involuntario. Si una petición modifica el trazado, actualiza las medidas afectadas, el [plano](../mapas/capitulo-1/02-el-otro-lado/Recorrido.svg), la navegación y las comprobaciones correspondientes.
@@ -54,4 +56,4 @@ Estas cifras describen el archivo entregado. Sirven para volver a situar una cá
 ## Alcance y decisiones abiertas
 
 - **Nombre de trabajo.** *Cinco minutos más* y *El otro lado* son dos tramos del mismo capítulo 1. La numeración de archivos indica el orden de apertura.
-- **A confirmar.** Una futura adaptación jugable a Roblox requerirá decidir la transición durante la subida, la escala de importación y el presupuesto de geometría. Esta edición conserva los dos places actuales y permite recorrer el final en Blender. Los controles opcionales del visor pertenecen a la edición del mapa.
+- **Adaptación jugable en Roblox.** El destino dream enlaza ambos mapas a mitad de la escalera. Se mantienen los dos places actuales. Consulta [la adaptación, la escala y las pruebas pendientes](cinco-minutos-decisiones.md#del-muro-al-mirador). Los controles opcionales del visor pertenecen a la edición de Blender.

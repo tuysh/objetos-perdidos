@@ -9,7 +9,28 @@ function fade(sound: Sound, volume: number, time = 1) {
   TweenService.Create(sound, new TweenInfo(time), { Volume: volume }).Play();
 }
 
+// Instantes de contacto de las ocho palmas medidos en Vigilia_Walk.
+// Los apoyos alternan de lado y la segunda vuelta empieza a los doce segundos.
+const contacts = [4.3, 4.4, 4.6, 5.1, 10, 10.4, 10.9, 11.1, 16.3, 16.4, 16.6, 17.1];
+
 export class Audio {
+  private elapsed = -1;
+
+  private footsteps(at?: number) {
+    const t = at === undefined ? -1 : Workspace.GetServerTimeNow() - at;
+    if (t >= 0) {
+      for (const stamp of contacts) {
+        if (stamp > this.elapsed && stamp <= t && t - stamp < 0.16) {
+          const near = stamp >= 10 && stamp < 12;
+          Sfx.play('son.step', { speed: near ? 0.57 : 0.48, volume: near ? 0.64 : 0.23, vary: 0.08 });
+          break;
+        }
+      }
+      if (this.elapsed < 10.75 && t >= 10.75 && t < 11.2) Sfx.play('son.jaw', { speed: 0.47, volume: 0.36 });
+    }
+    this.elapsed = t;
+  }
+
   private readonly wind = Sfx.loop('amb.wind', SoundService, { volume: 0 });
   private readonly fan = Sfx.loop('amb.hum', SoundService, { volume: 0, speed: 0.82 });
   private readonly pulse = Sfx.loop('heartbeat', SoundService, { volume: 0 });
@@ -99,6 +120,7 @@ export class Audio {
       if (this.music) fade(this.music, 0, 0.4);
       return;
     }
+    this.footsteps(s.overlookAt);
     const now = Workspace.GetServerTimeNow();
     const calm = resting(s, now, distance(pos));
     if (calm !== this.calm) {
@@ -166,7 +188,7 @@ export class Audio {
           Sfx.at(point(-34 + side * 10, 1429, 0), 'hammer', { minDistance: 32 }),
         );
     }
-    if (id === 'end' || id === 'phone') Sfx.play('voice.phone', { volume: 0.27, speed: 0.83 });
+    if (id === 'phone') Sfx.play('voice.phone', { volume: 0.27, speed: 0.83 });
     if (id === 'stamp' || id === 'warning' || id === 'mirror')
       Sfx.play('hammer', { speed: id === 'warning' ? 0.45 : 1, volume: 0.48 });
     if (id === 'stumble') Sfx.play('hammer', { speed: 0.68, volume: 0.54 });

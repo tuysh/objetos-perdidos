@@ -517,6 +517,10 @@ recovered(3)
 advance(163,232)
 assert(not status[b].self.sprinting)
 assert(status[b].self.cp==7 and b.Character.Humanoid.WalkSpeed==10)
+local rules = req(S.Config).ROAD
+assert(status[b].self.phase=="vista" and b.Character.PrimaryPart.Anchored)
+step(rules.reveal+.1)
+assert(status[b].self.phase=="walk" and not b.Character.PrimaryPart.Anchored)
 -- Otro participante llega después y supera la carrera sin ayuda.
 a.Parent=players
 players.PlayerAdded:Fire(a)
@@ -544,21 +548,110 @@ for i=1,232 do
  end
 end
 assert(status[a].self.cp==7 and status[a].self.fails==0 and status[b].self.cp==7)
+assert(status[a].self.phase=="vista" and status[b].self.phase=="walk")
 move(b,route.foot+point(0,0,3))
-assert(status[b].self.phase=="climb")
-step(25)
+local function ascent()
+ return status[b].shared.climbers[tostring(b.UserId)]
+end
+assert(status[b].self.phase=="climb" and ascent().height==0)
+step(42)
 assert(status[b].self.cp==8)
 send(b,"pause")
 local h=b.Character.PrimaryPart.Position.Y
 step(3)
 assert(b.Character.PrimaryPart.Position.Y==h)
 send(b,"resume")
+step(16)
+assert(status[b].self.phase=="hang" and ascent().grips==0)
+net:Fire(b,"left") -- todavía está cediendo el tramo
+net:Fire(b,"pause")
+assert(ascent().grips==0 and status[b].self.phase=="hang")
+step(rules.hold+rules.slip+.05)
+assert(status[b].self.phase=="drop")
+step(rules.drop+.01)
+assert(effects[b]=="fall" and b.Character.PrimaryPart.Position.Y<h+50)
+step(.6)
+assert(status[b].self.phase=="pause" and ascent().height==rules.landing)
+send(b,"resume")
+step(16)
+step(rules.slip+.1)
+send(b,"right")
+assert(ascent().grips==0)
+net:Fire(b,"left")
+net:Fire(b,"right")
+assert(ascent().grips==1)
+step(.2)
+send(b,"left")
+assert(ascent().grips==1)
+for i=2,rules.grips do send(b,if i%2==0 then "right" else "left") end
+assert(status[b].self.phase=="pull" and status[b].self.cp==8)
+assert(not status[a].shared.climbers[tostring(a.UserId)])
+step(rules.pull)
+assert(status[b].self.phase=="climb")
 step(25)
 assert(status[b].self.cp==9)
-step(25)
-assert(status[b].self.cp==10 and not b.Character.PrimaryPart.Anchored)
-move(b,point(-11,2581,455))
+step(42)
+assert(status[b].self.phase=="crest" and b.Character.PrimaryPart.Anchored)
+step(2)
+assert(b.Character.PrimaryPart.Position.Z < route.foot.Z-4)
+step(rules.crest-2+.1)
+assert(not ascent())
+assert(status[b].self.cp==10 and status[b].self.phase=="doubt" and b.Character.PrimaryPart.Anchored)
+step(rules.doubt-.25)
+assert(status[b].self.phase=="doubt" and not status[people[3]].self)
+step(.35)
+assert(status[b].self.phase=="walk" and not b.Character.PrimaryPart.Anchored)
+local h2=req(S.road.Hills)
+local function walk(x,y)
+ move(b,h2.hill(x,y,3/h2.metre))
+end
+local field=world.ElOtroLado
+assert(#field.Relieve:GetChildren()==4*(#h2.east-1)*(#h2.north-1))
+assert(not world.Wall.Meadow.CanCollide)
+for _,p in world.Wall.House:GetDescendants() do
+ if p:IsA("BasePart") then assert(not p.CanCollide and not p.CanQuery) end
+end
+local function barrier(x,y)
+ for _,p in field.Limites:GetChildren() do
+  local q=p.CFrame:PointToObjectSpace(h2.hill(x,y,1))
+  if math.abs(q.X)<p.Size.X/2 and math.abs(q.Y)<p.Size.Y/2 and math.abs(q.Z)<p.Size.Z/2 then
+    assert(p.CanCollide)
+    return true
+  end
+ end
+ return false
+end
+for _,y in {1,61,82,83,84,85,130,244} do
+ assert(barrier(-2.62,y))
+ assert(barrier(2.62,y)==(y~=83 and y~=84),tostring(y))
+end
+assert(barrier(0,248) and barrier(321.96,151))
+walk(0,19)
 send(b,"knock")
+assert(status[b].self.phase=="walk")
+walk(0,84)
+assert(b.Character.PrimaryPart.Position.Y<420 and not b.Character.PrimaryPart.Anchored)
+walk(0,247)
+send(b,"knock")
+walk(320,151)
+assert(status[b].self.phase=="walk" and status[b].self.cp==10)
+walk(0,84)
+walk(3,84)
+assert(status[b].self.cp==11)
+walk(65,109)
+move(b,h2.hill(120,115,-4))
+step(.61)
+assert((b.Character.PrimaryPart.Position-h2.crossing).Magnitude<4 and status[b].self.phase=="walk")
+walk(285,145.42)
+assert(status[b].self.cp==12 and not b.Character.PrimaryPart.Anchored)
+walk(310,151)
+assert(status[b].self.phase=="walk")
+walk(320,151)
+assert(status[b].self.phase=="overlook" and b.Character.PrimaryPart.Anchored)
+send(b,"lobby")
+step(rules.overlook-.4)
+assert(status[b].self.phase=="overlook")
+step(.15)
 send(people[3],"ready")
-assert(status[b].self.phase=="done" and status[people[3]].self.phase=="bed")
-print("Cinco minutos más · ocho escenarios, cuatro avatares, desvío, barco compartido, puente, huida y ascenso.")
+assert(status[b].self.phase=="done" and effects[b]=="end" and status[people[3]].self.phase=="bed")
+print("Cinco minutos más y El otro lado · escalera, vaguada, valla, reintento y mirador independiente.")

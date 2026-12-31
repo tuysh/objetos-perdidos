@@ -1,7 +1,6 @@
 import { screenGui } from 'common/client/ui';
 import { Sunlight } from 'game/shared/appearances/road/Sunlight';
-import { Lighting, TweenService, Workspace } from '@rbxts/services';
-import * as Sfx from 'common/shared/Sfx';
+import { Lighting, Players, RunService, TweenService, VRService, Workspace } from '@rbxts/services';
 import { Sky } from 'game/shared/appearances/road/Sky';
 import { ROAD } from 'game/shared/Config';
 import { Chase } from './Chase';
@@ -18,13 +17,18 @@ import { distance, point, roomOffset, stageAt, type Stage } from 'game/shared/ro
 
 import type { StopSample } from 'game/shared/road/Stop';
 import { PassengerScene } from './Passenger';
+import { survey } from 'game/shared/road/Hills';
+import { Climb } from './Climb';
 import { DriverScene } from './Driver';
 import { Detail } from './Detail';
 import { Film } from './Film';
 import { FirstPerson } from './FirstPerson';
 import { Lens } from './Lens';
+import { DriverPose } from './DriverPose';
+import { gesture, panorama as wideShot, rooftops } from './LastLook';
 import { Mirage } from './Mirage';
-import { CROSSING, mist, Reveal } from './Mist';
+import { OtherSide } from './OtherSide';
+import { CROSSING, hillsMist, mist, Reveal } from './Mist';
 import { Reflection } from './Reflection';
 import { installDaylight, Tile } from './Resources';
 import { vapor } from './baked/Vapor';
@@ -48,15 +52,27 @@ export class Scene {
   private running = false;
   private next = 0;
   readonly lens = new Lens();
+  private actor?: DriverPose;
+  private acting?: Personal;
   private boat?: { mark: Model; home: CFrame };
   private world?: Instance;
-  private nextClack = 0;
+  private readonly climb = new Climb();
+  private readonly otherSide = new OtherSide();
   private readonly blades = new Map<BasePart, CFrame>();
 
   start() {
     this.firstPerson.start();
     this.driver.start();
     this.passenger.start();
+    this.climb.start();
+    RunService.PreSimulation.Connect(() => {
+      const s = this.acting;
+      if (!s || !this.actor) return;
+      const edge = s.phase === 'overlook';
+      const at = edge ? s.overlookAt : s.doubtAt;
+      if (at !== undefined) this.actor.react(gesture(Workspace.GetServerTimeNow() - at, edge));
+    });
+    Players.LocalPlayer.CharacterRemoving.Connect(() => this.act());
     this.world = Workspace.WaitForChild('CincoMinutos');
     Lighting.FindFirstChildOfClass('Atmosphere')?.Destroy();
     this.sky.build();
@@ -119,10 +135,17 @@ export class Scene {
     }
   }
 
+  private act(s?: Personal) {
+    this.acting = s;
+    const avatar = s ? Players.LocalPlayer.Character : undefined;
+    if (this.actor?.avatar === avatar) return;
+    this.actor?.release();
+    this.actor = avatar ? new DriverPose(avatar) : undefined;
+  }
+
   private view(
     s: Personal,
     root: BasePart,
-    now: number,
     shared: Message['shared'],
     crossing?: StopSample,
     gesture?: Gesture,
@@ -131,9 +154,12 @@ export class Scene {
     if (!cam) return;
     this.passenger.update(this.world, shared, crossing);
     const take = this.world ? this.driver.update(this.world, shared) : undefined;
-    const fixed = this.lens.update(cam, s, root, now, crossing) || take !== undefined;
+    const climbing = this.world ? this.climb.update(this.world, shared) : undefined;
+    const led = this.climb.view(cam, climbing);
+    this.act(s.phase === 'doubt' || s.phase === 'overlook' ? s : undefined);
+    const fixed = this.lens.update(cam, s, root, crossing) || take !== undefined;
     this.driver.view(cam, take);
-    this.firstPerson.follow(cam, root, s.phase, fixed, take, crossing?.frame, gesture);
+    this.firstPerson.follow(cam, root, s.phase, fixed, take, crossing?.frame, gesture, led, this.lens.full);
   }
 
   private room(s: Personal, t: number) {
@@ -155,14 +181,17 @@ export class Scene {
     const d = distance(pos);
     const active = chasing(s);
     const clock = Workspace.GetServerTimeNow();
-    const stage = s.cp < 0 ? 'Room' : stageAt(d);
+    const beyond = s.cp >= 9 || (s.cp === 8 && pos.Y >= ROAD.handoff);
+    const stage = s.cp < 0 ? 'Room' : beyond ? 'Hills' : stageAt(d);
     // En la toma de Despertar las cortinas permanecen cerradas.
     this.sunlight.update(stage, s.slot, false, pos.Y);
     this.reveal.update(d < CROSSING ? this.world?.FindFirstChild('Wall') : undefined);
-    if (this.world)
-      this.detail.update(this.world, s.slot, stage === 'Room', d, pos, now, active && !s.repaired);
+    if (this.world) {
+      this.otherSide.update(this.world, beyond, pos, s.overlookAt);
+      this.detail.update(this.world, s.slot, stage === 'Room', d, pos, now, beyond, active && !s.repaired);
+    }
     const gesture = this.motion.update(s, d, clock);
-    this.view(s, root, now, message.shared, crossing, gesture);
+    this.view(s, root, message.shared, crossing, gesture);
     const panorama = this.lens.observing();
     this.sky.cloudsAt(now, stage === 'Room' ? undefined : Workspace.CurrentCamera?.CFrame.Position, panorama);
     const stopped = this.running && !active;
@@ -193,19 +222,26 @@ export class Scene {
     this.chase.update(this.world, s, d, clock);
     const visible = active && !resting(s, clock, d);
     this.sky.figure(visible ? pursuit(s, clock) : undefined, d);
-    if (s.phase === 'climb' && now > this.nextClack) {
-      Sfx.play('step.wood', { volume: 0.14, speed: 0.86, vary: 0.16 });
-      this.nextClack = now + 0.59;
-    }
-    if (now > this.next) {
+    if (now >= this.next) {
       this.next = now + 0.075;
       this.reflection.update(stage === 'Crash' ? this.world?.FindFirstChild('Mirror') : undefined);
       this.sky.driftAt(now, stage === 'Bridge');
-      this.mirage.update(d > ROAD.wall - 205 && pos.Y < 318, s.cp >= 7 && pos.Y < 305, pos, panorama);
+      this.mirage.update(
+        !beyond && d > ROAD.wall - 205 && pos.Y < 318,
+        s.cp >= 7 && pos.Y < 305,
+        pos,
+        panorama,
+      );
     }
     const returning = s.cp === 0 && s.phase === 'walk';
     const immersion = this.sky.loop.update(now, d, pos, returning, message.shared.route);
-    if (stage !== 'Room') mist(d, pos.Y, panorama, immersion, gesture?.disperse);
+    if (beyond) {
+      const final = s.overlookAt === undefined ? -1 : clock - s.overlookAt;
+      if (final >= rooftops && final < wideShot && !VRService.VREnabled) {
+        Lighting.FogStart = 175;
+        Lighting.FogEnd = 583;
+      } else hillsMist(pos.Y, s.cp >= 10, survey(pos).x);
+    } else if (stage !== 'Room') mist(d, pos.Y, panorama, immersion, s.cp >= 7, gesture?.disperse);
     this.film.immerse(immersion, now);
     return stage;
   }

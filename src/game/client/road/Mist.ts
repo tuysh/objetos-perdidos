@@ -10,6 +10,16 @@ const chase = { start: 54, far: 360 };
 const wall = { start: 64, far: 1100 };
 const porch = { start: 65, far: 275 };
 
+// La vaguada baja de nuevo casi 40 studs. Una vez en la pradera
+// no hay que volver a entrar en la nube de la escalera.
+export function hillsMist(height: number, walking: boolean, east: number) {
+  const exit = walking ? 1 : math.clamp((height - 360) / 87, 0, 1);
+  const cloud = math.clamp((height - 276) / 32, 0, 1);
+  Lighting.FogStart = blend(wall.start, 0, cloud) * (1 - exit) + exit * 530;
+  const distance = blend(1610, 1080, (east - 285) / 34);
+  Lighting.FogEnd = blend(blend(wall.far, 24, cloud), distance, exit);
+}
+
 function blend(from: number, to: number, time: number) {
   const t = math.clamp(time, 0, 1);
   return from + (to - from) * t * t * (3 - 2 * t);
@@ -17,7 +27,14 @@ function blend(from: number, to: number, time: number) {
 
 // Depender del recorrido permite detenerse, retroceder o reaparecer sin
 // arrastrar el fundido anterior. Los dos bancos cerrados conservan su alcance.
-export function mist(d: number, height: number, panorama: boolean, immersion: number, disperse = 0) {
+export function mist(
+  d: number,
+  height: number,
+  panorama: boolean,
+  immersion: number,
+  revealed = false,
+  disperse = 0,
+) {
   if (panorama) {
     // El porche queda a más de 550 studs de la cámara 34.
     Lighting.FogStart = 620;
@@ -33,7 +50,10 @@ export function mist(d: number, height: number, panorama: boolean, immersion: nu
   far = blend(far, chase.far, run);
   far = blend(far, 205, (d - 2050) / 210);
 
-  const opening = (d - ROAD.wall) / 45;
+  // Al salir de la toma 34, el jugador ya cruzó el banco. Volver a
+  // cerrarlo solo si retrocede hasta la nube anterior.
+  const exit = revealed ? math.clamp((d - CROSSING) / (ROAD.wall - CROSSING), 0, 1) : 0;
+  const opening = math.max(exit, (d - ROAD.wall) / 45);
   const summit = (height - 345) / 75;
   start = blend(blend(start, wall.start, opening), porch.start, summit);
   far = blend(blend(far, wall.far, opening), porch.far, summit);
@@ -47,7 +67,7 @@ export function mist(d: number, height: number, panorama: boolean, immersion: nu
   }
   const crossing = math.max(0, 1 - math.abs(d - CROSSING) / 80);
   const cloud = math.clamp((height - 276) / 32, 0, 1) * math.clamp((415 - height) / 70, 0, 1);
-  const weight = math.max(crossing, cloud);
+  const weight = math.max(crossing * (1 - exit), cloud);
   Lighting.FogStart = start * (1 - weight);
   Lighting.FogEnd = far * (1 - weight) + 24 * weight + 12 * crossing * disperse;
 }
@@ -57,6 +77,7 @@ export function mist(d: number, height: number, panorama: boolean, immersion: nu
 const garden = new Set(['Wall', 'Bank', 'Ladder', 'Blades', 'Landings', 'Meadow', 'House', 'Yard']);
 
 export class Reveal {
+  constructor(private readonly branches = garden) {}
   private target?: Instance;
   private added?: RBXScriptConnection;
   private removed?: RBXScriptConnection;
@@ -67,7 +88,7 @@ export class Reveal {
     if (!item.IsA('BasePart') && !item.IsA('SurfaceGui')) return;
     let branch: Instance = item;
     while (branch.Parent && branch.Parent !== wall) branch = branch.Parent;
-    if (branch.Parent !== wall || !garden.has(branch.Name)) return;
+    if (branch.Parent !== wall || !this.branches.has(branch.Name)) return;
     if (item.IsA('BasePart') && item.Transparency < 1) {
       // Detail gestiona LocalTransparencyModifier por separado. No deshacer
       // la sustitución de la base cuando el relieve termina de prepararse.

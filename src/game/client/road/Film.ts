@@ -57,6 +57,14 @@ const LOOKS: Record<Stage, typeof MORNING> = {
     far: 0,
   },
   // La silueta de la casa y el relieve de la hierba se leen a más de 500 studs.
+  Hills: {
+    ...MORNING,
+    fog: Color3.fromRGB(166, 208, 237),
+    tint: Color3.fromRGB(255, 251, 240),
+    contrast: 0.045,
+    saturation: 0.09,
+    far: 0,
+  },
   Wall: {
     ...MORNING,
     tint: Color3.fromRGB(255, 250, 245),

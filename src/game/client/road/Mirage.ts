@@ -1,5 +1,5 @@
 import { Lighting, Workspace } from '@rbxts/services';
-import { nativeClouds, nativePorch, picture, porch } from 'game/shared/appearances/road/Cornice';
+import { movingShade, nativePorch, picture, porch } from 'game/shared/appearances/road/Cornice';
 import { model } from 'game/shared/appearances/road/Parts';
 import { framing } from 'game/shared/road/Framing';
 import { horizon } from './baked/Horizon';
@@ -20,6 +20,7 @@ const PROJECTION: Partial<Record<string, { distance: number; width: number; heig
 // en la misma reserva de memoria. Cada vista tiene una alternativa independiente.
 export class Mirage {
   private ridge?: Model;
+  private shade?: (time: number) => void;
   private veil?: ImageLabel;
   private edges?: ImageLabel;
   private sunrise?: ImageLabel;
@@ -93,12 +94,23 @@ export class Mirage {
     });
     if (!ok) {
       card.Destroy();
-      if (kind === 'Dawn' || kind === 'Edges') return;
-      const fallback = kind === 'Porch' ? nativePorch() : nativeClouds();
-      fallback.Parent = parent;
+      if (kind === 'Porch') nativePorch().Parent = parent;
       return;
     }
     card.Parent = parent;
+    if (kind === 'Veil' || kind === 'Edges') {
+      // Conservar el mar al pie de la carretera. Por encima de 115 studs
+      // el horneado ya contenía los dos bancos, ahora móviles en el mundo.
+      const cut = new Instance('UIGradient');
+      cut.Rotation = 90;
+      cut.Transparency = new NumberSequence([
+        new NumberSequenceKeypoint(0, 1),
+        new NumberSequenceKeypoint(0.445, 1),
+        new NumberSequenceKeypoint(0.51, 0),
+        new NumberSequenceKeypoint(1, 0),
+      ]);
+      cut.Parent = label;
+    }
     if (kind === 'Veil') this.veil = label;
     if (kind === 'Edges') this.edges = label;
     if (kind === 'Dawn') this.sunrise = label;
@@ -109,6 +121,7 @@ export class Mirage {
       if (!this.ridge) return;
       this.ridge.Destroy();
       this.ridge = undefined;
+      this.shade = undefined;
       this.veil = undefined;
       this.edges = undefined;
       this.sunrise = undefined;
@@ -121,6 +134,7 @@ export class Mirage {
     if (!this.ridge) {
       const group = model(undefined, 'Cornice');
       this.ridge = group;
+      this.shade = movingShade(group);
       task.defer(() => {
         for (const kind of ['Porch', 'Veil', 'Dawn', 'Edges'] as const) {
           if (group !== this.ridge) return;
@@ -158,6 +172,7 @@ export class Mirage {
     const parent = visible ? Workspace : undefined;
     if (this.ridge.Parent !== parent) this.ridge.Parent = parent;
     this.framePanorama(this.ridge, panorama);
+    if (visible) this.shade?.(os.clock());
     // El jugador cruza el plano que contiene el banco de nubes antes de
     // llegar al primer peldaño. Desvanecerlo evita ver el dorso de la lámina.
     if (this.sunrise) this.sunrise.ImageTransparency = math.clamp((108 - (pos.Z + 2524)) / 76, 0, 1);

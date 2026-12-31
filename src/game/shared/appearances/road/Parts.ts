@@ -50,7 +50,7 @@ export function lamp(parent: BasePart, color: Color3, range: number, brightness:
   return light;
 }
 
-function lettering(part: BasePart, caption: string, ink: Color3, height: number) {
+export function lettering(part: BasePart, caption: string, ink: Color3, height: number) {
   const gui = new Instance('SurfaceGui');
   gui.Face = Enum.NormalId.Back;
   gui.LightInfluence = 0.18;

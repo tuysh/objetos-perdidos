@@ -1,6 +1,6 @@
 import { ROAD } from 'game/shared/Config';
 import type { Action, Line } from 'game/shared/story/Road';
-import { distance, door, foot, point, road } from './Route';
+import { distance, foot, point, road } from './Route';
 
 export type Phase =
   | 'bed'
@@ -16,13 +16,21 @@ export type Phase =
   | 'run'
   | 'down'
   | 'missed'
+  | 'vista'
+  | 'crest'
+  | 'hang'
+  | 'pull'
+  | 'drop'
   | 'climb'
   | 'pause'
+  | 'doubt'
+  | 'overlook'
   | 'done';
 export type Shadow = 'Sun' | 'Boat' | 'Mirror' | 'First' | 'Second';
 export type Intent = Action | 'ready' | 'close' | 'open' | 'cancel' | 'tap' | 'join';
 export type Effect =
   | Line
+  | 'end'
   | 'cloud'
   | 'fall'
   | 'caught'
@@ -39,7 +47,15 @@ export interface Driver {
   carStart: number;
   search: boolean;
 }
+export interface Ascent {
+  height: number;
+  at: number;
+  phase: 'crest' | 'climb' | 'pause' | 'hang' | 'pull' | 'drop';
+  brokenAt?: number;
+  grips: number;
+}
 export interface Shared {
+  climbers: Record<string, Ascent | undefined>;
   driver?: Driver;
   passenger?: { id: number; start?: number };
   engine: boolean;
@@ -56,6 +72,9 @@ export interface Personal {
   // Hora del servidor correspondiente al fotograma cero de la toma.
   introAt?: number;
   stopAt?: number;
+  vistaAt?: number;
+  doubtAt?: number;
+  overlookAt?: number;
   cp: number;
   fails: number;
   help: boolean;
@@ -73,7 +92,7 @@ export interface Personal {
 }
 export type Message = { shared: Shared; self: Personal; effect?: Effect };
 export function newShared(): Shared {
-  return { engine: false, route: false, stamp: false, angle: 0, restored: {}, rally: 0 };
+  return { climbers: {}, engine: false, route: false, stamp: false, angle: 0, restored: {}, rally: 0 };
 }
 export function newPlayer(slot: number): Personal {
   return {
@@ -134,6 +153,7 @@ export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   const near = (p: Vector3, r = ROAD.radius) => pos.sub(p).Magnitude <= r;
   if (s.phase === 'boarding') return ['advance'];
   if (s.phase === 'down') return ['getUp'];
+  if (s.phase === 'hang') return ['left', 'right'];
   if (s.phase === 'climb') return ['pause'];
   if (s.phase === 'pause') return ['resume'];
   if (s.phase === 'done') return ['lobby'];
@@ -158,7 +178,6 @@ export function options(pos: Vector3, s: Personal, group: Shared): Action[] {
   if (near(point(-19.5, 889, 4.5)) && !group.stamp) return group.restored.Boat ? ['stamp', 'slip'] : ['slip'];
   if (group.restored.Mirror && near(point(-16, 1161, 4))) return ['mirror'];
   if (s.cp === 7 && near(foot, 7)) return ['climb'];
-  if (s.cp === 10 && near(door, 7)) return ['knock'];
   return [];
 }
 

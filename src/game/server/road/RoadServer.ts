@@ -1,8 +1,10 @@
 // Un servidor reservado, un trazado. Las memorias personales duran la sesión del servidor.
 import { PhysicsService, Players, RunService, TeleportService, Workspace } from '@rbxts/services';
 import { Places } from 'common/shared/Places';
+import { prairie } from 'game/shared/appearances/road/Prairie';
 import { bedroom, RoadWorld } from 'game/shared/appearances/road/World';
 import { ROAD } from 'game/shared/Config';
+import { readWorld } from 'game/shared/WorldState';
 import { Remotes } from 'game/shared/Remotes';
 import {
   canJoin,
@@ -17,7 +19,27 @@ import type { Action } from 'game/shared/story/Road';
 import { Traveler } from './Traveler';
 
 const GROUP = 'Travelers';
+
+// Leer una sola vez en el servidor. Las reconexiones conservan el avance
+// personal y ninguna intención del cliente puede seleccionar el inicio.
+function studioStart() {
+  if (!RunService.IsStudio()) return;
+  switch (readWorld('StudioInicio')) {
+    case 'escalera':
+      return 7;
+    case 'rotura':
+      return 8;
+    case 'pradera':
+      return 10;
+    case 'mirador':
+      return 12;
+    default:
+      return;
+  }
+}
+
 class Session {
+  private readonly initial = studioStart();
   private readonly map = new RoadWorld();
   private readonly group = newShared();
   private readonly memories = new Map<number, Personal>();
@@ -28,6 +50,9 @@ class Session {
     if (!PhysicsService.IsCollisionGroupRegistered(GROUP)) PhysicsService.RegisterCollisionGroup(GROUP);
     PhysicsService.CollisionGroupSetCollidable(GROUP, GROUP, false);
     this.map.build().Parent = Workspace;
+    // Si se omite la subida, preparar primero el suelo que sostendrá al avatar.
+    if (this.initial !== undefined && this.initial >= 10) prairie(this.map.root);
+    else task.defer(() => prairie(this.map.root));
     Remotes.RoadIntent.onServer((p, op) => this.intent(p, op));
     TeleportService.TeleportInitFailed.Connect((p) => {
       const t = this.people.get(p);
@@ -37,6 +62,7 @@ class Session {
     Players.PlayerRemoving.Connect((p) => {
       this.people.delete(p);
       this.releaseStop(p);
+      this.clearClimb(p);
       if (this.group.driver?.id === p.UserId) {
         this.group.driver = undefined;
         this.broadcast();
@@ -50,7 +76,7 @@ class Session {
       elapsed += dt;
       if (elapsed < ROAD.tick) return;
       for (const [p, t] of this.people) {
-        t.tick(elapsed);
+        t.tick();
         if (t.state.cp >= 0 && this.rooms.has(p)) {
           this.rooms.get(p)?.Destroy();
           this.rooms.delete(p);
@@ -62,10 +88,21 @@ class Session {
 
   private join(p: Player) {
     if (this.rooms.has(p) || this.people.has(p)) return;
-    const state = this.memories.get(p.UserId) ?? newPlayer(this.memories.size());
-    this.memories.set(p.UserId, state);
+    let state = this.memories.get(p.UserId);
+    if (!state) {
+      state = newPlayer(this.memories.size());
+      if (this.initial !== undefined) state.cp = this.initial;
+      this.memories.set(p.UserId, state);
+    }
     if (state.cp < 0) this.rooms.set(p, bedroom(this.map.root, state.slot));
     task.spawn(() => this.spawn(p, state));
+  }
+
+  private clearClimb(p: Player) {
+    const key = tostring(p.UserId);
+    if (!this.group.climbers[key]) return;
+    delete this.group.climbers[key];
+    this.broadcast();
   }
 
   private spawn(p: Player, state: Personal) {
@@ -73,6 +110,7 @@ class Session {
     const ready = this.people.get(p)?.ready;
     this.people.delete(p);
     this.releaseStop(p);
+    this.clearClimb(p);
     const [ok] = pcall(() => p.LoadCharacterAsync());
     if (p.Parent !== Players) return;
     const avatar = p.Character;
@@ -182,6 +220,7 @@ class Session {
     const action = options(pos, s, this.group).find((entry) => entry === op);
     if (!action) return;
     t.closed = undefined;
+    if (action === 'left' || action === 'right') return t.grip(action);
     // Al salir se puede pedir ayuda y correr seguido. Al caer se cuentan todas las pulsaciones.
     if (action !== 'help' && action !== 'sprint' && action !== 'getUp')
       t.next = os.clock() + (action === 'lobby' ? 3 : 0.28);
@@ -229,15 +268,8 @@ class Session {
       case 'climb':
         return t.beginClimb();
       case 'pause':
-        s.phase = 'pause';
-        break;
       case 'resume':
-        s.phase = 'climb';
-        break;
-      case 'knock':
-        s.phase = 'done';
-        t.root.Anchored = true;
-        return t.send('end');
+        return t.toggleClimb();
       case 'lobby':
         if (RunService.IsStudio() || !pcall(() => TeleportService.TeleportAsync(Places.LOBBY, [t.player]))[0])
           t.send('failed');

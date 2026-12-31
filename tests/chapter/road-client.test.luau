@@ -952,15 +952,20 @@ for _,height in {308,345,450,316,2} do
 end
 -- Activar la vista 34 solo al salir de la nube. La cámara es local y
 -- no manda otra intención, ni desplaza al personaje en el servidor.
-local bend=route.road(2480).Position+r.Vector3.new(0,3,0)
+local bend=route.road(2401).Position+r.Vector3.new(0,3,0)
 root.Position=bend
 msg.self.cp=7
 update()
 render()
-local prior,standing=camera.CFrame,root.Position
+local standing=root.Position
 last=nil
 local sunlight=game.Lighting.Brightness
-press(keys.ButtonX)
+msg.self.phase="vista"
+msg.self.vistaAt=game.Workspace:GetServerTimeNow()
+update()
+render()
+assert(camera.CameraType==r.Enum.CameraType.Scriptable and camera.CFrame.Position~=framing.wall.origin)
+render(3.55)
 framed(framing.wall)
 assert(game.Lighting.Brightness==0 and game.Lighting.Ambient==game.Lighting.OutdoorAmbient)
 assert(last==nil and root.Position==standing and hat.LocalTransparencyModifier==1)
@@ -980,30 +985,187 @@ end
 camera.ViewportSize=r.Vector2.new(720,1280)
 render()
 framed(framing.wall)
-press(keys.ButtonX)
-assert(camera.FieldOfView==75 and camera.CameraType==r.Enum.CameraType.Custom and camera.CFrame==prior)
+msg.self.phase="walk"
+msg.self.vistaAt=nil
+update()
+render()
+assert(camera.FieldOfView==75 and camera.CameraType==r.Enum.CameraType.Custom)
 assert(game.Workspace.Vapor:FindFirstChild("Curtain") and hat.LocalTransparencyModifier==0)
 fog(64,1100)
 assert(sunlight>0 and game.Lighting.Brightness==sunlight)
-press(keys.E)
-framed(framing.wall)
-root.Position+=r.Vector3.new(0,0,-1)
+root.Position=route.road(2480).Position
 render()
-assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75 and root.LocalTransparencyModifier==0)
+press(keys.E)
+assert(last==nil and camera.CameraType==r.Enum.CameraType.Custom)
 inputMode="touch"
 render()
-local see
 for _,p in gui.FiveMinutes:GetChildren() do
- if p:IsA("TextButton") and p.Visible and p.Text=="Mirar la casa" then see=p end
+ if p:IsA("TextButton") and p.Visible then assert(p.Text~="Mirar la casa") end
 end
-assert(see)
-see.InputBegan:Fire({UserInputType=r.Enum.UserInputType.Touch})
-render()
-framed(framing.wall)
-render(6.25)
-assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75 and camera.CFrame==prior)
+do
+ local now=game.Workspace:GetServerTimeNow()
+ local a={height=204,at=now,phase="climb",grips=0}
+ msg.shared.climbers["42"]=a
+ msg.self.phase="climb"
+ root.Position=route.foot+r.Vector3.new(0,207,0)
+ root.Anchored=true
+ update()
+ render(.08)
+ local first=camera.CFrame
+ render(.18)
+ assert(camera.CameraType==r.Enum.CameraType.Scriptable and camera.CFrame.Y>first.Y)
+ assert(math.abs(first.RightVector.Y-camera.CFrame.RightVector.Y)>.01)
+ test.services.GuiService.ReducedMotionEnabled=true
+ render()
+ assert(math.abs(camera.CFrame.RightVector.Y)<.001)
+ test.services.GuiService.ReducedMotionEnabled=false
+ a.phase="pause"
+ msg.self.phase="pause"
+ update()
+ camera.CFrame=r.CFrame.Angles(0,math.pi,0)
+ render()
+ local stopped=camera.CFrame
+ assert(stopped.LookVector.Z<0 and camera.CameraType==r.Enum.CameraType.Scriptable)
+ render(.5)
+ assert(stopped==camera.CFrame)
+ r.implementMethod("Camera","GetRenderCFrame",function() return r.CFrame.Angles(0,math.pi,0) end)
+ test.services.VRService.VREnabled=true
+ render()
+ assert(gui.FiveMinutes.Visor.Visible and gui.FiveMinutes.Visor.BackgroundTransparency==0)
+ test.services.VRService.VREnabled=false
+ a.phase="hang"
+ a.brokenAt=game.Workspace:GetServerTimeNow()
+ a.at=a.brokenAt
+ msg.self.phase="hang"
+ update()
+ render(.4)
+ local ladder=wall.Ladder
+ assert(ladder["Peldaño.174"].Transparency==1 and ladder["Peldaño.175"].Transparency==0)
+ assert(ladder["Larguero.006"].Transparency==1 and #ladder.Astillas:GetChildren()==52)
+ assert(camera.CFrame.LookVector.Y<-.85)
+ render(.5)
+ local left
+ for _,button in gui.FiveMinutes:GetChildren() do
+  if button:IsA("TextButton") and button.Visible and button.Text=="Izquierda" then left=button end
+ end
+ assert(left and gui.FiveMinutes.Agarre.Visible and not gui.FiveMinutes.Visor.Visible)
+ left.InputBegan:Fire({UserInputType=r.Enum.UserInputType.Touch})
+ assert(last=="left")
+ inputMode="gamepad"
+ press(keys.ButtonY)
+ assert(last=="right")
+ press(keys.E)
+ assert(last=="left")
+ press(keys.R)
+ assert(last=="right")
+ render(1)
+ assert(not ladder:FindFirstChild("Astillas") and ladder["Peldaño.174"].Transparency==1)
+ msg.self.cp=8
+ root.Position=route.foot+r.Vector3.new(0,224,0)
+ update()
+ render()
+ assert(not game.Workspace:FindFirstChild("Pradera"))
+ root.Position=route.foot+r.Vector3.new(0,225,0)
+ render()
+ assert(game.Workspace.Pradera and wall.House.Puerta.Transparency==1)
+ render(.1)
+ assert(game.Workspace.Pradera.House and wall.Ladder["Peldaño.175"].Transparency==0)
+ msg.self.cp=9
+ a.phase="crest"
+ a.at=game.Workspace:GetServerTimeNow()
+ msg.self.phase="crest"
+ update()
+ render(.4)
+ assert(not gui.FiveMinutes.Agarre.Visible)
+ render(2.15)
+ assert(camera.CFrame.LookVector.Y<-.8 and camera.CFrame.LookVector.Z<0)
+ render(2.45)
+ assert(camera.CFrame.LookVector.Y>-.1 and camera.CFrame.LookVector.Z<-.98)
+ assert((camera.CFrame.Position-route.checkpoints[11]).Magnitude<5)
+ msg.shared.climbers["42"]=nil
+ msg.self.phase="walk"
+ update()
+ render()
+ assert(ladder["Peldaño.174"].Transparency==0 and camera.FieldOfView==75)
+end
+do
+ local hills=req(shared.road.Hills)
+ local map=game.Workspace.Pradera
+ msg.self.cp=10
+ update()
+ assert(map.Este and map.Oeste and #map.Barrio:GetChildren()==16)
+ local function at(x,y)
+   root.Position=hills.hill(x,y,1)
+   render(.13)
+ end
+ local head=part("Part","Head",avatar)
+ head.LocalTransparencyModifier=1
+ avatar.DescendantAdded:Fire(head)
+ root.Position=route.checkpoints[11]+r.Vector3.yAxis*3
+ msg.self.phase="doubt"
+ msg.self.doubtAt=game.Workspace:GetServerTimeNow()
+ update()
+ render(1.1)
+ assert(camera.CameraType==r.Enum.CameraType.Scriptable and camera.FieldOfView<26 and head.LocalTransparencyModifier==1)
+ render(.55)
+ assert(head.LocalTransparencyModifier==0 and hand.LocalTransparencyModifier==0 and camera.CFrame.Z>root.Position.Z+4)
+ render(3.25)
+ assert(head.LocalTransparencyModifier==1)
+ msg.self.phase="walk"
+ update()
+ render()
+ assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
+ at(0,47.49)
+ assert(map.Censura.Transparency==1)
+ at(0,47.51)
+ assert(map.Censura.Transparency==0)
+ at(0,159.21)
+ assert(map.Censura.Transparency==1)
+ at(0,84)
+ assert(map:FindFirstChild("Pisada") and map.Censura.Transparency==0)
+ fog(530,1610)
+ at(14.8,94)
+ assert(map.Censura.Transparency==1)
+ at(284,145)
+ at(285,145)
+ assert(not map:FindFirstChild("Anillos") and not map:FindFirstChild("Ciudad hundida"))
+ at(320,151)
+ assert(map:FindFirstChild("Anillos") and not map:FindFirstChild("Vigilia"))
+ msg.self.phase="overlook"
+ msg.self.overlookAt=game.Workspace:GetServerTimeNow()
+ camera.CFrame=r.CFrame.new(root.Position)
+ update()
+ render(.1)
+ assert(camera.CameraType==r.Enum.CameraType.Scriptable)
+ assert(map.Vigilia and #map.Vigilia:GetChildren()>90)
+ assert(head.LocalTransparencyModifier==0 and camera.CFrame.X>root.Position.X)
+ local palm=map.Vigilia.Palma.CFrame
+ render(7)
+ assert(camera.CFrame.LookVector.X>.51 and camera.CFrame.LookVector.Y<-.45)
+ assert(head.LocalTransparencyModifier==0 and map.Vigilia.Palma.CFrame~=palm)
+ render(1.65)
+ assert(camera.CFrame.Position.Y<hills.rim.Y-240 and head.LocalTransparencyModifier==1)
+ render(2.6)
+ assert(camera.CFrame.LookVector.Y>.73)
+ render(5.92)
+ assert(head.LocalTransparencyModifier==0 and camera.CFrame.Position.Y>hills.rim.Y+9)
+ assert(camera.CFrame.LookVector.X>.55 and camera.CFrame.LookVector.Y<-.50)
+end
+-- En la prueba del mirador solo el primer fotograma orienta la cámara hacia la ciudad.
+do
+ local hills=req(shared.road.Hills)
+ local lens=req(client.Lens).Lens.new()
+ root.Position=hills.highField+r.Vector3.new(0,3.6,0)
+ local s={phase="walk",cp=12}
+ lens:update(camera,s,root)
+ assert(camera.CFrame.LookVector:Dot((hills.rim-camera.CFrame.Position).Unit)>.999)
+ camera.CFrame=r.CFrame.new(root.Position)
+ lens:update(camera,s,root)
+ assert(camera.CFrame.LookVector.Z<-.999)
+end
 inputMode="gamepad"
 -- El fallo conserva el aviso sobre el fundido y deja de ofrecer pulsaciones.
+msg.self.overlookAt=nil
 msg.self.phase="down"
 msg.self.chaseStart=game.Workspace:GetServerTimeNow()-20
 msg.self.fellAt=game.Workspace:GetServerTimeNow()-.62

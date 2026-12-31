@@ -4,13 +4,15 @@
 
 A las siete suena la alarma. Cuando te vuelves a dormir, el asfalto está bajo tus pies y las nubes quedan debajo de la carretera. Si la carretera te devuelve a la parada, siéntate a esperar el autobús.
 
-[Compila el proyecto](#desarrollo), abre **`game.rbxlx`** en Roblox Studio y pulsa **Play**. El capítulo se construye durante la partida. También puedes elegir **Capítulo 1** en el vestíbulo de la experiencia publicada. Cada persona conserva su avatar de Roblox y juega en primera persona.
+[Compila el proyecto](#desarrollo), abre **`game.rbxlx`** en Roblox Studio y pulsa **Play**. El capítulo se construye durante la partida. También puedes elegir **Capítulo 1** en el vestíbulo de la experiencia publicada. Cada persona conserva su avatar de Roblox. El recorrido se juega en primera persona y la cámara se separa del personaje en la pradera y el mirador.
+
+**Para probar el final en Studio**, abre el `game.rbxlx` actualizado, detén Play y pega [probar-final.luau](tools/probar-final.luau) en la barra de comandos. Ejecútalo y pulsa **Play**. El valor inicial `"pradera"` te deja arriba de la escalera. También puedes elegir `"mirador"` para la última cuesta, `"escalera"` para la subida completa o `"rotura"` para el primer descanso, donde debes pulsar **Continuar**. Vuelve a ejecutar el script con `local inicio = nil` para empezar en el dormitorio. El servidor ignora este ajuste fuera de Studio.
 
 La mirada acompaña las pisadas al caminar y al correr. Para mantener la cámara estable puedes activar **Reducir movimiento** en Roblox. En realidad virtual se omite el balanceo. El color y la luz cambian a lo largo del camino, desde el dormitorio cálido hasta la niebla fría de la persecución.
 
 El dormitorio, el sedán y la calzada usan las mallas importadas de Blender. [ChapterFBX.rbxmx](assets/ChapterFBX.rbxmx) conserva las referencias a las mallas y texturas de Roblox. Lunarc las incluye en `ServerStorage.ChapterFBX` al compilar el juego. Mantén este archivo junto con [el montaje de las escenas](src/game/shared/appearances/road/Imported.ts) al sincronizar Studio.
 
-Los materiales de primer plano se exportan desde Blender con Lunarc. Acércate a la mesa tres, a la escalera de fresno o a la puerta rosa para ver las vetas y los cantos. La neblina se abre al salir de la nube para que puedas distinguir la casa desde la curva.
+Los materiales de primer plano se exportan desde Blender con Lunarc. Acércate a la mesa tres, al sedán o a la escalera de fresno para ver las vetas y los cantos. La neblina se abre al salir de la nube para que puedas distinguir la casa desde la curva.
 
 Para ver estos materiales, el relieve de Blender, la textura del prado vertical, las nubes y los reflejos en la experiencia publicada, habilita **Allow Mesh & Image APIs** en la sección **Security** de la configuración de la experiencia. Los mapas de detalle viajan en `game.rbxlx`. Las mallas FBX se cargan mediante sus identificadores de Roblox. Sin ese permiso o con memoria escasa, las piezas de Roblox mantienen el recorrido jugable. [Cómo comprobar el detalle en Studio](docs/cinco-minutos-progreso.md).
 
@@ -24,15 +26,15 @@ Para ver estos materiales, el relieve de Blender, la textura del prado vertical,
 | Levantarse durante la persecución | Pulsar E varias veces | Pulsar X varias veces | Tocar varias veces «¡Levántate!» |
 | Reunirse con el grupo | G | Cruceta arriba | Reunirme |
 
-Cierra los ojos durante 1,2 segundos junto a una sombra. Puedes soltar antes para cancelar. Los cambios del camino se comparten durante la sesión. La alarma, la persecución, el ascenso y la puerta final son personales.
+Cierra los ojos durante 1,2 segundos junto a una sombra. Puedes soltar antes para cancelar. Los cambios del camino se comparten durante la sesión. La alarma, la persecución, el ascenso y el final del mirador son personales.
 
 En la parada, espera sentado hasta que aparezca **Cerrar los ojos**. Pulsa F, LT o el botón táctil una vez. Cuando aparezca **Avanzar**, usa W, el stick izquierdo hacia delante o la acción principal. Los ojos se abren solos al recibir el golpe. Recuperas el control cuando vuelves a estar de pie.
 
 Durante la carrera, fíjate en el carril que deja libre cada obstáculo. Cuando falte el asfalto, cierra los ojos sin dejar de correr. Si tropiezas, pulsa cinco veces para levantarte y sigue corriendo durante el impulso. Después de dos fallos, puedes elegir **Más distancia** durante el aviso inicial y levantarte con tres pulsaciones.
 
-Tras la persecución, detente en la curva y elige **Mirar la casa** para ver el prado desde la cámara 34 de Blender. Camina para volver a la vista en primera persona.
+Al salir de la persecución, la cámara sigue la carretera hasta la casa rosa y vuelve a primera persona. Durante el ascenso la mirada sigue la escalera, incluso al parar. Si se rompe la madera, alterna **E y R**, **X e Y** en mando o los botones **Izquierda y Derecha** en pantalla. Empieza por la izquierda. Si caes, pulsa **Continuar** desde el primer descanso. Al coronar el muro, el personaje toma aire, se fija en el porche y compara las dos vallas antes de seguir.
 
-Los ocho escenarios se basan en [Cinco minutos más](mapas/capitulo-1/01-cinco-minutos-mas/). La historia de este capítulo termina al tocar la puerta de la casa rosa. **El otro lado** queda reservado.
+A media escalera, [Cinco minutos más](mapas/capitulo-1/01-cinco-minutos-mas/) da paso a [El otro lado](mapas/capitulo-1/02-el-otro-lado/). Desde arriba se ve cuánto falta para llegar a la casa. Busca las primeras pisadas en el fondo de la vaguada. Al cruzar la valla rota, sigue el rastro hasta la última loma. En el mirador se ve a Vigilia abrirse camino entre miles de casas. El plano final muestra la ropa y los accesorios del avatar que llegó al borde.
 
 - [Montaje y decisiones de diseño](docs/cinco-minutos-decisiones.md)
 - [Recorrido de prueba en Studio y estado de la validación](docs/cinco-minutos-progreso.md)

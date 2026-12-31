@@ -1,5 +1,6 @@
 // Solo se dibuja el pasto cercano. Una misma mata acompaña al jugador por el arcén,
 // y reaparece junto al sendero de piedra caliza.
+import { hill, survey } from 'game/shared/road/Hills';
 import { foot, point, road } from 'game/shared/road/Route';
 import { block, model } from './Parts';
 
@@ -57,7 +58,27 @@ export class Meadow {
     this.patches.clear();
     this.source = undefined;
   }
-  update(parent: Instance, source: MeshPart | undefined, d: number, p: Vector3) {
+  private hills(parent: Instance, p: Vector3) {
+    const location = survey(p);
+    if (math.abs(p.Y - hill(location.x, location.y).Y) > 25) return;
+    const reach = this.source ? 5 : 3;
+    const column = math.floor(location.x / 3);
+    const row = math.floor(location.y / 3);
+    for (let i = column - reach; i <= column + reach; i++) {
+      for (let j = row - reach; j <= row + reach; j++) {
+        const x = 3 * i + math.sin(j * 5.2 + i);
+        const y = 3 * j + math.cos(i * 3.1 + j);
+        if (x > 321.38 || y < 1 || (math.abs(x) < 1.35 && y < 78)) continue;
+        if (math.noise(i * 0.45, j * 0.6, 8.3) < -0.17) continue;
+        const pos = hill(x, y, -0.045);
+        const right = hill(x + 0.5, y, -0.045).sub(pos).Unit;
+        const normal = right.Cross(hill(x, y + 0.5, -0.045).sub(pos)).Unit;
+        this.place(parent, 'P' + i + '_' + j, CFrame.fromMatrix(pos, right, normal));
+      }
+    }
+  }
+
+  update(parent: Instance, source: MeshPart | undefined, d: number, p: Vector3, beyond = false) {
     if (source !== this.source) {
       this.clear();
       this.source = source;
@@ -83,7 +104,8 @@ export class Meadow {
         }
       }
     }
-    if (p.Y > 410) {
+    if (beyond) this.hills(parent, p);
+    else if (p.Y > 410) {
       for (let i = 0; i < 4; i++) {
         for (const side of [-1, 1]) {
           for (let k = 0; k < (source ? 5 : 2); k++) {

@@ -1,5 +1,7 @@
 import { AvatarJoints } from './AvatarJoints';
 // Las manos de Blender marcan blancos para las articulaciones del avatar de Roblox.
+import type { ClimbTake } from './Climb';
+import type { Gesture } from './LastLook';
 import type { Driver } from 'game/shared/road/Journey';
 import { point } from 'game/shared/road/Route';
 import { motion } from './baked/Driver';
@@ -157,7 +159,7 @@ export class DriverPose extends AvatarJoints {
 
   // Si el brazo es corto, desplaza el peso hacia el blanco en vez de
   // estirar los huesos. Acota el ajuste para conservar el apoyo en el asiento.
-  private shift(chest: CFrame, take: Take) {
+  private shift(chest: CFrame, take: Pick<Take, 'left' | 'right' | 'leftWeight' | 'rightWeight'>) {
     const side = take.right ? 'Right' : 'Left';
     const target = take.right ?? take.left;
     const shoulder = this.bones.get(side + 'Shoulder');
@@ -173,6 +175,80 @@ export class DriverPose extends AvatarJoints {
     return delta.Unit.mul(
       math.min(0.42, delta.Magnitude - arm) * (take.right ? take.rightWeight : take.leftWeight),
     );
+  }
+
+  // El mismo solucionador del volante adapta las palmas a la longitud de
+  // cada avatar. El apoyo en el fresno se fija en coordenadas del mundo.
+  climb(take: ClimbTake) {
+    const root = this.avatar.FindFirstChild('HumanoidRootPart');
+    const body = this.avatar.FindFirstChildOfClass('Humanoid');
+    const base = this.bones.get('Root') ?? this.bones.get('RootJoint');
+    if (!root?.IsA('BasePart') || !body || body.Health <= 0 || !base) return;
+    const classic = body.RigType === Enum.HumanoidRigType.R6;
+    const hips = new CFrame(take.origin.add(new Vector3(0, take.bob, 0))).mul(
+      CFrame.Angles(classic ? take.lean : 0, take.turn * 0.35, take.bank),
+    );
+    const lower = hips.mul(base.C0).mul(base.C1.Inverse());
+    const spine = this.rotate(lower, 'Waist', CFrame.Angles(take.lean, take.turn * 0.65, 0));
+    // Cargar el hombro que más lo necesita con avatares de brazos cortos.
+    const left = this.shift(spine, { left: take.left.palm, right: undefined, leftWeight: 1, rightWeight: 0 });
+    const right = this.shift(spine, {
+      right: take.right.palm,
+      left: undefined,
+      leftWeight: 0,
+      rightWeight: 1,
+    });
+    const shift = take.falling ? Vector3.zero : left.add(right).mul(0.5);
+    const chest = spine.add(shift);
+    base.Transform = root.CFrame.mul(base.C0).ToObjectSpace(hips.add(shift).mul(base.C0));
+    this.rotate(chest, 'Neck', CFrame.Angles((classic ? -0.55 : 0.55) * take.pitch, 0, 0));
+    for (const side of ['Left', 'Right']) {
+      const sign = side === 'Left' ? -1 : 1;
+      const limb = sign < 0 ? take.left : take.right;
+      if (classic) {
+        this.rotate(lower, side + ' Hip', CFrame.Angles(0, 0, sign * (limb.hip + limb.knee * 0.5)));
+      } else {
+        this.rotate(lower, side + 'Hip', CFrame.Angles(limb.hip, 0, sign * 0.08));
+        this.rotate(lower, side + 'Knee', CFrame.Angles(limb.knee, 0, 0));
+        this.rotate(lower, side + 'Ankle', CFrame.Angles(-0.75 * (limb.hip + limb.knee), 0, 0));
+      }
+      if (take.falling) {
+        if (classic) this.rotate(chest, side + ' Shoulder', CFrame.Angles(0, 0, sign * limb.arm));
+        else {
+          this.rotate(chest, side + 'Shoulder', CFrame.Angles(limb.arm, 0, sign * 0.55));
+          this.rotate(chest, side + 'Elbow', CFrame.Angles(limb.elbow, 0, 0));
+          this.rotate(chest, side + 'Wrist', CFrame.identity);
+        }
+      } else this.reach(chest, side, limb.palm, 0, 1);
+    }
+  }
+
+  // El eje del Motor6D cambia entre R6 y R15. Expresar la intención en
+  // el espacio del padre mantiene el giro del cuello y la palma hacia arriba.
+  react(g: Gesture) {
+    const joint = (name: string, rot: CFrame) => {
+      const bone = this.bones.get(name);
+      if (!bone?.Parent) return;
+      const axes = bone.C0.Rotation;
+      bone.Transform = axes.Inverse().mul(rot).mul(axes);
+    };
+    const classic = !this.bones.has('Waist');
+    const back = CFrame.Angles(g.bend, 0.33 * g.turn, 0.34 * g.tilt);
+    joint(classic ? 'RootJoint' : 'Waist', back);
+    joint('Neck', CFrame.Angles(g.nod, 0.67 * g.turn, g.tilt));
+    for (const side of ['Right', 'Left']) {
+      const sign = side === 'Right' ? 1 : -1;
+      const ask = sign === 1 ? g.lift : 0;
+      const raise = (classic ? 1.22 : 0.53) * ask + 0.24 * g.flinch - g.bend * 0.62;
+      const open = sign * (g.spread + 0.31 * ask + 0.06);
+      joint(side + (classic ? ' Shoulder' : 'Shoulder'), CFrame.Angles(raise, 0.28 * ask, open));
+      if (classic) {
+        joint(side + ' Hip', back.Inverse());
+      } else {
+        joint(side + 'Elbow', CFrame.Angles(0.09 + 1.06 * ask + 0.25 * g.flinch, 0, 0));
+        joint(side + 'Wrist', CFrame.Angles(0.28 * ask, -0.86 * ask, 0.13 * ask));
+      }
+    }
   }
 
   apply(driver: Driver, take: Take) {

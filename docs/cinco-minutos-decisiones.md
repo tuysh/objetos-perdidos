@@ -2,9 +2,9 @@
 
 ## Qué se juega
 
-El destino `dream` abre el sueño del padre en 1999. El recorrido empieza en la cama, atraviesa siete tramos exteriores y termina al tocar la puerta de la casa rosa. **El otro lado** queda reservado por decisión del autor. Los archivos originales de Blender siguen intactos.
+El destino `dream` abre el sueño del padre en 1999. El recorrido empieza en la cama y reúne dos mapas en la misma partida. Al subir por el muro, *Cinco minutos más* da paso a *El otro lado*. El nuevo final es el mirador de la ciudad hundida. Los archivos originales de Blender siguen intactos.
 
-La cámara es personal y en primera persona. El vestíbulo y el juego cargan la apariencia de Roblox de cada usuario. Las rutinas para colorear miniaturas de Vigilia siguen aisladas del arranque. Se conservan las opciones de supervivencia y los tamaños de grupo del vestíbulo. El recorrido de cooperación se ha comprobado con cuatro jugadores simulados.
+La cámara es personal y sigue la mirada del jugador durante la marcha. Al coronar el muro y en el mirador se aleja para mostrar el avatar. El vestíbulo y el juego cargan la apariencia de Roblox de cada usuario. Las rutinas para colorear miniaturas de Vigilia siguen aisladas del arranque. Se conservan las opciones de supervivencia y los tamaños de grupo del vestíbulo. El recorrido de cooperación se ha comprobado con cuatro jugadores simulados.
 
 ## Primera persona y fotografía
 
@@ -20,7 +20,7 @@ La cámara es personal y en primera persona. El vestíbulo y el juego cargan la 
 
 El gesto se puede hacer durante todo el recorrido jugable, incluso al correr y al subir. En la parada, el aviso de embarque y el impacto controlan los párpados. En el inicio manda la toma de Blender. Durante los acertijos se conserva el requisito de 1,2 segundos antes de soltar y la alternativa **Un toque**. El servidor sigue comprobando el tiempo y la posición. Perder el foco cancela un parpadeo voluntario. Durante el embarque y el atropello mantiene los ojos cerrados.
 
-[Film](../src/game/client/road/Film.ts) comparte los efectos de imagen entre los ocho escenarios y cambia sus valores al cruzar de tramo. La mañana gana calidez en el descanso y se enfría en el puente y la carrera. El filtro respeta el primer plano, conserva el contraste de la sombra del prado y deja la casa rosa enfocada desde la curva. La viñeta queda debajo de los controles táctiles y los subtítulos. El grano es una muestra monocroma de 160 × 160 generada una vez por cliente. Si Roblox deniega las imágenes editables, este efecto se omite.
+[Film](../src/game/client/road/Film.ts) comparte los efectos de imagen entre los nueve escenarios y cambia sus valores al cruzar de tramo. La mañana gana calidez en el descanso y se enfría en el puente y la carrera. El filtro respeta el primer plano, conserva el contraste de la sombra del prado y deja la casa rosa enfocada desde la curva. La viñeta queda debajo de los controles táctiles y los subtítulos. El grano es una muestra monocroma de 160 × 160 generada una vez por cliente. Si Roblox deniega las imágenes editables, este efecto se omite.
 
 [Sunlight](../src/game/shared/appearances/road/Sunlight.ts) sitúa la luz sobre el escenario. Se conserva la quietud de una foto de 1999 en tres momentos del recorrido.
 
@@ -28,7 +28,7 @@ El gesto se puede hacer durante todo el recorrido jugable, incluso al correr y a
 | --- | --- | --- |
 | Antes de volver a dormir | El reloj y la luz cálida de la lámpara | Las cortinas permanecen cerradas durante la toma. |
 | Despertar en la calzada | La silueta roja y la doble línea amarilla | El asfalto recibe luz rasante y el vapor se reparte entre los dos arcenes. |
-| Último peldaño | La casa rosa contra el cielo | La luz se interrumpe en el césped, con sombra delante del porche y bruma detrás de la casa. |
+| Último peldaño | La casa rosa contra el cielo | Las dos vallas blancas bajan la vaguada y vuelven a subir hasta la casa. |
 
 Solo se mantiene el grupo local del tramo correspondiente. Los efectos se retiran al salir y quedan fuera de colisiones y consultas. La cantidad de grano, el brillo y la extensión de las sombras quedan **a confirmar en móvil**.
 
@@ -46,7 +46,7 @@ Cuando la posición del avatar llega con menos frecuencia que el dibujo en panta
 
 [Mist](../src/game/client/road/Mist.ts) calcula el alcance desde la posición en la ruta y la altura, también al retroceder. La pared lejana puede recortar el cielo aunque quede detrás de la niebla. El cliente oculta el jardín hasta el centro del primer banco y deja visibles la calzada y los vanos. La precarga del relieve y las colisiones son independientes. La toma 34 deja libre la línea de visión hasta el porche.
 
-**A confirmar en Studio.** Las distancias inicial y final en studs son 40 y 185 en el cuarto, 138 y 505 en la carretera, 34 y 310 en el puente y 54 y 360 al empezar la carrera. El fondo se acerca a 205 antes de la primera nube. Durante la salida se abre a 64 y 1100. En la cima pasa a 65 y 275 para fundir el límite del prado con las nubes sin perder el contorno del porche. La vista del prado conserva 620 y 745. Los dos bancos más cerrados llegan a 0 y 24. Son ajustes visuales, incluidos los intervalos de transición de `Mist.ts`.
+**A confirmar en Studio.** Las distancias inicial y final en studs son 40 y 185 en el cuarto, 138 y 505 en la carretera, 34 y 310 en el puente y 54 y 360 al empezar la carrera. El fondo se acerca a 205 antes de la primera nube. Durante la salida se abre a 64 y 1100. En El otro lado la bruma se abre a 530 y 1610 al coronar el muro. En la última cuesta el límite se acerca a 1080 para perder las últimas casas en la distancia. La vista del prado conserva 620 y 745. Los dos bancos más cerrados llegan a 0 y 24. Son ajustes visuales, incluidos los intervalos de transición de `Mist.ts`.
 
 ### Carrera y censura
 
@@ -64,7 +64,7 @@ Al oír el aviso, la mirada gira sobre el hombro derecho, vacila y alcanza a ver
 
 [CloudField](../src/game/shared/appearances/road/CloudField.ts) usa las 180 posiciones de las colecciones 09e, 09f, 09g, 09h y 09j del mapa. [El exportador](../tools/bake-clouds.py) ilumina doce siluetas a partir de los VDB. Los bancos cercanos y el desvío comparten una sola imagen de 1024 × 1024. Si no se puede crear, el vapor conserva sus posiciones y su movimiento con la textura de humo de Roblox. El fondo tiene su propia alternativa en Terrain.
 
-Las superficies inferiores se inclinan desde el arcén. Las crestas a los lados de la curva y el espejo se separan en profundidad. Las hebras que rozan la calzada se desvanecen al acercarse a los ojos. Hay siete pasos de vapor alto y cinco nubes móviles frente al prado que dejan libre la escalera. El cliente retira los objetos distantes y reutiliza los mismos al volver. **A confirmar en móvil** quedan la amplitud del viento, la densidad y el coste de las transparencias.
+Las superficies inferiores se inclinan desde el arcén. Las crestas a los lados de la curva y el espejo se separan en profundidad. Las hebras que rozan la calzada se desvanecen al acercarse a los ojos. Hay siete pasos de vapor alto. Frente al prado, doce crestas y hebras forman dos bancos separados en profundidad y dejan libre la escalera. La proyección fija conserva el mar inferior. El viento cambia la posición, la inclinación y la densidad de las nubes y mueve las sombras sobre la hierba. El cliente retira los objetos distantes y reutiliza los mismos al volver. **A confirmar en móvil** quedan la amplitud del viento, la densidad y el coste de las transparencias.
 
 Los arcenes conservan el relieve FBX y reciben el material Grass en las copias de juego para quitar el brillo y la sombra horneada. Las matas varían con su posición en el mapa. La calzada, la rampa, el estacionamiento, el paso de la pluma y los dos vanos usan Asphalt en los apoyos que ya recorre el avatar. El tono común es RGB (30, 27, 34). Las copias del FBX conservan las franjas y el relieve. Se omiten los cuatro paños de asfalto importado que superponían un acabado distinto. La biblioteca original queda intacta.
 
@@ -144,7 +144,23 @@ Si la textura no cabe, se mantienen los colores por vértice con el material Gra
 
 El cielo sale de seis tomas de 90° en el fotograma 5, cada una de 640 × 640. El sol y las nubes lejanas de las colecciones 09a a 09d forman parte del fondo. Los volúmenes próximos se excluyen de estas caras para evitar duplicarlos. El vapor cercano se desplaza y la niebla reacciona al ascenso. La [proyección de la cornisa](../tools/bake-horizon.py) usa la óptica del portal de la cámara 34. El cielo, el porche y los bancos de vapor están a distinta profundidad. Un segundo plano prolonga el vapor fuera de la vista vertical para pantallas anchas. Cerca de la escalera se desvanece el cielo proyectado. La casa completa está a 80 studs del borde. Con las imágenes deshabilitadas se usa una cámara secundaria sobre una copia de la casa, sin añadir colisiones al mundo. Las tres vistas del espejo son imágenes de 320 × 320 preparadas en el accidente. La última muestra la línea amarilla del paso de servicio. El paso existe incluso antes de recuperar el espejo.
 
-En la curva, después de cruzar la niebla, **Mirar la casa** recupera la cámara 34 durante seis segundos. La óptica original tiene un desplazamiento vertical que Roblox no admite directamente. El exportador calcula una inclinación y un ángulo vertical de 95,28° para conservar las alturas de la cornisa y del pie de la escalera en pantalla. Los demás puntos del encuadre pueden variar. Caminar o repetir la acción devuelve la cámara al jugador. El servidor y los compañeros siguen jugando durante la toma.
+Al pasar de la huida al prado, la raíz se detiene durante 4,2 segundos. La cámara se eleva desde el asfalto y termina en la toma 34, con apertura vertical de 95,28°. Al volver al avatar la niebla se queda atrás. En movimiento reducido se muestra directamente el encuadre final y en realidad virtual se mantiene la primera persona.
+
+### El último esfuerzo
+
+[Ascenso.blend](../mapas/capitulo-1/01-cinco-minutos-mas/Ascenso.blend) conserva las guías de la mirada, el cuerpo y las dos manos a 36 fps. El maniquí de Blender sirve para revisar el movimiento. En la partida, [Climb](../src/game/client/road/Climb.ts) y [DriverPose](../src/game/client/road/DriverPose.ts) aplican las poses al avatar R6 o R15 que ya lleva cada jugador. La cámara mira al frente incluso durante la pausa. En realidad virtual se oscurece la vista al intentar mirar atrás. Los ajustes de movimiento reducido conservan la animación del cuerpo con la cámara estable.
+
+| Fotogramas | Qué se ve | Qué dirige el movimiento |
+| --- | --- | --- |
+| 1 a 25 | Dos apoyos separados por 1,2 studs | La altura recorrida. La pausa congela el ciclo. |
+| 26 a 55 | El avatar mira abajo y pierde pie | Ceden los largueros y los 25 peldaños entre 180 y 210 studs. El corte afecta solo a quien lo vive. |
+| 56 a 152 | El avatar se aferra, tiembla y levanta el cuerpo | Cada pulsación alternada válida adelanta la pose. La barra marca el tiempo que queda. |
+| 153 a 201 | Vuelve a apoyar un pie | El servidor reanuda el ascenso y conserva el segundo descanso. |
+| 202 a 382 | Apoya las manos en el borde, pasa la rodilla, respira y levanta la vista | La raíz sigue la pista de Blender hasta la explanada. El jugador recupera la cámara y la marcha al terminar. |
+
+**A confirmar con jugadores.** Se prueban 3,6 studs por segundo para alcanzar un peldaño en cada tercio de segundo. Tras 0,8 segundos de rotura se piden ocho pulsaciones en seis segundos. El servidor comprueba el lado y un intervalo mínimo de 0,12 segundos. Si se agota el tiempo, la caída dura 0,65 segundos y el intento se retoma desde el primer descanso. El impulso tras salvarse dura 1,35 segundos y la salida cansada dura cinco. Los tiempos están en `ROAD`.
+
+Para regenerar las pistas, ejecutar `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-ascent.py`. Añadir `-- --check` para comparar la fuente con las dos exportaciones sin escribir archivos.
 
 Para la experiencia publicada hay que habilitar **Allow Mesh & Image APIs** en **Security** y cumplir los requisitos de Roblox para esa opción. Si se deniega el acceso a las mallas, se conserva la versión de piezas nativas. Si una asignación falla por memoria se descarta el grupo incompleto. El cielo solo sustituye al fondo base tras completar las seis caras. El espejo conserva las formas y el indicador incluso sin imágenes editables.
 
@@ -256,3 +272,55 @@ Cada persona tiene su propio intento. El servidor valida los desvíos, la repara
 **A confirmar en Studio.** Los ajustes iniciales están en [ROAD](../src/game/shared/Config.ts). El ciclo solar tarda 5 segundos y se alarga a 15 con movimiento reducido o realidad virtual. El auto cruza en 2010 y la barrera en 2170. La ventana para cerrar los ojos va de 2025 a 2090 y el asfalto reaparece hasta 2120. El tropiezo se produce en 2220. Se necesitan cinco pulsaciones. «Más distancia» conserva los 45 studs adicionales y reduce la cuenta a tres. Se aceptan pulsaciones agrupadas por la red. El tiempo mínimo desde la caída es de 0,30 s o de 0,15 s con ayuda.
 
 La criatura arranca a 27 studs por segundo. Del segundo 6 al 10 acelera a 28 y luego vuelve a 27. Durante la caída sigue avanzando a 10. Al levantarse el jugador, la criatura deja al menos 48 studs de margen y se detiene 0,85 s. Después avanza a 20 durante 3 segundos y termina a 31. A menos de 23 studs se muestra y se oye incluso durante la pausa. La sombra cambia de largo y ancho, pero solo la posición de la criatura determina la captura. Estos valores requieren pruebas de percepción y latencia en dispositivos reales.
+
+## Del muro al mirador
+
+| Momento | Lo que se ve | Lo que sigue oculto |
+| --- | --- | --- |
+| Antes | La casa encuadrada sobre el muro. La madera se parte y el avatar recupera el agarre. | La pradera tras la cornisa. |
+| Cambio de mapa | A media escalera cambia el paisaje detrás del muro. Al recuperar el aliento, dos cercas blancas bajan y suben hasta la casa. | La ciudad. Las primeras suelas se descubren al acercarse a la abertura derecha. |
+| Después | El rastro atraviesa las lomas y termina en la vista de los anillos y el pozo. | El fondo sigue perdiéndose en la bruma. |
+
+**A confirmar**. Interpretamos «a mitad de camino» como media escalera. Los dos mapas comparten los peldaños y el servidor de la partida. El cambio se hace por jugador. El otro lado sustituye el final de la puerta solo en el destino dream.
+
+[El exportador](../tools/export-hills.py) lee el suelo, las 521 marcas, las posiciones del barrio y las 12 770 viviendas de la fuente editable. Para reproducirlo con Blender 4.3 y zstd, ejecuta desde la raíz del proyecto el siguiente comando. Quita `-- --check` para regenerar los datos.
+
+```bash
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-hills.py -- --check
+```
+
+- **Empalme.** La escalera mide 450 studs. A 225, después de recuperar el agarre, [Scene](../src/game/client/road/Scene.ts) activa [OtherSide](../src/game/client/road/OtherSide.ts). La fachada de la toma 34 queda fuera de la física. La escalera, la cámara y el avatar continúan en las mismas coordenadas. La entrada al campo queda en la salida de la animación de cansancio.
+- **Escala.** [Hills](../src/game/shared/road/Hills.ts) sitúa el borde del muro a 450 studs y mantiene 0,28 m por stud. [Prairie](../src/game/shared/appearances/road/Prairie.ts) genera dos triángulos por celda de la cuadrícula reducida. Cada pisada se apoya en esa misma diagonal. Los nueve paneles de detalle usan la textura del muro y las normales de las colinas. Las colisiones son independientes de los permisos gráficos.
+- **Desvío.** La casa rosa queda en Y = 254 m. La presencia se ve en los intervalos de la escena de Blender. La abertura derecha va de Y = 82,63 a 84,82 m. Hay puntos de retorno a la salida y en la última cuesta. La caída se mide respecto del terreno local, también en la parte más baja del camino.
+- **Mirador.** El servidor valida el paso por el hueco y la proximidad al último punto. [Lens](../src/game/client/road/Lens.ts) acompaña la mirada antes de los créditos. El movimiento reducido mantiene fijo cada encuadre y la realidad virtual conserva el control del visor. Siguen disponibles los controles de regreso al vestíbulo.
+- **Presupuesto gráfico.** La ciudad se observa desde la cornisa. Se reduce a medio stud por metro alrededor de ese punto de vista para conservar el encuadre y la profundidad. Las nueve mallas de la ciudad contienen 157 764 triángulos y se preparan desde X = 120 m. Aparecen después de X = 308 m. Si falla la creación de mallas se usan veinte anillos de piezas nativas.
+- **A confirmar en Studio.** Ajustar con jugadores el radio de 3 m, los 18 segundos del montaje, las tolerancias de detección del hueco y del último descanso, la niebla, el tiempo de carga y el coste en móvil de la versión sin permisos. Son valores técnicos de la adaptación.
+
+
+## Vigilia entre las casas
+
+El montaje usa dos tiempos independientes por jugador. El servidor inicia la reacción al salir de la escalera y la segunda toma al alcanzar la cornisa tras pasar por la abertura. Al reaparecer en la pradera se puede seguir caminando. La valla, la presencia censurada y la ruta de las pisadas conservan sus posiciones.
+
+| Instante | Intención y encuadre |
+|---|---|
+| Al coronar, 5,4 s | El porche parece estar al alcance. La cámara muestra la distancia entre las cercas. El personaje inclina la cabeza, mira a derecha e izquierda y levanta la palma antes de continuar. |
+| Mirador, 0 a 3,2 s | Contraplano del avatar al asomarse. El cuello y los hombros retroceden. |
+| 3,2 a 8,1 s | Se reconocen el borde, las calles y la silueta de la criatura. La mirada acompaña su paso. |
+| 8,1 a 10,63 s | A la altura de las casas, puertas y ventanas permiten comparar el tamaño de la mano con la fachada. |
+| 10,63 a 13,35 s | Desde debajo del vientre se ven las fauces. |
+| 13,35 a 18 s | La cámara vuelve al borde y reúne al avatar con el pozo y la criatura antes del fundido. |
+
+[LastLook](../src/game/client/road/LastLook.ts) define los cortes y los gestos. [DriverPose](../src/game/client/road/DriverPose.ts) aplica los giros en los ejes de cada articulación del personaje real. La cabeza, la cara y el pelo recuperan visibilidad en los planos exteriores. En visor se conserva la mirada libre. Los pasos y la mandíbula reutilizan efectos del banco de la criatura.
+
+[Fuente editable de Vigilia](../mapas/capitulo-1/02-el-otro-lado/Vigilia.blend). El modelo aportado incluye 9 944 vértices, 19 584 triángulos, 42 huesos, la marcha de 12 segundos y la textura. Al proyectar la ciudad a medio stud por metro se eligieron 1,48 studs por metro de criatura para que el cuerpo sobresalga sobre los tejados. El desplazamiento compensa 30 metros por vuelta hacia el eje −X original. La animación se interpola entre muestras a 10 Hz y solo se dibuja para la persona que ha llegado.
+
+Los espacios para las ocho palmas se midieron con la malla deformada, incluyendo los dedos, cada tres fotogramas. De las 12 770 casas de la fuente se conservan 12 556 en la proyección del juego. Si se cambia la escala, el tiempo o la dirección de marcha hay que volver a medir esos espacios en `tools/export-hills.py`. El relieve transitable y el archivo de la ciudad original permanecen intactos.
+
+Para comparar la exportación con las fuentes, desde la raíz del proyecto con Blender 4.3 y zstd disponibles, ejecutar lo siguiente. Quitar `-- --check` para regenerar las páginas.
+
+```bash
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-vigilia.py -- --check
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-hills.py -- --check
+```
+
+El juego lleva los pesos, la malla, el atlas y el ciclo en sus módulos. Con permisos de mallas e imágenes se usa el cuerpo original mediante EditableMesh y Bone. Si falta una API, hay poca memoria o la malla sigue preparándose al comenzar el plano, la figura de piezas nativas sigue los mismos huesos. Ninguna de las dos versiones tiene colisiones, causa daño o inicia una persecución.

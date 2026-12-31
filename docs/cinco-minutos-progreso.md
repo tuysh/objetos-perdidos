@@ -103,19 +103,53 @@ Con **Allow Mesh & Image APIs** habilitado, comprobar las vetas de la mesa tres 
 
 ## Comparación del prado en Studio
 
-Tras cruzar la nube, detenerse en la primera curva y elegir **Mirar la casa** con E, X o el botón táctil. Comparar con [la toma 34](../mapas/capitulo-1/01-cinco-minutos-mas/Vistas/34.png). Buscar la sombra diagonal en el prado, el banco de vapor bajo la carretera y la puerta sobre la escalera. Probar en vertical y horizontal. Caminar para salir, repetir la acción o esperar seis segundos. El personaje debe conservar su posición hasta que se mueva.
+Después de la huida, comparar el encuadre automático con [la toma 34](../mapas/capitulo-1/01-cinco-minutos-mas/Vistas/34.png) en vertical y horizontal. Comprobar la sombra diagonal, el vapor bajo la carretera y la puerta sobre la escalera. El jugador permanece quieto durante la toma. Al recuperar la marcha, observar cómo se separan las crestas al avanzar y comprobar que la niebla queda atrás.
 
 Después de la persecución, buscar en el cliente `Workspace.CincoMinutos.Wall.Bank`. Con suficiente memoria, contiene cuatro piezas `Blender` y la capa base `Loam` tiene `LocalTransparencyModifier` en 1. Al pie, mirar entre los peldaños. En `Wall.Blades` se ven las franjas de hojas próximas. Moverse de lado para comprobar el relieve y la continuidad de la textura. Al llegar a la casa se liberan las franjas.
 
-En la prueba con los permisos desactivados, comprobar `Loam.CloudShade`, las matas `Sprigs` y la casa en `Workspace.Cornice` mientras se camina hacia la pared. La puerta de la copia distante carece de interacción. Probar la puerta física al llegar a la explanada. Las capturas técnicas en Cycles no sustituyen a esta comprobación en Studio.
+En la prueba con los permisos desactivados, comprobar `Loam.CloudShade`, las matas `Sprigs` y la casa en `Workspace.Cornice` mientras se camina hacia la pared. La puerta de la copia distante carece de interacción. Al coronar, comprobar que la fachada de la toma 34 ha cedido el paso a las vallas. Las capturas técnicas en Cycles no sustituyen a esta comprobación en Studio.
+
+## Ascenso a la casa rosa
+
+- [x] Separar las nubes y presentar la casa al cruzar el banco de niebla.
+  - `Lens`, `Mist` y `Traveler` coordinan la toma automática. `CloudField`, `Mirage` y `Cornice` separan el mar inferior de las crestas y de las sombras en movimiento.
+  - En Lune se revisaron el eje libre, la separación en profundidad, los encuadres vertical y horizontal y el funcionamiento con y sin imágenes editables.
+- [x] Animar la escalera con el avatar de cada jugador.
+  - Se reabrió `Ascenso.blend` en Blender 4.3.2, se compararon los 382 fotogramas con la exportación y se revisaron vistas de Cycles de los apoyos, la rotura, la recuperación y la llegada al prado. El salto de 201 a 202 comprime el tramo repetido para previsualizarlo.
+  - `road.test.luau` recorre el fallo, la pausa, el reintento, la salida y el mirador. `road-client` prueba los controles, la caída de la madera y el bloqueo de la vista. `road-driver` prueba las poses con R6 y dos escalas de R15.
+  - Pendiente en Studio. Repetir con dos jugadores a distintas alturas, accesorios y latencia. Revisar el contacto de dedos y pies, el esfuerzo al recuperar la postura, la amplitud del balanceo y la legibilidad de los controles en móvil. Probar también movimiento reducido y visor real.
+
+## El otro lado
+
+- [x] Conectar el segundo mapa en la escalera y sustituir el final de la puerta por la vista de la ciudad.
+  - `export-hills.py`, `mesh_data.py`, `Pasture`, `Hills` y las páginas de la ciudad contienen la conversión de Blender. Este cambio conserva los dos archivos originales. La comparación de datos pasó al reabrir el segundo archivo con la ejecución automática desactivada.
+  - `Traveler`, `Prairie`, `Countryside`, `OtherSide` y `Basin` gestionan los apoyos y el cambio individual. Se corrigió el redondeo en el punto de retorno de la cuesta. El plano del mirador ganó fondo detrás de la última calle.
+  - En Cycles se revisaron los fotogramas 1027, 1028, 1528, 1804, 1805, 5521, 5785 y 5977 de la escena 02 del segundo tramo. Se compararon las vistas 01 a 11 y se comprobó el paso en ambos sentidos con `tools/blender-capitulo.py -- --pasos`. También se revisaron reconstrucciones de la geometría exportada del carril, la abertura y la ciudad.
+  - Lune simula el cambio de mapa, la colisión de los límites, la entrada y salida de la presencia, el recorrido al mirador y los créditos. `road-art` descomprime las mallas y comprueba su montaje y retirada. `road-client` incluye la alternativa sin mallas.
+  - Falta probar en Studio con accesorios, dos participantes separados, latencia, móvil y visor. Comprobar la colocación de las marcas de suela, el movimiento de cámara al final y el regreso real al vestíbulo.
+
+## Reacción y marcha de Vigilia
+
+- [x] `Traveler`, `LastLook`, `Scene`, `BodyView` y `DriverPose` enlazan el último agarre, la duda en la pradera y la toma personal de la ciudad. `Audio` usa los contactos del clip. `road-client` y `road-driver` prueban el cambio de vista y los giros de R6 y R15.
+- [x] `export-vigilia.py` lee la fuente empaquetada. `export-hills.py` deja paso para ocho manos y añade detalle a las fachadas cercanas. `Palms` y `Vigilia` comparten la marcha en ambos niveles de detalle. Se compararon los dos exportadores, el paso por la abertura y las poses del cuerpo.
+- [x] Se revisó en Cycles el montaje con avatar de referencia, la casa y los postes en 34, 48 y 91, el contraplano en 167 y 254, los tejados en 420 y 467, la boca en 502 y 557 y el regreso a la cornisa en 566, 656 y 700.
+- [ ] En Studio, probar `pradera` con accesorios y `mirador` con dos jugadores. Caminar hacia el borde, observar la llegada de una palma entre los tejados y comprobar el regreso del avatar al último plano. Comparar permisos de malla, teléfono vertical, movimiento reducido y visor.
+
+## Accesos de prueba en Studio
+
+- `tools/probar-final.luau` selecciona el inicio con Play detenido. [Instrucciones y valores](../README.md#capítulo-1--cinco-minutos-más).
+- `RoadServer` lee `StudioInicio` al crear la sesión en Studio y solo aplica el punto elegido a jugadores sin avance previo. `Lens` orienta la vista hacia el final de las huellas al entrar en el mirador.
+- `road-start.test.luau` cubre los cuatro inicios y la vuelta al dormitorio con una selección desconocida o en un servidor publicado simulado. Falta comprobar en Studio el primer encuadre con un avatar real y el reinicio con `nil`.
+
+- [x] Se integraron la parada y la persecución actuales con la toma automática del muro. Las siete pruebas del recorrido pasaron en Lune. La de servidor comprueba que un participante ya pueda caminar al pie del muro mientras otro todavía ve la presentación de la casa.
 
 ## Cómo retomar
 
-Consulta [las decisiones](cinco-minutos-decisiones.md). Con [Lunarc](../README.md#instalar-en-linux) instalado, ejecuta `npm ci` y `npm test`. Para repetir las cuatro pruebas de Cinco minutos más usa `lunarc test --filter road`. La escena se monta durante Play y aparece como `Workspace.CincoMinutos`.
+Consulta [las decisiones](cinco-minutos-decisiones.md). Con [Lunarc](../README.md#instalar-en-linux) instalado, ejecuta `npm ci` y `npm test`. Para repetir las siete pruebas del recorrido usa `lunarc test --filter road`. La escena se monta durante Play y aparece como `Workspace.CincoMinutos`.
 
 ### Recorrido para validar en Studio
 
-Avanzar con el ratón quieto, caminar de lado, retroceder y detenerse contra una pared. Comprobar el ritmo de las pisadas y que el horizonte se inclina con los apoyos y vuelve al centro al parar. Mirar hacia los pies junto al auto y comprobar que se ven las piernas sin atravesar la carrocería. Al recuperarse del atropello o volver de **Mirar la casa**, probar la rueda del ratón y el gesto de zoom. La cámara debe seguir en primera persona. Repetir con movimiento reducido y confirmar que solo cambia la oscilación. Comprobar que la luz cambia gradualmente al cruzar el puente y que los escalones y la hierba se ven nítidos al salir de la nube.
+Avanzar con el ratón quieto, caminar de lado, retroceder y detenerse contra una pared. Comprobar el ritmo de las pisadas y que el horizonte se inclina con los apoyos y vuelve al centro al parar. Mirar hacia los pies junto al auto y comprobar que se ven las piernas sin atravesar la carrocería. Al recuperarse del atropello o salir de la toma del prado, probar la rueda del ratón y el gesto de zoom. La cámara debe seguir en primera persona. Repetir con movimiento reducido y confirmar que solo cambia la oscilación. Comprobar que la luz cambia gradualmente al cruzar el puente y que los escalones y la hierba se ven nítidos al salir de la nube.
 
 En edición comprobar `ServerStorage.ChapterFBX`. En Play buscar `Room0.FBX`, `Wake.Car.FBX` y `RoadFBX` en `Workspace.CincoMinutos`. En el cliente comprobar `Lighting.La mañana suspendida`, `Rest.Tables.Lunarc_Table` al acercarse y cuatro piezas `Blender` en `Wall.Bank` tras la nube. Verificar la luz de la ventana, el reloj y la radio. Al acercarse a la cabina deben aparecer los pliegues del toldo. Girar el espejo dos veces y buscar una franja amarilla en la curva. Retroceder y volver para comprobar que las piezas cambian de detalle sin perder las colisiones.
 
@@ -130,9 +164,10 @@ Comparar los permisos de **Allow Mesh & Image APIs** activados y desactivados en
 | Accidente | Girar el espejo hasta ver la franja amarilla. Repetir sin restaurarlo y comprobar el paso de nueve studs por la izquierda. |
 | Carretera imposible | Caer antes de cada vano. Recuperar la junta del asfalto y después la sombra de la pared junto a los remaches. Cruzar por los bordes. |
 | Persecución | Probar la marcha y activar Correr antes y después del aviso en intentos distintos. Esquivar el auto, recuperar el asfalto sin parar y pasar la barrera. Levantarse con cinco pulsaciones. Fallar dos veces, comprobar que cambian los carriles y probar «Más distancia» con tres pulsaciones. |
-| Muro y casa | Detenerse en ambos descansos, reanudar y caminar hasta la puerta. Una persona puede terminar mientras las demás siguen en la escalera. El regreso al vestíbulo requiere los dos lugares publicados. |
+| Muro y casa | Intentar girar durante la subida y en pausa. Dejar vencer el tiempo, continuar desde el primer descanso y alternar ocho pulsaciones, empezando por la izquierda. Al llegar, comprobar el apoyo de rodilla y la respiración antes de recuperar la marcha. La casa debe verse al fondo de la vaguada. |
+| El otro lado | Avanzar hasta la censura, retroceder y volver a entrar. Probar ambas vallas y cruzar por las tablas partidas. Seguir las suelas. Comprobar el horizonte antes de la última cuesta y el giro de cámara en el mirador. Una persona puede ver el final mientras las demás siguen en la escalera. |
 
-Repetir con un avatar R6 y otro R15, con accesorios y a calidad gráfica baja y alta. Revisar las transiciones de niebla y el volumen de los efectos. Medir por separado el tiempo de recorrido, los acertijos y los reintentos. El segundo mapa queda reservado.
+Repetir con un avatar R6 y otro R15, con accesorios y a calidad gráfica baja y alta. Revisar las transiciones de niebla y el volumen de los efectos. Medir por separado el tiempo de recorrido, los acertijos y los reintentos. El viaje al vestíbulo requiere los dos lugares publicados.
 
 ## Persecución en la carretera
 

@@ -1,8 +1,9 @@
-import { Players, TweenService, UserInputService, Workspace } from '@rbxts/services';
+import { Players, TweenService, UserInputService, VRService, Workspace } from '@rbxts/services';
 import { inputMode } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { ROAD } from 'game/shared/Config';
+import { gripSide, gripTime } from 'game/shared/road/Ascent';
 import { Remotes } from 'game/shared/Remotes';
 import {
   besideDriver,
@@ -56,8 +57,45 @@ export class Controls {
     },
     this.gui,
   );
+  // El visor conserva el seguimiento físico. Al girarse se oscurece
+  // el fondo sin cambiar la orientación de la cabeza.
+  private readonly blind = Ui.make(
+    'Frame',
+    {
+      Name: 'Visor',
+      Size: UDim2.fromScale(1, 1),
+      BackgroundColor3: Colors.void,
+      BorderSizePixel: 0,
+      Visible: false,
+      ZIndex: 5,
+    },
+    this.gui,
+  );
+  private readonly timer = Ui.make(
+    'Frame',
+    {
+      Name: 'Agarre',
+      AnchorPoint: new Vector2(0.5, 0.5),
+      Position: UDim2.fromScale(0.5, 0.708),
+      Size: UDim2.fromScale(0.48, 0.008),
+      BorderSizePixel: 0,
+      BackgroundColor3: Colors.void,
+      Visible: false,
+      ZIndex: 6,
+    },
+    this.gui,
+  );
+  private readonly timeLeft = Ui.make(
+    'Frame',
+    {
+      BackgroundColor3: Colors.butter,
+      BorderSizePixel: 0,
+      ZIndex: 7,
+    },
+    this.timer,
+  );
   private readonly buttons: TextButton[] = [];
-  private readonly bindings: (Intent | 'panorama' | undefined)[] = [];
+  private readonly bindings: (Intent | undefined)[] = [];
   private opening = false;
   private atStop = false;
   private sealed = false;
@@ -142,7 +180,6 @@ export class Controls {
       if (op === 'close' || op === 'advance') Remotes.RoadIntent.fireServer(op);
       return;
     }
-    if (op === 'panorama') return this.lens.observe();
     if (op === 'close' || op === 'tap') {
       if (this.closedAt !== undefined) return;
       this.automatic = op === 'tap';
@@ -269,12 +306,19 @@ export class Controls {
       !intro &&
       s.phase !== 'missed' &&
       s.phase !== 'down' &&
+      s.phase !== 'crest' &&
+      s.phase !== 'overlook' &&
+      s.phase !== 'doubt' &&
+      s.phase !== 'vista' &&
+      s.phase !== 'hang' &&
+      s.phase !== 'drop' &&
+      s.phase !== 'pull' &&
       s.phase !== 'bed' &&
       s.phase !== 'waking' &&
       s.phase !== 'done';
     const atCar = s.phase === 'car' || s.phase === 'ignition' || (s.phase === 'walk' && besideDriver(pos));
     const blinking = this.canBlink && (shadow || (touch && !atCar));
-    this.bindings[0] = first ?? (this.lens.canObserve(s, pos) ? 'panorama' : undefined);
+    this.bindings[0] = first;
     if (s.phase === 'boarding' && elapsed < ROAD.blink) this.bindings[0] = undefined;
     this.bindings[1] = second;
     this.bindings[2] = (s.phase === 'bench' && !waiting) || blinking ? 'close' : undefined;
@@ -294,6 +338,43 @@ export class Controls {
       (s.repaired && this.caption.Text === lines.mend)
     )
       this.caption.Text = '';
+    const highlightKey = this.gripPrompt(message);
+    this.drawButtons(s, ready, viewing, touch, shadow, complete, second !== undefined, highlightKey);
+  }
+
+  private gripPrompt(message: Message) {
+    const ascent = message.shared.climbers[tostring(Players.LocalPlayer.UserId)];
+    const cam = Workspace.CurrentCamera;
+    const behind = ascent && cam && VRService.VREnabled ? cam.GetRenderCFrame().LookVector.Z : -1;
+    this.blind.Visible = behind > -0.15;
+    if (this.blind.Visible) this.blind.BackgroundTransparency = math.clamp(-behind / 0.15, 0, 1);
+    const holding = ascent?.phase === 'hang';
+    const elapsed = holding ? gripTime(ascent, Workspace.GetServerTimeNow()) : 0;
+    this.timer.Visible = holding && elapsed >= 0 && elapsed < ROAD.hold;
+    if (holding) {
+      this.caption.Position = UDim2.fromScale(0.1, 0.63);
+      if (!this.timer.Visible) {
+        this.bindings[0] = undefined;
+        this.bindings[1] = undefined;
+      } else {
+        this.timeLeft.Size = UDim2.fromScale(1 - elapsed / ROAD.hold, 1);
+        this.say(lines.grip + '   ' + tostring(ascent.grips) + ' / ' + tostring(ROAD.grips), 0.08);
+      }
+    }
+    if (!holding && message.self.phase !== 'done') this.caption.Position = UDim2.fromScale(0.1, 0.66);
+    return holding ? gripSide(ascent.grips) : undefined;
+  }
+
+  private drawButtons(
+    s: Message['self'],
+    ready: boolean,
+    viewing: boolean,
+    touch: boolean,
+    shadow: boolean,
+    complete: boolean,
+    paired: boolean,
+    highlightKey?: Intent,
+  ) {
     for (let i = 0; i < 5; i++) {
       const btn = this.buttons[i],
         op = this.bindings[i];
@@ -302,7 +383,7 @@ export class Controls {
       const prefix = touch ? '' : (inputMode() === 'gamepad' ? padText[i] : keys[i].Name) + '   ';
       const label =
         op === 'close'
-          ? atStop
+          ? this.atStop
             ? lines.closeEyes
             : !shadow
               ? lines.quickBlink
@@ -313,12 +394,10 @@ export class Controls {
             ? lines.tap
             : op === 'join'
               ? lines.rejoin
-              : op === 'panorama'
-                ? lines.panorama
-                : actions[op as keyof typeof actions];
+              : actions[op as keyof typeof actions];
       const count = op === 'getUp' ? '  ' + s.pushes + '/' + pushesNeeded(s) : '';
       btn.Text = prefix + label + count;
-      const pair = i < 2 ? second !== undefined : shadow;
+      const pair = i < 2 ? paired : shadow;
       let x = pair ? (i % 2 === 0 ? 0.37 : 0.63) : 0.5;
       let y = i < 2 ? 0.78 : 0.91;
       if (i === 4) {
@@ -327,7 +406,14 @@ export class Controls {
       }
       btn.Position = UDim2.fromScale(x, y);
       btn.Size = new UDim2(i === 4 ? 0.23 : pair ? 0.247 : 0.37, 0, 0.115, 0);
-      btn.TextColor3 = op === 'getUp' || (i === 2 && shadow) ? Colors.butter : Colors.paper;
+      const highlight = op === highlightKey;
+      btn.BackgroundColor3 = highlight ? Colors.butter : Colors.void;
+      btn.BackgroundTransparency = highlight ? 0.04 : 0.34;
+      btn.TextColor3 = highlight
+        ? Colors.void
+        : op === 'getUp' || (i === 2 && shadow)
+          ? Colors.butter
+          : Colors.paper;
     }
   }
 }

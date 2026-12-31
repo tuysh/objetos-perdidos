@@ -1,5 +1,5 @@
 import { foot, point } from 'game/shared/road/Route';
-import { assemble, block, model } from './Parts';
+import { assemble, block } from './Parts';
 
 // Plano del portal original. Está por detrás del borde, de modo que la
 // perspectiva de la propia pared recorta la casa al acercarse a la escalera.
@@ -50,48 +50,37 @@ export function nativePorch() {
   return card;
 }
 
-// Los mismos dos bancos que quedan a los lados de la escalera en la toma 34.
-const vapor = [
-  [-248, 2478, 214, 174, 84],
-  [-210, 2486, 217, 207, 56],
-  [-154, 2477, 187, 132, 40],
-  [-128, 2486, 180, 144, 37],
-  [-87, 2476, 169, 108, 20],
-  [-217, 2493, 145, 139, 37],
-  [203, 2488, 278, 174, 92],
-  [145, 2488, 271, 130, 58],
-  [162, 2480, 273, 179, 36],
-  [86, 2482, 216, 112, 39],
-  [84, 2488, 218, 73, 23],
-  [125, 2500, 231, 96, 28],
-];
-
-export function nativeClouds() {
-  const group = model(undefined, 'WallClouds');
-  const rng = new Random(34);
-  for (const [x, y, z, width, height] of vapor) {
-    const puff = block(group, 'Wisp', new CFrame(point(x, y, z)), Vector3.one, new Color3(1, 1, 1));
-    puff.Transparency = 1;
-    puff.CastShadow = false;
-    const gui = new Instance('BillboardGui');
-    gui.Size = UDim2.fromScale(width * 1.32, height * 1.68);
-    gui.LightInfluence = 0.08;
-    gui.MaxDistance = 600;
+// Sobre la hierba solo cae la sombra. Las crestas y hebras se dibujan
+// en CloudField tanto con el atlas VDB como con las texturas nativas.
+export function movingShade(parent: Model) {
+  const { card, screen } = picture('CloudShade', 1024, 2522.73, 211, 1024, 2);
+  screen.LightInfluence = 0;
+  const wisps: ImageLabel[] = [];
+  for (const side of [-1, 1]) {
     for (let i = 0; i < 4; i++) {
-      const mist = new Instance('ImageLabel');
-      mist.Image = 'rbxasset://textures/particles/smoke_main.dds';
-      mist.BackgroundTransparency = 1;
-      mist.ImageTransparency = 0.19;
-      mist.ImageColor3 = i === 0 ? Color3.fromRGB(168, 193, 228) : new Color3(1, 1, 1);
-      mist.Position = UDim2.fromScale(
-        rng.NextNumber(-0.06, 0.44),
-        i === 0 ? 0.17 : rng.NextNumber(-0.2, 0.08),
-      );
-      mist.Size = UDim2.fromScale(0.71, 0.9);
-      mist.Rotation = rng.NextNumber(-12, 12);
-      mist.Parent = gui;
+      const shade = new Instance('ImageLabel');
+      shade.AnchorPoint = new Vector2(0.5, 0.5);
+      shade.BackgroundTransparency = 1;
+      shade.Image = 'rbxasset://textures/particles/smoke_main.dds';
+      shade.ImageColor3 = Color3.fromRGB(13, 37, 34);
+      shade.ImageTransparency = 0.82;
+      shade.Size = UDim2.fromScale(0.26 - i * 0.034, 0.24 - i * 0.024);
+      shade.Rotation = -side * 18;
+      shade.Parent = screen;
+      wisps.push(shade);
     }
-    gui.Parent = puff;
   }
-  return group;
+  card.Parent = parent;
+  return (time: number) => {
+    for (let i = 0; i < wisps.size(); i++) {
+      const j = i % 4;
+      const side = i < 4 ? -1 : 1;
+      const x = side * (190 - 39 * j);
+      const a = time * (0.065 + 0.013 * j) + 0.004 * x + 0.25 * j;
+      wisps[i].Position = UDim2.fromScale(
+        0.5 + (x - 39 + 18 * math.sin(a)) / 1024,
+        0.5 + (69 - side * 30 + 14 * j - 4.68 * math.sin(1.7 * a)) / 512,
+      );
+    }
+  };
 }

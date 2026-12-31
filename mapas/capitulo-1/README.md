@@ -40,9 +40,13 @@ En [Cinco_minutos_mas_V2.blend](01-cinco-minutos-mas/Cinco_minutos_mas_V2.blend)
 
 Las vistas 25–33 son plantas y un mapa del exterior. Para ver el viento usa las escenas 02, 03 y 06. La escena 04 reúne las cámaras verticales y la 05 las doce panorámicas de 360°.
 
-**Cambio de archivo en la escalera.** Después del segundo descanso (38) y la última nube (41), abre el tramo 02 en su primer fotograma. La unión se hace a mano. Las tomas 20–22 y 36–37 del primer archivo conservan el estudio de la casa junto al borde. El camino actual parte de los últimos peldaños y termina en el mirador.
+**Animación de la escalera.** [Ascenso.blend](01-cinco-minutos-mas/Ascenso.blend) reúne los movimientos jugables en primera persona. La cámara Mirada sigue el agarre. Los marcadores separan ciclo, rotura, esfuerzo, recuperación y llegada. La transición del fotograma 201 al 202 omite la repetición de peldaños. En Roblox, cada avatar recorre esa distancia. [Fotogramas y exportación](../../docs/cinco-minutos-decisiones.md#el-último-esfuerzo).
+
+**Cambio de archivo en la escalera.** Después del segundo descanso (38) y la última nube (41), abre el tramo 02 en su primer fotograma. En Blender la unión se hace a mano. En Roblox el cambio de mapa ocurre automáticamente a media escalera, con la misma cámara y sin cambiar de servidor. [Adaptación jugable](../../docs/cinco-minutos-decisiones.md#del-muro-al-mirador). Las tomas 20–22 y 36–37 del primer archivo conservan el estudio de la casa junto al borde. El camino actual parte de los últimos peldaños y termina en el mirador.
 
 ## 02 · De la escalera al mirador
+
+En [Vigilia.blend](02-el-otro-lado/Vigilia.blend) se puede editar la marcha que recorre las calles en la versión de Roblox. La textura de 512 × 512 está empaquetada. Los fotogramas 0 a 359 cubren un ciclo de doce segundos. El último fotograma de enlace es el 360. El avance corresponde al montaje del juego. [Revisar la animación y su integración](../../docs/cinco-minutos-decisiones.md#vigilia-entre-las-casas).
 
 [![Plano topográfico y perfil del paseo](02-el-otro-lado/Recorrido.svg)](02-el-otro-lado/Recorrido.svg)
 

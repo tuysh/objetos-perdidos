@@ -13,6 +13,19 @@ import {
 } from 'game/shared/road/Journey';
 import { checkpoints, distance, foot, point, road, roomOffset } from 'game/shared/road/Route';
 import { stopAt, stopFrame } from 'game/shared/road/Stop';
+import { catchHeight, climbPosition, gripSide, gripTime, ladder, lastGrip } from 'game/shared/road/Ascent';
+import type { Ascent } from 'game/shared/road/Journey';
+import {
+  crossing,
+  fence,
+  highField,
+  hill,
+  lookout,
+  metre,
+  opening,
+  rim,
+  survey,
+} from 'game/shared/road/Hills';
 import { Remotes } from 'game/shared/Remotes';
 
 const clock = () => Workspace.GetServerTimeNow();
@@ -26,7 +39,7 @@ export class Traveler {
   private warned = false;
   private gate = 0;
   private carPosition: 'door' | 'seat' | 'outside' = 'door';
-  private climbHeight = 0;
+  private ascent?: Ascent;
   private reminder = math.huge;
   private readonly seen = new Set<Effect>();
 
@@ -48,7 +61,7 @@ export class Traveler {
       state.phase = 'bed';
       const bed = point(-576, 191, 95).add(roomOffset(state.slot));
       this.place(CFrame.lookAt(bed, bed.add(new Vector3(4, 0, -4))), true);
-    } else if (state.phase === 'done') this.place(new CFrame(checkpoints[10]), true);
+    } else if (state.phase === 'done') this.place(new CFrame(rim.add(Vector3.yAxis.mul(3.6))), true);
     else if (carFrame(state, clock()) !== undefined && (!group.driver || group.driver.id === player.UserId)) {
       this.driverSeat();
       this.publishDriver();
@@ -73,6 +86,8 @@ export class Traveler {
         this.state.introAt = clock();
         this.state.quiet = false;
       }
+      // El atajo a la pradera empieza con la misma reacción que el último peldaño.
+      if (this.state.cp === 10 && this.state.doubtAt === undefined) this.arrive(clock());
       if (this.state.cp === 6) return this.chase();
       if (this.state.phase === 'done') return this.send('end');
     }
@@ -112,9 +127,13 @@ export class Traveler {
     s.sprinting = false;
     this.body.WalkSpeed = ROAD.walk;
     s.phase = 'walk';
+    s.vistaAt = undefined;
+    this.ascent = undefined;
+    delete this.group.climbers[tostring(this.player.UserId)];
     s.introAt = undefined;
     s.stopAt = undefined;
-    const dest = checkpoints[s.cp];
+    s.overlookAt = undefined;
+    const dest = s.cp === 12 ? highField : s.cp === 11 ? crossing : checkpoints[s.cp];
     this.place(new CFrame(dest.add(new Vector3(0, 3.6, 0))));
     if (s.cp === 6) {
       // Al reconectarse, el aviso empieza cuando el cliente ya ve el camino.
@@ -381,38 +400,116 @@ export class Traveler {
     if (d >= ROAD.wall && this.gate === 0) {
       s.sprinting = false;
       this.body.WalkSpeed = ROAD.walk;
-      s.phase = 'walk';
+      s.phase = 'vista';
+      s.vistaAt = now;
+      this.root.Anchored = true;
       this.mark(7);
     }
   }
 
   beginClimb(paused = false) {
-    this.climbHeight = math.max(0, this.state.cp - 7) * ROAD.landing;
-    this.state.phase = paused ? 'pause' : 'climb';
-    this.positionOnLadder();
-    this.send();
+    const height = math.max(0, this.state.cp - 7) * ROAD.landing;
+    this.setClimb({
+      height,
+      at: clock(),
+      phase: paused ? 'pause' : 'climb',
+      grips: 0,
+      brokenAt: height > catchHeight ? clock() - ROAD.hold - ROAD.pull : undefined,
+    });
   }
 
-  private positionOnLadder() {
-    this.place(new CFrame(foot.add(new Vector3(0, this.climbHeight + 3, 0))), true);
+  private setClimb(a: Ascent) {
+    this.ascent = a;
+    this.state.phase = a.phase;
+    this.group.climbers[tostring(this.player.UserId)] = a;
+    this.place(new CFrame(climbPosition(a, a.at)), true);
+    this.sync();
   }
 
-  private climb(dt: number) {
-    const prev = this.climbHeight;
-    this.climbHeight += dt * ROAD.climb;
-    if (this.climbHeight >= ROAD.height) {
-      this.state.phase = 'walk';
-      this.place(new CFrame(checkpoints[10].add(new Vector3(0, 3.6, 0))));
+  toggleClimb() {
+    const a = this.ascent;
+    if (!a) return;
+    const at = clock();
+    this.setClimb({
+      ...a,
+      at,
+      height: climbPosition(a, at).Y - ladder.Y,
+      phase: a.phase === 'pause' ? 'climb' : 'pause',
+    });
+  }
+
+  grip(hand: 'left' | 'right') {
+    const a = this.ascent;
+    const at = clock();
+    if (!a || a.phase !== 'hang' || hand !== gripSide(a.grips)) return;
+    const elapsed = gripTime(a, at);
+    if (elapsed < 0 || elapsed >= ROAD.hold || at - a.at < ROAD.gripInterval) return;
+    const grips = a.grips + 1;
+    if (grips === ROAD.grips)
+      this.setClimb({ ...a, phase: 'pull', at, grips, height: climbPosition(a, at).Y - ladder.Y });
+    else this.setClimb({ ...a, at, grips });
+  }
+
+  private climb(a: Ascent, now: number) {
+    const position = climbPosition(a, now);
+    const height = position.Y - ladder.Y;
+    this.place(new CFrame(position), true);
+    if (a.phase === 'hang' && gripTime(a, now) >= ROAD.hold)
+      return this.setClimb({ ...a, phase: 'drop', at: now, height });
+    if (a.phase === 'drop' && now - a.at >= ROAD.drop) return this.transition('fall', () => this.reset());
+    if (a.phase === 'pull' && now - a.at >= ROAD.pull + ROAD.gripInterval)
+      return this.setClimb({ ...a, phase: 'climb', at: now, height: catchHeight + 4 * ROAD.rung });
+    if (a.phase === 'crest' && now - a.at >= ROAD.crest) {
+      this.ascent = undefined;
+      delete this.group.climbers[tostring(this.player.UserId)];
+      this.arrive(now);
       this.mark(10);
       return;
     }
-    this.positionOnLadder();
+    if (a.phase !== 'climb') return;
+    if (height >= lastGrip - 0.001) return this.setClimb({ ...a, phase: 'crest', height: lastGrip, at: now });
     for (const level of [1, 2]) {
-      const y = level * ROAD.landing;
-      if (prev < y && this.climbHeight >= y) {
+      if (height >= level * ROAD.landing && this.state.cp < 7 + level) {
         this.mark(7 + level);
         if (level === 1) this.once('plane');
       }
+    }
+    if (a.brokenAt === undefined && height >= catchHeight)
+      this.setClimb({ ...a, phase: 'hang', height, brokenAt: now, at: now });
+  }
+
+  private standingHeight() {
+    const leg =
+      this.body.RigType === Enum.HumanoidRigType.R6
+        ? ((this.root.Parent?.FindFirstChild('Left Leg') as BasePart | undefined)?.Size.Y ?? 2)
+        : this.body.HipHeight;
+    return leg + this.root.Size.Y / 2;
+  }
+
+  private arrive(now: number) {
+    this.state.phase = 'doubt';
+    this.state.doubtAt = now;
+    this.place(new CFrame(checkpoints[10].add(Vector3.yAxis.mul(this.standingHeight()))), true);
+  }
+
+  private hills(now: number, p: Vector3) {
+    const s = this.state;
+    const { x, y } = survey(p);
+    const ground = hill(x, y);
+    if (p.Y < ground.Y + ROAD.fall || x < -fence || y < 0 || y > 306 || x > 322)
+      return this.transition('fall', () => this.reset());
+    if (math.abs(p.Y - ground.Y) > ROAD.radius) return;
+    if (s.cp === 10 && x > fence && x < 6 && y >= opening[0] - 1 && y <= opening[1] + 2) this.mark(11);
+    if (s.cp === 11 && p.X >= highField.X && math.abs(p.Z - highField.Z) < 15 * metre) this.mark(12);
+    if (s.cp >= 11 && p.sub(rim).Magnitude <= ROAD.rimRadius * metre) {
+      this.closed = undefined;
+      s.phase = 'overlook';
+      s.overlookAt = now;
+      // Cada posición deja libres los pies del compañero y los bordes del talud.
+      const edge = hill(lookout[0] + 0.36, lookout[1] + ((s.slot % 4) - 1.5) * 0.97);
+      const stance = edge.add(Vector3.yAxis.mul(this.standingHeight()));
+      this.place(CFrame.lookAt(stance, stance.add(Vector3.xAxis)), true);
+      this.send();
     }
   }
 
@@ -470,7 +567,7 @@ export class Traveler {
     if (s.cp === 7 && p.sub(foot).Magnitude < 4.1) this.beginClimb();
   }
 
-  tick(dt: number) {
+  tick() {
     if (!this.ready || this.busy || !this.alive()) return;
     const now = clock(),
       s = this.state;
@@ -478,13 +575,34 @@ export class Traveler {
     if (s.phase === 'impact' && s.stopAt !== undefined) return this.impact(stopFrame(s.stopAt, now));
     const frame = carFrame(s, now);
     if (frame !== undefined) return this.drive(now, frame);
-    if (s.phase === 'climb') {
-      this.climb(dt);
+    if (s.phase === 'doubt') {
+      if (now - s.doubtAt! < ROAD.doubt) return;
+      this.root.Anchored = false;
+      s.phase = 'walk';
+      return this.send();
+    }
+    if (s.phase === 'overlook') {
+      if (now - s.overlookAt! >= ROAD.overlook) {
+        s.phase = 'done';
+        this.send('end');
+      }
+      return;
+    }
+    if (s.phase === 'vista') {
+      if (now - s.vistaAt! < ROAD.reveal) return;
+      this.root.Anchored = false;
+      s.vistaAt = undefined;
+      s.phase = 'walk';
+      return this.send();
+    }
+    if (this.ascent) {
+      if (this.ascent.phase !== 'pause') this.climb(this.ascent, now);
       return;
     }
     if (s.phase !== 'walk' && !chasing(s)) return;
     const p = this.root.Position;
-    if (p.Y < (s.cp === 10 ? ROAD.height : 0) + ROAD.fall) {
+    if (s.cp >= 10) return this.hills(now, p);
+    if (p.Y < ROAD.fall) {
       if (chasing(s)) return this.failed('fall');
       this.transition('fall', () => this.reset());
       return;

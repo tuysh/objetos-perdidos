@@ -1,7 +1,7 @@
 -- Lune no dispone del renderizador ni de los recursos editables. Las páginas, los
 -- vértices, el orden de las caras y el recorrido por los modelos del place son reales.
 local r=require("@lune/roblox")
-local serde=require("@lune/serde")
+require("../support/compressed-pages")
 local rt=require("../support/chapter-runtime")("game")
 local game,req=rt.game,rt.req
 local shared=game.ReplicatedStorage.Game
@@ -12,30 +12,6 @@ rt.test.overrides.Content={fromObject=function(asset)
  if asset.pixels then return r.Content.fromUri("rbxasset://test/"..asset.pixels) end
  return asset
 end}
-
-local values={}
-local abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-for i=1,64 do values[string.byte(abc,i)]=i-1 end
-values[61]=0
-r.implementMethod("EncodingService","Base64Decode",function(_,raw)
- local n=buffer.len(raw)
- assert(n%4==0)
- local pad=if buffer.readu8(raw,n-2)==61 then 2 elseif buffer.readu8(raw,n-1)==61 then 1 else 0
- local data=buffer.create(n/4*3-pad)
- for i=0,n-1,4 do
-  local value=values[buffer.readu8(raw,i)]*262144+values[buffer.readu8(raw,i+1)]*4096
-   +values[buffer.readu8(raw,i+2)]*64+values[buffer.readu8(raw,i+3)]
-  local k=i/4*3
-  buffer.writeu8(data,k,bit32.rshift(value,16))
-  if k+1<buffer.len(data) then buffer.writeu8(data,k+1,bit32.rshift(value,8)) end
-  if k+2<buffer.len(data) then buffer.writeu8(data,k+2,value) end
- end
- return data
-end)
-r.implementMethod("EncodingService","DecompressBuffer",function(_,raw,format)
- assert(format==r.Enum.CompressionAlgorithm.Zstd)
- return buffer.fromstring(serde.decompress("zstd",buffer.tostring(raw)))
-end)
 
 local pbr=0
 local mode="Enabled"
@@ -275,14 +251,16 @@ local function cloudField()
   for t=0,200,10 do
    field:update(t,req(shared.road.Framing).framing.wall.origin,true)
    local sides={}
+   local near,far=math.huge,-math.huge
    for _,card in banks:GetChildren() do
     if card.Name=="crosswind" then
      local x=card.CFrame.X-route.foot.X
      assert(math.abs(x)>card.Size.X/2+5)
      sides[math.sign(x)]=true
+     near,far=math.min(near,card.CFrame.Z),math.max(far,card.CFrame.Z)
     end
    end
-   assert(sides[-1] and sides[1])
+   assert(sides[-1] and sides[1] and far-near>60)
   end
   field:update(300,route.foot+r.Vector3.new(0,315,0),false)
   assert(banks:FindFirstChild("upper"))
@@ -375,6 +353,12 @@ for _,setting in {"Disabled","Enabled"} do
   assert(ridge.CloudSea.CFrame.Y < ridge.Crosswind.CFrame.Y-ridge.Crosswind.Size.Y/2)
   local cloud=ridge.Crosswind.SurfaceGui.ImageLabel
   assert(cloud.ImageTransparency==0 and front.SurfaceGui:FindFirstChild("ImageLabel"))
+  assert(cloud.UIGradient.Transparency.Keypoints[2].Value==1)
+  local shade=ridge.CloudShade.SurfaceGui:GetChildren()[1]
+  local before=shade.Position
+  rt.task.wait(.5)
+  mirage:update(true,true,route.road(2420).Position)
+  assert(shade.Position~=before)
   local frame,size=front.CFrame,front.Size
   mirage:update(true,true,route.road(2480).Position,true)
   assert(front.Size.X<size.X and front.CFrame.Z>frame.Z)
@@ -387,7 +371,7 @@ for _,setting in {"Disabled","Enabled"} do
   assert(ridge.OuterClouds.SurfaceGui.ImageLabel.ImageTransparency==1)
   assert(views[1].ImageTransparency==1 and views[2].ImageTransparency==1)
  else
-  assert(ridge.WallClouds and front.SurfaceGui.ViewportFrame.House:FindFirstChild("Puerta"))
+  assert(not ridge:FindFirstChild("WallClouds") and front.SurfaceGui.ViewportFrame.House:FindFirstChild("Puerta"))
  end
  mirage:update(false,false,route.door)
  assert(not game.Workspace:FindFirstChild("Cornice"))
@@ -684,4 +668,34 @@ for _,setting in {"Enabled","Disabled"} do
   assert(alive==baseline)
  end
  tick(detail,true,0,pos,3)
+end
+
+-- El suelo nativo sostiene al avatar durante la preparación de las mallas.
+-- El recorrido usa las páginas reales de El otro lado, con un solo molde disponible.
+do
+ mode="Enabled"
+ local hills=req(shared.road.Hills)
+ local prairie=req(shared.appearances.road.Prairie).prairie(world)
+ local field=prairie.Relieve
+ local blades=req(client.OtherSide).OtherSide.new()
+ local job2=Detail.new()
+ local p=hills.hill(0,5,1)
+ for _,part in field:GetChildren() do part.LocalTransparencyModifier=0 end
+ blades:update(world,true,p)
+ for i=1,22 do job2:update(world,1,false,2640,p,i,true) end
+ assert(countParts(field,"Blender")==9 and field.Hierba.LocalTransparencyModifier==1)
+ local pradera=game.Workspace.Pradera
+ local before=total
+ blades:update(world,true,hills.hill(150,115,1))
+ assert(not pradera:FindFirstChild("Ciudad hundida"))
+ blades:update(world,true,hills.rim)
+ local city=pradera:FindFirstChild("Ciudad hundida")
+ assert(city and countParts(city,"Blender")==9 and total-before>120000)
+ assert(not pradera:FindFirstChild("Anillos") and alive==baseline)
+ blades:update(world,true,hills.highField)
+ assert(not city.Parent)
+ blades:update(world,false,route.foot)
+ job2:update(world,1,false,2590,route.foot,38,false)
+ assert(not pradera.Parent and field.Hierba.Transparency==1 and field.Hierba.LocalTransparencyModifier==0)
+ print("El otro lado · relieve, casas y cambio de mapa.",total-before,"triángulos en la ciudad.")
 end

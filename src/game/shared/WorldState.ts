@@ -21,6 +21,7 @@ export type Posture = 'stand' | 'crouch' | 'run';
 
 // En workspace: lo de todos.
 export interface WorldAttributes {
+  StudioInicio: string; // Punto de partida opcional de Cinco minutos más en Studio.
   StudioMode: string; // solo Studio: atributo que el desarrollador pone a mano para elegir el recorrido
   Mode: Destination; // main.server: recorrido (fijo por servidor; sin valor hasta que se sabe)
   HardPhase: number; // Run: fase del modo difícil (1 = caza de objetos, 2 = supervivencia; solo en duro)
