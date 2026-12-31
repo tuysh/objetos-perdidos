@@ -25,6 +25,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Adaptar la portada de ambos lugares a la pantalla.
   - `Loading` compone el amanecer, la nube, el título y los puntos con formas locales. Mantiene el nombre que espera el capítulo y omite el rebote y el balanceo en movimiento reducido o VR.
   - `loading.test.luau` ejecutó el script compilado sin ReplicatedStorage, en seis tamaños, con y sin personaje y con Sin Eco. Pasaron tipos, compilación, ciclos y billete. Se revisó también una representación aproximada de las formas y letras a partir del árbol creado en Lune.
+- [x] Aclarar las acciones de la carretera y del mirador.
+  - `ActionBar` y `Controls` separan los botones del subtítulo, usan el glifo del dispositivo y muestran el avance al cerrar los ojos o levantarse. «Más distancia» conserva R e Y tras pulsar «Correr».
+  - `road-client` reprodujo el cambio accidental de tecla y pasó con el arreglo. Cubrió cinco tamaños, dos dedos a la vez, cancelación y progreso. Pasaron también `road`, `road-start`, tipos, compilación y ciclos.
 
 ## Pendiente en Roblox
 
@@ -32,6 +35,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] Consultar los dos diarios y la tabla semanal con cuentas de prueba. Verificar que el récord normal queda intacto después de una noche difícil.
 - [ ] En un entorno de prueba, equipar y quitar un cosmético. Cambiar de lugar y comprobar que sigue desbloqueado y se quedó sin poner.
 - [ ] Girar el dispositivo durante la carga. Verificar la nitidez del texto y el paso a la habitación con gráficos bajos, movimiento reducido y VR.
+- [ ] En el sedán y la carrera, mantener un dedo en el control de dirección y el otro en el parpadeo. Probar también mando de PlayStation y Xbox. Comprobar el contraste en la rotura de la escalera.
 
 ## Cómo retomar
 

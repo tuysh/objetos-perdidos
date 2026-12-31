@@ -17,18 +17,9 @@ import {
   type Effect,
 } from 'game/shared/road/Journey';
 import { actions, lines } from 'game/shared/story/Road';
+import { ActionBar, actionIndex } from './ActionBar';
 import { Eyelids } from './Eyelids';
 import type { Lens } from './Lens';
-
-const keys: Enum.KeyCode[] = [Enum.KeyCode.E, Enum.KeyCode.R, Enum.KeyCode.F, Enum.KeyCode.C, Enum.KeyCode.G];
-const pads: Enum.KeyCode[] = [
-  Enum.KeyCode.ButtonX,
-  Enum.KeyCode.ButtonY,
-  Enum.KeyCode.ButtonL2,
-  Enum.KeyCode.ButtonB,
-  Enum.KeyCode.DPadUp,
-];
-const padText = ['X', 'Y', 'LT', 'B', 'Arriba'];
 
 export class Controls {
   private warned?: number;
@@ -47,8 +38,8 @@ export class Controls {
   private readonly lids = new Eyelids(this.gui);
   private readonly caption = Ui.label(
     {
-      Position: UDim2.fromScale(0.1, 0.66),
-      Size: new UDim2(0.8, 0, 0.065, 0),
+      Name: 'Subtitulo',
+      TextWrapped: true,
       FontFace: Fonts.body,
       TextColor3: Colors.paper,
       TextStrokeTransparency: 0.25,
@@ -77,8 +68,7 @@ export class Controls {
     {
       Name: 'Agarre',
       AnchorPoint: new Vector2(0.5, 0.5),
-      Position: UDim2.fromScale(0.5, 0.708),
-      Size: UDim2.fromScale(0.48, 0.008),
+
       BorderSizePixel: 0,
       BackgroundColor3: Colors.void,
       Visible: false,
@@ -95,7 +85,7 @@ export class Controls {
     },
     this.timer,
   );
-  private readonly buttons: TextButton[] = [];
+  private readonly bar: ActionBar;
   private readonly bindings: (Intent | undefined)[] = [];
   private opening = false;
   private atStop = false;
@@ -113,36 +103,10 @@ export class Controls {
   constructor(private readonly lens: Lens) {
     this.gui.DisplayOrder = 500;
     Ui.make('UITextSizeConstraint', { MaxTextSize: 26 }, this.caption);
-    for (let i = 0; i < 5; i++) {
-      const button = Ui.make(
-        'TextButton',
-        {
-          AnchorPoint: new Vector2(0.5, 0.5),
-          BackgroundColor3: Colors.void,
-          BackgroundTransparency: 0.34,
-          BorderSizePixel: 0,
-          FontFace: Fonts.bodyBold,
-          TextColor3: Colors.paper,
-          TextScaled: true,
-          Visible: false,
-          Selectable: false,
-          ZIndex: 7,
-        },
-        this.gui,
-      );
-      Ui.round(button, 7);
-      Ui.make('UISizeConstraint', { MaxSize: new Vector2(225, 48) }, button);
-      Ui.padding(button, 8, 8, 6, 6);
-      Ui.make('UITextSizeConstraint', { MaxTextSize: 17 }, button);
-      button.InputBegan.Connect((input) => {
-        if (
-          input.UserInputType === Enum.UserInputType.Touch ||
-          input.UserInputType === Enum.UserInputType.MouseButton1
-        )
-          this.press(i, input);
-      });
-      this.buttons.push(button);
-    }
+    this.gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling;
+    this.bar = new ActionBar(this.gui, (index, input) => this.press(index, input));
+    Ui.round(this.timer, 3);
+    Ui.round(this.timeLeft, 3);
   }
 
   start() {
@@ -151,7 +115,7 @@ export class Controls {
       if (input.KeyCode === Enum.KeyCode.W && this.bindings[0] === 'advance') return this.press(0, input);
       if (input.KeyCode === Enum.KeyCode.LeftShift && this.bindings[0] === 'sprint')
         return this.press(0, input);
-      const idx = math.max(keys.indexOf(input.KeyCode), pads.indexOf(input.KeyCode));
+      const idx = actionIndex(input.KeyCode);
       if (idx >= 0) this.press(idx, input);
     });
     UserInputService.InputChanged.Connect((input) => {
@@ -163,11 +127,14 @@ export class Controls {
         this.press(0, input);
     });
     UserInputService.InputEnded.Connect((input) => {
-      if (
-        input === this.input ||
-        (this.input && input.KeyCode === this.input.KeyCode && this.input.KeyCode !== Enum.KeyCode.Unknown)
-      )
-        this.release(false);
+      const held = this.input;
+      if (!held) return;
+      // Soltar el joystick con la otra mano no debe abrir los ojos.
+      const sameKey =
+        held.UserInputType !== Enum.UserInputType.Touch &&
+        input.UserInputType === held.UserInputType &&
+        input.KeyCode === held.KeyCode;
+      if (input === held || sameKey) this.release(input.UserInputState === Enum.UserInputState.Cancel);
     });
     UserInputService.WindowFocusReleased.Connect(() => this.release(true));
     Players.LocalPlayer.CharacterRemoving.Connect(() => this.release(true));
@@ -245,7 +212,9 @@ export class Controls {
       if (finale) {
         task.delay(3, () => {
           this.say(lines.title, math.huge);
-          this.caption.Position = UDim2.fromScale(0.1, 0.48);
+          this.caption.AnchorPoint = new Vector2(0.5, 0.5);
+          this.caption.Position = UDim2.fromScale(0.5, 0.51);
+          this.caption.Size = UDim2.fromScale(0.8, 0.065);
           this.caption.FontFace = Fonts.typewriter;
           Ui.label(
             {
@@ -332,9 +301,10 @@ export class Controls {
       s.phase !== 'done';
     const atCar = s.phase === 'car' || s.phase === 'ignition' || (s.phase === 'walk' && besideDriver(pos));
     const blinking = this.canBlink && (shadow || (touch && !atCar));
-    this.bindings[0] = first;
+    // El botón secundario conserva R/Y aunque la carrera ya esté activa.
+    this.bindings[0] = first === 'help' ? undefined : first;
     if (s.phase === 'boarding' && elapsed < ROAD.blink) this.bindings[0] = undefined;
-    this.bindings[1] = second;
+    this.bindings[1] = first === 'help' ? first : second;
     this.bindings[2] = (s.phase === 'bench' && !waiting) || blinking ? 'close' : undefined;
     this.bindings[3] = shadow ? 'tap' : undefined;
     this.bindings[4] = canJoin(s, message.shared) ? 'join' : undefined;
@@ -355,7 +325,10 @@ export class Controls {
     )
       this.caption.Text = '';
     const highlightKey = this.gripPrompt(message);
-    this.drawButtons(s, ready, viewing, touch, shadow, complete, second !== undefined, highlightKey);
+    if (s.phase !== 'done' || this.caption.Text !== lines.title) {
+      this.bar.layout(this.caption, this.timer, this.bindings[1] !== undefined, shadow, this.timer.Visible);
+    }
+    this.drawButtons(s, ready && !viewing, shadow, now, highlightKey);
   }
 
   private gripPrompt(message: Message) {
@@ -368,7 +341,6 @@ export class Controls {
     const elapsed = holding ? gripTime(ascent, Workspace.GetServerTimeNow()) : 0;
     this.timer.Visible = holding && elapsed >= 0 && elapsed < ROAD.hold;
     if (holding) {
-      this.caption.Position = UDim2.fromScale(0.1, 0.63);
       if (!this.timer.Visible) {
         this.bindings[0] = undefined;
         this.bindings[1] = undefined;
@@ -377,33 +349,31 @@ export class Controls {
         this.say(lines.grip + '   ' + tostring(ascent.grips) + ' / ' + tostring(ROAD.grips), 0.08);
       }
     }
-    if (!holding && message.self.phase !== 'done') this.caption.Position = UDim2.fromScale(0.1, 0.66);
     return holding ? gripSide(ascent.grips) : undefined;
   }
 
   private drawButtons(
     s: Message['self'],
     ready: boolean,
-    viewing: boolean,
-    touch: boolean,
     shadow: boolean,
-    complete: boolean,
-    paired: boolean,
+    now: number,
     highlightKey?: Intent,
   ) {
+    const held = this.closedAt === undefined ? undefined : (now - this.closedAt) / ROAD.blink;
+    const active = this.automatic ? 3 : 2;
     for (let i = 0; i < 5; i++) {
-      const btn = this.buttons[i],
-        op = this.bindings[i];
-      btn.Visible = ready && op !== undefined && ((!viewing && !this.serverBlink) || i === 2);
-      if (!op || !btn.Visible) continue;
-      const prefix = touch ? '' : (inputMode() === 'gamepad' ? padText[i] : keys[i].Name) + '   ';
+      const op = this.bindings[i];
+      if (!op || !ready || (this.serverBlink && i !== active)) {
+        this.bar.hide(i);
+        continue;
+      }
       const label =
         op === 'close'
           ? this.atStop
             ? lines.closeEyes
             : !shadow
               ? lines.quickBlink
-              : complete
+              : held !== undefined && held >= 1
                 ? lines.release
                 : lines.blink
           : op === 'tap'
@@ -412,24 +382,10 @@ export class Controls {
               ? lines.rejoin
               : actions[op as keyof typeof actions];
       const count = op === 'getUp' ? '  ' + s.pushes + '/' + pushesNeeded(s) : '';
-      btn.Text = prefix + label + count;
-      const pair = i < 2 ? paired : shadow;
-      let x = pair ? (i % 2 === 0 ? 0.37 : 0.63) : 0.5;
-      let y = i < 2 ? 0.78 : 0.91;
-      if (i === 4) {
-        x = 0.82;
-        y = 0.125;
-      }
-      btn.Position = UDim2.fromScale(x, y);
-      btn.Size = new UDim2(i === 4 ? 0.23 : pair ? 0.247 : 0.37, 0, 0.115, 0);
-      const highlight = op === highlightKey;
-      btn.BackgroundColor3 = highlight ? Colors.butter : Colors.void;
-      btn.BackgroundTransparency = highlight ? 0.04 : 0.34;
-      btn.TextColor3 = highlight
-        ? Colors.void
-        : op === 'getUp' || (i === 2 && shadow)
-          ? Colors.butter
-          : Colors.paper;
+      const progress =
+        op === 'getUp' ? s.pushes / pushesNeeded(s) : shadow && i === active ? held : undefined;
+      const accent = op === 'getUp' || (shadow && (op === 'close' || progress !== undefined));
+      this.bar.show(i, label + count, op === highlightKey, accent, progress);
     }
   }
 }

@@ -21,3 +21,7 @@ A confirmar, las escrituras usan el mismo máximo de tres intentos que las lectu
 ReplicatedFirst conserva la excepción de colores y fuentes locales porque arranca antes que los módulos del tema. Se usa Josefin Sans, Special Elite y la paleta del juego. La pista sobre Eco depende del viaje. Los tiempos de espera y el momento de entregar el control se mantienen.
 
 A confirmar, la composición de 420 por 338 unidades ocupa como máximo el 94 por ciento del ancho y el 92 por ciento del alto, con un aumento máximo de 1,25. Las orillas se ajustan aparte para que el centro quede libre.
+
+## Acciones del capítulo
+
+Los márgenes y tamaños son ajustes visuales a confirmar en dispositivo. Los controles miden como mínimo 48 píxeles de alto con una separación de 10. En móvil apaisado se apartan de los extremos y en vertical se reserva la franja inferior. La barra del parpadeo representa los 1,2 segundos del gesto local. La del tropiezo refleja las pulsaciones aceptadas por el servidor. Se conservan los requisitos, la pulsación automática y los atajos existentes.

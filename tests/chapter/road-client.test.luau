@@ -603,11 +603,51 @@ root.Position=route.point(6,25,4)
 msg.self.phase="keys"
 update()
 render()
+do
+ local bar=gui.FiveMinutes
+ local blink,tap=bar.Blink,bar.Tap
+ assert(blink.Atajo.Visible and tap.Atajo.Visible)
+ inputMode="touch"
+ for _,size in {{320,568},{568,320},{375,812},{844,390},{1024,768}} do
+  camera.ViewportSize=r.Vector2.new(size[1],size[2])
+  frame()
+  assert(blink.Visible and tap.Visible and not blink.Atajo.Visible and not tap.Atajo.Visible)
+  local d=blink.Size.X.Offset/2
+  local x,y=blink.Position.X.Offset,blink.Position.Y.Offset
+  assert(blink.Size.Y.Offset>=48 and blink.Size.X.Offset>=140)
+  assert(x-d>=8 and tap.Position.X.Offset+d<=size[1]-8)
+  assert(x+d+8<=tap.Position.X.Offset-d and y+blink.Size.Y.Offset/2<=size[2]-12)
+  assert(bar.Subtitulo.Position.Y.Offset+bar.Subtitulo.Size.Y.Offset/2<bar.Primary.Position.Y.Offset-bar.Primary.Size.Y.Offset/2)
+  assert(bar.Primary.Position.Y.Offset+bar.Primary.Size.Y.Offset+8<=y)
+ end
+ camera.ViewportSize=r.Vector2.new(375,812)
+ frame()
+ local finger={UserInputType=r.Enum.UserInputType.Touch}
+ local position=blink.Position
+ blink.InputBegan:Fire(finger)
+ render(.6)
+ assert(blink.Visible and not tap.Visible and blink.Position==position)
+ assert(blink.Progreso.Visible and math.abs(blink.Progreso.Avance.Size.X.Scale-.5)<.01)
+ user.InputEnded:Fire({UserInputType=r.Enum.UserInputType.Touch})
+ render(.61)
+ assert(blink.Text=="Soltar" and blink.Progreso.Avance.Size.X.Scale==1)
+ finger.UserInputState=r.Enum.UserInputState.Cancel
+ user.InputEnded:Fire(finger)
+ render(.1)
+ assert(last=="cancel" and not blink.Progreso.Visible and tap.Visible)
+ inputMode="keyboard"
+ camera.ViewportSize=r.Vector2.new(1280,720)
+ frame()
+ assert(blink.Atajo.Visible)
+end
 press(keys.C)
 assert(last=="tap")
+assert(gui.FiveMinutes.Tap.Visible and gui.FiveMinutes.Tap.Progreso.Visible and not gui.FiveMinutes.Blink.Visible)
 render(.95)
 assert(mask.Visible and mask.BackgroundTransparency==0)
+assert(gui.FiveMinutes.Tap.Progreso.Avance.Size.X.Scale>.85)
 render(.3)
+assert(not gui.FiveMinutes.Tap.Progreso.Visible and gui.FiveMinutes.Blink.Visible)
 assert(mask.Visible and mask.BackgroundTransparency==1)
 render(1)
 assert(not mask.Visible and not camera:FindFirstChild("BlinkFocus"))
@@ -870,6 +910,18 @@ for _,d in {850,1150,1500,1900,2450} do
   assert(camera.CFrame.LookVector.Z<-.92)
   render(.36)
   assert(camera.CFrame==initial and camera.FieldOfView==75)
+  -- Al empezar a correr, repetir X no debe activar la ayuda que estaba en Y.
+  msg.self.fails=2
+  msg.self.sprinting=true
+  update()
+  frame()
+  last=nil
+  press(keys.ButtonX)
+  assert(last==nil, "Más distancia cambió de botón tras pulsar Correr")
+  press(keys.ButtonY)
+  assert(last=="help")
+  msg.self.sprinting=false
+  msg.self.fails=0
   msg.self.phase="run"
   msg.self.chaseStart=game.Workspace:GetServerTimeNow()-4
   update()
@@ -1001,6 +1053,7 @@ for _,d in {850,1150,1500,1900,2450} do
    end
   end
   assert(last=="getUp")
+  assert(gui.FiveMinutes.Primary.Progreso.Visible and gui.FiveMinutes.Primary.Progreso.Avance.Size.X.Scale==0)
   render(.25)
   local low=camera.CFrame.Position.Y
   assert(low>1.5 and low<2.1 and camera.DriverRight and camera.DriverLeft)
@@ -1016,6 +1069,7 @@ for _,d in {850,1150,1500,1900,2450} do
   msg.self.pushes=4
   update()
   render(.32)
+  assert(math.abs(gui.FiveMinutes.Primary.Progreso.Avance.Size.X.Scale-.8)<.01)
   assert(camera.CFrame.Position.Y>low+.4)
   inputMode="gamepad"
   msg.self.phase="run"
