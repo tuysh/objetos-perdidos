@@ -1,4 +1,4 @@
-import { TweenService, UserInputService } from '@rbxts/services';
+import { Players, TweenService, UserInputService } from '@rbxts/services';
 import { inputMode } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
@@ -50,12 +50,13 @@ export class Controls {
   private readonly bindings: (Intent | 'panorama' | undefined)[] = [];
   private opening = false;
   private canBlink = false;
+  private walking = false;
+  private serverBlink = false;
   private blockUntil = math.huge;
   private closedAt?: number;
   private automatic = false;
   private input?: InputObject;
   private hideAt = 0;
-  private lastUse = 0;
   private lastEffect = 0;
 
   constructor(private readonly lens: Lens) {
@@ -104,35 +105,45 @@ export class Controls {
     UserInputService.InputEnded.Connect((input) => {
       if (
         input === this.input ||
-        (this.input && this.input.KeyCode !== Enum.KeyCode.Unknown && input.KeyCode === this.input.KeyCode)
+        (this.input && input.KeyCode === this.input.KeyCode && this.input.KeyCode !== Enum.KeyCode.Unknown)
       )
         this.release(false);
     });
     UserInputService.WindowFocusReleased.Connect(() => this.release(true));
+    Players.LocalPlayer.CharacterRemoving.Connect(() => this.release(true));
   }
 
   private press(i: number, input: InputObject) {
     if (this.lens.intro && !this.lens.intro.choosing) return;
-    if (os.clock() < this.blockUntil || this.closedAt !== undefined) return;
+    if (os.clock() < this.blockUntil || this.serverBlink) return;
     const op = this.bindings[i] ?? (i === 2 && this.canBlink ? 'close' : undefined);
     if (!op) return;
     if (op === 'panorama') return this.lens.observe();
     if (op === 'close' || op === 'tap') {
+      if (this.closedAt !== undefined) return;
       this.automatic = op === 'tap';
       this.closedAt = os.clock();
       this.input = this.automatic ? undefined : input;
+      this.lids.close(this.closedAt);
+      // En el cuarto, la banca, la carrera y la escalera solo cambia la vista.
+      this.serverBlink = this.walking;
+      if (!this.serverBlink) return;
     }
     Remotes.RoadIntent.fireServer(op);
   }
 
   private release(cancel: boolean) {
+    if (cancel && !this.lens.intro) this.lids.reset();
     if (this.closedAt === undefined) return;
-    const early = os.clock() - this.closedAt < ROAD.blink;
-    if (!this.automatic || cancel) Remotes.RoadIntent.fireServer(cancel || early ? 'cancel' : 'open');
-    if (early && !cancel && this.bindings[2]) this.say(lines.early, 1.4);
+    const now = os.clock();
+    const early = now - this.closedAt < ROAD.blink;
+    if (this.serverBlink && (!this.automatic || cancel))
+      Remotes.RoadIntent.fireServer(cancel || early ? 'cancel' : 'open');
+    if (early && !cancel && this.bindings[3] === 'tap') this.say(lines.early, 1.4);
+    if (!cancel) this.lids.release(this.automatic ? this.closedAt + ROAD.blink : now);
+    this.serverBlink = false;
     this.closedAt = undefined;
     this.input = undefined;
-    this.lastUse = os.clock();
   }
 
   say(text: string, duration = 3) {
@@ -202,36 +213,38 @@ export class Controls {
     }
     if (!this.opening && s.phase !== 'done' && (s.quiet || s.cp >= 0)) this.reveal();
     const viewing = this.lens.observing();
-    const ready = now >= this.blockUntil && !viewing;
+    const ready = now >= this.blockUntil;
     const [first, second] = options(pos, s, message.shared);
-    const shadow = s.phase === 'walk' && missing(pos, message.shared) !== undefined;
+    const shadow = !viewing && s.phase === 'walk' && missing(pos, message.shared) !== undefined;
     const touch = inputMode() === 'touch';
-    this.canBlink = s.phase === 'walk' && !viewing;
+    this.walking = s.phase === 'walk' && !viewing;
+    this.canBlink = !intro && s.phase !== 'bed' && s.phase !== 'waking' && s.phase !== 'done';
     const blinking = this.canBlink && (shadow || touch);
     this.bindings[0] = first ?? (this.lens.canObserve(s, pos) ? 'panorama' : undefined);
     this.bindings[1] = second;
     this.bindings[2] = blinking ? 'close' : undefined;
     this.bindings[3] = shadow ? 'tap' : undefined;
     this.bindings[4] = canJoin(s, message.shared) ? 'join' : undefined;
-    if (this.closedAt !== undefined && s.phase !== 'walk') this.release(true);
-    const progress =
-      this.closedAt !== undefined
-        ? math.clamp((now - this.closedAt) / ROAD.blink, 0, 1)
-        : math.clamp(1 - (now - this.lastUse) / 0.36, 0, 1);
-    if (this.automatic && this.closedAt !== undefined && progress >= 1) this.release(false);
-    this.lids.open(intro?.aperture ?? 1 - progress);
+    if (this.closedAt !== undefined && (!this.canBlink || (this.serverBlink && !this.walking)))
+      this.release(true);
+    const complete = this.closedAt !== undefined && now - this.closedAt >= ROAD.blink;
+    if (this.automatic && complete) this.release(false);
+    if (intro) this.lids.reset(intro.aperture);
+    else this.lids.update(now);
     if (now > this.hideAt) this.caption.Text = '';
     for (let i = 0; i < 5; i++) {
       const btn = this.buttons[i],
         op = this.bindings[i];
-      btn.Visible = ready && op !== undefined && (this.closedAt === undefined || i === 2);
+      btn.Visible = ready && op !== undefined && ((!viewing && !this.serverBlink) || i === 2);
       if (!op || !btn.Visible) continue;
       const prefix = touch ? '' : (inputMode() === 'gamepad' ? padText[i] : keys[i].Name) + '   ';
       const label =
         op === 'close'
-          ? progress === 1
-            ? lines.release
-            : lines.blink
+          ? !shadow
+            ? lines.quickBlink
+            : complete
+              ? lines.release
+              : lines.blink
           : op === 'tap'
             ? lines.tap
             : op === 'join'

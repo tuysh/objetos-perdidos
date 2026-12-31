@@ -284,6 +284,26 @@ render()
 assert(camera.FieldOfView==75 and camera.CameraType==r.Enum.CameraType.Custom and root.LocalTransparencyModifier==0 and hat.LocalTransparencyModifier==0)
 assert(player.CameraMode==r.Enum.CameraMode.LockFirstPerson and camera.CameraSubject==hp)
 assert(#colorChanges==1)
+-- Un toque muy corto conserva el cierre completo de Blender. Al despertar en
+-- el cuarto, parpadear solo cambia la vista y no envía acciones del mapa.
+do
+ local before=last
+ for _,rate in {30,60,120} do
+  local key={KeyCode=keys.F}
+  user.InputBegan:Fire(key,false)
+  user.InputEnded:Fire(key)
+  render(1/rate)
+  assert(mask.Visible and mask.BackgroundTransparency==1 and camera.BlinkFocus.Size>0)
+  render(.125-1/rate)
+  assert(mask.Visible and mask.BackgroundTransparency==0)
+  render(.175)
+  assert(mask.Visible and mask.BackgroundTransparency==1 and math.abs(camera.BlinkFocus.Size-3)<.001)
+  render(.5)
+  assert(not mask.Visible and camera.BlinkFocus.Size>0)
+  render(.4)
+  assert(not camera:FindFirstChild("BlinkFocus") and last==before)
+ end
+end
 local closed=game.Workspace.Sunlight
 assert(not closed:FindFirstChildWhichIsA("Beam",true))
 msg.self.curtains=true
@@ -372,15 +392,33 @@ framed(framing.ignition)
 root.Position+=r.Vector3.new(1,0,0)
 render()
 assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
-press(keys.F,.55)
-assert(last=="cancel")
+do
+ local key={KeyCode=keys.F}
+ user.InputBegan:Fire(key,false)
+ render(.55)
+ assert(last=="close" and mask.Visible and mask.BackgroundTransparency==0)
+ user.InputEnded:Fire(key)
+ assert(last=="cancel")
+ render(.2)
+ assert(mask.Visible and mask.BackgroundTransparency==1)
+ user.InputBegan:Fire(key,false)
+ render(.04)
+ assert(mask.Visible and mask.BackgroundTransparency==1)
+ user.WindowFocusReleased:Fire()
+ assert(not mask.Visible and not camera:FindFirstChild("BlinkFocus") and last=="cancel")
+end
 press(keys.ButtonL2,1.25)
 assert(last=="open")
 root.Position=route.point(46,457,3)
 render()
 press(keys.C)
 assert(last=="tap")
-render(1.5)
+render(.95)
+assert(mask.Visible and mask.BackgroundTransparency==0)
+render(.3)
+assert(mask.Visible and mask.BackgroundTransparency==1)
+render(1)
+assert(not mask.Visible and not camera:FindFirstChild("BlinkFocus"))
 inputMode="touch"
 render()
 local button
@@ -397,6 +435,15 @@ msg.self.phase="bench"
 update()
 render()
 framed(framing.bench)
+do
+ local before=last
+ test.services.GuiService.ReducedMotionEnabled=true
+ press(keys.ButtonL2,.23)
+ assert(mask.Visible and mask.BackgroundTransparency==0 and not camera:FindFirstChild("BlinkFocus"))
+ render(1.1)
+ assert(not mask.Visible and last==before)
+ test.services.GuiService.ReducedMotionEnabled=false
+end
 msg.self.phase="walk"
 update()
 render()
@@ -476,14 +523,34 @@ for _,d in {850,1150,1500,1900,2450} do
   cutDepth=-24
   render()
   assert(not cut.Visible)
+  local hold={KeyCode=keys.F}
+  last=nil
+  user.InputBegan:Fire(hold,false)
+  render(.14)
+  assert(mask.Visible and mask.BackgroundTransparency==0 and last==nil)
   press(keys.ButtonX)
   assert(last=="sprint")
+  user.InputEnded:Fire(hold)
+  render(1.1)
+  assert(not mask.Visible and last=="sprint")
   last=nil
   press(keys.LeftShift)
   assert(last=="sprint")
   inputMode="touch"
   render()
   last=nil
+  local touchBlink
+  for _,btn in gui.FiveMinutes:GetChildren() do
+   if btn:IsA("TextButton") and btn.Visible and btn.Text=="Parpadear" then touchBlink=btn end
+  end
+  assert(touchBlink)
+  local finger={UserInputType=r.Enum.UserInputType.Touch}
+  touchBlink.InputBegan:Fire(finger)
+  render(.14)
+  assert(mask.Visible and mask.BackgroundTransparency==0 and last==nil)
+  user.InputEnded:Fire(finger)
+  render(1.1)
+  assert(not mask.Visible and not camera:FindFirstChild("BlinkFocus"))
   for _,btn in gui.FiveMinutes:GetChildren() do
    if btn:IsA("TextButton") and btn.Visible and btn.Text=="Correr" then
     btn.InputBegan:Fire({UserInputType=r.Enum.UserInputType.Touch})

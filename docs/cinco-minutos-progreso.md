@@ -67,6 +67,10 @@
   - `FirstPerson.ts`, `BodyView.ts`, `Walk.ts` y `PlayerAnimation.ts` reproducen la vista y los brazos de la versión recibida. `Scene.ts` delega la visibilidad en un único controlador. Se conservan el despertar de Blender, las nubes y la carrera a 26 studs por segundo.
   - Las 22 pruebas, los contratos de ambos lugares y la comprobación de ciclos pasaron. Se midieron 22 apoyos al caminar y 38 al correr en diez segundos a 30, 60 y 120 FPS. Se comprobaron el foco, la pared, la ropa, el cambio de plano y la reaparición con Lune.
   - Los cinco módulos coincidieron con la compilación en Studio. En Play con R15 se comprobó la mano del despertador, la vista de los pies al bajar la mirada y la marcha junto al sedán. Queda la prueba en dispositivos móviles y con R6 en Studio.
+- [x] Reutilizar el parpadeo del despertar durante la partida.
+  - `Eyelids.ts` interpola los párpados y el enfoque. `Controls.ts` mantiene la pulsación y gestiona las cancelaciones sin modificar las reglas del servidor.
+  - Pasaron las 22 pruebas de Lunarc. `road-client.test.luau` comprueba el toque breve a 30, 60 y 120 FPS, los acertijos, la carrera, el mando, la entrada táctil, la pérdida de foco y el movimiento reducido.
+  - En Play, junto al sedán, un toque de F de 60 ms y una pulsación de 1,4 segundos completaron el cierre, la apertura y la recuperación del enfoque. Tras detener Play se verificaron los tres módulos de Studio contra la compilación.
 - [ ] Comprobar la experiencia con varios clientes reales, escuchar los efectos y perfilar el rendimiento en móvil.
 - [ ] Conectar los identificadores de la nueva música cuando estén disponibles.
 

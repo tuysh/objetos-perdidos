@@ -21,12 +21,13 @@ export const lines = {
   title: 'Cinco minutos más',
   credits: 'OBJETOS PERDIDOS     /     CAPÍTULO 1',
   failed: 'No se pudo volver. Inténtalo de nuevo.',
-  blink: 'Mantén para cerrar los ojos',
+  quickBlink: 'Parpadear',
+  blink: 'Mantén los ojos cerrados',
   release: 'Soltar',
   tap: 'Un toque',
   rejoin: 'Reunirme',
   panorama: 'Mirar la casa',
-  early: 'Mantén hasta que se cierre.',
+  early: 'Mantén hasta que aparezca “Soltar”.',
 };
 export const actions = {
   sleep: 'Volver a dormir',

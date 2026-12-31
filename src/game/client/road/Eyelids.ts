@@ -1,3 +1,5 @@
+import { GuiService, VRService, Workspace } from '@rbxts/services';
+import { eyes, fps } from './baked/Awakening';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
 
@@ -28,12 +30,37 @@ function lid(parent: Frame, lower: boolean) {
   return panel;
 }
 
+// Último parpadeo de Despertar.blend, antes de entregar el control.
+// El fotograma de ojos cerrados se prolonga mientras dure la pulsación.
+const START = 448;
+const SHUT = 451;
+const RELEASE = 453;
+const FOCUSED = 483;
+
+function blinkTrack() {
+  const rows = eyes.split('\n');
+  const track: { aperture: number; blur: number }[] = [];
+  for (let frame = START; frame <= FOCUSED; frame++) {
+    const row = rows[frame].split(' ');
+    track.push({ aperture: tonumber(row[10])!, blur: tonumber(row[11])! });
+  }
+  return track;
+}
+
 export class Eyelids {
+  private readonly track = blinkTrack();
+  private readonly blur = new Instance('BlurEffect');
+  private started?: number;
+  private reopen = math.huge;
+  private from = 1;
+  private fromBlur = 0;
   private readonly strips: { upper: Frame; lower: Frame; arc: number }[] = [];
   private readonly mask: Frame;
   private previous = -1;
 
   constructor(gui: ScreenGui) {
+    this.blur.Name = 'BlinkFocus';
+    this.blur.Size = 0;
     this.mask = Ui.make(
       'Frame',
       {
@@ -63,7 +90,52 @@ export class Eyelids {
     }
   }
 
-  open(amount: number) {
+  close(now: number) {
+    this.started = now;
+    this.reopen = math.huge;
+    this.from = this.previous < 0 ? 1 : this.previous;
+    this.fromBlur = this.blur.Size;
+  }
+
+  release(now: number) {
+    // Hasta un toque entre dos cuadros recorre el cierre completo.
+    if (this.started !== undefined) this.reopen = math.max(now, this.started + (RELEASE - START) / fps);
+  }
+
+  reset(aperture = 1) {
+    this.started = undefined;
+    if (this.blur.Parent) {
+      this.blur.Parent = undefined;
+      this.blur.Size = 0;
+    }
+    this.open(aperture);
+  }
+
+  update(now: number) {
+    if (this.started === undefined) return this.open(1);
+    const frame =
+      now < this.reopen
+        ? math.min(RELEASE, START + (now - this.started) * fps)
+        : RELEASE + (now - this.reopen) * fps;
+    if (frame >= FOCUSED) return this.reset();
+    const i = math.floor(frame);
+    const a = this.track[i - START],
+      b = this.track[i - START + 1];
+    const t = frame - i;
+    let aperture = a.aperture + (b.aperture - a.aperture) * t;
+    let blur = a.blur + (b.blur - a.blur) * t;
+    if (frame < SHUT) {
+      // Enlazar otra pulsación con la apertura y el enfoque que se ven ahora.
+      aperture *= this.from / this.track[0].aperture;
+      blur += ((this.fromBlur - this.track[0].blur) * (SHUT - frame)) / (SHUT - START);
+    }
+    this.open(aperture);
+    const cam = GuiService.ReducedMotionEnabled || VRService.VREnabled ? undefined : Workspace.CurrentCamera;
+    this.blur.Size = cam ? blur : 0;
+    if (this.blur.Parent !== cam) this.blur.Parent = cam;
+  }
+
+  private open(amount: number) {
     if (this.previous === amount) return;
     this.previous = amount;
     this.mask.Visible = amount < 1;

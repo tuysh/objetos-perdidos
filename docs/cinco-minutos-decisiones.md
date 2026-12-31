@@ -14,6 +14,12 @@ La cámara es personal y en primera persona. El vestíbulo y el juego cargan la 
 
 [Walk](../src/game/client/road/Walk.ts) mide cuánto avanzó cada avatar sobre el suelo. Una vuelta del ciclo cubre dos apoyos. La animación de piernas, rodillas y brazos de R15, la de caderas y hombros de R6, el sonido de la superficie y el desplazamiento local de los ojos siguen ese ciclo. Se descartan los saltos de posición entre puntos de control. El servidor mantiene la marcha a 10 studs por segundo. Durante la persecución permite correr a 26. Solo el destino del capítulo instala esta marcha en `PlayerAnimation`.
 
+### Parpadeo voluntario
+
+[Eyelids](../src/game/client/road/Eyelids.ts) toma la apertura y el desenfoque del último parpadeo de `Despertar.blend` (fotogramas 448 a 483). Un toque de F, LT o **Parpadear** recorre el cierre completo aunque se suelte entre dos cuadros. Mantener la pulsación prolonga el fotograma 453. Al soltar, primero se abren los ojos y después se recupera el enfoque. Con movimiento reducido o realidad virtual se conserva el gesto sin desenfoque.
+
+El gesto se puede hacer durante todo el recorrido jugable, incluso al correr, al sentarse y al subir. En el inicio manda la toma de Blender. Durante los acertijos se conserva el requisito de 1,2 segundos antes de soltar y la alternativa **Un toque**. El servidor sigue comprobando el tiempo y la posición. Perder el foco cancela el intento.
+
 [Film](../src/game/client/road/Film.ts) comparte los efectos de imagen entre los ocho escenarios y cambia sus valores al cruzar de tramo. La mañana gana calidez en el descanso y se enfría en el puente y la carrera. El filtro respeta el primer plano, conserva el contraste de la sombra del prado y deja la casa rosa enfocada desde la curva. La viñeta queda debajo de los controles táctiles y los subtítulos. El grano es una muestra monocroma de 160 × 160 generada una vez por cliente. Si Roblox deniega las imágenes editables, este efecto se omite.
 
 [Sunlight](../src/game/shared/appearances/road/Sunlight.ts) sitúa la luz sobre el escenario. Se conserva la quietud de una foto de 1999 en tres momentos del recorrido.
