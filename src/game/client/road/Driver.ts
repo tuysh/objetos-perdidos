@@ -199,7 +199,9 @@ export class DriverScene {
     }
     const enter = smooth((take.frame - 1) / 11);
     const leave = smooth((c.end - take.frame) / EXIT_FRAMES);
-    const aspect = math.clamp(cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y), 0.65, 16 / 9);
+    // Conservar las dos manos en el segundo intento incluso a 2:5.
+    // El límite inferior deja la óptica por debajo de 120 grados (no está en el anexo).
+    const aspect = math.clamp(cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y), 0.54, 16 / 9);
     const lens = LENS + (DETAIL - LENS) * take.attention;
     const vertical = math.deg(2 * math.atan(18 / lens / aspect));
     cam.CameraType = Enum.CameraType.Scriptable;

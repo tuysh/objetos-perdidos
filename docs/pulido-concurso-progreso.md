@@ -148,6 +148,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Mantener el gesto de una sombra al moverse y respetar chat y menú.
   - El botón conserva su posición e indica la pérdida de alcance. Un cierre empezado antes de llegar deja de aparentar progreso. La banca recibe una orden por impulso del stick.
   - Pasaron servidor, cliente, tipos, compilación e imports. Se probaron dos mandos, chat, menú, impulsos consumidos, salida y regreso a la sombra y parpadeo libre.
+- [x] Encajar el reloj, el llavero y los contactos del sedán en móvil.
+  - Al entrar la mano el campo de visión deja margen debajo de la pantalla. El plano fijo conserva el disco y la segunda vuelta de la llave deja las dos manos a la vista.
+  - `road-opening` verificó 29 246 puntos en siete proporciones con y sin movimiento reducido. Pasaron también `road-driver`, `road-client`, compilación e imports.
 
 ## Pendiente en Roblox
 

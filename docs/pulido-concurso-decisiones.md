@@ -135,3 +135,7 @@ La tinta de los controles se prolonga detrás del texto con 21 % de transparenci
 ## Capítulo 1 · Pérdida de alcance
 
 Se conserva la validación del servidor en los dos extremos del gesto. Al alejarse se retira la barra de progreso. Si se vuelve a tiempo, la barra recupera el tiempo transcurrido. Desconectar el mando que sostiene el cierre o abrir el chat cancela el gesto voluntario. El embarque conserva los ojos cerrados. **A confirmar** el umbral de retorno del stick a 0,4 (no está en el anexo).
+
+## Capítulo 1 · Despertador y sedán
+
+Con la óptica anterior, al pulsar el despertador una esquina de su pantalla quedaba por debajo del cuadro horizontal. En vertical muy estrecha quedaban fuera el extremo del llavero en la toma fija y el centro de la mano izquierda en el segundo arranque. Se ajustan el punto de atención y la lente del dormitorio y se amplía la óptica del sedán solo por debajo de 0,65 de proporción. **A confirmar** los márgenes sobre los paquetes de avatar y las fuentes de Blender en Studio. Se mantienen la duración y los contactos.

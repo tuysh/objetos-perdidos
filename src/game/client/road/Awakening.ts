@@ -63,12 +63,14 @@ function bedroom(view: CFrame, fov: number, f: number) {
   const push = smooth((f - 190) / (press - 190));
   const glance = smooth((f - 237) / 25);
   const drift = smooth((f - 272) / 33);
-  const target = CLOCK.Lerp(BUTTON, 0.74 * push).Lerp(SUN, 0.84 * glance);
+  const target = CLOCK.Lerp(BUTTON, 0.58 * push).Lerp(SUN, 0.84 * glance);
   const hold = read * (1 - drift);
   const eye = view.Position;
   const gaze = view.Lerp(CFrame.lookAt(eye, target), hold * (0.64 + 0.22 * glance));
   const distance = 5 + (target.sub(eye).Magnitude - 5) * hold;
-  return { gaze, fov: fov - (3.5 + 3 * glance) * hold, distance };
+  // Abrir la óptica con la entrada de la mano. La última cifra sigue
+  // en pantalla al pulsar y el plano se cierra de nuevo al mirar el llavero.
+  return { gaze, fov: fov - (3.5 - 3 * push + 6 * glance) * hold, distance };
 }
 
 // Al reconocer el coche se echa atrás, busca el cuarto a su izquierda
@@ -173,7 +175,12 @@ export class Awakening {
       distance = shot.distance;
     }
     const aspect = cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y);
-    const scale = math.clamp(1.45 / math.max(0.5, aspect), 1, 1.75);
+    // En vertical mantener el llavero dentro de la toma fija del dormitorio.
+    // Margen hasta la proporción 2:5 (no está en el anexo).
+    const scale = math.max(
+      math.clamp(1.45 / math.max(0.5, aspect), 1, 1.75),
+      outside ? 1 : 0.96 / math.max(0.4, aspect),
+    );
     fov = math.deg(2 * math.atan(math.tan(math.rad(fov / 2)) * scale));
     if (outside) {
       const head = root.Parent?.FindFirstChild('Head');
