@@ -45,8 +45,22 @@ local function check(mode, cp, live)
 		-- Incluso una copia de prueba publicada por descuido debe arrancar en el dormitorio.
 		state.writeWorld("StudioInicio", mode)
 	else
-		local text = scriptText:gsub('local inicio = "pradera"', 'local inicio = "' .. mode .. '"')
-		luau.load(text, { environment = { game = game, require = req } })()
+		local function selectStart(value)
+			local text = scriptText:gsub('local inicio = "pradera"', "local inicio = " .. value)
+			luau.load(text, { environment = { game = game, require = req } })()
+		end
+		if mode=="desconocido" then
+			selectStart('"carro"')
+			local ok, err = pcall(selectStart, '"desconocido"')
+			assert(not ok and tostring(err):find("escena") and state.readWorld("StudioInicio")=="carro")
+			-- Un valor antiguo en el archivo también debe ser seguro sin el selector.
+			state.writeWorld("StudioInicio", mode)
+		elseif mode==nil then
+			selectStart('"mirador"')
+			selectStart("nil")
+		else
+			selectStart('"' .. mode .. '"')
+		end
 		assert(state.readWorld("StudioInicio") == mode and state.readWorld("StudioMode") == "dream")
 	end
 	local p = r.Instance.new("Player")
@@ -160,3 +174,4 @@ check("escalera", 7, false)
 check("rotura", 8, false)
 check("mirador", -1, true)
 check("desconocido", -1, false)
+check(nil, -1, false)

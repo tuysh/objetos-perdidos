@@ -188,6 +188,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - Mientras ceden los peldaños se anticipa la regla. La pista nombra la mano correcta al activarse los botones y avanza al confirmar el servidor. Desaparece al soltar el apoyo.
   - `road-client` comprueba la espera, las dos manos, el tiempo y la caída. Pasaron también servidor, poses de avatar, audio, tipos, compilación y ciclos.
 
+## Capítulo 1 · Demostración
+
+- [x] Separar las indicaciones de primera partida y las soluciones del recorrido.
+  - La [guía de ensayo](ensayo-capitulo-1.md) reúne controles, diez puntos de partida y una ruta breve. Se distingue de la guía del álbum. El selector conserva el inicio anterior al recibir un nombre incorrecto.
+  - `road-start` ejecutó los diez accesos, el rechazo de un nombre, un atributo antiguo, la retirada con `nil` y el inicio publicado simulado. Pasaron cliente, compilación y ciclos. Se cotejaron las diez entradas de la guía con las del servidor y se comprobaron los cinco archivos enlazados.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.

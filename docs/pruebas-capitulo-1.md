@@ -1,4 +1,6 @@
-# Objetos Perdidos · Prueba del capítulo 1
+# Objetos Perdidos · Pruebas del recorrido anterior
+
+> Para jugar o mostrar el capítulo actual, abre la [guía de Cinco minutos más](ensayo-capitulo-1.md). Este documento corresponde a las pruebas del álbum y los mapas de Vigilia.
 
 Con [Lunarc](../README.md#instalar-en-linux) instalado, ejecuta `npm ci` y `npm run build`. Abre `game.rbxlx` en Studio y pulsa **Play**. Si habías seleccionado supervivencia, antes de Play escribe `workspace:SetAttribute("StudioMode", "dream")` en la barra de comandos. La geometría se crea al arrancar el servidor. El vestíbulo usa otro archivo y los viajes entre ambos places solo funcionan en Roblox publicado.
 

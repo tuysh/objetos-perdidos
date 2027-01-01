@@ -147,7 +147,7 @@ En la prueba con los permisos desactivados, comprobar `Loam.CloudShade`, las mat
 
 - `tools/probar-final.luau` selecciona el inicio con Play detenido. [Instrucciones y valores](../README.md#capítulo-1--cinco-minutos-más).
 - `RoadServer` lee `StudioInicio` al crear la sesión en Studio y solo aplica el punto elegido a jugadores sin avance previo. `Lens` orienta la vista hacia el final de las huellas al entrar en el mirador.
-- `road-start.test.luau` cubre los cuatro inicios y la vuelta al dormitorio con una selección desconocida o en un servidor publicado simulado. Falta comprobar en Studio el primer encuadre con un avatar real y el reinicio con `nil`.
+- `road-start.test.luau` cubre los diez inicios, la retirada con `nil`, una selección desconocida y un servidor publicado simulado. Falta comprobar en Studio el primer encuadre con un avatar real y el reinicio con `nil`.
 
 - [x] Se integraron la parada y la persecución actuales con la toma automática del muro. Las siete pruebas del recorrido pasaron en Lune. La de servidor comprueba que un participante ya pueda caminar al pie del muro mientras otro todavía ve la presentación de la casa.
 
@@ -169,7 +169,7 @@ En la prueba con los permisos desactivados, comprobar `Loam.CloudShade`, las mat
 
 ## Cómo retomar
 
-Consulta [las decisiones](cinco-minutos-decisiones.md). Con [Lunarc](../README.md#instalar-en-linux) instalado, ejecuta `npm ci` y `npm test`. Para repetir las siete pruebas del recorrido usa `lunarc test --filter road`. La escena se monta durante Play y aparece como `Workspace.CincoMinutos`.
+Consulta la [guía de ensayo](ensayo-capitulo-1.md) y [las decisiones](cinco-minutos-decisiones.md). Con [Lunarc](../README.md#instalar-en-linux) instalado, ejecuta `npm ci` y `npm test`. Para repetir las pruebas del recorrido usa `lunarc test --filter road`. La escena se monta durante Play y aparece como `Workspace.CincoMinutos`.
 
 ### Recorrido para validar en Studio
 
