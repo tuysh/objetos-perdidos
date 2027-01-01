@@ -127,3 +127,7 @@ Al recibir el estado final se conserva el último fotograma. Solo después de qu
 ## Capítulo 1 · Pistas en la carretera
 
 En el eje de la calzada, a la velocidad normal, el segundo punto del puente queda al alcance menos de un segundo. Los ojos deben permanecer cerrados al menos 1,2 s. Se anticipa la indicación de parar junto a los remaches por dos cierres de ojos (no está en el anexo). Se mantiene la validación de posición al principio y al final. El aviso de la banca puede repetirse si se pierde la salida. **A confirmar** el texto en la segunda vuelta, la lectura del teléfono sin sonido y el margen al caminar por el carril izquierdo.
+
+## Capítulo 1 · Contraste de los subtítulos
+
+La tinta de los controles se prolonga detrás del texto con 21 % de transparencia. El tamaño sigue `TextBounds` para dejar visible el resto de la escena. En Lune las medidas se inyectan durante la prueba. **A confirmar** en Roblox la composición real de la tipografía en móvil y televisión.

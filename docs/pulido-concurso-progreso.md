@@ -142,6 +142,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Dar tiempo para parar junto al segundo tramo y conservar la mirada en VR.
   - El aviso de los remaches llega antes de la zona de cierre. El teléfono, el crujido, el desvío del carro y el regreso a la banca también se pueden seguir por texto.
   - Pasaron `road`, `road-client`, `road-audio`, compilación e imports. Dos vueltas, anticipo del aviso, alcance, resolución compartida, mirada normal, movimiento reducido y VR cubiertos.
+- [x] Mantener legibles los subtítulos sobre las nubes y el asfalto.
+  - El soporte mide la frase ya compuesta. Se retira al terminar el aviso y durante los créditos, y se vuelve a medir al cambiar de orientación.
+  - Pasaron `road-client`, `road-driver`, `road-walk`, tipos, compilación e imports. Se simularon medidas de una línea, dos líneas y un fotograma sin medidas en Lune.
 
 ## Pendiente en Roblox
 

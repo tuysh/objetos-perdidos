@@ -154,6 +154,8 @@ for _,kind in {"BloomEffect","DepthOfFieldEffect","SunRaysEffect"} do
  table.insert(template,effect)
 end
 req(client.RoadClient).startRoad()
+-- Lune no compone tipografías. Simular las medidas que proporciona TextService.
+gui.FiveMinutes.Subtitulo.TextBounds=r.Vector2.new(172,24)
 render()
 for _,effect in template do
  assert(effect.Parent==game.Lighting and not effect.Enabled)
@@ -789,10 +791,26 @@ do
   end
  end
  update("rivets")
+ local label=gui.FiveMinutes.Subtitulo
+ local shade=gui.FiveMinutes.FondoSubtitulo
+ local before=camera.ViewportSize
+ frame()
+ assert(shade.Visible and shade.ZIndex<label.ZIndex and shade.Position==label.Position)
+ assert(shade.Size.X.Offset==204 and shade.Size.Y.Offset==36 and shade.BackgroundTransparency<=.25)
+ camera.ViewportSize=r.Vector2.new(320,568)
+ label.TextBounds=r.Vector2.zero
+ frame()
+ assert(not shade.Visible)
+ label.TextBounds=r.Vector2.new(285,39)
+ frame()
+ assert(shade.Visible and shade.Size.X.Offset<=300 and shade.Size.Y.Offset==51)
+ assert(shade.Position.Y.Offset+shade.Size.Y.Offset/2<gui.FiveMinutes.Primary.Position.Y.Offset-24)
+ camera.ViewportSize=before
+ label.TextBounds=r.Vector2.new(172,24)
  msg.shared.restored.Second=true
  update()
  render(.05)
- assert(gui.FiveMinutes.Subtitulo.Text=="")
+ assert(gui.FiveMinutes.Subtitulo.Text=="" and not shade.Visible)
  msg.shared.restored.Second=nil
  update()
 end
@@ -1458,6 +1476,7 @@ msg.self.returning=nil
 update("failed")
 render(.1)
 assert(gui.FiveMinutes.Subtitulo.Text:find("No se pudo") and credits.Titulo.Text=="El otro lado")
+assert(not gui.FiveMinutes.FondoSubtitulo.Visible)
 render(3.1)
 assert(gui.FiveMinutes.Subtitulo.Text=="" and #visibleActions()==1)
 assert(credits==gui.FiveMinutes.Creditos and credits.Titulo.TextTransparency==0)

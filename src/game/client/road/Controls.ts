@@ -43,7 +43,7 @@ export class Controls {
       TextWrapped: true,
       FontFace: Fonts.body,
       TextColor3: Colors.paper,
-      TextStrokeTransparency: 0.25,
+      TextStrokeTransparency: 0.62,
       TextStrokeColor3: Colors.void,
       Text: '',
       ZIndex: 6,
@@ -182,9 +182,9 @@ export class Controls {
   }
 
   say(text: string, duration = 3) {
-    this.caption.Text = text;
+    if (this.caption.Text !== text) this.caption.Text = text;
     this.hideAt = os.clock() + duration;
-    this.caption.TextTransparency = 0;
+    if (this.caption.TextTransparency !== 0) this.caption.TextTransparency = 0;
   }
 
   private fade(alpha: number, seconds: number) {
@@ -269,7 +269,7 @@ export class Controls {
     }
     if (s.phase === 'bench') this.say(waiting ? lines.wait : lines.shut);
     if (s.phase === 'boarding') this.say(lines.board);
-    if (s.phase === 'impact' || s.phase === 'caught') this.caption.Text = '';
+    if ((s.phase === 'impact' || s.phase === 'caught') && this.caption.Text !== '') this.caption.Text = '';
     const viewing = this.lens.observing();
     const ready = now >= this.blockUntil;
     const [first, second] = options(pos, s, message.shared);
@@ -314,16 +314,18 @@ export class Controls {
     if (intro) this.lids.reset(intro.aperture);
     else if (sealed && (s.phase === 'impact' || elapsed >= 0.2)) this.lids.hold(now);
     else this.lids.update(now);
-    if (s.phase === 'down') this.caption.Text = lines.stumble;
+    if (s.phase === 'down') {
+      if (this.caption.Text !== lines.stumble) this.caption.Text = lines.stumble;
+    } else if (s.returning) this.say(lines.returning, 0.1);
     else if (
-      now >= this.hideAt ||
-      this.caption.Text === lines.stumble ||
-      (message.shared.restored.Second && this.caption.Text === lines.rivets) ||
-      (s.repaired && this.caption.Text === lines.mend)
+      this.caption.Text !== '' &&
+      (now >= this.hideAt ||
+        this.caption.Text === lines.stumble ||
+        (message.shared.restored.Second && this.caption.Text === lines.rivets) ||
+        (s.repaired && this.caption.Text === lines.mend))
     )
       this.caption.Text = '';
     const highlightKey = this.gripPrompt(message);
-    if (s.returning) this.say(lines.returning, 0.1);
     this.bar.layout(
       this.caption,
       this.timer,

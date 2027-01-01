@@ -97,6 +97,8 @@ function makeButton(gui: ScreenGui, index: number, press: (index: number, input:
 
 export class ActionBar {
   private readonly buttons: ReturnType<typeof makeButton>[] = [];
+  private readonly shade: Frame;
+  private bounds?: Vector2;
   private viewport = Vector2.zero;
   private mode?: InputMode;
   private primaryPair = false;
@@ -105,9 +107,44 @@ export class ActionBar {
   private finale = false;
 
   constructor(gui: ScreenGui, press: (index: number, input: InputObject) => void) {
+    this.shade = Ui.make(
+      'Frame',
+      {
+        Name: 'FondoSubtitulo',
+        AnchorPoint: new Vector2(0.5, 0.5),
+        BackgroundColor3: SURFACE,
+        BackgroundTransparency: 0.21,
+        BorderSizePixel: 0,
+        Interactable: false,
+        Visible: false,
+        ZIndex: 5,
+      },
+      gui,
+    );
+    Ui.round(this.shade, 8);
     for (let i = 0; i < keys.size(); i++) {
       this.buttons.push(makeButton(gui, i, press));
     }
+  }
+
+  // La medida real llega después del ajuste de línea y a veces un cuadro
+  // después de girar el dispositivo. No alargar el fondo hasta los márgenes.
+  private subtitle(caption: TextLabel, finale: boolean) {
+    if (finale || caption.Text === '') {
+      if (this.shade.Visible) this.shade.Visible = false;
+      this.bounds = undefined;
+      return;
+    }
+    const bounds = caption.TextBounds;
+    if (bounds === this.bounds) return;
+    this.bounds = bounds;
+    const visible = bounds.X > 0 && bounds.Y > 0;
+    if (this.shade.Visible !== visible) this.shade.Visible = visible;
+    if (!visible) return;
+    const width = math.min(caption.Size.X.Offset + 12, bounds.X + 32);
+    const height = math.min(caption.Size.Y.Offset, bounds.Y) + 12;
+    const size = UDim2.fromOffset(width, height);
+    if (this.shade.Size !== size) this.shade.Size = size;
   }
 
   // La posición de una acción no cambia bajo el dedo al empezar a mantenerla.
@@ -130,7 +167,7 @@ export class ActionBar {
       grip === this.grip &&
       finale === this.finale
     )
-      return;
+      return this.subtitle(caption, finale);
     this.viewport = view;
     this.mode = mode;
     this.primaryPair = primaryPair;
@@ -154,6 +191,9 @@ export class ActionBar {
     caption.AnchorPoint = new Vector2(0.5, 0.5);
     caption.Size = UDim2.fromOffset(math.min(w * 0.9, tv ? 980 : 780), captionHeight);
     caption.Position = UDim2.fromOffset(w / 2, finale ? primary : captionY);
+    this.shade.Position = caption.Position;
+    this.bounds = undefined;
+    this.subtitle(caption, finale);
     timer.Position = UDim2.fromOffset(w / 2, timerY);
     timer.Size = UDim2.fromOffset(math.min(w * 0.65, 420), 6);
 
