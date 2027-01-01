@@ -343,4 +343,4 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/ex
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-hills.py -- --check
 ```
 
-El juego lleva los pesos, la malla, el atlas y el ciclo en sus módulos. Con permisos de mallas e imágenes se usa el cuerpo original mediante EditableMesh y Bone. Si falta una API, hay poca memoria o la malla sigue preparándose al comenzar el plano, la figura de piezas nativas sigue los mismos huesos. Ninguna de las dos versiones tiene colisiones, causa daño o inicia una persecución.
+El juego lleva los pesos, la malla, el atlas y el ciclo en sus módulos. Con permisos de mallas e imágenes se usa el cuerpo original mediante EditableMesh y Bone. Si falla la creación o escritura de la imagen, cada esquina del triángulo toma su color del atlas en las mismas coordenadas UV. Si la malla falla o sigue preparándose al comenzar el plano, la figura de piezas nativas sigue los mismos huesos. En todas las versiones, Vigilia carece de colisiones, no causa daño y no inicia una persecución.

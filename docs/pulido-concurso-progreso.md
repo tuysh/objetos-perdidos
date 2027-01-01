@@ -127,6 +127,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Conservar el plano de calle en la ciudad de piezas nativas.
   - La calzada deja libres los dedos. Solo 26 casas próximas reciben cuatro aguas, puertas y ventanas. La construcción cede el hilo por tiempo.
   - Compilación, imports, cliente y `road-basin` correctos. 156 rayos llegan a la mano en 26 instantes con y sin movimiento reducido.
+- [x] Mantener la malla animada cuando falla la imagen.
+  - `Vigilia` reutiliza colores de la textura embebida en los vértices y libera la imagen parcial. Si no hay malla se mantiene la figura de piezas.
+  - `road-vigilia` cubre reserva y escritura fallidas, 205 colores y los 19 584 triángulos con sus pesos. Pasaron `road-art`, tipos, compilación e imports.
 
 ## Pendiente en Roblox
 

@@ -111,3 +111,7 @@ La muñeca salía por la derecha al plantar la mano en el segundo diez. La cáma
 ## Capítulo 1 · Ciudad de piezas nativas
 
 Se mantiene la ciudad de veinte anillos sin mallas editables. La superficie del pavimento coincide con la de apoyo de las manos. A 86 studs del primer apoyo derecho o menos se detallan las caras visibles desde la calle con los colores de la fuente. El total pasa de 4 595 a 4 951 piezas. **A confirmar** el coste en móvil del radio y del reparto en tandas de unos 3 ms (no están en el anexo).
+
+## Capítulo 1 · Atlas de Vigilia
+
+El segundo nivel de detalle conserva los 42 huesos y las coordenadas UV del FBX como puntos de muestreo. Solo se emplea si la API de mallas funciona y falla la reserva o escritura de la imagen. El recorrido y el montaje permanecen iguales. **A confirmar** en hardware la transición de color entre la dentadura y la encía.

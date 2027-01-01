@@ -78,7 +78,31 @@ function bind(mesh: EditableMesh, center: Vector3) {
   return ids;
 }
 
-function build(mesh: EditableMesh, active: () => boolean) {
+const side = 512;
+
+// Algunos dispositivos admiten el cuerpo con huesos pero ya no tienen
+// espacio para otra imagen. Compartir los colores del atlas entre esquinas.
+function palette(mesh: EditableMesh) {
+  const pixels = unpackPage(atlas);
+  assert(buffer.len(pixels) === side * side * 4);
+  const ids = new Map<number, number>();
+  return (u: number, v: number) => {
+    const i = 4 * (math.round(v * (side - 1)) * side + math.round(u * (side - 1)));
+    const key = buffer.readu32(pixels, i);
+    const known = ids.get(key);
+    if (known !== undefined) return known;
+    const rgb = Color3.fromRGB(
+      buffer.readu8(pixels, i),
+      buffer.readu8(pixels, i + 1),
+      buffer.readu8(pixels, i + 2),
+    );
+    const id = mesh.AddColor(rgb, 1);
+    ids.set(key, id);
+    return id;
+  };
+}
+
+function build(mesh: EditableMesh, active: () => boolean, textured: boolean) {
   const data = unpackPage(skin);
   const count = buffer.readu16(data, 0),
     triangles = buffer.readu16(data, 2);
@@ -112,13 +136,16 @@ function build(mesh: EditableMesh, active: () => boolean) {
     at += 19;
     if (k % 128 === 0) budget();
   }
-  const uvs = new Map<number, number>();
-  function uv(i: number) {
+  const tint = textured ? undefined : palette(mesh);
+  const corners = new Map<number, number>();
+  function corner(i: number) {
     const key = buffer.readu32(data, i);
-    const prev = uvs.get(key);
+    const prev = corners.get(key);
     if (prev !== undefined) return prev;
-    const id = mesh.AddUV(new Vector2(buffer.readu16(data, i) / 65535, buffer.readu16(data, i + 2) / 65535));
-    uvs.set(key, id);
+    const u = buffer.readu16(data, i) / 65535;
+    const v = buffer.readu16(data, i + 2) / 65535;
+    const id = tint ? tint(u, v) : mesh.AddUV(new Vector2(u, v));
+    corners.set(key, id);
     return id;
   }
   for (let k = 0; k < triangles; k++) {
@@ -127,7 +154,9 @@ function build(mesh: EditableMesh, active: () => boolean) {
       c = buffer.readu16(data, at + 12);
     const id = mesh.AddTriangle(points[a], points[b], points[c]);
     mesh.SetFaceNormals(id, [normals[a], normals[b], normals[c]]);
-    mesh.SetFaceUVs(id, [uv(at + 2), uv(at + 8), uv(at + 14)]);
+    const surface = [corner(at + 2), corner(at + 8), corner(at + 14)];
+    if (tint) mesh.SetFaceColors(id, surface);
+    else mesh.SetFaceUVs(id, surface);
     at += 18;
     if (k % 96 === 0) budget();
   }
@@ -182,7 +211,13 @@ export class Vigilia {
         assert(active());
         mesh = AssetService.CreateEditableMesh();
         assert(mesh);
-        const center = build(mesh, active);
+        const [textured, texture] = pcall(() => readImage(side, atlas, images));
+        if (!textured) {
+          for (const image of images) image.Destroy();
+          images.clear();
+        }
+        assert(active());
+        const center = build(mesh, active, textured);
         const part = AssetService.CreateMeshPartAsync(Content.fromObject(mesh), {
           CollisionFidelity: Enum.CollisionFidelity.Box,
           RenderFidelity: Enum.RenderFidelity.Precise,
@@ -198,7 +233,7 @@ export class Vigilia {
         part.CanQuery = false;
         part.CanTouch = false;
         part.Color = new Color3(1, 1, 1);
-        part.TextureContent = readImage(512, atlas, images);
+        if (textured) part.TextureContent = texture;
         return skinned(body, part, center);
       });
       if (ok && active()) {

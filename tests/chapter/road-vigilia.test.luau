@@ -13,10 +13,12 @@ env.overrides.Content = { fromObject = function(obj)
 	return obj
 end }
 local rig, textures, released, attempts = {}, 0, 0, 0
+local colors, painted = {}, 0
 local mode = "skinned"
 function api:CreateEditableMesh()
 	attempts += 1
 	if mode == "denied" then return nil end
+	rig, colors, painted = {}, {}, 0
 	local mesh = {nv=0, nf=0, uv=0, normals=0}
 	local sizes = {}
 	function mesh:AddBone(props)
@@ -56,7 +58,18 @@ function api:CreateEditableMesh()
 		assert(i==self.nf and math.max(table.unpack(ns))<=self.normals)
 	end
 	function mesh:SetFaceUVs(i,ids)
+		assert(mode=="skinned")
 		assert(i==self.nf and math.max(table.unpack(ids))<=self.uv)
+	end
+	function mesh:AddColor(rgb,opacity)
+		assert(opacity==1 and mode~="skinned" and self.uv==0)
+		table.insert(colors,rgb)
+		return #colors
+	end
+	function mesh:SetFaceColors(i,ids)
+		assert(i==self.nf and #ids==3)
+		for _,id in ids do assert(colors[id]) end
+		painted+=1
 	end
 	function mesh:Destroy()
 		released+=1
@@ -69,8 +82,10 @@ function api:CreateMeshPartAsync(mesh)
 end
 function api:CreateEditableImage(opts)
 	assert(opts.Size == r.Vector2.new(512,512))
+	if mode=="budget" then return nil end
 	textures+=1
 	return {texture=true, WritePixelsBuffer=function(_,_,_,buf)
+		if mode=="write" then error("Sin imagen") end
 		assert(buffer.len(buf)==512*512*4)
 	end, Destroy=function() textures-=1 end}
 end
@@ -144,6 +159,25 @@ local shift=wrist(12)-rest
 assert((shift-r.Vector3.zAxis*course.giant*course.stride).Magnitude<.002)
 walker:clear()
 assert(textures==0 and released==1 and not map:FindFirstChild("Vigilia"))
+-- Agotar el presupuesto de imágenes no obliga a perder los huesos ni la piel.
+for _, cause in {"budget","write"} do
+	mode=cause
+	walker:update(map,150)
+	assert(textures==0 and painted==19584 and #colors>100 and #colors<256)
+	local dark,teeth=false,false
+	for _,rgb in colors do
+		if rgb.R<.1 and rgb.G<.1 and rgb.B<.1 then dark=true end
+		if rgb.R>.8 and rgb.G>.65 and rgb.B<.6 then teeth=true end
+	end
+	assert(dark and teeth)
+	walker:update(map,320,10)
+	part=assert(map.Vigilia:FindFirstChild("Vigilia_Walk"))
+	assert((hand()-wrist(10)).Magnitude<tolerance)
+	walker:clear()
+	assert(textures==0 and not map:FindFirstChild("Vigilia"))
+end
+assert(released==3)
+print("Atlas sin EditableImage ·",#colors,"colores en",painted,"triángulos.")
 mode="denied"
 walker:update(map,300,2)
 local model=map.Vigilia
