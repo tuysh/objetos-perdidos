@@ -151,3 +151,7 @@ La selección de escena existe solo en el servidor de Studio y se lee al montar 
 ## Capítulo 1 · Parpadeo durante la carrera
 
 El aviso y la zona de reparación conservan su posición. Una pulsación que comenzó antes del aviso puede seguir sin levantar el dedo. Tanto el indicador como la orden al servidor empiezan al entrar en la zona. Se mantiene el requisito de 1,2 segundos y la validación de la posición al soltar. **A confirmar** en teléfono con latencia el margen para completar el gesto tras esquivar el vehículo.
+
+## Capítulo 1 · Pistas del descanso
+
+Se conserva la primera llamada. El segundo timbre sigue disponible para quien aún puede contestar. Si ya contestó, se menciona la sombra de la mesa 3. Si ya apareció el barco, se usa el nombre del letrero de la ventanilla. El regreso por la nube también orienta al jugador. **A confirmar** la lectura de las pistas con el sonido apagado y el tiempo que se tarda en ubicar la caseta desde la carretera.

@@ -176,6 +176,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `npm run check:chapter-art` comprueba cada proceso antes de continuar. La carretera, el sedán, la parada y la persecución admiten `-- --check`. Los letreros pasan por el formateador del proyecto para respetar los espacios de los textos.
   - Pasó el recorrido con 17 nubes, 41 cámaras, 521 pisadas y 12 770 viviendas. Coincidieron las ocho exportaciones. También pasaron tipos, compilación, ciclos, `road-opening`, `road-driver` y Biome para el comando.
 
+## Capítulo 1 · La cabina y la entrega
+
+- [x] Dar la pista del área de descanso según lo que falta por hacer.
+  - Al reunirse en el descanso se recibe la llamada. Tras contestar, el recordatorio de dos minutos lleva a la mesa 3. Con el barco recuperado indica el destino de la entrega. Los subtítulos se retiran al completar el paso.
+  - `road.test` reprodujo el silencio al reunirse y comprueba la llamada individual, el recordatorio único y el regreso con el barco. Pasaron también cliente, sonido, los inicios de Studio, tipos, compilación y ciclos.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.

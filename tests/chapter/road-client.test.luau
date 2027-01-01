@@ -810,7 +810,8 @@ render(1.2)
 assert(tones()==0)
 assert(not mask.Visible and camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
 do
- local hints={motor="carro",loop="parada",ring="teléfono",joint="puente",rivets="remaches"}
+ local hints={motor="carro",loop="parada",ring="teléfono",joint="puente",rivets="remaches",
+   tableHint="mesa 3",delivery="Objetos Perdidos"}
  for _,mode in {"reduced","vr","standard"} do
   test.services.GuiService.ReducedMotionEnabled=mode=="reduced"
   test.services.VRService.VREnabled=mode=="vr"
@@ -828,6 +829,20 @@ do
    end
   end
  end
+ update("tableHint")
+ msg.shared.restored.Boat=true
+ update()
+ frame()
+ assert(gui.FiveMinutes.Subtitulo.Text=="")
+ update("delivery")
+ frame()
+ assert(gui.FiveMinutes.Subtitulo.Text:find("Entrega"))
+ msg.shared.stamp=true
+ update()
+ frame()
+ assert(gui.FiveMinutes.Subtitulo.Text=="")
+ msg.shared.stamp=nil
+ msg.shared.restored.Boat=nil
  update("rivets")
  local label=gui.FiveMinutes.Subtitulo
  local shade=gui.FiveMinutes.FondoSubtitulo

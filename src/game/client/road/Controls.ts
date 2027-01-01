@@ -350,6 +350,9 @@ export class Controls {
       this.caption.Text !== '' &&
       (now >= this.hideAt ||
         this.caption.Text === lines.stumble ||
+        (message.shared.restored.Boat &&
+          (this.caption.Text === lines.tableHint || this.caption.Text === lines.ring)) ||
+        (message.shared.stamp && this.caption.Text === lines.delivery) ||
         (message.shared.restored.Second && this.caption.Text === lines.rivets) ||
         (s.repaired && this.caption.Text === lines.mend))
     )

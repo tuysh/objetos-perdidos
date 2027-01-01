@@ -375,11 +375,25 @@ step(.62)
 assert(status[b].self.cp==0 and math.abs(b.Character.PrimaryPart.Position.X-38)<.1 and effects[b]=="route")
 move(a,point(-38,755,3))
 move(a,road(844).Position)
-assert(status[a].self.cp==2)
+assert(status[a].self.cp==2 and effects[a]=="ring")
 send(b,"join")
 step(.55)
-assert(status[b].self.cp==2)
+assert(status[b].self.cp==2 and effects[b]=="ring", "Al reunirse también se oye la cabina")
+-- La segunda pista depende de quién ha contestado y de si el grupo
+-- ya tiene el barco. El teléfono deja de llamar a quien lo atendió.
+move(a,point(-56,878,4))
+send(a,"phone")
+assert(status[a].self.answered and effects[a]=="phone")
+effects[b]=nil
+step(req(S.Config).ROAD.reminder+.1)
+assert(effects[a]=="tableHint" and effects[b]=="ring")
+effects[a],effects[b]=nil,nil
+step(req(S.Config).ROAD.reminder+.1)
+assert(not effects[a] and not effects[b])
 blink(a,"Boat",point(15,883,4))
+move(b,road(1033).Position)
+step(.55)
+assert(effects[b]=="delivery" and not status[b].shared.stamp and status[b].self.cp==2)
 move(a,point(-20,886,3))
 move(b,point(-19,886,3))
 local office=world.Rest.Office

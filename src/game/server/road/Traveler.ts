@@ -41,7 +41,7 @@ export class Traveler {
   private gate = 0;
   private carPosition: 'door' | 'seat' | 'outside' = 'door';
   private ascent?: Ascent;
-  private reminder = math.huge;
+  private reminder?: number;
   private approach?: ReturnType<typeof survey>;
   private readonly seen = new Set<Effect>();
 
@@ -90,7 +90,7 @@ export class Traveler {
       }
       // El atajo a la pradera empieza con la misma reacción que el último peldaño.
       if (this.state.cp === 10 && this.state.doubtAt === undefined) this.arrive(clock());
-      if (this.state.cp === 2 && !this.group.stamp && !this.state.answered) return this.phone(clock());
+      if (this.state.cp === 2 && !this.group.stamp) return this.restHint(clock());
       if (this.state.cp === 6) return this.chase();
       if (this.state.phase === 'done') return this.send('end');
     }
@@ -143,7 +143,8 @@ export class Traveler {
       // Al reconectarse, el aviso empieza cuando el cliente ya ve el camino.
       if (this.ready) this.chase();
       else this.root.Anchored = true;
-    } else if (s.cp === 8 || s.cp === 9) this.beginClimb(true);
+    } else if (s.cp === 2 && this.ready && !this.group.stamp) this.restHint(clock());
+    else if (s.cp === 8 || s.cp === 9) this.beginClimb(true);
     else this.send();
   }
 
@@ -544,9 +545,12 @@ export class Traveler {
     }
   }
 
-  private phone(now: number) {
-    this.reminder = now + ROAD.reminder;
-    this.once('ring');
+  private restHint(now: number) {
+    // La llamada es personal. El barco y el sello los comparte todo el grupo.
+    // Volver por la nube o reunirse no reinicia la cuenta del recordatorio.
+    this.reminder ??= now + ROAD.reminder;
+    if (this.group.restored.Boat) this.send('delivery');
+    else this.send(this.state.answered ? 'tableHint' : 'ring');
   }
 
   private walk(now: number, d: number, p: Vector3) {
@@ -572,16 +576,16 @@ export class Traveler {
     }
     if (s.cp === 1 && d >= 830) {
       this.mark(2);
-      this.phone(now);
+      if (!this.group.stamp) this.restHint(now);
     }
     if (s.cp === 2) {
       if (!this.group.stamp && d >= 1031) {
         this.transition('cloud', () => this.reset());
         return;
       }
-      if (now >= this.reminder && !this.group.stamp) {
+      if (this.reminder !== undefined && now >= this.reminder && !this.group.stamp) {
         this.reminder = math.huge;
-        this.send('ring');
+        this.restHint(now);
       }
       if (this.group.stamp && d >= 1050) this.mark(3);
     }

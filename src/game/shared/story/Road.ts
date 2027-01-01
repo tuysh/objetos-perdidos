@@ -16,6 +16,8 @@ export const lines = {
   crash: 'Se siguió de frente…',
   ring: 'Suena el teléfono.',
   phone: 'Lo dejé donde comimos.',
+  tableHint: 'Busca la sombra del barco en la mesa 3.',
+  delivery: 'Entrega el barco en Objetos Perdidos.',
   soda: 'Solo acepta monedas de 1999.',
   slip: 'Un barco de papel. Mesa 3.',
   stamp: 'Recibido. Folio 07.',
