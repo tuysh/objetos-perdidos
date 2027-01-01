@@ -124,6 +124,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Seguir la primera mano derecha hasta el apoyo y volver al borde con el avatar a la vista.
   - `LastLook` y `Lens` encuadran la calle con la trayectoria de la mano y separan el borde de la marcha de Vigilia. La vista reducida mantiene fijos los cuatro encuadres medidos.
   - `road-vigilia` proyectó 8 344 encuadres con cuatro posiciones, siete proporciones y dos ajustes de movimiento. Pasaron también `road-client`, `road-driver`, tipos, compilación y ciclos. En Blender se compararon seis vistas de la mano con los triángulos y las poses del juego.
+- [x] Conservar el plano de calle en la ciudad de piezas nativas.
+  - La calzada deja libres los dedos. Solo 26 casas próximas reciben cuatro aguas, puertas y ventanas. La construcción cede el hilo por tiempo.
+  - Compilación, imports, cliente y `road-basin` correctos. 156 rayos llegan a la mano en 26 instantes con y sin movimiento reducido.
 
 ## Pendiente en Roblox
 

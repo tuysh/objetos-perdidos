@@ -64,24 +64,80 @@ export function horizon(parent: Model) {
   }
 }
 
+// Solo la cámara a pie de calle distingue los vanos. Mantener las cuatro
+// aguas y las proporciones de export-hills.py en las casas de ese plano.
+const eye = new Vector3(-502, 17, -23);
+const landing = new Vector3(-465, 0, 0);
+const detailRadius = 86; // En studs alrededor del apoyo (no está en el anexo).
+const wood = Color3.fromRGB(83, 56, 46);
+const glass = Color3.fromRGB(40, 61, 75);
+const frame = Color3.fromRGB(232, 222, 201);
+
+function closeUp(basin: Model, at: CFrame, tile: Color3) {
+  const roof = { Parent: basin, Name: 'Teja', Color: tile, CastShadow: false };
+  const peak = at.PointToWorldSpace(new Vector3(0, 10.36, 0));
+  const view = at.PointToObjectSpace(mouth.add(eye));
+  const side = math.abs(view.X) > math.abs(view.Z);
+  for (const sign of [-1, 1]) {
+    const a = at.PointToWorldSpace(new Vector3(-8, 7, sign * 6.5));
+    const b = at.PointToWorldSpace(new Vector3(8, 7, sign * 6.5));
+    const c = at.PointToWorldSpace(new Vector3(sign * 8, 7, -6.5));
+    const d = at.PointToWorldSpace(new Vector3(sign * 8, 7, 6.5));
+    triangle(a, b, peak, roof);
+    triangle(c, d, peak, roof);
+  }
+  function openings(face: CFrame, width: number, main: boolean) {
+    if (main)
+      block(
+        basin,
+        'Puerta',
+        face.mul(new CFrame(0, 1.96, 0.05)),
+        new Vector3(width * 0.15, 3.92, 0.1),
+        wood,
+      ).CastShadow = false;
+    for (const sign of [-1, 1]) {
+      const pane = face.mul(new CFrame(sign * width * 0.282, 3.22, 0.05));
+      block(basin, 'Ventana', pane, new Vector3(width * 0.196, 2.24, 0.1), glass).CastShadow = false;
+      if (main)
+        block(
+          basin,
+          'Parteluz',
+          pane.mul(new CFrame(0, 0, 0.08)),
+          new Vector3(width * 0.019, 2.24, 0.1),
+          frame,
+        ).CastShadow = false;
+    }
+  }
+  if (math.abs(view.Z) > 5.5)
+    openings(at.mul(CFrame.Angles(0, view.Z < 0 ? math.pi : 0, 0)).mul(new CFrame(0, 0, 5.5)), 14, !side);
+  if (math.abs(view.X) > 7)
+    openings(
+      at.mul(CFrame.Angles(0, (math.sign(view.X) * math.pi) / 2, 0)).mul(new CFrame(0, 0, 7)),
+      11,
+      side,
+    );
+}
+
 // Alternativa 3D sin EditableMesh. Una calle representa varias hileras.
 // Las calles escalonadas pierden luz hacia el interior del hundimiento.
 export function simplifiedCity(active: () => boolean) {
   const basin = model(undefined, 'Anillos');
   const clearance = rows(palms);
-  const walls = Color3.fromRGB(230, 223, 197);
-  const roof = Color3.fromRGB(159, 89, 62);
-  const tile = Color3.fromRGB(79, 119, 147);
+  const walls = Color3.fromRGB(245, 236, 215);
+  const tiles = [
+    Color3.fromRGB(178, 103, 82),
+    Color3.fromRGB(104, 133, 143),
+    Color3.fromRGB(171, 144, 131),
+    Color3.fromRGB(101, 110, 125),
+  ];
   const garden = Color3.fromRGB(61, 107, 99);
   const street = Color3.fromRGB(42, 70, 85);
+  let start = os.clock();
   // Las viviendas se orientan hacia el vacío.
   for (let j = 0; j < RINGS; j++) {
-    if (j % 2 === 0) {
-      task.wait();
-      if (!active()) {
-        basin.Destroy();
-        return;
-      }
+    if (!active()) {
+      basin.Destroy();
+      return;
     }
     const r = OUTER_RADIUS - j * 25;
     const slope = math.asin(math.clamp((297 - r) / 205.5, 0, 1));
@@ -94,13 +150,27 @@ export function simplifiedCity(active: () => boolean) {
     const outer = HALF_STREET / math.cos(slope);
     const inner = j === RINGS - 1 ? (WELL_DEPTH + y) / math.sin(slope) : outer;
     const size = new Vector3(width, 2, outer + inner);
-    const shift = new CFrame(0, 0, (outer - inner) / 2);
+    // El plano de apoyo es la superficie, no el centro del pavimento.
+    // La calle se hunde un poco bajo el jardín en los solapes.
+    const shift = new CFrame(0, -1, (outer - inner) / 2);
+    const section = new CFrame(0, y, r)
+      .mul(CFrame.Angles(-slope, 0, 0))
+      .mul(new CFrame(0, j % 2 === 0 ? 0 : -0.04, 0));
     const color = (j % 2 === 0 ? garden : street).Lerp(voidColor, dim);
+    const wall = walls.Lerp(voidColor, dim);
+    const palette = tiles.map((tile) => tile.Lerp(voidColor, dim));
     for (let i = 0; i < n; i++) {
+      if (os.clock() - start > 0.003) {
+        task.wait();
+        if (!active()) {
+          basin.Destroy();
+          return;
+        }
+        start = os.clock();
+      }
       const at = new CFrame(mouth)
         .mul(CFrame.Angles(0, ((i + 0.5 * (j % 2)) * 2 * math.pi) / n, 0))
-        .mul(new CFrame(0, y, r))
-        .mul(CFrame.Angles(-slope, 0, 0));
+        .mul(section);
       const road = block(basin, 'Calle', at.mul(shift), size, color);
       road.CastShadow = false;
       const streetPos = at.Position.sub(mouth);
@@ -111,25 +181,20 @@ export function simplifiedCity(active: () => boolean) {
         )
       )
         continue;
-      const home = block(
-        basin,
-        'Fachada',
-        at.mul(new CFrame(0, 4, 0)),
-        new Vector3(14, 7, 11),
-        walls.Lerp(voidColor, dim),
-      );
-      const cap = block(
-        basin,
-        'Teja',
-        at.mul(new CFrame(0, 8, 0)),
-        new Vector3(16, 2.5, 13),
-        (i % 3 === 0 ? roof : tile).Lerp(voidColor, dim),
-      );
+      const home = block(basin, 'Fachada', at.mul(new CFrame(0, 3.5, 0)), new Vector3(14, 7, 11), wall);
       home.CastShadow = false;
+      const tile = palette[(i + j) % palette.size()];
+      if (streetPos.sub(landing).Magnitude < detailRadius) {
+        closeUp(basin, at, tile);
+        continue;
+      }
+      const cap = block(basin, 'Teja', at.mul(new CFrame(0, 8.25, 0)), new Vector3(16, 2.5, 13), tile);
       cap.CastShadow = false;
     }
   }
   const well = new CFrame(mouth.sub(Vector3.yAxis.mul(WELL_DEPTH))).mul(CFrame.Angles(0, 0, math.pi / 2));
-  block(basin, 'Pozo', well, new Vector3(4, 254, 254), voidColor).Shape = Enum.PartType.Cylinder;
+  const bottom = block(basin, 'Pozo', well, new Vector3(4, 254, 254), voidColor);
+  bottom.Shape = Enum.PartType.Cylinder;
+  bottom.CastShadow = false;
   return basin;
 }

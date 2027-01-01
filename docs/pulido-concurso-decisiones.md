@@ -107,3 +107,7 @@ Los índices de Blender guardan el módulo de origen y el nombre local de cada s
 ## Capítulo 1 · El apoyo de Vigilia
 
 La muñeca salía por la derecha al plantar la mano en el segundo diez. La cámara sigue el descenso hasta la calle y deja que sean los dedos los que terminen el paso. Al regresar al borde sube lo suficiente para reunir el avatar, las ocho muñecas y el pozo. En vertical se amplía el encuadre hasta una proporción de 2 a 5. Los cinco cortes y la duración se mantienen. **A confirmar** en Studio las distancias, el ángulo de campo y la lectura de los dedos con los dos niveles de detalle. Los renders locales se hicieron con cámara, mallas y huesos del juego en Cycles, con iluminación de prueba.
+
+## Capítulo 1 · Ciudad de piezas nativas
+
+Se mantiene la ciudad de veinte anillos sin mallas editables. La superficie del pavimento coincide con la de apoyo de las manos. A 86 studs del primer apoyo derecho o menos se detallan las caras visibles desde la calle con los colores de la fuente. El total pasa de 4 595 a 4 951 piezas. **A confirmar** el coste en móvil del radio y del reparto en tandas de unos 3 ms (no están en el anexo).
