@@ -3,6 +3,7 @@ import { Players } from '@rbxts/services';
 import { inputMode } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
+import { reserveControls } from 'game/client/hud/Footer';
 import { toolBounds } from 'game/client/hud/hotbar/ToolStrip';
 import { hasMod } from 'game/client/Mode';
 import { HardStory } from 'game/shared/story/hard/HardStory';
@@ -96,6 +97,7 @@ export class TouchActions {
     const buttons = [this.crouch, this.sprint, this.lamp, this.bark].filter((button) => button.Visible);
     const n = buttons.size();
     const columns = n * (MIN_WIDTH + GAP) - GAP <= available ? n : 2;
+    reserveControls(math.ceil(n / columns) * (HEIGHT + GAP));
     const width = math.min(MAX_WIDTH, math.floor((available - GAP * (columns - 1)) / columns));
     buttons.forEach((button, index) => {
       const row = math.floor(index / columns);

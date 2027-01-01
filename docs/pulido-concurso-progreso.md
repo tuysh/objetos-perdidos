@@ -94,6 +94,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Separar reloj, condiciones, lámpara, mochila, vida, minimapa y controles.
   - `SurvivalLayout` reparte las capas según el área útil. En vertical deja el reloj arriba y en una pantalla baja coloca el mapa junto al libro y el fantasma. Se mantiene una sola escala por botón, el estado de la silueta tiene una indicación visual y el corazón respeta el movimiento reducido.
   - `hud` mide los controles compilados en 104 combinaciones de pantalla, modo y entrada. Una comprobación local adicional en Lune de 4 384 tamaños táctiles pasó de 135 solapamientos a cero entre los elementos medidos. Se revisaron composiciones simuladas. Pasaron barra, postura, fantasma, ventanas, interfaz, tipos, compilación y ciclos. Antes del cambio, `verify` completó 40 pruebas y 24 reglas en `7fde339`.
+- [x] Separar avisos, detector y acciones de la barra.
+  - `Footer` reserva el espacio de las filas activas y las pistas de teclado y mando. `StatsCard` escucha la mochila y sus contadores, el detector responde a sus lecturas y los avisos respetan el movimiento reducido y el espacio disponible.
+  - `hud` comprobó una sola lectura del objeto cargado al cambiar 90 veces el saldo, 56 avisos con y sin movimiento, sustitución de la fila de Sol y lecturas fuera de rango. `posture` comprobó el detector sobre las acciones. Pasaron también barra, ventanas, interfaz, fantasma local, tipos, compilación y ciclos.
 
 ## Pendiente en Roblox
 

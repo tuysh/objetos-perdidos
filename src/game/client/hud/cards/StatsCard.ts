@@ -6,14 +6,13 @@ import { Colors, Fonts, TextSizes } from 'common/shared/Theme';
 import * as Config from 'game/shared/Config';
 import { HardStory } from 'game/shared/story/hard/HardStory';
 import { SystemLines } from 'game/shared/story/SystemLines';
-import { readPlayer, readWorld } from 'game/shared/WorldState';
+import { onPlayerChanged, onWorldChanged, readPlayer, readWorld } from 'game/shared/WorldState';
 import { placeStatus } from '../SurvivalLayout';
 
 const HUD_LINES = SystemLines.hud;
 
 // El atributo Carried es una lista JSON con los ids de los objetos perdidos que llevas.
-function readCarriedLostItemIds(player: Player): string[] {
-  const json = readPlayer(player, 'Carried') ?? '[]';
+function readCarriedLostItemIds(json: string): string[] {
   const [ok, decoded] = pcall(() => HttpService.JSONDecode(json));
   if (!ok || !typeIs(decoded, 'table')) {
     return [];
@@ -28,6 +27,8 @@ function readCarriedLostItemIds(player: Player): string[] {
 }
 
 export class StatsCard {
+  private carriedJson?: string;
+  private carriedNames?: string;
   private readonly money: TextLabel;
   private readonly bag: TextLabel;
   private readonly solDots: Frame[] = [];
@@ -66,6 +67,30 @@ export class StatsCard {
       },
       card,
     );
+    // PlayerData actualiza varios atributos a la vez. Agruparlos en un único refresco.
+    let pending = false;
+    const queue = () => {
+      if (pending) return;
+      pending = true;
+      task.defer(() => {
+        pending = false;
+        if (card.Parent) this.refresh();
+      });
+    };
+    const player = Players.LocalPlayer;
+    for (const key of [
+      'Money',
+      'BagCount',
+      'BagCap',
+      'BagValue',
+      'Carried',
+      'CarryPart',
+      'CarryBundle',
+    ] as const) {
+      onPlayerChanged(player, key, queue);
+    }
+    for (const key of ['Pot', 'DayNumber', 'HardPhase', 'Delivered'] as const) onWorldChanged(key, queue);
+    this.refresh();
   }
 
   // Una fila de la tarjeta: a la izquierda un icono de 26 px y a la derecha el texto (que se devuelve).
@@ -155,7 +180,7 @@ export class StatsCard {
     );
   }
 
-  refresh() {
+  private refresh() {
     const player = Players.LocalPlayer;
 
     this.money.Text = tostring(math.floor(readPlayer(player, 'Money') ?? 0));
@@ -196,11 +221,13 @@ export class StatsCard {
   private carryingLines(player: Player): string[] {
     const lines: string[] = [];
 
-    const lostItemIds = readCarriedLostItemIds(player);
-    if (lostItemIds.size() > 0) {
-      const names = lostItemIds.map((id) => Config.getLostItem(id)?.name ?? id);
-      lines.push(HUD_LINES.carrying(names.join(', ')));
+    const json = readPlayer(player, 'Carried') ?? '[]';
+    if (this.carriedJson !== json) {
+      this.carriedJson = json;
+      const names = readCarriedLostItemIds(json).map((id) => Config.getLostItem(id)?.name ?? id);
+      this.carriedNames = names.size() > 0 ? HUD_LINES.carrying(names.join(', ')) : undefined;
     }
+    if (this.carriedNames) lines.push(this.carriedNames);
 
     const refugePart = readPlayer(player, 'CarryPart');
     if (refugePart !== undefined && refugePart in Config.REFUGE_PARTS) {

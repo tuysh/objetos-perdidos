@@ -83,3 +83,7 @@ A confirmar en el campo. El tope de un señuelo por jugador del §13 de modo dif
 ## Esquina de la vida y el mapa
 
 A confirmar en un teléfono. En el campo, el reloj puede ocupar una fila independiente. Si falta altura, el libro y la silueta sustituyen a los textos de los dos accesos con botones de 46 píxeles. En la sala se conserva la ubicación del botón de colección. Los márgenes, los anchos mínimos y la reserva del salto son medidas de interfaz (no están en el anexo).
+
+## Pistas y avisos del campo
+
+A confirmar con mando. El teclado muestra Ctrl y Mayús, con una pista para mantener la tecla de Eco cuando está disponible. La franja se centra encima de las herramientas en pantallas estrechas. El límite de avisos simultáneos baja de cuatro a uno según el espacio libre para evitar cubrir los controles (no está en el anexo).

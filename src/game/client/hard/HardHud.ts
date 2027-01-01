@@ -1,13 +1,15 @@
 // HUD del modo difícil (docs/modo-dificil.md, secciones 5 y 7):
 // 1. Tarjeta compacta bajo el reloj que muestra el estado de la lámpara (estable, falla, muerta).
 // 2. Pistas de controles abajo a la izquierda para agacharse, correr y alternar la lámpara.
-import { InputModeChanged, inputMode, isTenFoot } from 'common/client/Input';
+import { Players } from '@rbxts/services';
+import { inputMode } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
+import { watchFooter } from 'game/client/hud/Footer';
 import { placeStatus } from 'game/client/hud/SurvivalLayout';
 import { hasMod } from 'game/client/Mode';
 import { HardStory } from 'game/shared/story/hard/HardStory';
-import { onWorldChanged, readWorld } from 'game/shared/WorldState';
+import { onPlayerChanged, onWorldChanged, readPlayer, readWorld } from 'game/shared/WorldState';
 
 const GLYPH_SIZE = 24;
 
@@ -15,7 +17,8 @@ class HardHud {
   private readonly lampCard: Frame;
   private readonly lampLabel: TextLabel;
   private readonly hintsContainer: Frame;
-  private lampHintItem?: Frame;
+  private readonly lampHintItem: Frame;
+  private readonly barkHintItem: Frame;
 
   constructor() {
     const gui = Ui.screenGui('HardHud');
@@ -53,36 +56,41 @@ class HardHud {
       'Frame',
       {
         Name: 'HardHints',
-        Size: UDim2.fromOffset(360, 28),
-        Position: new UDim2(0, 16, 1, isTenFoot() ? -20 : -14),
+        Size: UDim2.fromOffset(0, 36),
+        AutomaticSize: Enum.AutomaticSize.X,
         AnchorPoint: new Vector2(0, 1),
-        BackgroundTransparency: 1,
+        BackgroundColor3: Colors.paper,
+        BorderSizePixel: 0,
       },
       gui,
     );
-    Ui.fitToScreen(this.hintsContainer);
+    Ui.round(this.hintsContainer, 10);
+    Ui.outline(this.hintsContainer, Colors.ink, 1.5);
+    Ui.padding(this.hintsContainer, 10, 10, 6);
     Ui.listLayout(this.hintsContainer, 12, Enum.FillDirection.Horizontal);
-
-    this.buildHints();
+    const zoom = Ui.make('UIScale', { Name: 'Fit' }, this.hintsContainer);
+    watchFooter(gui, ({ base, compact, hintScale }) => {
+      zoom.Scale = hintScale;
+      this.hintsContainer.Visible = inputMode() !== 'touch';
+      this.hintsContainer.AnchorPoint = new Vector2(compact ? 0.5 : 0, 1);
+      this.hintsContainer.Position = new UDim2(compact ? 0.5 : 0, compact ? 0 : 10, 1, -base);
+    });
+    const copy = HardStory.controls;
+    this.createHintItem(Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonR3, copy.crouch);
+    this.createHintItem(Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3, copy.run);
+    this.lampHintItem = this.createHintItem(Enum.KeyCode.L, Enum.KeyCode.ButtonSelect, copy.lamp);
+    this.barkHintItem = this.createHintItem(Enum.KeyCode.R, Enum.KeyCode.ButtonY, copy.barkHold);
   }
 
   start() {
     this.updateLamp();
-    this.updateHintsVisibility();
+    this.updateHints();
     onWorldChanged('LampState', () => this.updateLamp());
-    onWorldChanged('HardMods', () => this.updateLampHint());
-    InputModeChanged.connect(() => this.updateHintsVisibility());
-  }
-
-  private buildHints() {
-    this.createHintItem(Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonR3, HardStory.controls.crouch);
-    this.createHintItem(Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3, HardStory.controls.run);
-    this.lampHintItem = this.createHintItem(
-      Enum.KeyCode.L,
-      Enum.KeyCode.ButtonSelect,
-      HardStory.controls.lamp,
-    );
-    this.updateLampHint();
+    onWorldChanged('HardMods', () => this.updateHints());
+    onWorldChanged('Phase', () => this.updateHints());
+    for (const key of ['Lv_Lamp', 'LampBlackout', 'EcoReady'] as const) {
+      onPlayerChanged(Players.LocalPlayer, key, () => this.updateHints());
+    }
   }
 
   private createHintItem(key: Enum.KeyCode, gamepad: Enum.KeyCode, text: string): Frame {
@@ -105,7 +113,7 @@ class HardHud {
         TextScaled: false,
         FontFace: Fonts.bodyBold,
         TextSize: 13,
-        TextColor3: Colors.inkSoft,
+        TextColor3: Colors.ink,
         TextXAlignment: Enum.TextXAlignment.Left,
       },
       item,
@@ -136,17 +144,18 @@ class HardHud {
     }
   }
 
-  private updateLampHint() {
-    if (this.lampHintItem) {
-      this.lampHintItem.Visible = !hasMod('SinLampara');
-    }
-  }
-
-  private updateHintsVisibility() {
-    this.hintsContainer.Visible = inputMode() !== 'touch';
+  private updateHints() {
+    const player = Players.LocalPlayer;
+    this.lampHintItem.Visible =
+      !hasMod('SinLampara') &&
+      (readPlayer(player, 'Lv_Lamp') ?? 0) > 0 &&
+      !readPlayer(player, 'LampBlackout');
+    this.barkHintItem.Visible =
+      readWorld('Phase') === 'Night' && readPlayer(player, 'EcoReady') === true && !hasMod('SinEco');
   }
 }
 
 export function startHardHud() {
+  Ui.waitForFonts();
   new HardHud().start();
 }

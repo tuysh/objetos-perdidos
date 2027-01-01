@@ -1,8 +1,8 @@
 // Avisos breves sobre la barra de herramientas: tarjetitas que crecen, duran unos segundos y se van.
 import { TweenService } from '@rbxts/services';
-import { isTenFoot } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, TextSizes } from 'common/shared/Theme';
+import { watchFooter } from '../Footer';
 
 const SECONDS_ON_SCREEN = 4.5;
 const MAX_VISIBLE = 4;
@@ -10,13 +10,14 @@ const MAX_VISIBLE = 4;
 export class Toasts {
   private readonly list: Frame;
   private shownCount = 0;
+  private limit = MAX_VISIBLE;
 
   constructor(gui: ScreenGui) {
     this.list = Ui.make(
       'Frame',
       {
         Size: UDim2.fromOffset(420, 220),
-        Position: new UDim2(0.5, 0, 1, isTenFoot() ? -160 : -128),
+        Name: 'Toasts',
         AnchorPoint: new Vector2(0.5, 1),
         BackgroundTransparency: 1,
         Interactable: false,
@@ -24,6 +25,14 @@ export class Toasts {
       gui,
     );
     Ui.fitToScreen(this.list);
+    watchFooter(gui, ({ bottom, scale, area }) => {
+      const y = bottom + math.ceil(30 * scale) + 8;
+      const width = math.min(420, math.floor((area.X - 22) / scale));
+      this.list.Size = UDim2.fromOffset(width, 220);
+      this.list.Position = new UDim2(0.5, 0, 1, -y);
+      this.limit = math.clamp(math.floor((area.Y - y - 125 * scale) / (58 * scale)), 1, MAX_VISIBLE);
+      this.removeOldest();
+    });
     Ui.make(
       'UIListLayout',
       {
@@ -66,19 +75,30 @@ export class Toasts {
 
   // Crece al aparecer y se encoge hasta desaparecer.
   private animate(card: Frame) {
+    if (Ui.reducedMotion()) {
+      task.delay(SECONDS_ON_SCREEN, () => {
+        if (card.Parent) card.Destroy();
+      });
+      return;
+    }
     const scale = Ui.make('UIScale', { Scale: 0.85 }, card);
     TweenService.Create(scale, new TweenInfo(0.2, Enum.EasingStyle.Back), { Scale: 1 }).Play();
     task.delay(SECONDS_ON_SCREEN, () => {
+      if (!card.Parent) return;
+      if (Ui.reducedMotion()) {
+        card.Destroy();
+        return;
+      }
       const shrink = TweenService.Create(scale, new TweenInfo(0.15), { Scale: 0 });
-      shrink.Completed.Connect(() => card.Destroy());
+      shrink.Completed.Once(() => card.Destroy());
       shrink.Play();
     });
   }
 
   private removeOldest() {
     const cards = this.list.GetChildren().filter((child): child is Frame => child.IsA('Frame'));
-    if (cards.size() > MAX_VISIBLE) {
-      cards[0].Destroy();
+    for (let i = 0; i < cards.size() - this.limit; i++) {
+      cards[i].Destroy();
     }
   }
 }

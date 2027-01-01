@@ -32,6 +32,7 @@ export const HardStory = {
     lampOff: 'Apagar luz',
     lampOn: 'Dar luz',
     bark: 'Ladrar',
+    barkHold: 'Mantén para ladrar',
   },
 
   barkRest: (seconds: number) => `Eco descansa (${seconds} s).`,

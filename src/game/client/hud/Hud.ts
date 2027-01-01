@@ -6,7 +6,7 @@
 //   Toasts         avisos sobre la barra de herramientas
 //   DetectorBar    el detector, también sobre la barra
 //   ScreenOverlay  grietas en la pantalla y la quemadura del día que no termina
-// Este archivo solo las crea, las refresca cinco veces por segundo y les pasa lo que llega del servidor.
+// Este archivo solo las crea, actualiza el reloj y la salud cinco veces por segundo y les pasa lo que llega del servidor.
 import { Players } from '@rbxts/services';
 import { rumble } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
@@ -28,7 +28,6 @@ const REFRESH_SECONDS = 0.2;
 
 class Hud {
   private readonly phaseCard: PhaseCard;
-  private readonly statsCard: StatsCard;
   private readonly vitalsCard: VitalsCard;
   private readonly toasts: Toasts;
   private readonly detector: DetectorBar;
@@ -37,7 +36,7 @@ class Hud {
   constructor() {
     const gui = Ui.screenGui('Hud');
     this.phaseCard = new PhaseCard(gui);
-    this.statsCard = new StatsCard(gui);
+    new StatsCard(gui);
     this.vitalsCard = new VitalsCard(gui);
     this.toasts = new Toasts(gui);
     this.detector = new DetectorBar(gui);
@@ -66,9 +65,7 @@ class Hud {
 
   private refresh() {
     this.phaseCard.refresh();
-    this.statsCard.refresh();
     this.vitalsCard.refresh();
-    this.detector.refresh();
     this.overlay.refresh();
   }
 
@@ -133,5 +130,6 @@ class Hud {
 }
 
 export function startHud() {
+  Ui.waitForFonts();
   new Hud().start();
 }

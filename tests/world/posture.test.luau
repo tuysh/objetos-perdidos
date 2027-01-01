@@ -53,6 +53,9 @@ action("HardSprint", states.Begin, key.ButtonL3)
 posture(false, false)
 rt.device:use("touch")
 local controls = rt.gui.HardTouch
+local footer = ui.screenGui("Footer")
+local detector = rt.req(rt.scripts.Game.hud.cards.DetectorBar).DetectorBar.new(footer)
+detector:setReading({ intensity = 1 })
 assert(controls.Enabled and not controls.Lamp.Visible and not controls.Bark.Visible)
 rt.test.services.GuiService.ReducedMotionEnabled = true
 local before = #rt.tweens
@@ -91,6 +94,7 @@ for _, size in { {320, 568}, {375, 812}, {568, 320}, {812, 375}, {1024, 768}, {1
 		local x, y = w / 2 + button.Position.X.Offset - width / 2, -button.Position.Y.Offset
 		assert(x >= 95 and x + width <= w - 95 and y >= 63 and y + height < h)
 		assert(height >= 46 and width >= 56)
+		assert(y + height < -footer.Detector.Position.Y.Offset)
 		for _, b in boxes do
 			assert(x + width < b[1] or x > b[2] or y + height < b[3] or y > b[4])
 		end

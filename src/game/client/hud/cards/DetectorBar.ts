@@ -1,11 +1,12 @@
 // El detector: una barra sobre la barra de herramientas que se llena cuanto más cerca estás de algo,
 // de color según la rareza (desde el nivel 2), y un pitido más rápido y agudo cuanto más cerca.
-import { isTenFoot, rumble } from 'common/client/Input';
+import { rumble } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import * as Sfx from 'common/shared/Sfx';
 import { Colors, Fonts } from 'common/shared/Theme';
 import type { DetectorReading } from 'game/shared/Remotes';
 import { SystemLines } from 'game/shared/story/SystemLines';
+import { watchFooter } from '../Footer';
 import { TIER_COLORS, tierColor } from './TierColors';
 
 export class DetectorBar {
@@ -19,13 +20,16 @@ export class DetectorBar {
     this.card = Ui.card(
       {
         Size: UDim2.fromOffset(240, 30),
-        Position: new UDim2(0.5, 0, 1, isTenFoot() ? -114 : -96),
+        Name: 'Detector',
         AnchorPoint: new Vector2(0.5, 1),
         Visible: false,
       },
       gui,
     );
     Ui.fitToScreen(this.card);
+    watchFooter(gui, ({ bottom }) => {
+      this.card.Position = new UDim2(0.5, 0, 1, -bottom);
+    });
     Ui.label(
       {
         Text: SystemLines.hud.detector,
@@ -60,9 +64,6 @@ export class DetectorBar {
     // `>= 0` también descarta NaN
     this.intensity = reading.intensity >= 0 ? math.min(reading.intensity, 1) : 0;
     this.tier = reading.tier !== undefined && reading.tier in TIER_COLORS ? reading.tier : undefined;
-  }
-
-  refresh() {
     this.card.Visible = this.intensity > 0;
     this.fill.Size = UDim2.fromScale(this.intensity, 1);
     this.fill.BackgroundColor3 = tierColor(this.tier);

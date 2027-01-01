@@ -27,12 +27,17 @@ const GAMEPAD_NAMES = new Map<Enum.KeyCode, string>([
   [Enum.KeyCode.ButtonR1, 'RB'],
   [Enum.KeyCode.ButtonL2, 'LT'],
   [Enum.KeyCode.ButtonR2, 'RT'],
+  [Enum.KeyCode.ButtonL3, 'L3'],
+  [Enum.KeyCode.ButtonR3, 'R3'],
+  [Enum.KeyCode.ButtonSelect, 'Vista'],
   [Enum.KeyCode.DPadUp, 'Arriba'],
   [Enum.KeyCode.DPadDown, 'Abajo'],
   [Enum.KeyCode.DPadLeft, 'Izq.'],
   [Enum.KeyCode.DPadRight, 'Der.'],
 ]);
 const KEY_NAMES = new Map<Enum.KeyCode, string>([
+  [Enum.KeyCode.LeftControl, 'Ctrl'],
+  [Enum.KeyCode.LeftShift, 'Mayús'],
   [Enum.KeyCode.Return, 'Enter'],
   [Enum.KeyCode.Backspace, 'Retroceso'],
   [Enum.KeyCode.Space, 'Espacio'],

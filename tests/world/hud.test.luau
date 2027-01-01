@@ -9,7 +9,11 @@ world:SetAttribute("Phase", "Night")
 world:SetAttribute("HardMods", "[]")
 world:SetAttribute("LampState", "stable")
 rt.game:GetService("Lighting").ClockTime = 21.5
-r.implementMethod("HttpService", "JSONDecode", function(_, text) return serde.decode("json", text) end)
+local decodes = 0
+r.implementMethod("HttpService", "JSONDecode", function(_, text)
+	if text:find("carried") then decodes += 1 end
+	return serde.decode("json", text)
+end)
 r.implementMethod("RemoteEvent", "FireServer", function() end)
 r.implementMethod("Model", "GetBoundingBox", function() return r.CFrame.identity, r.Vector3.one end)
 req(root.hud.Hotbar).startHotbar()
@@ -30,7 +34,16 @@ rt.player:SetAttribute("BagValue", 225)
 rt.player:SetAttribute("GrietasMax", 3)
 world:SetAttribute("NightModText", "Noche ciega")
 clock:refresh()
-stats:refresh()
+rt.attribute(rt.player, "Carried", '["carried"]')
+assert(decodes == 1 and stats.carrying.Visible)
+for i = 1, 90 do rt.attribute(rt.player, "Money", i) end
+assert(decodes == 1 and stats.money.Text == "90")
+rt.attribute(rt.player, "Carried", "[]")
+assert(not stats.carrying.Visible)
+rt.attribute(world, "HardPhase", 2)
+assert(stats.record.Visible and not stats.solLabel.Visible)
+rt.attribute(world, "HardPhase", 1)
+assert(not stats.record.Visible and stats.solLabel.Visible)
 vitals:refresh()
 local book = rt.gui.CollectionUi.OpenCollection
 local ghost = rt.gui.HardGhost.GhostSetting
@@ -89,3 +102,22 @@ world:SetAttribute("Mode", "hard")
 test(1280, 720, true, "gamepad")
 test(1920, 1080, true, "gamepad")
 print("Reloj, condiciones, lámpara, vida, inventario, mapa, fantasma y colección en 104 combinaciones.")
+
+local toasts = req(cards.Toasts).Toasts.new(hud)
+local detector = req(cards.DetectorBar).DetectorBar.new(hud)
+detector:setReading({ intensity = 3 })
+assert(hud.Detector.Visible and detector.fill.Size.X.Scale == 1)
+detector:setReading({ intensity = 0/0 })
+assert(not hud.Detector.Visible)
+rt.test.services.GuiService.ReducedMotionEnabled = true
+local baseline = #rt.tweens
+for i = 1, 32 do toasts:show("Papel " .. i) end
+assert(#hud.Toasts:GetChildren() == 6)
+rt.viewport(568, 276)
+assert(#hud.Toasts:GetChildren() < 6)
+rt.task.wait(5)
+assert(#hud.Toasts:GetChildren() == 2 and #rt.tweens == baseline)
+rt.test.services.GuiService.ReducedMotionEnabled = false
+for i = 1, 24 do toasts:show("Aviso " .. i) end
+rt.task.wait(5)
+assert(#hud.Toasts:GetChildren() == 2)
