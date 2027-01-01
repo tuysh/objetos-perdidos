@@ -133,6 +133,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Evitar que una conversión lenta cambie la ciudad a mitad del final.
   - La primera ciudad completa se conserva hasta salir. El salto directo al borde lleva talud y horizonte mientras se termina la carga.
   - `road-basin` controla la cola, suelta primero la alternativa, sale y vuelve al mismo punto con trabajos pendientes. Pasaron cliente, tipos, compilación e imports.
+- [x] Retirar el paisaje al terminar el fundido y mantener el viaje de vuelta.
+  - El último estado permite abrir los créditos aunque se haya perdido el efecto o falte el avatar. Tras el negro se desconectan las poses y se liberan las mallas, las imágenes y los modelos locales.
+  - Pasaron cliente, ambiente, arte, tipos, compilación e imports. Las pruebas vuelven a solicitar los créditos sin duplicarlos, envían el regreso sin personaje y reintentan tras el fallo.
 
 ## Pendiente en Roblox
 

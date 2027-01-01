@@ -120,7 +120,7 @@ export class Climb {
   private grips = 0;
 
   start() {
-    RunService.PreSimulation.Connect(() => {
+    return RunService.PreSimulation.Connect(() => {
       for (const [, actor] of this.actors) actor.pose.climb(actor.take);
     });
   }

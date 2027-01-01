@@ -78,7 +78,7 @@ export class DriverScene {
 
   start() {
     // Después de la marcha del Animator y antes de que Roblox aplique Motor6D.
-    RunService.PreSimulation.Connect(() => {
+    return RunService.PreSimulation.Connect(() => {
       if (this.driver && this.take) this.pose?.apply(this.driver, this.take);
     });
   }

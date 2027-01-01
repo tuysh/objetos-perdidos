@@ -10,6 +10,7 @@ export class Sky {
   private readonly group = model(undefined, 'Vapor');
   readonly loop = new LoopMist(this.group);
   private field?: CloudField;
+  private fallback?: Clouds;
   private readonly cut: Redaction;
   private readonly moon = block(
     undefined,
@@ -23,7 +24,7 @@ export class Sky {
   private plane?: Model;
   private started = 0;
 
-  constructor(layer: ScreenGui) {
+  constructor(private readonly layer: ScreenGui) {
     this.cut = new Redaction(layer);
   }
 
@@ -46,6 +47,16 @@ export class Sky {
     clouds.Density = 0.61;
     clouds.Color = Color3.fromRGB(249, 247, 253);
     clouds.Parent = terrain;
+    this.fallback = clouds;
+  }
+
+  clear() {
+    this.layer.Destroy();
+    this.group.Destroy();
+    this.moon.Destroy();
+    this.field = undefined;
+    this.fallback?.Destroy();
+    this.fallback = undefined;
   }
 
   cloudsAt(now: number, eye: Vector3 | undefined, panorama: boolean) {

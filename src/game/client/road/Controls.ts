@@ -226,8 +226,14 @@ export class Controls {
     }
   }
 
+  covered() {
+    return this.ended && this.veil.BackgroundTransparency === 0;
+  }
+
   update(message: Message, pos: Vector3, now: number, frame?: number) {
     const s = message.self;
+    // Una instantánea de reentrada puede llegar sin el efecto del último corte.
+    if (s.phase === 'done' && !this.ended) this.effect('end');
     if (
       s.phase === 'warning' &&
       this.warned !== s.chaseStart &&

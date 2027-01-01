@@ -94,12 +94,24 @@ export class Detail {
   private next = 0;
   private retry = 0;
 
+  clear() {
+    this.wanted.clear();
+    this.meadow.clear();
+    this.bank.project();
+    this.bank.update(undefined, undefined, Vector3.zero);
+    for (const [, layer] of this.layers) release(layer);
+    this.layers.clear();
+    this.cooldown.clear();
+    this.bed = undefined;
+  }
+
   private prepare(batch: Batch, target: Instance, offset: Vector3) {
     this.building = true;
     const layer: Layer = { target, drawings: [], replaced: new Map() };
     const current = () => this.wanted.get(batch) === target && target.Parent !== undefined;
     task.defer(() => {
       const [ok, why] = pcall(() => {
+        assert(current());
         const bank = batch.path === 'Wall/Bank';
         if ('finish' in batch) {
           layer.finish = new Finish();
@@ -146,7 +158,7 @@ export class Detail {
           if (!layer.finish) for (const d of layer.drawings) d.part!.Parent = target;
         }
       });
-      if (ok) {
+      if (ok && current()) {
         this.layers.set(batch, layer);
       } else {
         release(layer);

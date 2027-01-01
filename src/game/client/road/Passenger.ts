@@ -64,7 +64,7 @@ export class PassengerScene {
   private take?: StopSample;
 
   start() {
-    RunService.PreSimulation.Connect(() => {
+    return RunService.PreSimulation.Connect(() => {
       if (this.take) this.pose?.apply(this.take);
     });
   }

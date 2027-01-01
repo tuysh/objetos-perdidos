@@ -156,7 +156,8 @@ mode="Limited"
 assert(not sky.installDaylight() and released==2)
 mode="Enabled"
 images=0
-assert(sky.installDaylight() and images==6 and not game.Lighting:FindFirstChildOfClass("Sky").CelestialBodiesShown)
+local releaseSky = assert(sky.installDaylight())
+assert(images==6 and not game.Lighting:FindFirstChildOfClass("Sky").CelestialBodiesShown)
 
 local cube=game.Lighting:FindFirstChildOfClass("Sky")
 assert(cube.SkyboxOrientation==r.Vector3.new(0,-90,0))
@@ -723,5 +724,14 @@ do
  blades:update(world,false,route.foot)
  job2:update(world,1,false,2590,route.foot,38,false)
  assert(not pradera.Parent and field.Hierba.Transparency==1 and field.Hierba.LocalTransparencyModifier==0)
+ job2:clear()
+ job2:clear()
+ assert(not field:FindFirstChild("Blender") and alive==baseline)
  print("El otro lado · relieve, casas y cambio de mapa.",total-before,"triángulos en la ciudad.")
 end
+
+local atEnd=released
+releaseSky()
+assert(not cube.Parent and released==atEnd+6)
+releaseSky()
+assert(released==atEnd+6)

@@ -59,30 +59,62 @@ export class Scene {
   private readonly climb = new Climb();
   private readonly otherSide = new OtherSide();
   private readonly blades = new Map<BasePart, CFrame>();
+  private readonly poses: RBXScriptConnection[] = [];
+  private daylight?: () => void;
+  private atlas = false;
+  private finished = false;
 
   start() {
     this.firstPerson.start();
-    this.driver.start();
-    this.passenger.start();
-    this.climb.start();
-    RunService.PreSimulation.Connect(() => {
-      const s = this.acting;
-      if (!s || !this.actor) return;
-      const edge = s.phase === 'overlook';
-      const at = edge ? s.overlookAt : s.doubtAt;
-      if (at !== undefined) this.actor.react(gesture(Workspace.GetServerTimeNow() - at, edge));
-    });
+    this.poses.push(this.driver.start(), this.passenger.start(), this.climb.start());
+    this.poses.push(
+      RunService.PreSimulation.Connect(() => {
+        const s = this.acting;
+        if (!s || !this.actor) return;
+        const edge = s.phase === 'overlook';
+        const at = edge ? s.overlookAt : s.doubtAt;
+        if (at !== undefined) this.actor.react(gesture(Workspace.GetServerTimeNow() - at, edge));
+      }),
+    );
     Players.LocalPlayer.CharacterRemoving.Connect(() => this.act());
     this.world = Workspace.WaitForChild('CincoMinutos');
     Lighting.FindFirstChildOfClass('Atmosphere')?.Destroy();
     this.sky.build();
     task.defer(() => {
       // Cada recurso tiene su propia alternativa si el dispositivo rechaza la imagen.
+      if (this.finished) return;
       const daylight = installDaylight();
-      this.sky.installClouds(daylight, this.clouds.acquire());
+      if (this.finished) return daylight?.();
+      this.daylight = daylight;
+      const atlas = this.clouds.acquire();
+      if (this.finished) {
+        if (atlas) this.clouds.release();
+        return;
+      }
+      this.atlas = atlas !== undefined;
+      this.sky.installClouds(daylight !== undefined, atlas);
     });
     this.film.start();
     Lighting.ShadowSoftness = 0.34;
+  }
+
+  // Solo después de cubrir el último fotograma. El viaje al lobby puede
+  // tardar o fallar, pero la escena ya no necesita reservar imágenes ni mallas.
+  finish() {
+    if (this.finished) return;
+    this.finished = true;
+    for (const connection of this.poses) connection.Disconnect();
+    this.poses.clear();
+    this.act();
+    this.firstPerson.clear();
+    task.defer(() => {
+      this.detail.clear();
+      if (this.world) this.otherSide.update(this.world, false, Vector3.zero);
+      this.sky.clear();
+      if (this.atlas) this.clouds.release();
+      this.daylight?.();
+      this.daylight = undefined;
+    });
   }
 
   effect(id: Effect) {

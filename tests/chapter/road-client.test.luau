@@ -1395,17 +1395,32 @@ for _,item in gui.FiveMinutes:GetChildren() do
  end
 end
 assert(noticed and #visibleActions()==0)
+-- Retirar la escena solo al terminar el fundido, aunque falte el efecto de fin.
+msg.self.phase="overlook"
+msg.self.cp=12
+msg.self.overlookAt=game.Workspace:GetServerTimeNow()-17
+root.Position=req(shared.road.Hills).rim+r.Vector3.yAxis*3
+update()
+render(.4)
+local lastField=game.Workspace.Pradera
+assert(lastField.Anillos and lastField.Vigilia)
 msg.self.phase="done"
-update("end")
-render(2.8)
+update()
+render(.1)
+assert(not lastField.Parent and not game.Workspace:FindFirstChild("Vapor"))
+-- Al reconstruir el personaje no se vuelve a instalar la escena.
+player.Character=nil
+render(2.7)
 assert(#visibleActions()==0)
 update("end")
 render(6)
+assert(not game.Workspace:FindFirstChild("Pradera"))
 local credits=assert(gui.FiveMinutes:FindFirstChild("Creditos"))
 assert(credits.Titulo.Text=="El otro lado" and credits.Capitulo.Text:find("CAPÍTULO 1"))
 assert(credits.Titulo.TextTransparency==0 and #visibleActions()==1)
 press(keys.E)
 assert(last=="lobby")
+player.Character=avatar
 msg.self.returning=true
 update()
 render(5)

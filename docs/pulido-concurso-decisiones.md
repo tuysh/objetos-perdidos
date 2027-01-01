@@ -119,3 +119,7 @@ El segundo nivel de detalle conserva los 42 huesos y las coordenadas UV del FBX 
 ## Capítulo 1 · Carga de la ciudad
 
 La carga detallada empieza en la misma posición de la pradera. Si tarda más de dos segundos y el viajero ya pasa por x = 255, se prepara también la alternativa. Desde x = 300 se permite siempre ese respaldo. Al completarse una se descarta la otra, incluso cuando llega tarde la respuesta de la API. Se conserva el umbral de revelado después de x = 308. **A confirmar** los márgenes de precarga en un móvil de gama baja (no están en el anexo).
+
+## Capítulo 1 · Créditos
+
+Al recibir el estado final se conserva el último fotograma. Solo después de que el fundido alcance negro se retiran la ciudad, Vigilia, las capas locales y el cielo. El texto, los tiempos del título y la opción de regreso conservan su secuencia. **A confirmar** en Studio que el perfilador muestre la liberación de la memoria gráfica durante los créditos.

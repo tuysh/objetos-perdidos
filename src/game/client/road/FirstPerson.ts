@@ -48,14 +48,16 @@ export class FirstPerson {
     this.walls.RespectCanCollide = true;
     // El control de movimiento y la cámara de Roblox leen la mirada limpia.
     RunService.BindToRenderStep('RoadEyes', Enum.RenderPriority.Input.Value - 1, () => this.restore());
-    Players.LocalPlayer.CharacterRemoving.Connect(() => {
-      this.restore();
-      this.hands.release();
-      this.view.update(undefined, false);
-      this.subject = undefined;
-      this.walls.FilterDescendantsInstances = [];
-      this.walk = undefined;
-    });
+    Players.LocalPlayer.CharacterRemoving.Connect(() => this.clear());
+  }
+
+  clear() {
+    this.restore();
+    this.hands.release();
+    this.view.update(undefined, false);
+    this.subject = undefined;
+    this.walls.FilterDescendantsInstances = [];
+    this.walk = undefined;
   }
 
   private restore() {

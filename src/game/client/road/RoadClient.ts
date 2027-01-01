@@ -30,10 +30,18 @@ class RoadClient {
       }
     });
     RunService.BindToRenderStep('Road', Enum.RenderPriority.Camera.Value + 1, () => {
-      const root = player.Character?.FindFirstChild('HumanoidRootPart');
       const message = this.message;
-      if (!message || !root?.IsA('BasePart')) return;
+      if (!message) return;
       const now = os.clock();
+      // El regreso sigue disponible aunque falte el avatar durante los créditos.
+      if (message.self.phase === 'done') {
+        this.controls.update(message, Vector3.zero, now);
+        this.audio.update('Hills', message.self, Vector3.zero, now, false);
+        if (this.controls.covered()) this.scene.finish();
+        return;
+      }
+      const root = player.Character?.FindFirstChild('HumanoidRootPart');
+      if (!root?.IsA('BasePart')) return;
       // Compartir la muestra para que el primer cuadro visible sea el del golpe.
       const { phase, stopAt: start } = message.self;
       const crossing =

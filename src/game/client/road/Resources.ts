@@ -86,11 +86,14 @@ export function installDaylight() {
     sky.Parent = Lighting;
     previous?.Destroy();
   });
-  if (!ok) {
+  const release = () => {
     sky.Destroy();
     for (const image of images) image.Destroy();
-  }
-  return ok;
+    images.clear();
+  };
+  if (ok) return release;
+  release();
+  return undefined;
 }
 
 // Una sola imagen por material, aunque estén cargados a la vez dos sectores
