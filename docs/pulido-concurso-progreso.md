@@ -197,6 +197,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `npm run package:chapter` compila, revisa los imports y empaqueta el juego, la guía ilustrada, el selector y las sumas SHA-256. La guía toma las pistas y los puntos de arranque del documento de ensayo.
   - Las tres sumas coinciden. En Chromium sin interfaz se comprobó el HTML extraído a 320, 375, 568, 751, 960 y 1440 píxeles. Los once comandos coinciden con el selector. Se simularon permiso y rechazo del portapapeles y se detectaron dos discrepancias inducidas entre el script y la guía.
 
+## Capítulo 1 · Encuadre del agarre
+
+- [x] Comprobar las dos palmas durante las ocho decisiones de la subida.
+  - `road-driver` proyecta el centro de cada palma en el encuadre del cliente, entre la pérdida de pie y el impulso. La mirada inicial hacia la rotura y la de recuperación del pie quedan fuera de esta medición.
+  - Las 10 080 proyecciones quedaron dentro del margen en siete proporciones de 2:5 a 21:9 y con movimiento reducido activado y desactivado. También pasaron cliente, servidor, compilación e imports.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.

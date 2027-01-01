@@ -243,3 +243,43 @@ end
 check(false,1)
 check(false,.85)
 check(true,1)
+
+-- Durante las ocho decisiones importa ver las dos manos. Antes de la primera
+-- el personaje mira la rotura y después de la última busca el apoyo del pie.
+do
+ local climb=rt.req(game.StarterPlayer.StarterPlayerScripts.Game.road.Climb)
+ local config=rt.req(game.ReplicatedStorage.Game.Config).ROAD
+ local ascent=rt.req(game.ReplicatedStorage.Game.road.Ascent)
+ local lens=climb.Climb.new()
+ local camera=make("Camera","GripCamera",game.Workspace)
+ camera.FieldOfView=75
+ local total=0
+ for _,reduced in {false,true} do
+  rt.test.services.GuiService.ReducedMotionEnabled=reduced
+  for _,ratio in {2/5,375/812,9/16,3/4,1,16/9,21/9} do
+   camera.ViewportSize=r.Vector2.new(1000*ratio,1000)
+   for count=0,config.grips-1 do
+    local interval=config.hold/config.grips
+    local start=config.slip+count*interval
+    local a={height=ascent.catchHeight,at=start,phase="hang",grips=count,brokenAt=0}
+    for step=0,44 do
+     local sample=climb.sampleClimb(a,start+interval*step/45)
+     lens:view(camera,sample)
+     local hands=climb.climbHands(sample)
+     for _,goal in {hands.left,hands.right} do
+      local p=camera.CFrame:PointToObjectSpace(goal.Position)
+      local half=-p.Z*math.tan(math.rad(camera.FieldOfView/2))
+      assert(math.abs(p.X)<half*ratio*.95 and math.abs(p.Y)<half*.95,
+       "Mano fuera de cuadro en el apoyo "..(count+1).." con proporción "..ratio)
+      total+=1
+     end
+    end
+   end
+   lens:view(camera,nil)
+   assert(camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
+  end
+ end
+ rt.test.services.GuiService.ReducedMotionEnabled=false
+ camera:Destroy()
+ print("Escalera ·",total,"proyecciones de las palmas durante el agarre, con y sin movimiento reducido.")
+end
