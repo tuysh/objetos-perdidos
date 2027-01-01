@@ -1,4 +1,4 @@
-import { Players, TweenService, UserInputService, VRService, Workspace } from '@rbxts/services';
+import { GuiService, Players, TweenService, UserInputService, VRService, Workspace } from '@rbxts/services';
 import { inputMode } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
@@ -15,6 +15,7 @@ import {
   type Message,
   type Intent,
   type Effect,
+  type Shadow,
 } from 'game/shared/road/Journey';
 import { actions, lines } from 'game/shared/story/Road';
 import { ActionBar, actionIndex } from './ActionBar';
@@ -97,6 +98,8 @@ export class Controls {
   private closedAt?: number;
   private automatic = false;
   private input?: InputObject;
+  private target?: Shadow;
+  private offMark = false;
   private hideAt = 0;
   private lastEffect = 0;
   private ended = false;
@@ -119,13 +122,14 @@ export class Controls {
       const idx = actionIndex(input.KeyCode);
       if (idx >= 0) this.press(idx, input);
     });
-    UserInputService.InputChanged.Connect((input) => {
-      if (
-        this.bindings[0] === 'advance' &&
-        input.KeyCode === Enum.KeyCode.Thumbstick1 &&
-        input.Position.Y > 0.55
-      )
-        this.press(0, input);
+    let forward = false;
+    UserInputService.InputChanged.Connect((input, processed) => {
+      if (input.KeyCode !== Enum.KeyCode.Thumbstick1) return;
+      // Una sola orden por impulso, incluso si el stick oscila en el umbral.
+      if (input.Position.Y < 0.4) forward = false;
+      if (processed || forward || input.Position.Y <= 0.55 || this.bindings[0] !== 'advance') return;
+      forward = true;
+      this.press(0, input);
     });
     UserInputService.InputEnded.Connect((input) => {
       const held = this.input;
@@ -137,12 +141,23 @@ export class Controls {
         input.KeyCode === held.KeyCode;
       if (input === held || sameKey) this.release(input.UserInputState === Enum.UserInputState.Cancel);
     });
-    UserInputService.WindowFocusReleased.Connect(() => this.release(true));
-    Players.LocalPlayer.CharacterRemoving.Connect(() => this.release(true));
+    const cancel = () => {
+      forward = false;
+      this.release(true);
+    };
+    UserInputService.WindowFocusReleased.Connect(cancel);
+    UserInputService.TextBoxFocused.Connect(cancel);
+    GuiService.MenuOpened.Connect(cancel);
+    UserInputService.GamepadDisconnected.Connect((pad) => {
+      forward = false;
+      if (this.input?.UserInputType === pad) this.release(true);
+    });
+    Players.LocalPlayer.CharacterRemoving.Connect(cancel);
   }
 
   private press(i: number, input: InputObject) {
     if (this.lens.intro || os.clock() < this.blockUntil || this.serverBlink) return;
+    if (GuiService.MenuIsOpen || UserInputService.GetFocusedTextBox()) return;
     const op = this.bindings[i] ?? (i === 2 && this.canBlink ? 'close' : undefined);
     if (!op) return;
     if (this.atStop) {
@@ -174,9 +189,11 @@ export class Controls {
     const early = now - this.closedAt < ROAD.blink;
     if (this.serverBlink && (!this.automatic || cancel))
       Remotes.RoadIntent.fireServer(cancel || early ? 'cancel' : 'open');
-    if (early && !cancel && this.bindings[3] === 'tap') this.say(lines.early, 1.4);
+    if (!cancel && this.offMark) this.say(lines.stay);
+    else if (early && !cancel && this.bindings[3] === 'tap') this.say(lines.early, 1.4);
     if (!cancel) this.lids.release(this.automatic ? this.closedAt + ROAD.blink : now);
     this.serverBlink = false;
+    this.offMark = false;
     this.closedAt = undefined;
     this.input = undefined;
   }
@@ -278,7 +295,12 @@ export class Controls {
     // El parpadeo voluntario sigue disponible. Solo se pide recuperar las
     // llaves cuando termina la búsqueda dentro del sedán.
     const key = this.canRestore ? missing(pos, message.shared) : undefined;
-    const shadow = repair || (key !== undefined && (key !== 'Sun' || s.phase === 'keys'));
+    // La sombra se elige al cerrar, igual que en el servidor. Conservar
+    // el mando bajo el dedo aunque la persona salga del radio a mitad del gesto.
+    if (this.closedAt === undefined) this.target = key === 'Sun' && s.phase !== 'keys' ? undefined : key;
+    const pending = this.canRestore && this.target !== undefined && !message.shared.restored[this.target];
+    this.offMark = pending && key !== this.target;
+    const shadow = repair || pending;
     const touch = inputMode() === 'touch';
     this.canBlink =
       !atStop &&
@@ -374,22 +396,28 @@ export class Controls {
         continue;
       }
       const label =
-        op === 'close'
-          ? this.atStop
-            ? lines.closeEyes
-            : !shadow
-              ? lines.quickBlink
-              : held !== undefined && held >= 1
-                ? lines.release
-                : lines.blink
-          : op === 'tap'
-            ? lines.tap
-            : op === 'join'
-              ? lines.rejoin
-              : actions[op as keyof typeof actions];
+        this.offMark && (op === 'close' || op === 'tap')
+          ? lines.tooFar
+          : op === 'close'
+            ? this.atStop
+              ? lines.closeEyes
+              : !shadow
+                ? lines.quickBlink
+                : held !== undefined && held >= 1
+                  ? lines.release
+                  : lines.blink
+            : op === 'tap'
+              ? lines.tap
+              : op === 'join'
+                ? lines.rejoin
+                : actions[op as keyof typeof actions];
       const count = op === 'getUp' ? '  ' + s.pushes + '/' + pushesNeeded(s) : '';
       const progress =
-        op === 'getUp' ? s.pushes / pushesNeeded(s) : shadow && i === active ? held : undefined;
+        op === 'getUp'
+          ? s.pushes / pushesNeeded(s)
+          : shadow && !this.offMark && i === active
+            ? held
+            : undefined;
       const accent = op === 'getUp' || (shadow && (op === 'close' || progress !== undefined));
       this.bar.show(i, label + count, op === highlightKey, accent, progress);
     }

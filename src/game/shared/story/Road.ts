@@ -40,6 +40,8 @@ export const lines = {
   rejoin: 'Reunirme',
   grip: 'Alterna las manos',
   early: 'Mantén hasta que aparezca “Soltar”.',
+  tooFar: 'Fuera de alcance',
+  stay: 'Vuelve a la sombra y detente antes de cerrar los ojos.',
 };
 export const actions = {
   engine: 'Subirme al carro',

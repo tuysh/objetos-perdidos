@@ -131,3 +131,7 @@ En el eje de la calzada, a la velocidad normal, el segundo punto del puente qued
 ## Capítulo 1 · Contraste de los subtítulos
 
 La tinta de los controles se prolonga detrás del texto con 21 % de transparencia. El tamaño sigue `TextBounds` para dejar visible el resto de la escena. En Lune las medidas se inyectan durante la prueba. **A confirmar** en Roblox la composición real de la tipografía en móvil y televisión.
+
+## Capítulo 1 · Pérdida de alcance
+
+Se conserva la validación del servidor en los dos extremos del gesto. Al alejarse se retira la barra de progreso. Si se vuelve a tiempo, la barra recupera el tiempo transcurrido. Desconectar el mando que sostiene el cierre o abrir el chat cancela el gesto voluntario. El embarque conserva los ojos cerrados. **A confirmar** el umbral de retorno del stick a 0,4 (no está en el anexo).

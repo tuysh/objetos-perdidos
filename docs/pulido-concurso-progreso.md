@@ -145,6 +145,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Mantener legibles los subtítulos sobre las nubes y el asfalto.
   - El soporte mide la frase ya compuesta. Se retira al terminar el aviso y durante los créditos, y se vuelve a medir al cambiar de orientación.
   - Pasaron `road-client`, `road-driver`, `road-walk`, tipos, compilación e imports. Se simularon medidas de una línea, dos líneas y un fotograma sin medidas en Lune.
+- [x] Mantener el gesto de una sombra al moverse y respetar chat y menú.
+  - El botón conserva su posición e indica la pérdida de alcance. Un cierre empezado antes de llegar deja de aparentar progreso. La banca recibe una orden por impulso del stick.
+  - Pasaron servidor, cliente, tipos, compilación e imports. Se probaron dos mandos, chat, menú, impulsos consumidos, salida y regreso a la sombra y parpadeo libre.
 
 ## Pendiente en Roblox
 

@@ -40,7 +40,8 @@ r.implementMethod("Camera","WorldToViewportPoint",function()
 end)
 game.Workspace.CurrentCamera = camera
 local keys = r.Enum.KeyCode
-test.services.GuiService = { GetPropertyChangedSignal = rt.signal, ReducedMotionEnabled = false }
+test.services.GuiService = { GetPropertyChangedSignal = rt.signal, ReducedMotionEnabled = false,
+ MenuOpened=rt.signal(),MenuIsOpen=false }
 test.services.VRService = { VREnabled = false }
 test.services.GamepadService = { GetPropertyChangedSignal = rt.signal }
 local inputMode='gamepad'
@@ -64,15 +65,17 @@ test.provide(common.Input, {
 	},
 	rumble = function() end,
 })
-rt.events("UserInputService", { "InputBegan", "InputEnded", "InputChanged", "WindowFocusReleased" })
+rt.events("UserInputService", { "InputBegan", "InputEnded", "InputChanged", "WindowFocusReleased",
+ "TextBoxFocused","GamepadDisconnected" })
 rt.events("Sound", { "Ended", "Loaded" })
 rt.events("GuiButton", { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Down", "MouseButton1Up" })
 rt.events("GuiObject", { "InputBegan", "InputEnded", "SelectionGained", "SelectionLost" })
 r.implementMethod("Players", "GetPlayers", function()
 	return { player }
 end)
+local focused
 r.implementMethod("UserInputService", "GetFocusedTextBox", function()
-	return nil
+	return focused
 end)
 r.implementMethod("ContentProvider", "PreloadAsync", function() end)
 r.implementMethod("Debris", "AddItem", function() end)
@@ -600,6 +603,33 @@ do
 end
 press(keys.ButtonL2,1.25)
 assert(last=="open")
+do
+ local pad={KeyCode=keys.ButtonL2,UserInputType=r.Enum.UserInputType.Gamepad1}
+ user.InputBegan:Fire(pad,false)
+ render(.3)
+ user.GamepadDisconnected:Fire(r.Enum.UserInputType.Gamepad2)
+ assert(mask.Visible and last=="close")
+ user.GamepadDisconnected:Fire(pad.UserInputType)
+ assert(not mask.Visible and last=="cancel")
+ user.InputBegan:Fire(pad,false)
+ render(.2)
+ focused=r.Instance.new("TextBox")
+ user.TextBoxFocused:Fire(focused)
+ assert(last=="cancel" and not mask.Visible)
+ last=nil
+ user.InputBegan:Fire(pad,false)
+ assert(not last)
+ focused=nil
+ user.InputBegan:Fire(pad,false)
+ render(.2)
+ test.services.GuiService.MenuIsOpen=true
+ test.services.GuiService.MenuOpened:Fire()
+ assert(last=="cancel" and not mask.Visible)
+ last=nil
+ user.InputBegan:Fire(pad,false)
+ assert(not last)
+ test.services.GuiService.MenuIsOpen=false
+end
 msg.shared.restored.Sun=nil
 root.Position=route.point(6,25,4)
 msg.self.phase="keys"
@@ -702,7 +732,15 @@ user.WindowFocusReleased:Fire()
 assert(mask.Visible and mask.BackgroundTransparency==0)
 render(1)
 assert(visibleActions()[1]:find("Avanzar",1,true))
+last=nil
+user.InputChanged:Fire({KeyCode=keys.Thumbstick1,Position=r.Vector3.new(0,.9,0)},true)
+assert(not last)
 user.InputChanged:Fire({KeyCode=keys.Thumbstick1,Position=r.Vector3.new(0,.9,0)})
+assert(last=="advance")
+last=nil
+for _,y in {.91,.8,.48,.6} do user.InputChanged:Fire({KeyCode=keys.Thumbstick1,Position=r.Vector3.new(0,y,0)}) end
+assert(not last)
+for _,y in {.15,.7} do user.InputChanged:Fire({KeyCode=keys.Thumbstick1,Position=r.Vector3.new(0,y,0)}) end
 assert(last=="advance")
 last=nil
 inputMode="touch"
@@ -817,6 +855,47 @@ end
 for _,name in {"ring","joint","splash","motor","warning","caught","plane","stamp"} do
  update(name)
  render(1)
+end
+do
+ local old=root.Position
+ local bar=gui.FiveMinutes
+ local on=route.point(15,883,4)
+ local off=route.point(15,864,4)
+ local before=#colorChanges
+ root.Position=on
+ render()
+ local key={KeyCode=keys.F}
+ user.InputBegan:Fire(key,false)
+ render(.25)
+ assert(bar.Blink.Progreso.Visible)
+ local location=bar.Blink.Position
+ root.Position=off
+ render(.5)
+ assert(bar.Blink.Visible and bar.Blink.Text=="Fuera de alcance" and bar.Blink.Position==location)
+ assert(not bar.Blink.Progreso.Visible)
+ user.InputEnded:Fire(key)
+ render(.1)
+ assert(last=="cancel" and bar.Subtitulo.Text:find("Vuelve a la sombra"))
+ -- Llegar ya con los ojos cerrados no inicia una recuperación.
+ user.InputBegan:Fire(key,false)
+ render(.2)
+ root.Position=on
+ render(.4)
+ assert(not bar.Blink.Progreso.Visible)
+ user.InputEnded:Fire(key)
+ render()
+ press(keys.C)
+ root.Position=off
+ render(.4)
+ assert(bar.Tap.Visible and bar.Tap.Text=="Fuera de alcance")
+ root.Position=on
+ render(.3)
+ assert(bar.Tap.Visible and bar.Tap.Progreso.Visible)
+ render(.5)
+ assert(not bar.Tap.Progreso.Visible)
+ root.Position=old
+ render(3.5)
+ assert(#colorChanges==before+2,"La ida y vuelta a la mesa debe cambiar dos veces la luz")
 end
 -- La misma recta se cierra antes de regresar. Detenerse conserva la
 -- distancia óptica mientras el viento sigue moviendo el borde de la nube.
@@ -1143,7 +1222,7 @@ for _,d in {850,1150,1500,1900,2450} do
   assert(color.TintColor.B>color.TintColor.R and color.Saturation<0 and depth.FarIntensity==0)
  end
 end
-assert(#colorChanges==8 and color.Saturation>0)
+assert(#colorChanges==10 and color.Saturation>0)
 assert(math.abs(game.Lighting.ClockTime-11.5)<.01 and math.abs(game.Lighting.Brightness-3.35)<.01)
 assert(single("ColorCorrectionEffect")==color and single("BloomEffect")==glow)
 assert(single("DepthOfFieldEffect")==depth and single("SunRaysEffect")==rays)
