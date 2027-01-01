@@ -95,3 +95,7 @@ A confirmar en mando y móvil. El stick izquierdo controla la mira y el derecho 
 ## Colección de la partida
 
 La pestaña de récords muestra el modo difícil desde la primera noche superada. Las advertencias describen el estado de la sesión y no se guardan en el perfil. Con una lectura fallida se sigue protegiendo lo que había en el almacén. Con una escritura pendiente se conserva el régimen de reintentos anterior.
+
+## Capítulo 1 · Pisadas sobre el relieve
+
+Se conservan las coordenadas de Blender, los 36 m de alcance y el centímetro de altura de referencia. Cada sección de la suela mide el terreno a ambos lados y a lo largo de la marcha. En la prueba anterior 741 esquinas superaban los 0,06 studs sobre el suelo. Las 6 252 quedan ahora entre 0,023 y 0,049. **A confirmar** en pantalla la lectura de las estrías al bajar la vaguada.

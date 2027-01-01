@@ -107,6 +107,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `CollectionUi` monta las filas al abrir, deja crecer las pistas y cuenta solo entradas del catálogo. Separa los récords normal y difícil. El servidor indica si la colección es temporal o si quedaron cambios pendientes tras tres escrituras fallidas. La advertencia se retira cuando vuelve a escribir.
   - `collection-ui` detectó la construcción de 27 filas ocultas. Pasaron carga pendiente, fragmentos ocultos, datos de otra versión, ambos récords, guardado temporal, recuperación y foco de cosméticos. También servidor de colección, billete, estado, ventanas, fantasmas, tipos, compilación y ciclos. La simulación de filas reproduce la retirada de controles que realiza Roblox.
 
+## Capítulo 1 · El otro lado
+
+- [x] Asentar las suelas en ambas pendientes y reutilizar las pisadas al caminar.
+  - `Countryside` consulta las franjas próximas, calcula el apoyo de cada pieza la primera vez y conserva la geometría al retroceder. `OtherSide` retira también las copias fuera de escena.
+  - `road-trail` recorrió las 521 marcas en ambos sentidos, verificó sus 6 252 esquinas y utilizó 108 modelos en total. Pasaron también `road-art`, `road-client`, tipos, compilación y ciclos.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
@@ -121,6 +127,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] Con la franja de sistema visible y en horizontal, mirar la lámpara, el minimapa, el estado del fantasma y la posición de **Cavar**. Comprobar los glifos de consola y la mochila con varias cosas encima.
 - [ ] Abrir el mapa en vertical y colocar una marca cerca de A1. Girar, comprobar la casilla y desplazar la lista con el stick derecho, incluida la consola con el cursor virtual activado.
 - [ ] En un lugar de prueba con acceso a datos desactivado, abrir la colección, leer el aviso de perfil temporal y revisar en móvil los textos de los fragmentos ya obtenidos.
+- [ ] Seguir las pisadas hasta la salida de la valla y volver sobre ellas con gráficos bajos. Comparar el apoyo sobre la hierba nativa y sobre el relieve de Blender.
 
 ## Cómo retomar
 

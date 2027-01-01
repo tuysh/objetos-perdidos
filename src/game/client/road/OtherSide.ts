@@ -109,6 +109,7 @@ export class OtherSide {
       if (!this.country) return;
       this.city.clear();
       this.walker.clear();
+      this.print?.clear();
       this.country.Destroy();
       this.country = undefined;
       this.print = undefined;

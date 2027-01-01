@@ -1,5 +1,5 @@
 import * as LP from 'common/shared/LowPoly';
-import { fence, hill, lip, metre, opening, rows } from 'game/shared/road/Hills';
+import { fence, hill, lip, metre, opening, rows, survey } from 'game/shared/road/Hills';
 import { neighborhood, soles } from 'game/shared/road/Pasture';
 import { point } from 'game/shared/road/Route';
 import { lines } from 'game/shared/story/Road';
@@ -201,53 +201,112 @@ export function countryside(parent: Model) {
   district(parent);
 }
 
-function impression(parent: Model, heel: Vector3, toe: Vector3) {
-  const imprint = model(parent, 'Pisada');
-  // El eje frontal sigue la pendiente. Cada pieza se apoya en la superficie.
-  const shoe = CFrame.lookAt(heel, toe);
-  for (const [z, w, length] of [
-    [0, 0.32, 0.31],
-    [-0.63, 0.39, 0.52],
-    [-0.93, 0.32, 0.17],
-  ]) {
-    const pos = shoe.mul(new CFrame(0, 0, z));
-    const p = block(imprint, 'Suela', pos, new Vector3(w, 0.052, length), mud, false, Enum.Material.Ground);
-    p.CastShadow = false;
+// Medidas de la huella original en studs. El alcance se expresa en metros.
+const sole = [
+  [0, 0.32, 0.31],
+  [0.63, 0.39, 0.52],
+  [0.93, 0.32, 0.17],
+];
+const reach = 36 * metre;
+
+interface Mark {
+  heel: Vector3;
+  toe: Vector3;
+  frames?: CFrame[];
+}
+
+function ground(p: Vector3) {
+  const { x, y } = survey(p);
+  return hill(x, y, 0.01);
+}
+
+// Cada fragmento se apoya en su propia pendiente, también al cruzar
+// la diagonal entre dos losas. El talón y la punta fijan el rumbo.
+function contact(mark: Mark) {
+  const shoe = CFrame.lookAt(mark.heel, mark.toe);
+  const frames: CFrame[] = [];
+  for (const [advance, width, length] of sole) {
+    const center = ground(shoe.Position.add(shoe.LookVector.mul(advance)));
+    const along = shoe.LookVector.mul(length / 2);
+    const across = shoe.RightVector.mul(width / 2);
+    const forward = ground(center.add(along)).sub(ground(center.sub(along)));
+    const right = ground(center.add(across)).sub(ground(center.sub(across)));
+    const pose = CFrame.lookAt(center, center.add(forward), right.Cross(forward).Unit);
+    frames.push(pose);
     if (length > 0.2)
-      for (const groove of [-1, 1]) {
-        const rib = block(
-          imprint,
-          'Estría',
-          pos.mul(new CFrame(0, 0.029, groove * length * 0.21)),
-          new Vector3(w * 0.89, 0.014, 0.049),
-          tread,
-        );
-        rib.CastShadow = false;
-      }
+      for (const side of [-1, 1]) frames.push(pose.mul(new CFrame(0, 0.029, side * length * 0.21)));
   }
-  return imprint;
+  return frames;
+}
+
+function impression() {
+  const imprint = model(undefined, 'Pisada');
+  const parts: Part[] = [];
+  for (const [, width, length] of sole) {
+    const base = block(
+      imprint,
+      'Suela',
+      CFrame.identity,
+      new Vector3(width, 0.052, length),
+      mud,
+      false,
+      Enum.Material.Ground,
+    );
+    parts.push(base);
+    if (length > 0.2)
+      for (const _ of [-1, 1])
+        parts.push(block(imprint, 'Estría', CFrame.identity, new Vector3(width * 0.89, 0.014, 0.049), tread));
+  }
+  for (const part of parts) part.CastShadow = false;
+  return { imprint, parts };
 }
 
 export class Footprints {
-  private readonly points = rows(soles).map(([x, y, xx, yy]) => ({
-    heel: hill(x, y, 0.01),
-    toe: hill(xx, yy, 0.01),
-  }));
-  private readonly visible = new Map<number, Model>();
+  private readonly bands = new Map<number, Mark[]>();
+  private readonly visible = new Map<Mark, ReturnType<typeof impression>>();
+  private readonly spare: ReturnType<typeof impression>[] = [];
   private last?: Vector3;
+
+  constructor() {
+    for (const [x, y, xx, yy] of rows(soles)) {
+      const heel = hill(x, y, 0.01);
+      const band = math.floor(heel.X / reach);
+      const marks = this.bands.get(band) ?? [];
+      marks.push({ heel, toe: hill(xx, yy, 0.01) });
+      this.bands.set(band, marks);
+    }
+  }
 
   update(parent: Model, pos: Vector3) {
     if (this.last && this.last.sub(pos).Magnitude < 3) return;
     this.last = pos;
-    for (let i = 0; i < this.points.size(); i++) {
-      const { heel, toe } = this.points[i];
-      const old = this.visible.get(i);
-      const close = pos.sub(heel).Magnitude < 36 * metre;
-      if (close && !old) this.visible.set(i, impression(parent, heel, toe));
-      else if (!close && old) {
-        old.Destroy();
-        this.visible.delete(i);
+    // Primero retirar las que quedan atrás para reutilizarlas en el mismo paso.
+    for (const [mark, copy] of this.visible) {
+      if (pos.sub(mark.heel).Magnitude < reach) continue;
+      this.visible.delete(mark);
+      copy.imprint.Parent = undefined;
+      this.spare.push(copy);
+    }
+    const band = math.floor(pos.X / reach);
+    for (let i = band - 1; i <= band + 1; i++) {
+      const marks = this.bands.get(i);
+      if (!marks) continue;
+      for (const mark of marks) {
+        if (this.visible.has(mark) || pos.sub(mark.heel).Magnitude >= reach) continue;
+        const copy = this.spare.pop() ?? impression();
+        const frames = (mark.frames ??= contact(mark));
+        copy.parts.forEach((part, j) => (part.CFrame = frames[j]));
+        copy.imprint.Parent = parent;
+        this.visible.set(mark, copy);
       }
     }
+  }
+
+  clear() {
+    for (const [, copy] of this.visible) copy.imprint.Destroy();
+    for (const copy of this.spare) copy.imprint.Destroy();
+    this.spare.clear();
+    this.visible.clear();
+    this.last = undefined;
   }
 }
