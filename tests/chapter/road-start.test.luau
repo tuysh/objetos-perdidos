@@ -106,6 +106,11 @@ local function check(mode, cp, live)
 		end
 		assert(received[p].phase == "walk" and not root.Anchored and world.ElOtroLado.Relieve)
 		assert((root.Position - dest).Magnitude < 4)
+		if cp == 10 then
+			root.Position = hills.hill(3,84,3/hills.metre)
+			run.Heartbeat:Fire(.1)
+			assert(received[p].cp==11 and received[p].phase=="walk")
+		end
 		if cp == 12 then
 			root.Position = hills.rim + r.Vector3.new(0, 3, 0)
 			run.Heartbeat:Fire(.1)

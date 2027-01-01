@@ -151,6 +151,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Encajar el reloj, el llavero y los contactos del sedán en móvil.
   - Al entrar la mano el campo de visión deja margen debajo de la pantalla. El plano fijo conserva el disco y la segunda vuelta de la llave deja las dos manos a la vista.
   - `road-opening` verificó 29 246 puntos en siete proporciones con y sin movimiento reducido. Pasaron también `road-driver`, `road-client`, compilación e imports.
+- [x] Registrar el paso entre las tablas cuando se pierde una muestra del recorrido.
+  - El servidor comprueba la intersección con la abertura real. Descarta saltos largos, alturas inválidas y tramos de otra vida del personaje.
+  - Pasaron `road`, `road-start`, `road-trail`, compilación e imports. Se comprueban el paso normal, el diagonal, la valla intacta, la caída posterior y el intento de ir directo al mirador.
 
 ## Pendiente en Roblox
 

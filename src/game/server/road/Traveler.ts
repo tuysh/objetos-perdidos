@@ -42,6 +42,7 @@ export class Traveler {
   private carPosition: 'door' | 'seat' | 'outside' = 'door';
   private ascent?: Ascent;
   private reminder = math.huge;
+  private approach?: ReturnType<typeof survey>;
   private readonly seen = new Set<Effect>();
 
   constructor(
@@ -124,6 +125,7 @@ export class Traveler {
 
   reset() {
     const s = this.state;
+    this.approach = undefined;
     this.closed = undefined;
     s.sprinting = false;
     this.body.WalkSpeed = ROAD.walk;
@@ -498,14 +500,36 @@ export class Traveler {
     this.place(new CFrame(checkpoints[10].add(Vector3.yAxis.mul(this.standingHeight()))), true);
   }
 
+  private crossedFence(x: number, y: number) {
+    const from = this.approach;
+    this.approach = undefined;
+    if (x <= fence) {
+      this.approach = { x, y };
+      return false;
+    }
+    if (x < 6 && y >= opening[0] - 1 && y <= opening[1] + 2) return true;
+    if (!from) return false;
+    // Si se perdió la muestra junto a los tablones, medir el paso por el
+    // plano de la valla. Solo unir posiciones próximas del mismo recorrido.
+    const dx = x - from.x;
+    const dy = y - from.y;
+    const limit = (2 * ROAD.walk) / metre; // Dos segundos de marcha (no está en el anexo).
+    if (dx * dx + dy * dy > limit * limit) return false;
+    const crossingY = from.y + (dy * (fence - from.x)) / dx;
+    return crossingY >= opening[0] && crossingY <= opening[1];
+  }
+
   private hills(now: number, p: Vector3) {
     const s = this.state;
     const { x, y } = survey(p);
     const ground = hill(x, y);
     if (p.Y < ground.Y + ROAD.fall || x < -fence || y < 0 || y > 306 || x > 322)
       return this.transition('fall', () => this.reset());
-    if (math.abs(p.Y - ground.Y) > ROAD.radius) return;
-    if (s.cp === 10 && x > fence && x < 6 && y >= opening[0] - 1 && y <= opening[1] + 2) this.mark(11);
+    if (math.abs(p.Y - ground.Y) > ROAD.radius) {
+      this.approach = undefined;
+      return;
+    }
+    if (s.cp === 10 && this.crossedFence(x, y)) this.mark(11);
     if (s.cp === 11 && p.X >= highField.X && math.abs(p.Z - highField.Z) < 15 * metre) this.mark(12);
     if (s.cp >= 11 && p.sub(rim).Magnitude <= ROAD.rimRadius * metre) {
       this.closed = undefined;
