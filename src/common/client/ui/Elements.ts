@@ -122,7 +122,17 @@ export function money(amount: number): string {
 
 // Iconos ------------------------------------------------------------------------------------
 
-export type IconKind = 'sparkle' | 'diamond' | 'dot' | 'heart' | 'house' | 'arrow' | 'bag' | 'close';
+export type IconKind =
+  | 'sparkle'
+  | 'diamond'
+  | 'dot'
+  | 'heart'
+  | 'house'
+  | 'arrow'
+  | 'bag'
+  | 'book'
+  | 'ghost'
+  | 'close';
 
 // Icono dibujado con marcos, centrado en su Position (AnchorPoint 0.5), de `size` px.
 export function icon(kind: IconKind, size: number, color: Color3, parent?: Instance): Frame {
@@ -170,6 +180,17 @@ export function icon(kind: IconKind, size: number, color: Color3, parent?: Insta
   } else if (kind === 'arrow') {
     piece(0.55, 0.55, 0.5, 0.42, 45);
     piece(0.3, 0.45, 0.5, 0.72);
+  } else if (kind === 'book') {
+    // Dos páginas, con una ligera inclinación hacia el lomo y una cinta de lectura.
+    piece(0.43, 0.7, 0.24, 0.49, -5, 0.12);
+    piece(0.43, 0.7, 0.76, 0.49, 5, 0.12);
+    piece(0.12, 0.36, 0.79, 0.29, 5).BackgroundColor3 = Colors.butter;
+  } else if (kind === 'ghost') {
+    piece(0.78, 0.78, 0.5, 0.43, 0, 0.5);
+    piece(0.78, 0.4, 0.5, 0.6);
+    for (let i = 0; i < 3; i++) piece(0.26, 0.3, 0.24 + i * 0.26, 0.78, 0, 0.5);
+    piece(0.11, 0.19, 0.38, 0.4, 0, 0.5).BackgroundColor3 = Colors.plum;
+    piece(0.11, 0.19, 0.62, 0.4, 0, 0.5).BackgroundColor3 = Colors.plum;
   } else if (kind === 'bag') {
     const handle = piece(0.44, 0.4, 0.5, 0.3, 0, 0.5);
     handle.BackgroundTransparency = 1;

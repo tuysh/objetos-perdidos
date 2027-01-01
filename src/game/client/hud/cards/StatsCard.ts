@@ -1,13 +1,13 @@
 // Tarjeta de arriba a la izquierda: dinero, mochila, las 8 cosas de Sol (las entregadas, llenas),
 // lo que cargas (objetos perdidos, una parte del refugio, el bulto de alguien) y el bote.
 import { HttpService, Players } from '@rbxts/services';
-import { isTenFoot } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts, TextSizes } from 'common/shared/Theme';
 import * as Config from 'game/shared/Config';
 import { HardStory } from 'game/shared/story/hard/HardStory';
 import { SystemLines } from 'game/shared/story/SystemLines';
 import { readPlayer, readWorld } from 'game/shared/WorldState';
+import { placeStatus } from '../SurvivalLayout';
 
 const HUD_LINES = SystemLines.hud;
 
@@ -40,11 +40,10 @@ export class StatsCard {
       {
         Size: UDim2.fromOffset(250, 0),
         AutomaticSize: Enum.AutomaticSize.Y,
-        Position: isTenFoot() ? UDim2.fromOffset(24, 16) : UDim2.fromOffset(10, 10),
       },
       gui,
     );
-    Ui.fitToScreen(card);
+    placeStatus(gui, card, 'Stats');
     Ui.padding(card, 10, 10, 8, 8);
     Ui.listLayout(card, 4);
 
@@ -81,7 +80,7 @@ export class StatsCard {
         Size: new UDim2(1, -26, 1, 0),
         Position: UDim2.fromOffset(26, 0),
         TextXAlignment: Enum.TextXAlignment.Left,
-        TextScaled: false,
+        TextScaled: true,
         TextSize: TextSizes.body,
         FontFace: Fonts.bodyBold,
       },
@@ -146,7 +145,7 @@ export class StatsCard {
       {
         Size: UDim2.fromScale(1, 1),
         TextXAlignment: Enum.TextXAlignment.Left,
-        TextScaled: false,
+        TextScaled: true,
         TextSize: TextSizes.body,
         FontFace: Fonts.bodyBold,
         TextColor3: Colors.warn,
@@ -159,7 +158,7 @@ export class StatsCard {
   refresh() {
     const player = Players.LocalPlayer;
 
-    this.money.Text = Ui.money(readPlayer(player, 'Money') ?? 0);
+    this.money.Text = tostring(math.floor(readPlayer(player, 'Money') ?? 0));
 
     const bagCount = readPlayer(player, 'BagCount') ?? 0;
     const bagCapacity = readPlayer(player, 'BagCap') ?? 0;

@@ -23,6 +23,7 @@ import {
   SHOVEL,
   useEquipped,
 } from './hotbar/PlayerTools';
+import { useButton } from './SurvivalLayout';
 
 const SLOT_KEYS: Enum.KeyCode[] = [
   Enum.KeyCode.One,
@@ -83,10 +84,9 @@ class Hotbar {
       corner.CornerRadius = new UDim(0.5, 0);
     }
     Ui.watchArea(gui, (area) => {
-      const small = math.min(area.X, area.Y) < 500;
-      const side = small ? 60 : 84;
+      const { side, top } = useButton(area);
       button.Size = UDim2.fromOffset(side, side);
-      button.Position = new UDim2(1, -14, 1, small ? -108 : -166);
+      button.Position = new UDim2(1, -14, 0, top + side);
     });
     return button;
   }

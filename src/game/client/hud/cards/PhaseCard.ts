@@ -1,12 +1,12 @@
 // Tarjeta de arriba al centro: sol o luna, DÍA/NOCHE N, el reloj y el tiempo que queda.
 // Debajo cuelga una tirita rosa con la carta del día y las condiciones de la noche.
 import { Lighting, Workspace } from '@rbxts/services';
-import { isTenFoot } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { EventCopy } from 'game/shared/story/EventCopy';
 import { SystemLines } from 'game/shared/story/SystemLines';
 import { readWorld } from 'game/shared/WorldState';
+import { placeStatus } from '../SurvivalLayout';
 
 const HUD_LINES = SystemLines.hud;
 const DUSK_SUN_COLOR = Color3.fromRGB(255, 150, 120);
@@ -40,12 +40,11 @@ export class PhaseCard {
     this.card = Ui.card(
       {
         Size: UDim2.fromOffset(330, 58),
-        Position: new UDim2(0.5, 0, 0, isTenFoot() ? 14 : 8),
         AnchorPoint: new Vector2(0.5, 0),
       },
       gui,
     );
-    Ui.fitToScreen(this.card);
+    placeStatus(gui, this.card, 'Clock');
 
     this.sun = this.buildSun();
     this.moon = this.buildMoon();

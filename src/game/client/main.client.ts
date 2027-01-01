@@ -22,6 +22,7 @@ import { startEventCardUi } from './hud/EventCardUi';
 import { startHotbar } from './hud/Hotbar';
 import { startHud } from './hud/Hud';
 import { startSolMessages } from './hud/SolMessages';
+import { collectionPosition } from './hud/SurvivalLayout';
 import { startSpeech } from './hud/Speech';
 import { startAlbum } from './menus/Album';
 import { startDeathScreen } from './menus/DeathScreen';
@@ -61,7 +62,7 @@ startSafely('Animator', startAnimator);
 
 // El capítulo instala sus propios controles.
 function startSurvival() {
-  startSafely('CollectionUi', () => collectionUi.start());
+  startSafely('CollectionUi', () => collectionUi.start(collectionPosition));
 
   startSafely('Hud', startHud);
   startSafely('Hotbar', startHotbar);

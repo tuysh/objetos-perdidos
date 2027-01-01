@@ -5,9 +5,9 @@
 // Los iconos se reutilizan: cada uno tiene una clave ("refuge", "dug3", "p12345"...). En cada
 // cuadro se colocan los que siguen existiendo y al final se borran los que no se usaron.
 import { Players, Workspace } from '@rbxts/services';
-import { isTenFoot } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
+import { hudLayout } from 'game/client/hud/SurvivalLayout';
 import * as Config from 'game/shared/Config';
 import * as MapIcons from 'game/shared/MapIcons';
 import { SystemLines } from 'game/shared/story/SystemLines';
@@ -94,7 +94,6 @@ export class Minimap {
       {
         Name: 'Minimap',
         Size: UDim2.fromOffset(DIAMETER, DIAMETER),
-        Position: isTenFoot() ? new UDim2(1, -24, 0, 160) : new UDim2(1, -14, 0, 136),
         AnchorPoint: new Vector2(1, 0),
         BackgroundColor3: Colors.paper,
         BackgroundTransparency: 0.12,
@@ -117,7 +116,12 @@ export class Minimap {
     );
     Ui.round(innerRing, 0, 0.5);
     Ui.make('UIStroke', { Color: Colors.inkSoft, Thickness: 1, Transparency: 0.6 }, innerRing);
-    Ui.fitToScreen(circle);
+    const zoom = Ui.make('UIScale', { Name: 'Fit' }, circle);
+    Ui.watchArea(gui, (area) => {
+      const { map } = hudLayout(area);
+      zoom.Scale = map.diameter / DIAMETER;
+      circle.Position = new UDim2(1, -map.right, 0, map.top);
+    });
     return circle;
   }
 

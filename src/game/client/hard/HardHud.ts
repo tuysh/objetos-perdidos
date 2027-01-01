@@ -4,6 +4,7 @@
 import { InputModeChanged, inputMode, isTenFoot } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
+import { placeStatus } from 'game/client/hud/SurvivalLayout';
 import { hasMod } from 'game/client/Mode';
 import { HardStory } from 'game/shared/story/hard/HardStory';
 import { onWorldChanged, readWorld } from 'game/shared/WorldState';
@@ -26,7 +27,6 @@ class HardHud {
       {
         Name: 'LampStateCard',
         Size: UDim2.fromOffset(190, 24),
-        Position: new UDim2(0.5, 0, 0, isTenFoot() ? 104 : 96),
         AnchorPoint: new Vector2(0.5, 0),
         BackgroundColor3: Colors.mint,
         Visible: false,
@@ -35,7 +35,7 @@ class HardHud {
     );
     Ui.round(this.lampCard, 6);
     Ui.outline(this.lampCard, Colors.ink, 1.5);
-    Ui.fitToScreen(this.lampCard);
+    placeStatus(gui, this.lampCard, 'Lamp');
 
     this.lampLabel = Ui.label(
       {

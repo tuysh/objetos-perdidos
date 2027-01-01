@@ -79,3 +79,7 @@ El servidor aplica a la altura el mismo límite que a los otros dos ejes del pun
 ## Sustitución de señuelos
 
 A confirmar en el campo. El tope de un señuelo por jugador del §13 de modo difícil se aplica al efecto completo. Una radio deja de llamar al cazador y una bengala se apaga al reemplazarlas. Se mantiene el límite de tres bengalas en la bolsa. El lanzamiento usa la misma velocidad y gravedad, con la posición calculada desde el inicio de la trayectoria.
+
+## Esquina de la vida y el mapa
+
+A confirmar en un teléfono. En el campo, el reloj puede ocupar una fila independiente. Si falta altura, el libro y la silueta sustituyen a los textos de los dos accesos con botones de 46 píxeles. En la sala se conserva la ubicación del botón de colección. Los márgenes, los anchos mínimos y la reserva del salto son medidas de interfaz (no están en el anexo).

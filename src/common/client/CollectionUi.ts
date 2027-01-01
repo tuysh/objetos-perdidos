@@ -18,8 +18,16 @@ import { CollectionRemotes, type CollectionSnapshot } from 'common/shared/Collec
 import { FRAGMENT_GROUPS, FRAGMENTS } from 'common/shared/Fragments';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { AwardToast } from './collection/AwardToast';
-import { isTenFoot } from './Input';
+import { inputMode, isTenFoot } from './Input';
 import * as Ui from './ui';
+
+type OpenPosition = (area: Vector2) => {
+  top: number;
+  right: number;
+  width: number;
+  height: number;
+  compact: boolean;
+};
 
 type TabId = 'fragments' | 'achievements' | 'collectibles' | 'skins' | 'records';
 
@@ -56,7 +64,7 @@ class CollectionUi {
   private currentTab: TabId = 'fragments';
   private nextLayoutOrder = 0;
 
-  start() {
+  start(position?: OpenPosition) {
     // Zona segura (no overlay): el botón y el panel no deben quedar bajo el notch
     const gui = Ui.screenGui('CollectionUi');
     gui.DisplayOrder = 20;
@@ -72,31 +80,45 @@ class CollectionUi {
     });
     this.refresh();
 
-    this.buildOpenButton(gui);
+    this.buildOpenButton(gui, position);
     this.bindKeys();
   }
 
   // Arriba a la derecha, bajo la vida: lejos del joystick y del botón de saltar en móvil.
-  private buildOpenButton(gui: ScreenGui) {
+  private buildOpenButton(gui: ScreenGui, position?: OpenPosition) {
     const button = Ui.button(
       COPY.openButton,
       {
         Name: 'OpenCollection',
-        Size: UDim2.fromOffset(130, 38),
-        Position: isTenFoot() ? new UDim2(1, -24, 0, 102) : new UDim2(1, -10, 0, 82),
         AnchorPoint: new Vector2(1, 0),
         BackgroundColor3: Colors.lavender,
       },
       gui,
       () => this.toggle(),
     );
-    Ui.fitToScreen(button);
+    const book = Ui.icon('book', 26, Colors.plum, button);
+    book.Position = UDim2.fromScale(0.5, 0.5);
+    const hint = Ui.make('Frame', { Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }, button);
     Ui.glyph(
       Enum.KeyCode.C,
       Enum.KeyCode.DPadUp,
       { Size: UDim2.fromOffset(0, 24), Position: new UDim2(0, -8, 0.5, 0), AnchorPoint: new Vector2(1, 0.5) },
-      button,
+      hint,
     );
+    Ui.watchArea(gui, (area) => {
+      const layout = position?.(area);
+      const compact = layout?.compact ?? false;
+      const scale = Ui.screenScale();
+      const top = layout?.top ?? (isTenFoot() ? 102 : 82);
+      const edge = layout?.right ?? (isTenFoot() ? 24 : 10);
+      const width = layout?.width ?? math.max(104, math.round(130 * scale));
+      const height = layout?.height ?? math.max(inputMode() === 'touch' ? 46 : 32, math.round(38 * scale));
+      button.Size = UDim2.fromOffset(width, height);
+      button.Position = new UDim2(1, -edge, 0, top);
+      button.Text = compact ? '' : COPY.openButton;
+      book.Visible = compact;
+      hint.Visible = !compact;
+    });
   }
 
   // C abre y cierra; ↑ en la cruceta solo abre (dentro de otro panel, la cruceta navega).

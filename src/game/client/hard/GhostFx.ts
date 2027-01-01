@@ -3,6 +3,7 @@
 import { RunService, Workspace } from '@rbxts/services';
 import * as Ui from 'common/client/ui';
 import { Colors } from 'common/shared/Theme';
+import { hudLayout } from 'game/client/hud/SurvivalLayout';
 import * as Config from 'game/shared/Config';
 import { heightAt } from 'game/shared/Ground';
 import { Remotes } from 'game/shared/Remotes';
@@ -13,6 +14,8 @@ const HIP = 3;
 
 class GhostFx {
   private readonly button: TextButton;
+  private readonly icon: Frame;
+  private readonly slash: Frame;
   private model?: Model;
   private playback?: RBXScriptConnection;
   private off = false;
@@ -23,23 +26,50 @@ class GhostFx {
     this.button = Ui.button(
       HardStory.ghostOn,
       {
-        Size: UDim2.fromOffset(150, 36),
-        Position: new UDim2(1, -16, 1, -16),
-        AnchorPoint: new Vector2(1, 1),
+        Name: 'GhostSetting',
+        AnchorPoint: new Vector2(1, 0),
         BackgroundColor3: Colors.plum,
       },
       gui,
       () => this.toggle(),
     );
+    this.icon = Ui.icon('ghost', 25, Colors.paper, this.button);
+    this.icon.Position = UDim2.fromScale(0.5, 0.5);
+    this.slash = Ui.make(
+      'Frame',
+      {
+        Size: UDim2.fromOffset(32, 3),
+        AnchorPoint: new Vector2(0.5, 0.5),
+        Position: UDim2.fromScale(0.5, 0.5),
+        BackgroundColor3: Colors.rose,
+        BorderSizePixel: 0,
+        Rotation: -45,
+      },
+      this.icon,
+    );
+    Ui.outline(this.slash, Colors.plum, 1);
+    Ui.watchArea(gui, (area) => {
+      const { ghost } = hudLayout(area);
+      this.button.Size = UDim2.fromOffset(ghost.width, ghost.height);
+      this.button.Position = new UDim2(1, -ghost.right, 0, ghost.top);
+      this.icon.Visible = ghost.compact;
+      this.updateLabel();
+    });
+    Ui.ModalChanged.connect((open) => (gui.Enabled = !open));
   }
 
   start() {
     Remotes.GhostRoute.onClient((night, samples) => this.onRoute(night, samples));
   }
 
+  private updateLabel() {
+    this.slash.Visible = this.off;
+    this.button.Text = this.icon.Visible ? '' : this.off ? HardStory.ghostOff : HardStory.ghostOn;
+  }
+
   private toggle() {
     this.off = !this.off;
-    this.button.Text = this.off ? HardStory.ghostOff : HardStory.ghostOn;
+    this.updateLabel();
     Remotes.GhostSetting.fireServer(this.off);
     if (this.off) {
       this.stop();
@@ -49,12 +79,12 @@ class GhostFx {
   private onRoute(night: number, samples: number[]) {
     if (night === 0 || samples.size() < 4) {
       this.off = night === 0;
-      this.button.Text = this.off ? HardStory.ghostOff : HardStory.ghostOn;
+      this.updateLabel();
       this.stop();
       return;
     }
     this.off = false;
-    this.button.Text = HardStory.ghostOn;
+    this.updateLabel();
     this.play(samples);
   }
 

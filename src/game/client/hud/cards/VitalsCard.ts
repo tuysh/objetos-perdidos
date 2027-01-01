@@ -1,10 +1,10 @@
 // Tarjeta de arriba a la derecha: vida (la barra de Roblox está apagada), grietas y racha.
 import { Players } from '@rbxts/services';
-import { isTenFoot } from 'common/client/Input';
 import * as Ui from 'common/client/ui';
 import { Colors, Fonts } from 'common/shared/Theme';
 import { SystemLines } from 'game/shared/story/SystemLines';
 import { readPlayer } from 'game/shared/WorldState';
+import { placeStatus } from '../SurvivalLayout';
 
 const HUD_LINES = SystemLines.hud;
 // Con menos vida que esto la barra se pone roja y el corazón parpadea.
@@ -30,12 +30,11 @@ export class VitalsCard {
     const card = Ui.card(
       {
         Size: UDim2.fromOffset(210, 62),
-        Position: isTenFoot() ? new UDim2(1, -24, 0, 16) : new UDim2(1, -10, 0, 10),
         AnchorPoint: new Vector2(1, 0),
       },
       gui,
     );
-    Ui.fitToScreen(card);
+    placeStatus(gui, card, 'Vitals');
 
     this.heart = Ui.icon('heart', 22, Colors.rose, card);
     this.heart.Position = UDim2.fromOffset(21, 18);
@@ -99,7 +98,7 @@ export class VitalsCard {
 
     const health = healthFraction();
     const isLow = health < LOW_HEALTH;
-    const heartBlinkOn = os.clock() % 0.6 < 0.3;
+    const heartBlinkOn = Ui.reducedMotion() || os.clock() % 0.6 < 0.3;
     this.healthFill.Size = UDim2.fromScale(health, 1);
     this.healthFill.BackgroundColor3 = isLow ? Colors.danger : Colors.rose;
     Ui.tintIcon(this.heart, isLow && heartBlinkOn ? Colors.danger : Colors.rose);

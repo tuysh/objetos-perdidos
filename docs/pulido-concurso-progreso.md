@@ -89,6 +89,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `RunRecords` recuerda la mejora lograda por cada jugador durante esta partida. `Endings` distingue entre la nueva marca y un empate en el reintento, sin cambiar el cómputo de noches ni duplicar los envíos a las tablas.
   - `records` reprodujo la marca olvidada en la pantalla final. Pasaron tres perfiles, empates, varios amaneceres, reintentos, salida y ambos modos. Pasaron también fantasmas, colección, calendario, tipos, compilación y ciclos.
 
+## Interfaz del campo
+
+- [x] Separar reloj, condiciones, lámpara, mochila, vida, minimapa y controles.
+  - `SurvivalLayout` reparte las capas según el área útil. En vertical deja el reloj arriba y en una pantalla baja coloca el mapa junto al libro y el fantasma. Se mantiene una sola escala por botón, el estado de la silueta tiene una indicación visual y el corazón respeta el movimiento reducido.
+  - `hud` mide los controles compilados en 104 combinaciones de pantalla, modo y entrada. Una comprobación local adicional en Lune de 4 384 tamaños táctiles pasó de 135 solapamientos a cero entre los elementos medidos. Se revisaron composiciones simuladas. Pasaron barra, postura, fantasma, ventanas, interfaz, tipos, compilación y ciclos. Antes del cambio, `verify` completó 40 pruebas y 24 reglas en `7fde339`.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
@@ -100,6 +106,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] En difícil, terminar una noche, superar el récord y elegir **Otra vez**. Buscar la silueta en la noche correspondiente y comprobar que desaparece al amanecer sin cambiar la preferencia.
 - [ ] En un móvil físico, alternar las ocho herramientas en difícil. Comprobar el desplazamiento con el pulgar, la dirección de la bengala y el espacio para saltar.
 - [ ] Probar en teléfono el recorrido al correr y agacharse, el indicador de pulsación de **Ladrar** y el apuntado con mando en la misma noche.
+- [ ] Con la franja de sistema visible y en horizontal, mirar la lámpara, el minimapa, el estado del fantasma y la posición de **Cavar**. Comprobar los glifos de consola y la mochila con varias cosas encima.
 
 ## Cómo retomar
 
