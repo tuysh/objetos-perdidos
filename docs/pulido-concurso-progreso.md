@@ -203,6 +203,15 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `road-driver` proyecta el centro de cada palma en el encuadre del cliente, entre la pérdida de pie y el impulso. La mirada inicial hacia la rotura y la de recuperación del pie quedan fuera de esta medición.
   - Las 10 080 proyecciones quedaron dentro del margen en siete proporciones de 2:5 a 21:9 y con movimiento reducido activado y desactivado. También pasaron cliente, servidor, compilación e imports.
 
+## Capítulo 1 · Comprobación de la entrega
+
+- [x] Verificar el juego completo y el contenido del ZIP de Studio.
+  - `npm run verify -- --timeout 180` pasó en `0546fb4` con 47 pruebas, 831 archivos tipados y 813 módulos sin ciclos. La inspección de 77 scripts del vestíbulo y 799 del juego terminó sin errores de sintaxis. Las 24 reglas de ambos lugares se cumplieron.
+  - El código del juego se mantuvo idéntico al empaquetar. Se volvieron a ejecutar las 12 pruebas de `chapter/road` con el archivo extraído y la prueba de agarre de `b3a2ca7`. La prueba de audio usa además la copia compilada del vestíbulo. Las tres sumas SHA-256 del ZIP coincidieron al terminar.
+  - La guía se probó con teclado, giro de pantalla y el portapapeles bloqueado. El cambio de escena y la lectura de pistas funcionaron sin solicitudes de red en Chromium. El navegador de pruebas recibió el contenido del HTML extraído en memoria.
+  - Las 52 fuentes de mapas y animaciones examinadas coinciden con sus referencias Git LFS. Los seis encuadres de control del mirador se renderizaron en Blender Cycles con luz de prueba, sin el avatar, la interfaz ni el cielo de Roblox.
+  - Lune usa servicios simulados. Sigue pendiente la revisión en Roblox Studio con avatares y dispositivos reales, la medición de rendimiento y el traslado en una experiencia publicada.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
@@ -223,4 +232,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 
 ## Cómo retomar
 
-Desde el worktree, ejecutar `npm ci`, `npm test` y `npm run verify -- --timeout 180`. Para las fuentes de Blender, recuperar los mapas con Git LFS y correr `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/blender-capitulo.py -- --pasos`.
+1. Instala las dependencias con `npm ci`. Para revisar únicamente el recorrido actual, ejecuta `lunarc test --filter chapter/road --timeout 180`.
+2. Para contrastar los mapas y las pistas de animación, [recupera las fuentes con Git LFS](../mapas/capitulo-1/README.md#comprobar-el-recorrido-y-las-animaciones) y ejecuta `npm run check:chapter-art`.
+3. Para revisar los dos lugares, ejecuta `npm run verify -- --timeout 180`.
+4. Prepara la copia de Studio con `npm run package:chapter`, extrae `dist/Capitulo-1-Studio.zip` y abre `Guia.html`. La [guía de ensayo](ensayo-capitulo-1.md) también está disponible en GitHub.
