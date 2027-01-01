@@ -115,3 +115,7 @@ Se mantiene la ciudad de veinte anillos sin mallas editables. La superficie del 
 ## Capítulo 1 · Atlas de Vigilia
 
 El segundo nivel de detalle conserva los 42 huesos y las coordenadas UV del FBX como puntos de muestreo. Solo se emplea si la API de mallas funciona y falla la reserva o escritura de la imagen. El recorrido y el montaje permanecen iguales. **A confirmar** en hardware la transición de color entre la dentadura y la encía.
+
+## Capítulo 1 · Carga de la ciudad
+
+La carga detallada empieza en la misma posición de la pradera. Si tarda más de dos segundos y el viajero ya pasa por x = 255, se prepara también la alternativa. Desde x = 300 se permite siempre ese respaldo. Al completarse una se descarta la otra, incluso cuando llega tarde la respuesta de la API. Se conserva el umbral de revelado después de x = 308. **A confirmar** los márgenes de precarga en un móvil de gama baja (no están en el anexo).

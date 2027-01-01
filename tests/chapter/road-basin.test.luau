@@ -71,3 +71,59 @@ for i=81,106 do
 end
 map:Destroy()
 print("Ciudad nativa ·",#all,"piezas,",doors,"viviendas en primer plano y",rays,"líneas de visión libres.")
+
+-- Retener la conversión de mallas y soltarla después de preparar los anillos.
+local hills = req(shared.road.Hills)
+local scene = req(client.OtherSide).OtherSide.new()
+local world = r.Instance.new("Model")
+local pending = {}
+local defer = rt.task.defer
+local function hold()
+    rt.task.defer=function(fn) table.insert(pending,fn) end
+end
+local function release()
+    rt.task.defer=defer
+    for _,fn in pending do fn() end
+    table.clear(pending)
+end
+scene:update(world,true,hills.hill(1,5,1))
+hold()
+scene:update(world,true,hills.hill(150,125,1))
+local country=game.Workspace.Pradera
+local first=#pending
+assert(first>0)
+scene:update(world,true,hills.highField)
+assert(#pending==first)
+rt.task.wait(2.1)
+scene:update(world,true,hills.highField)
+assert(#pending==first+1 and not country:FindFirstChild("Anillos"))
+local fallback=table.remove(pending)
+fallback()
+scene:update(world,true,hills.rim)
+local city=assert(country:FindFirstChild("Anillos"))
+release()
+scene:update(world,true,hills.rim,game.Workspace:GetServerTimeNow())
+assert(country.Anillos==city and country.Vigilia and not country:FindFirstChild("Ciudad hundida"))
+scene:update(world,false,hills.highField)
+assert(not city.Parent and not country.Parent)
+
+-- Salto de prueba directo al borde, retroceso y reentrada con trabajos pendientes.
+hold()
+scene:update(world,true,hills.rim)
+local old=game.Workspace.Pradera
+assert(old.Horizonte.Talud and old.Horizonte.Fondo)
+local count=#pending
+scene:update(world,true,hills.rim)
+assert(#pending==count)
+scene:update(world,true,hills.highField)
+assert(not old:FindFirstChild("Horizonte"))
+scene:update(world,false,hills.highField)
+scene:update(world,true,hills.rim)
+local fresh=game.Workspace.Pradera
+assert(fresh~=old and fresh.Horizonte.Fondo)
+release()
+scene:update(world,true,hills.rim)
+assert(fresh.Anillos.Talud and not fresh:FindFirstChild("Horizonte") and not old.Parent)
+scene:update(world,false,hills.highField)
+assert(not fresh.Parent)
+print("Mirador · carga lenta, horizonte provisional y descarte de resultados tardíos.")

@@ -8,59 +8,101 @@ import { type Drawing, sculpt } from './Sculpt';
 import { Reveal } from './Mist';
 import { Vigilia } from './Vigilia';
 
+interface CityBuild {
+  started: number;
+  native: boolean;
+}
+
 class City {
   private drawings: Drawing[] = [];
   private basin?: Model;
-  private loading = false;
+  private cover?: Model;
+  private job?: CityBuild;
+
+  private current(job: CityBuild) {
+    return this.job === job && this.basin === undefined;
+  }
+
+  private native(job: CityBuild) {
+    if (job.native || !this.current(job)) return;
+    job.native = true;
+    const active = () => this.current(job);
+    task.defer(() => {
+      if (!active()) return;
+      const fallback = simplifiedCity(active);
+      if (!fallback) return;
+      horizon(fallback);
+      this.basin = fallback;
+    });
+  }
 
   private asyncBuild() {
-    this.loading = true;
-    const current = this.drawings;
-    const active = () => current === this.drawings;
+    const job = { started: os.clock(), native: false };
+    this.job = job;
+    const active = () => this.current(job);
     task.defer(() => {
+      const drawings: Drawing[] = [];
       const [ok] = pcall(() => {
         for (const pages of city) {
           if (!active()) return;
-          sculpt(pages, Enum.Material.SmoothPlastic, origin, current, active);
+          sculpt(pages, Enum.Material.SmoothPlastic, origin, drawings, active);
           task.wait();
         }
       });
       if (!active() || !ok) {
-        for (const d of current) {
+        for (const d of drawings) {
           d.part?.Destroy();
           d.mesh?.Destroy();
         }
-        current.clear();
-        if (!active()) return;
-        const fallback = simplifiedCity(active);
-        if (!active()) return;
-        this.basin = fallback;
-      } else {
-        const group = model(undefined, 'Ciudad hundida');
-        for (const d of current) {
-          d.part!.CastShadow = false;
-          d.part!.Parent = group;
-        }
-        this.basin = group;
+        if (active()) this.native(job);
+        return;
       }
-      if (this.basin) horizon(this.basin);
-      this.loading = false;
+      const group = model(undefined, 'Ciudad hundida');
+      for (const d of drawings) {
+        d.part!.CastShadow = false;
+        d.part!.Parent = group;
+      }
+      horizon(group);
+      this.drawings = drawings;
+      this.basin = group;
     });
   }
 
   update(parent: Model, x: number) {
-    if (x >= 120 && !this.basin && !this.loading) this.asyncBuild();
+    if (!this.basin && x >= 120) {
+      if (!this.job) this.asyncBuild();
+      // Preparar la alternativa antes de coronar la loma si el dispositivo
+      // sigue convirtiendo mallas. Gana la primera ciudad completa.
+      // Márgenes de carga en metros y segundos (no están en el anexo).
+      const job = this.job;
+      if (job && (x >= 300 || (x >= 255 && os.clock() - job.started > 2))) this.native(job);
+    }
     // La última loma aún ocupa todo el encuadre al pasar por x=285.
     const target = x > 308 ? parent : undefined;
+    if (target && !this.basin) {
+      // Un salto directo al borde también tiene suelo mientras se monta la ciudad.
+      if (!this.cover) {
+        this.cover = model(undefined, 'Horizonte');
+        horizon(this.cover);
+        this.cover.Parent = target;
+      }
+      return;
+    }
+    if (this.cover) {
+      this.cover.Destroy();
+      this.cover = undefined;
+    }
     if (this.basin && this.basin.Parent !== target) this.basin.Parent = target;
   }
 
   clear() {
+    this.job = undefined;
+    this.cover?.Destroy();
+    this.cover = undefined;
     this.basin?.Destroy();
     this.basin = undefined;
-    if (!this.loading) for (const d of this.drawings) d.mesh?.Destroy();
+    for (const d of this.drawings) d.mesh?.Destroy();
     this.drawings = [];
-    this.loading = false;
   }
 }
 

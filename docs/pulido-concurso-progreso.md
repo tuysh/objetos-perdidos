@@ -130,6 +130,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Mantener la malla animada cuando falla la imagen.
   - `Vigilia` reutiliza colores de la textura embebida en los vértices y libera la imagen parcial. Si no hay malla se mantiene la figura de piezas.
   - `road-vigilia` cubre reserva y escritura fallidas, 205 colores y los 19 584 triángulos con sus pesos. Pasaron `road-art`, tipos, compilación e imports.
+- [x] Evitar que una conversión lenta cambie la ciudad a mitad del final.
+  - La primera ciudad completa se conserva hasta salir. El salto directo al borde lleva talud y horizonte mientras se termina la carga.
+  - `road-basin` controla la cola, suelta primero la alternativa, sale y vuelve al mismo punto con trabajos pendientes. Pasaron cliente, tipos, compilación e imports.
 
 ## Pendiente en Roblox
 
