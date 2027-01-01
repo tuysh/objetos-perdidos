@@ -98,7 +98,7 @@ export const SystemLines = {
   mapUi: {
     title: 'Mapa',
     hint: 'Clic: marcar · clic en tu marca: borrarla',
-    hintPad: 'Stick: mover · A: marcar o borrar',
+    hintPad: 'Izquierdo: mira · A: marcar o borrar · Derecho: lista',
     hintTouch: 'Toca: marcar · toca tu marca: borrarla',
     full: 'Ya no te caben más marcas. Borra alguna.',
     team: 'Equipo',

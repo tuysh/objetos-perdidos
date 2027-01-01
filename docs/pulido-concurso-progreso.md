@@ -97,6 +97,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Separar avisos, detector y acciones de la barra.
   - `Footer` reserva el espacio de las filas activas y las pistas de teclado y mando. `StatsCard` escucha la mochila y sus contadores, el detector responde a sus lecturas y los avisos respetan el movimiento reducido y el espacio disponible.
   - `hud` comprobó una sola lectura del objeto cargado al cambiar 90 veces el saldo, 56 avisos con y sin movimiento, sustitución de la fila de Sol y lecturas fuera de rango. `posture` comprobó el detector sobre las acciones. Pasaron también barra, ventanas, interfaz, fantasma local, tipos, compilación y ciclos.
+- [x] Abrir el mapa a todo el ancho útil en vertical.
+  - `MapCanvas` reserva un cuadrado y empieza a pintar las 1 024 celdas al abrirlo por primera vez. La lista desplazable de equipo y símbolos queda debajo o al lado, conserva sus filas y se mueve con el stick derecho. El izquierdo apunta y A marca. Se suspenden la mira y el minimapa bajo otras ventanas.
+  - `map` detectó las celdas creadas al entrar. Pasaron once tamaños, reapertura, treinta lecturas de equipo, giro, coordenadas táctiles, eliminación de la marca propia, marca de otro jugador, los dos sticks y pérdida de foco. Pasaron también las ventanas, el estado, el billete, la interfaz, los tipos, la compilación y los ciclos.
 
 ## Pendiente en Roblox
 
@@ -110,6 +113,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] En un móvil físico, alternar las ocho herramientas en difícil. Comprobar el desplazamiento con el pulgar, la dirección de la bengala y el espacio para saltar.
 - [ ] Probar en teléfono el recorrido al correr y agacharse, el indicador de pulsación de **Ladrar** y el apuntado con mando en la misma noche.
 - [ ] Con la franja de sistema visible y en horizontal, mirar la lámpara, el minimapa, el estado del fantasma y la posición de **Cavar**. Comprobar los glifos de consola y la mochila con varias cosas encima.
+- [ ] Abrir el mapa en vertical y colocar una marca cerca de A1. Girar, comprobar la casilla y desplazar la lista con el stick derecho, incluida la consola con el cursor virtual activado.
 
 ## Cómo retomar
 

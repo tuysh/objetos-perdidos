@@ -1,6 +1,6 @@
 // Tablero del mapa grande: el campo dibujado con sus colinas y flores en casillas A–H × 1–8,
 // los hoyos cavados, los destellos vistos, los lugares del día, los bultos, las marcas de todos y
-// la posición de cada jugador. A la derecha, la columna del equipo y la leyenda (MapSidebar.ts);
+// la posición de cada jugador. Al lado o debajo, la lista del equipo y la leyenda (MapSidebar.ts);
 // con mando, la mira (MapGamepadCursor.ts).
 import { Players, Workspace } from '@rbxts/services';
 import { inputMode } from 'common/client/Input';
@@ -30,7 +30,11 @@ import {
 } from './MapHelpers';
 import { MapSidebar } from './MapSidebar';
 
+const PANEL_MAX = new Vector2(940, 660);
 const SIDE_COLUMN_WIDTH = 230;
+const HINT_HEIGHT = 24; // medidas de interfaz (no están en el anexo)
+const GAP = 10;
+const MIN_LEGEND = 88;
 const COPY = SystemLines.mapUi;
 const GRASS_WHILE_PAINTING = Color3.fromRGB(176, 226, 168);
 
@@ -105,10 +109,20 @@ function drawGrid(mapFrame: Frame) {
     Interactable: false,
     ZIndex: 2,
   };
-  const labelProps = { TextTransparency: 0.35, FontFace: Fonts.bodyBold, Interactable: false, ZIndex: 2 };
+  const labelProps = {
+    Size: UDim2.fromOffset(12, 13),
+    AnchorPoint: new Vector2(0.5, 0.5),
+    TextColor3: Colors.ink,
+    FontFace: Fonts.bodyBold,
+    Interactable: false,
+    ZIndex: 2,
+  };
 
   for (let k = 0; k < GRID_DIVISIONS; k++) {
     const fraction = k / GRID_DIVISIONS;
+    // Reservar la esquina para que A y 1 se distingan en las ocho columnas, incluso en móvil.
+    const center = (k + 0.5) / GRID_DIVISIONS;
+    const corner = k === 0 ? 10 : 0;
     if (k > 0) {
       Ui.make(
         'Frame',
@@ -125,8 +139,7 @@ function drawGrid(mapFrame: Frame) {
       {
         ...labelProps,
         Text: string.char(65 + k),
-        Size: new UDim2(1 / GRID_DIVISIONS, 0, 0, 16),
-        Position: new UDim2(fraction, 0, 0, 3),
+        Position: new UDim2(center, corner, 0, 9),
       },
       mapFrame,
     );
@@ -134,8 +147,7 @@ function drawGrid(mapFrame: Frame) {
       {
         ...labelProps,
         Text: tostring(k + 1),
-        Size: new UDim2(0, 16, 1 / GRID_DIVISIONS, 0),
-        Position: new UDim2(0, 4, fraction, 0),
+        Position: new UDim2(0, 9, center, corner),
       },
       mapFrame,
     );
@@ -146,6 +158,8 @@ export class MapCanvas {
   readonly panelFrame: Frame;
   readonly mapFrame: Frame;
 
+  private readonly ground: Frame;
+  private painted = false;
   private readonly staticLayer: Frame;
   private readonly peopleLayer: Frame;
   private readonly selfArrow: Frame;
@@ -155,9 +169,11 @@ export class MapCanvas {
   private readonly cursor: MapGamepadCursor;
 
   constructor(gui: ScreenGui, onMarkAtUv: (uv: Vector2) => void) {
-    const { frame, body } = Ui.panel(gui, COPY.title, new Vector2(940, 660), { selectFirst: false });
+    const { frame, body } = Ui.panel(gui, COPY.title, PANEL_MAX, {
+      selectFirst: false,
+      separateCursor: true,
+    });
     this.panelFrame = frame;
-    body.Visible = false;
 
     const content = Ui.make(
       'Frame',
@@ -166,7 +182,7 @@ export class MapCanvas {
     );
 
     this.mapFrame = this.buildMapFrame(content);
-    task.spawn(paintGround, makeLayer(this.mapFrame, 1));
+    this.ground = makeLayer(this.mapFrame, 1);
     drawGrid(this.mapFrame);
     this.drawRefuge();
     this.staticLayer = makeLayer(this.mapFrame, 3);
@@ -176,33 +192,60 @@ export class MapCanvas {
 
     this.hintLabel = Ui.label(
       {
-        Size: new UDim2(1, -SIDE_COLUMN_WIDTH - 14, 0, 20),
-        Position: new UDim2(0, 0, 1, -20),
-        TextXAlignment: Enum.TextXAlignment.Left,
+        Name: 'Hint',
+        TextXAlignment: Enum.TextXAlignment.Center,
         TextColor3: Colors.inkSoft,
         FontFace: Fonts.bodyBold,
       },
       content,
     );
-    this.sidebar = new MapSidebar(content, SIDE_COLUMN_WIDTH);
+    Ui.make('UITextSizeConstraint', { MaxTextSize: 17 }, this.hintLabel);
+    this.sidebar = new MapSidebar(body);
+    // El tamaño es el del panel sin animar. El zoom de apertura no debe recolocar el tablero.
+    const place = (area: Vector2) => {
+      const width = math.min(area.X * frame.Size.X.Scale, PANEL_MAX.X) + content.Size.X.Offset;
+      const height = math.min(area.Y * frame.Size.Y.Scale, PANEL_MAX.Y) + content.Size.Y.Offset;
+      if (width > 0 && height > 0) this.layout(content, body, math.floor(width), math.floor(height));
+    };
+    Ui.watchArea(gui, place);
+    frame.GetPropertyChangedSignal('Size').Connect(() => place(gui.AbsoluteSize));
 
     this.connectClicks(onMarkAtUv);
   }
 
   // ---------- Construcción ----------
 
+  private layout(content: Frame, body: ScrollingFrame, width: number, height: number) {
+    const stacked = height >= width;
+    const short = !stacked && height < 280;
+    const legend = math.min(SIDE_COLUMN_WIDTH, math.floor(width * 0.36));
+    const fieldWidth = stacked ? width : width - legend - GAP;
+    const fieldHeight = stacked ? height - MIN_LEGEND - GAP : height;
+    const side = math.max(1, math.min(fieldWidth - 6, fieldHeight - (short ? 6 : HINT_HEIGHT + GAP)));
+    const x = math.floor((fieldWidth - side) / 2);
+    const y = stacked || short ? 3 : math.max(3, math.floor((fieldHeight - side - HINT_HEIGHT) / 2));
+    this.mapFrame.Size = UDim2.fromOffset(side, side);
+    this.mapFrame.Position = UDim2.fromOffset(x, y);
+    const left = stacked ? 0 : width - legend;
+    const top = stacked ? y + side + HINT_HEIGHT + GAP : short ? HINT_HEIGHT + GAP : 0;
+    this.hintLabel.Size = UDim2.fromOffset(short ? legend : fieldWidth, HINT_HEIGHT);
+    this.hintLabel.Position = UDim2.fromOffset(short ? left : 0, short ? 0 : y + side + 4);
+    this.hintLabel.TextWrapped = short;
+    body.Position = UDim2.fromOffset(content.Position.X.Offset + left, content.Position.Y.Offset + top);
+    body.Size = UDim2.fromOffset(width - left, math.max(1, height - top));
+  }
+
   private buildMapFrame(content: Frame): Frame {
     const mapFrame = Ui.make(
       'Frame',
       {
-        Size: new UDim2(1, -SIDE_COLUMN_WIDTH - 14, 1, -28),
+        Name: 'Field',
         BackgroundColor3: GRASS_WHILE_PAINTING,
         ClipsDescendants: true,
         Active: true,
       },
       content,
     );
-    Ui.make('UIAspectRatioConstraint', { AspectRatio: 1 }, mapFrame);
     Ui.round(mapFrame, 12);
     Ui.outline(mapFrame, Colors.ink, 2.5);
     return mapFrame;
@@ -238,6 +281,10 @@ export class MapCanvas {
 
   // La mira del mando empieza donde estás tú.
   onOpened() {
+    if (!this.painted) {
+      this.painted = true;
+      task.spawn(paintGround, this.ground);
+    }
     Ui.waitForFonts();
     const root = aliveRootOf(Players.LocalPlayer);
     if (root) {

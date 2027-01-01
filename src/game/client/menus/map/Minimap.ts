@@ -143,6 +143,7 @@ export class Minimap {
         'Frame',
         {
           Size: new UDim2(0.8, 0, 0, 3),
+          Position: UDim2.fromScale(0.5, (i + 1) / (STATIC_BAR_COUNT + 1)),
           AnchorPoint: new Vector2(0.5, 0.5),
           BackgroundColor3: Colors.inkSoft,
           BackgroundTransparency: 0.4,
@@ -225,7 +226,7 @@ export class Minimap {
     this.staticLayer.Visible = noSignal;
     this.iconsLayer.Visible = !noSignal;
     if (noSignal) {
-      this.jumpStaticBars();
+      if (!Ui.reducedMotion()) this.jumpStaticBars();
       return;
     }
 

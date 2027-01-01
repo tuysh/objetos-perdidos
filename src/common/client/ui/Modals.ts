@@ -22,6 +22,7 @@ import { popIn } from './Scale';
 
 export interface ModalOptions {
   selectFirst?: boolean; // false: no elegir un botón al abrir (el mapa mueve su propio cursor)
+  separateCursor?: boolean; // el stick izquierdo controla el puntero del mapa
   footer?: string; // nombre del botón principal fijo bajo la lista
   onBack?: () => void; // qué hace B (por defecto: ocultar el panel)
   silent?: boolean; // sin sonido de abrir/cerrar
@@ -64,6 +65,9 @@ function usingGamepadSelection(): boolean {
 
 // La lista desplazable más grande dentro de `frame`.
 function mainScroller(frame: GuiObject): ScrollingFrame | undefined {
+  // La hoja de papel ya identifica su lista. Evitar recorrer todo el terreno del mapa.
+  const body = frame.FindFirstChild('Body');
+  if (body?.IsA('ScrollingFrame') && body.ScrollingEnabled && isShown(body, frame)) return body;
   let best: ScrollingFrame | undefined;
   let bestArea = 0;
   for (const descendant of frame.GetDescendants()) {
@@ -322,7 +326,7 @@ RunService.RenderStepped.Connect((dt) => {
   const right = math.abs(rightStickY) >= 0.2 ? rightStickY : 0;
   const left = math.abs(leftStickY) >= 0.25 ? leftStickY : dpadY * 0.85;
   // La mayoría de los cuadros no tienen entrada. No recorrer las filas del álbum en reposo.
-  if (right === 0 && (left === 0 || !usingGamepadSelection())) return;
+  if (right === 0 && (left === 0 || optionsOf.get(frame)?.separateCursor || !usingGamepadSelection())) return;
   const scroller = mainScroller(frame);
   if (!scroller) {
     return;

@@ -87,3 +87,7 @@ A confirmar en un teléfono. En el campo, el reloj puede ocupar una fila indepen
 ## Pistas y avisos del campo
 
 A confirmar con mando. El teclado muestra Ctrl y Mayús, con una pista para mantener la tecla de Eco cuando está disponible. La franja se centra encima de las herramientas en pantallas estrechas. El límite de avisos simultáneos baja de cuatro a uno según el espacio libre para evitar cubrir los controles (no está en el anexo).
+
+## Lista del mapa
+
+A confirmar en mando y móvil. El stick izquierdo controla la mira y el derecho desplaza la lista cuando no cabe. Antes los dos intentaban mover la mira y el derecho también intentaba desplazar el panel. Se mantiene el cursor virtual. En 320 × 568 simulados, el lado del mapa pasa de unos 60 a 269 píxeles al situar la leyenda debajo. Las medidas mínimas son de interfaz (no están en el anexo).

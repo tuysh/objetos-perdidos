@@ -1,4 +1,4 @@
-// La mira de tinta del mapa grande cuando juegas con mando: el stick la mueve y A pone o borra una
+// La mira de tinta del mapa grande cuando juegas con mando: el stick izquierdo la mueve y A pone o borra una
 // marca. Si el jugador encendió el cursor virtual de Roblox (botón de Vista), A marca donde apunta.
 import { ContextActionService, GuiService, UserInputService } from '@rbxts/services';
 import { inputMode, isGamepadCursorOn } from 'common/client/Input';
@@ -16,7 +16,6 @@ function isStickReleased(state: Enum.UserInputState): boolean {
 export class MapGamepadCursor {
   private readonly frame: Frame;
   private leftStick = Vector2.zero;
-  private rightStick = Vector2.zero;
   // Dónde está la mira, de 0 a 1 en cada eje del mapa
   private position = new Vector2(0.5, 0.5);
 
@@ -36,6 +35,7 @@ export class MapGamepadCursor {
       },
       mapFrame,
     );
+    UserInputService.WindowFocusReleased.Connect(() => (this.leftStick = Vector2.zero));
     // Una cruz con un aro rosa en el centro
     for (const barSize of [UDim2.fromOffset(26, 3), UDim2.fromOffset(3, 26)]) {
       Ui.make(
@@ -76,7 +76,6 @@ export class MapGamepadCursor {
 
   setEnabled(enabled: boolean) {
     this.leftStick = Vector2.zero;
-    this.rightStick = Vector2.zero;
     if (!enabled) {
       ContextActionService.UnbindAction('MapCursor');
       return;
@@ -87,7 +86,6 @@ export class MapGamepadCursor {
       false,
       ACTION_PRIORITY,
       Enum.KeyCode.Thumbstick1,
-      Enum.KeyCode.Thumbstick2,
       Enum.KeyCode.ButtonA,
     );
   }
@@ -97,7 +95,6 @@ export class MapGamepadCursor {
 
     if (isGamepadCursorOn()) {
       this.leftStick = Vector2.zero;
-      this.rightStick = Vector2.zero;
       if (pressedA && this.markUnderVirtualCursor()) {
         return Enum.ContextActionResult.Sink;
       }
@@ -108,8 +105,6 @@ export class MapGamepadCursor {
     const stick = isStickReleased(state) ? Vector2.zero : new Vector2(input.Position.X, -input.Position.Y);
     if (input.KeyCode === Enum.KeyCode.Thumbstick1) {
       this.leftStick = stick;
-    } else if (input.KeyCode === Enum.KeyCode.Thumbstick2) {
-      this.rightStick = stick;
     } else if (pressedA) {
       this.onMark(this.position);
     }
@@ -133,10 +128,10 @@ export class MapGamepadCursor {
     return isOverMap;
   }
 
-  // Cada cuadro: mueve la mira con el stick que más se esté empujando.
+  // El stick derecho queda libre para desplazar la lista del equipo y la leyenda.
   update(dt: number) {
     this.refreshVisibility();
-    const stick = this.leftStick.Magnitude >= this.rightStick.Magnitude ? this.leftStick : this.rightStick;
+    const stick = this.leftStick;
     if (stick.Magnitude > STICK_DEAD_ZONE) {
       const moved = this.position.add(stick.mul(CURSOR_SPEED * dt));
       this.position = new Vector2(math.clamp(moved.X, 0, 1), math.clamp(moved.Y, 0, 1));

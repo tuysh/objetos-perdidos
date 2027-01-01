@@ -50,8 +50,8 @@ class MapUi {
 
     RunService.RenderStepped.Connect((dt) => {
       if (this.isOpen()) {
-        this.canvas.stepOpen(dt, this.state);
-      } else {
+        if (Ui.topModal() === this.canvas.panelFrame) this.canvas.stepOpen(dt, this.state);
+      } else if (!Ui.isModalOpen()) {
         this.minimap.step(this.state, Players.LocalPlayer);
       }
     });
@@ -130,7 +130,11 @@ class MapUi {
           return Enum.ContextActionResult.Pass;
         }
         // Dentro de otro panel, la cruceta navega por ese panel
-        if (input.KeyCode === Enum.KeyCode.DPadDown && Ui.isModalOpen() && !this.isOpen()) {
+        if (
+          input.KeyCode === Enum.KeyCode.DPadDown &&
+          Ui.isModalOpen() &&
+          Ui.topModal() !== this.canvas.panelFrame
+        ) {
           return Enum.ContextActionResult.Pass;
         }
         this.canvas.panelFrame.Visible = !this.isOpen();
@@ -144,21 +148,24 @@ class MapUi {
 
   // Con el tablero abierto se esconde el minimapa (y viceversa).
   private connectOpenAndClose() {
+    const sync = () => {
+      this.minimap.frame.Visible = !Ui.isModalOpen() && !this.isOpen();
+      this.canvas.bindGamepadControls(Ui.topModal() === this.canvas.panelFrame && inputMode() === 'gamepad');
+    };
+    Ui.ModalChanged.connect(sync);
     this.canvas.panelFrame.GetPropertyChangedSignal('Visible').Connect(() => {
       const isOpen = this.isOpen();
       if (isOpen) {
         this.canvas.onOpened();
       }
-      this.minimap.frame.Visible = !isOpen;
-      this.canvas.bindGamepadControls(isOpen && inputMode() === 'gamepad');
+      sync();
     });
 
-    InputModeChanged.connect((mode) => {
-      if (this.isOpen()) {
-        this.canvas.updateHint();
-        this.canvas.bindGamepadControls(mode === 'gamepad');
-      }
+    InputModeChanged.connect(() => {
+      if (this.isOpen()) this.canvas.updateHint();
+      sync();
     });
+    sync();
   }
 
   // ---------- Cada segundo ----------
@@ -170,8 +177,11 @@ class MapUi {
       task.wait(1);
       const now = os.clock();
 
-      for (const [place] of state.places) {
-        state.places.set(place, placePosition(place));
+      for (const [place, previous] of state.places) {
+        const position = placePosition(place);
+        if (position === previous) continue;
+        state.places.set(place, position);
+        state.dirty = true;
       }
 
       for (let i = state.flashes.size() - 1; i >= 0; i--) {
@@ -187,7 +197,7 @@ class MapUi {
       }
 
       if (this.isOpen()) {
-        state.dirty = true; // los destellos se van desvaneciendo
+        if (state.flashes.size() > 0) state.dirty = true; // los destellos se van desvaneciendo
         this.canvas.drawTeamList();
       }
 
