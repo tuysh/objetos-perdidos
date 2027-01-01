@@ -161,6 +161,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `tools/probar-final.luau` admite seis entradas nuevas. El servidor reproduce puertas, desvío, entrega y vanos anteriores. El inicio normal vuelve a documentar el despertar automático.
   - `road-start` comprueba diez accesos, un nombre desconocido y una copia publicada simulada. Incluye el alcance de la puerta y la banca, el timbre, la pluma, los apoyos y la salida de la carrera. Pasaron compilación, imports y servidor.
 
+## Capítulo 1 · El corte en plena carrera
+
+- [x] Empezar a contar al llegar al tramo de asfalto si el jugador ya venía con los ojos cerrados.
+  - `Controls` inicia la cuenta en el servidor y pone el indicador a cero al entrar en la zona. El tiempo anterior y los parpadeos interrumpidos quedan fuera.
+  - La prueba de cliente reprodujo el fallo de la pulsación anticipada. Pasaron la cancelación con F, el gesto completo con LT y «Un toque», además de la carrera de servidor, la cámara en marcha, la compilación y los imports.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.

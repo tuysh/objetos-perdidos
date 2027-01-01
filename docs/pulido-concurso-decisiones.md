@@ -147,3 +147,7 @@ Al salir por la abertura derecha puede faltar la muestra contigua a la valla. El
 ## Capítulo 1 · Atajos de ensayo
 
 La selección de escena existe solo en el servidor de Studio y se lee al montar el mapa. Se conservan los cuatro inicios finales y se añaden carro, parada, mesa, espejo, puente y carrera. Cada acceso reconstruye los hitos obligatorios anteriores. El espejo es opcional y queda por recuperar. **A confirmar** en Studio el primer plano al aparecer junto a la manija o la banca. La llegada jugable desde el dormitorio no ha cambiado de lugar.
+
+## Capítulo 1 · Parpadeo durante la carrera
+
+El aviso y la zona de reparación conservan su posición. Una pulsación que comenzó antes del aviso puede seguir sin levantar el dedo. Tanto el indicador como la orden al servidor empiezan al entrar en la zona. Se mantiene el requisito de 1,2 segundos y la validación de la posición al soltar. **A confirmar** en teléfono con latencia el margen para completar el gesto tras esquivar el vehículo.

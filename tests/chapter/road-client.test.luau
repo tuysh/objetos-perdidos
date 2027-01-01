@@ -1136,6 +1136,41 @@ for _,d in {850,1150,1500,1900,2450} do
   update()
   render()
   assert(hit.CFrame.Position.X>left.X+10)
+  -- Si los ojos ya estaban cerrados al llegar al corte, contar solo
+  -- desde la entrada a la zona. Antes de ella no hay orden al servidor.
+  do
+   root.Position=route.road(2020).Position
+   render()
+   last=nil
+   local early={KeyCode=keys.F}
+   user.InputBegan:Fire(early,false)
+   render(.33)
+   assert(last==nil and mask.Visible)
+   root.Position=route.road(2028).Position
+   render()
+   local blink=gui.FiveMinutes.Blink
+   assert(last=="close", "El parpadeo anticipado no empezó al entrar en la zona de reparación")
+   assert(blink.Progreso.Visible and blink.Progreso.Avance.Size.X.Scale<.01)
+   last=nil
+   render(.95)
+   assert(last==nil and mask.Visible and blink.Text~="Soltar")
+   user.InputEnded:Fire(early)
+   assert(last=="cancel", "El tiempo previo al corte se contó como reparación")
+   render(1.1)
+   root.Position=route.road(2020).Position
+   render()
+   local trigger={KeyCode=keys.ButtonL2,UserInputType=r.Enum.UserInputType.Gamepad1}
+   user.InputBegan:Fire(trigger,false)
+   render(.16)
+   root.Position=route.road(2028).Position
+   render()
+   assert(last=="close")
+   render(1.21)
+   assert(blink.Text=="Soltar" and mask.Visible)
+   user.InputEnded:Fire(trigger)
+   assert(last=="open")
+   render(1.1)
+  end
   root.Position=route.road(2038).Position
   render()
   press(keys.C)

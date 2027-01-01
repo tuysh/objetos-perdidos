@@ -292,6 +292,13 @@ export class Controls {
     const [first, second] = options(pos, s, message.shared);
     const repair = runningBlink(s, pos);
     this.canRestore = !viewing && (s.phase === 'walk' || s.phase === 'keys' || repair);
+    // Se puede llegar al corte con F, LT o el botón táctil aún pulsado.
+    // Tanto el medidor como el servidor empiezan a contar al entrar en la zona.
+    if (repair && this.canRestore && this.input && !this.serverBlink) {
+      this.closedAt = now;
+      this.serverBlink = true;
+      Remotes.RoadIntent.fireServer('close');
+    }
     // El parpadeo voluntario sigue disponible. Solo se pide recuperar las
     // llaves cuando termina la búsqueda dentro del sedán.
     const key = this.canRestore ? missing(pos, message.shared) : undefined;
