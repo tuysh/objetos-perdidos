@@ -7,6 +7,7 @@ export type AwardKind = 'achievement' | 'collectible' | 'fragment' | 'skin';
 
 // Lo que el cliente sabe de su colección (Collection.snapshot en el servidor).
 export interface CollectionSnapshot {
+  saveState?: 'temporary' | 'delayed'; // sin valor si no se ha detectado un problema
   achievements: Record<string, true>;
   collectibles: Record<string, true>;
   fragments: Record<string, true>;

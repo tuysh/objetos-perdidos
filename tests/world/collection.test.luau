@@ -61,6 +61,7 @@ do
 	})
 	collection:start()
 	assert(collection:isLoaded(p) and collection:equipped(p, "lamp") == "lampara_rosa")
+	assert(snapshots[p].saveState == nil)
 	assert(snapshots[p].records.weekBest == 0 and snapshots[p].hardRecords.weekBest == 0)
 	local equip = rt.game.ReplicatedStorage.CollectionRemotes.Equip.OnServerEvent
 	for _, bad in { { "hat", "lampara_rosa" }, { "hat", "gorro_batida" }, { "otra", "" }, { "hat", {} } } do
@@ -90,6 +91,7 @@ do
 	local rt, db, p, collection = session({ records = { best = 99 } })
 	db.failReads = 3
 	collection:start()
+	assert(snapshots[p].saveState == "temporary")
 	collection:giveSkin(p, "manta")
 	rt.task.wait(30)
 	rt.game.Players.PlayerRemoving:Fire(p)
@@ -131,7 +133,7 @@ do
 	collection:equip(p, "hat", "manta")
 	collection:setGhostOff(p, true)
 	rt.task.wait(90)
-	assert(db.writes == 3)
+	assert(db.writes == 3 and snapshots[p].saveState == "delayed")
 	db.loseReply = true
 	collection:addCounter(p, "runsFinished", 1)
 	closes[rt.game]()
@@ -156,5 +158,18 @@ do
 	local _, _, other, lobby = session(db.data)
 	lobby:start()
 	assert(lobby:ghost(other).off and not lobby:equipped(other, "hat") and lobby:has(other, "skins", "manta"))
+end
+
+
+do
+	local rt, db, p, collection = session(nil)
+	collection:start()
+	db.failWrites = 3
+	collection:giveSkin(p, "manta")
+	rt.task.wait(12)
+	assert(snapshots[p].saveState == "delayed" and snapshots[p].skins.manta)
+	collection:addCounter(p, "runsFinished", 1)
+	rt.task.wait(6)
+	assert(snapshots[p].saveState == nil and db.writes == 4 and db.data.skins.manta)
 end
 print("Colección, retirada de cosméticos, récords separados, lecturas fallidas, reintentos y salida.")

@@ -91,3 +91,7 @@ A confirmar con mando. El teclado muestra Ctrl y Mayús, con una pista para mant
 ## Lista del mapa
 
 A confirmar en mando y móvil. El stick izquierdo controla la mira y el derecho desplaza la lista cuando no cabe. Antes los dos intentaban mover la mira y el derecho también intentaba desplazar el panel. Se mantiene el cursor virtual. En 320 × 568 simulados, el lado del mapa pasa de unos 60 a 269 píxeles al situar la leyenda debajo. Las medidas mínimas son de interfaz (no están en el anexo).
+
+## Colección de la partida
+
+La pestaña de récords muestra el modo difícil desde la primera noche superada. Las advertencias describen el estado de la sesión y no se guardan en el perfil. Con una lectura fallida se sigue protegiendo lo que había en el almacén. Con una escritura pendiente se conserva el régimen de reintentos anterior.

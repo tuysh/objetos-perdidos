@@ -131,5 +131,36 @@ return function(place)
 		frame.Visible = visible
 		changed[frame].Visible:Fire()
 	end
+	-- Al quitar filas, Roblox dispara Destroying. Lune necesita emitirlo explícitamente.
+	function rt.simulateLists(ui)
+		local clear = ui.clearList
+		ui.clearList = function(list)
+			for _, row in list:GetChildren() do
+				if row:IsA("GuiObject") then
+					for _, item in row:GetDescendants() do item.Destroying:Fire() end
+					row.Destroying:Fire()
+				end
+			end
+			clear(list)
+		end
+		local rebuild = ui.rebuildKeepingSelection
+		ui.rebuildKeepingSelection = function(frame, build)
+			rebuild(frame, function()
+				-- Roblox quita el foco al destruir la selección anterior.
+				local selected = test.services.GuiService.SelectedObject
+				if selected and selected:IsDescendantOf(frame) then
+					test.services.GuiService.SelectedObject = nil
+				end
+				build()
+				for _, item in frame:GetDescendants() do
+					if item:IsA("GuiObject") then
+						item.AbsolutePosition =
+							r.Vector2.new(item.Position.X.Scale * 400, item.LayoutOrder * 100 + item.Position.Y.Offset)
+						item.AbsoluteSize = r.Vector2.new(100, 44)
+					end
+				end
+			end)
+		end
+	end
 	return rt
 end

@@ -306,6 +306,7 @@ class PlayerCollection {
   data = emptyData();
   loaded = false;
   canSave = false; // false si no se pudo leer lo guardado: así nunca se pisa con un perfil vacío
+  delayed = false; // agotó los intentos de escritura y todavía hay cambios pendientes
   dirty = false;
   saving = false;
   edits = new Edits();
@@ -583,10 +584,9 @@ class CollectionService {
   }
 
   snapshot(player: Player): CollectionSnapshot | undefined {
-    const data = this.profiles.get(player)?.data;
-    if (!data) {
-      return undefined;
-    }
+    const profile = this.profiles.get(player);
+    if (!profile?.loaded) return undefined;
+    const data = profile.data;
     const counters: Record<string, number> = {};
     for (const [key, value] of data.counters) {
       counters[key] = value;
@@ -596,6 +596,7 @@ class CollectionService {
       equipped[slot] = id;
     }
     return {
+      saveState: !profile.canSave ? 'temporary' : profile.delayed ? 'delayed' : undefined,
       achievements: setToRecord(data.achievements),
       collectibles: setToRecord(data.collectibles),
       fragments: setToRecord(data.fragments),
@@ -703,6 +704,10 @@ class CollectionService {
     }
     this.savesInProgress -= 1;
     profile.saving = false;
+    if (profile.delayed !== failed) {
+      profile.delayed = failed;
+      if (!this.closing && this.profiles.get(profile.player) === profile) this.pushSnapshot(profile.player);
+    }
     // Tras agotar los intentos se conserva la deuda hasta el próximo cambio, salida o cierre.
     if (profile.dirty && !failed && !this.closing && this.profiles.get(profile.player) === profile) {
       this.scheduleSave(profile);

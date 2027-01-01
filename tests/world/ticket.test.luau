@@ -6,24 +6,7 @@ local scripts, common, gui, camera = rt.scripts, rt.common, rt.gui, rt.camera
 local actions, changed, keys = rt.actions, rt.changed, r.Enum.KeyCode
 -- Asignar los valores de solo lectura que calcularía el motor al distribuir los controles.
 local ui = req(common.ui)
-local rebuild = ui.rebuildKeepingSelection
-ui.rebuildKeepingSelection = function(frame, build)
-	rebuild(frame, function()
-		-- Roblox quita el foco al destruir la selección anterior.
-		local selected = test.services.GuiService.SelectedObject
-		if selected and selected:IsDescendantOf(frame) then
-			test.services.GuiService.SelectedObject = nil
-		end
-		build()
-		for _, item in frame:GetDescendants() do
-			if item:IsA("GuiObject") then
-				item.AbsolutePosition =
-					r.Vector2.new(item.Position.X.Scale * 400, item.LayoutOrder * 100 + item.Position.Y.Offset)
-				item.AbsoluteSize = r.Vector2.new(100, 44)
-			end
-		end
-	end)
-end
+rt.simulateLists(ui)
 local sent
 r.implementMethod("RemoteEvent", "FireServer", function(event, mode, mods)
 	assert(event.Name == "Depart" and not sent)

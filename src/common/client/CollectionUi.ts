@@ -4,7 +4,7 @@
 // nunca dice para qué sirven.
 //   Abrir y cerrar: el botón · C · ↑ en la cruceta del mando. Pestañas: LB / RB.
 // En el juego, la mesa de Sol abre el álbum (collectionUi.open("fragments")).
-import { ContextActionService } from '@rbxts/services';
+import { ContextActionService, UserInputService } from '@rbxts/services';
 import {
   ACHIEVEMENTS,
   achievementById,
@@ -41,15 +41,14 @@ const TABS: { id: TabId; label: string }[] = [
 ];
 const FRAGMENT_ROW_HEIGHT = 84;
 
-function countKeys(set: object): number {
-  let count = 0;
-  for (const _ of pairs(set)) {
-    count++;
-  }
-  return count;
+// Un perfil de otra versión puede contener cosas que este catálogo todavía no muestra.
+function ownedCount(entries: readonly { id: string }[], owned: Record<string, true>): number {
+  return entries.filter((entry) => owned[entry.id] === true).size();
 }
 
 class CollectionUi {
+  private received = false;
+  private refreshPending = false;
   private data: CollectionSnapshot = {
     achievements: {},
     collectibles: {},
@@ -74,11 +73,14 @@ class CollectionUi {
 
     CollectionRemotes.Snapshot.onClient((snapshot) => {
       this.data = snapshot;
-      if (this.panel?.frame.Visible) {
-        this.refresh();
-      }
+      this.received = true;
+      if (!this.panel?.frame.Visible || this.refreshPending) return;
+      this.refreshPending = true;
+      task.defer(() => {
+        this.refreshPending = false;
+        if (this.panel?.frame.Visible) this.refresh();
+      });
     });
-    this.refresh();
 
     this.buildOpenButton(gui, position);
     this.bindKeys();
@@ -96,6 +98,8 @@ class CollectionUi {
       gui,
       () => this.toggle(),
     );
+    button.Visible = !Ui.isModalOpen();
+    Ui.ModalChanged.connect((open) => (button.Visible = !open));
     const book = Ui.icon('book', 26, Colors.plum, button);
     book.Position = UDim2.fromScale(0.5, 0.5);
     const hint = Ui.make('Frame', { Size: UDim2.fromScale(1, 1), BackgroundTransparency: 1 }, button);
@@ -126,7 +130,7 @@ class CollectionUi {
     ContextActionService.BindAction(
       'ToggleCollection',
       (_action, state, input) => {
-        if (state !== Enum.UserInputState.Begin) {
+        if (state !== Enum.UserInputState.Begin || UserInputService.GetFocusedTextBox()) {
           return Enum.ContextActionResult.Pass;
         }
         if (input.KeyCode !== Enum.KeyCode.DPadUp) {
@@ -149,6 +153,7 @@ class CollectionUi {
     if (!this.panel) {
       return;
     }
+    Ui.waitForFonts();
     if (tab) {
       this.currentTab = tab;
     }
@@ -175,6 +180,10 @@ class CollectionUi {
     Ui.rebuildKeepingSelection(panel.frame, () => {
       Ui.clearList(panel.body);
       this.nextLayoutOrder = 0;
+      if (!this.received) {
+        this.addHeader(COPY.loading);
+        return;
+      }
       Ui.tabs(
         panel.body,
         panel.frame,
@@ -187,6 +196,8 @@ class CollectionUi {
         },
         this.takeLayoutOrder(),
       );
+      if (this.data.saveState === 'temporary') this.addWarning(COPY.temporary, COPY.temporaryDetail);
+      if (this.data.saveState === 'delayed') this.addWarning(COPY.delayed, COPY.delayedDetail);
       if (this.currentTab === 'fragments') {
         this.showFragments();
       } else if (this.currentTab === 'achievements') {
@@ -207,7 +218,14 @@ class CollectionUi {
   }
 
   private addHeader(text: string) {
-    Ui.listHeader(this.panel!.body, text, this.takeLayoutOrder(), Colors.rose, Fonts.title);
+    const header = Ui.listHeader(this.panel!.body, text, this.takeLayoutOrder(), Colors.plum, Fonts.title);
+    Ui.padding(header, 22, 0);
+    Ui.icon('sparkle', 16, Colors.rose, header).Position = new UDim2(0, -12, 0.5, 0);
+  }
+
+  private addWarning(title: string, description: string) {
+    const row = Ui.row(this.panel!.body, { title, description, grow: true, order: this.takeLayoutOrder() });
+    row.BackgroundColor3 = Colors.butter;
   }
 
   // Lo que no tienes sale apagado.
@@ -222,6 +240,7 @@ class CollectionUi {
       title,
       description,
       dim: !owned,
+      grow: true,
       height,
       order: this.takeLayoutOrder(),
       action: action ? { ...action, color: Colors.pink } : undefined,
@@ -232,7 +251,7 @@ class CollectionUi {
 
   // Por grupos; los que faltan, en silueta: solo su pista.
   private showFragments() {
-    this.addHeader(COPY.fragmentsCount(countKeys(this.data.fragments), FRAGMENTS.size()));
+    this.addHeader(COPY.fragmentsCount(ownedCount(FRAGMENTS, this.data.fragments), FRAGMENTS.size()));
     for (const group of FRAGMENT_GROUPS) {
       this.addHeader(group);
       for (const fragment of FRAGMENTS.filter((candidate) => candidate.group === group)) {
@@ -250,7 +269,7 @@ class CollectionUi {
     const visible = ACHIEVEMENTS.filter(
       (achievement) => !achievement.hardOnly || this.data.achievements[achievement.id] === true,
     );
-    this.addHeader(COPY.achievementsCount(countKeys(this.data.achievements), visible.size()));
+    this.addHeader(COPY.achievementsCount(ownedCount(visible, this.data.achievements), visible.size()));
     for (const achievement of visible) {
       const owned = this.data.achievements[achievement.id] === true;
       this.addRow(
@@ -274,7 +293,9 @@ class CollectionUi {
   }
 
   private showCollectibles() {
-    this.addHeader(COPY.collectiblesCount(countKeys(this.data.collectibles), COLLECTIBLES.size()));
+    this.addHeader(
+      COPY.collectiblesCount(ownedCount(COLLECTIBLES, this.data.collectibles), COLLECTIBLES.size()),
+    );
     for (const collectible of COLLECTIBLES) {
       const owned = this.data.collectibles[collectible.id] === true;
       this.addRow(
@@ -305,13 +326,17 @@ class CollectionUi {
     }
   }
 
-  private showRecords() {
-    const records = this.data.records;
-    const counters = this.data.counters;
-    this.addHeader(COPY.recordsHeader);
+  private recordGroup(title: string, records: CollectionSnapshot['records']) {
+    this.addHeader(title);
     this.addRow(COPY.bestNight(records.best ?? 0), COPY.bestNightHint, true);
     this.addRow(COPY.weekBest(records.weekBest ?? 0), COPY.weekBestHint, true);
     this.addRow(COPY.bestScore(records.bestScore ?? 0), COPY.bestScoreHint, true);
+  }
+
+  private showRecords() {
+    const { records, hardRecords, counters } = this.data;
+    this.recordGroup(COPY.recordsHeader, records);
+    if (hardRecords && (hardRecords.best ?? 0) > 0) this.recordGroup(COPY.hardHeader, hardRecords);
     this.addHeader(COPY.countersHeader);
     this.addRow(COPY.runsFinished(counters.runsFinished ?? 0), '', true);
     this.addRow(COPY.sewerVisits(counters.sewerVisits ?? 0), '', true);

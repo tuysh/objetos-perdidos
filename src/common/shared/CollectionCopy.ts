@@ -3,6 +3,12 @@
 export const CollectionCopy = {
   panelTitle: 'Colección',
   openButton: 'Colección',
+  loading: 'Abriendo la colección...',
+  temporary: 'Colección temporal',
+  temporaryDetail: 'No se pudo leer tu colección. Lo que consigas aquí solo durará esta partida.',
+  delayed: 'Guardado pendiente',
+  delayedDetail:
+    'No se pudieron guardar los últimos cambios. Volveremos a intentarlo cuando haya cambios o al salir.',
 
   tabs: {
     fragments: 'Álbum',
@@ -36,11 +42,12 @@ export const CollectionCopy = {
   skinPutOn: 'Poner',
   skinTakeOff: 'Quitar',
 
-  recordsHeader: 'Récords',
+  recordsHeader: 'Supervivencia normal',
+  hardHeader: 'Supervivencia difícil',
   bestNight: (night: number) => `Mejor: Noche ${night}`,
   bestNightHint: 'Noches sobrevividas en una partida.',
   weekBest: (night: number) => `Esta semana: Noche ${night}`,
-  weekBestHint: 'Se reinicia cada semana.',
+  weekBestHint: 'La semana empieza el lunes a las 00:00 UTC.',
   bestScore: (score: number) => string.format('Con modificadores: %.2f', score),
   bestScoreHint: 'Noches × el multiplicador de los modificadores.',
   countersHeader: 'Contadores',

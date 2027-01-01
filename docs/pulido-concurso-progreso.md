@@ -101,6 +101,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `MapCanvas` reserva un cuadrado y empieza a pintar las 1 024 celdas al abrirlo por primera vez. La lista desplazable de equipo y símbolos queda debajo o al lado, conserva sus filas y se mueve con el stick derecho. El izquierdo apunta y A marca. Se suspenden la mira y el minimapa bajo otras ventanas.
   - `map` detectó las celdas creadas al entrar. Pasaron once tamaños, reapertura, treinta lecturas de equipo, giro, coordenadas táctiles, eliminación de la marca propia, marca de otro jugador, los dos sticks y pérdida de foco. Pasaron también las ventanas, el estado, el billete, la interfaz, los tipos, la compilación y los ciclos.
 
+## Colección compartida
+
+- [x] Abrir el álbum con los datos correctos y explicar los fallos de guardado.
+  - `CollectionUi` monta las filas al abrir, deja crecer las pistas y cuenta solo entradas del catálogo. Separa los récords normal y difícil. El servidor indica si la colección es temporal o si quedaron cambios pendientes tras tres escrituras fallidas. La advertencia se retira cuando vuelve a escribir.
+  - `collection-ui` detectó la construcción de 27 filas ocultas. Pasaron carga pendiente, fragmentos ocultos, datos de otra versión, ambos récords, guardado temporal, recuperación y foco de cosméticos. También servidor de colección, billete, estado, ventanas, fantasmas, tipos, compilación y ciclos. La simulación de filas reproduce la retirada de controles que realiza Roblox.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
@@ -114,6 +120,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] Probar en teléfono el recorrido al correr y agacharse, el indicador de pulsación de **Ladrar** y el apuntado con mando en la misma noche.
 - [ ] Con la franja de sistema visible y en horizontal, mirar la lámpara, el minimapa, el estado del fantasma y la posición de **Cavar**. Comprobar los glifos de consola y la mochila con varias cosas encima.
 - [ ] Abrir el mapa en vertical y colocar una marca cerca de A1. Girar, comprobar la casilla y desplazar la lista con el stick derecho, incluida la consola con el cursor virtual activado.
+- [ ] En un lugar de prueba con acceso a datos desactivado, abrir la colección, leer el aviso de perfil temporal y revisar en móvil los textos de los fragmentos ya obtenidos.
 
 ## Cómo retomar
 
