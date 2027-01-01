@@ -159,3 +159,7 @@ Se conserva la primera llamada. El segundo timbre sigue disponible para quien a�
 ## Capítulo 1 · El agarre
 
 La rotura conserva las ocho pulsaciones, los seis segundos y el orden original. El cambio de color se acompaña del nombre de la mano y de la cuenta de apoyos confirmados. El tiempo redondea hacia arriba para no mostrar cero mientras se puede actuar. **A confirmar** la lectura del indicador en pantalla pequeña mientras se usan ambos pulgares.
+
+## Capítulo 1 · Copia para Studio
+
+La entrega local separa el juego de los originales de Blender. El HTML incluye el código del selector y su propia ilustración de la ruta 07. Los acertijos se despliegan a petición de quien presenta. El comando usa Python 3 sin paquetes adicionales y comprueba el archivo antes de sustituir una entrega anterior. El ZIP se queda en `dist/` fuera de Git. Las texturas y los sonidos identificados por Roblox conservan sus permisos y sus requisitos de conexión.

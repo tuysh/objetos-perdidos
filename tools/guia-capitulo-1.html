@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="es-MX">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Cinco minutos más · Guía para Studio</title>
+  <style>
+    :root {
+      --ink: #392b41;
+      --plum: #30213c;
+      --muted: #6a5763;
+      --warm: #ffde82;
+      --paper: #fffaf0;
+      --line: #d6c6b5;
+      --tint: #f6e9dc;
+      --rose: #89374d;
+      font:
+        17px/1.55 system-ui,
+        -apple-system,
+        Segoe UI,
+        sans-serif;
+      color: var(--ink);
+      background: #e8dfd8;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: clamp(0.75rem, 4vw, 3.6rem) 0.8rem;
+    }
+    main {
+      max-width: 1040px;
+      margin: auto;
+      background: var(--paper);
+      border-radius: 18px;
+      box-shadow: 0 15px 48px #30213c17;
+      overflow: hidden;
+    }
+    header,
+    footer,
+    .fields,
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    header,
+    footer {
+      padding: 1.1rem clamp(1.15rem, 5vw, 3.3rem);
+      font:
+        700 0.74rem/1.35 ui-monospace,
+        Consolas,
+        monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    header .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+    .mark {
+      width: 25px;
+      height: 25px;
+      display: inline-grid;
+      place-items: center;
+      border: 1.5px solid var(--plum);
+      border-radius: 50%;
+      background: var(--warm);
+      box-shadow: inset 0 0 0 3px var(--paper);
+    }
+    header small {
+      font-size: inherit;
+      color: var(--rose);
+      letter-spacing: 0.08em;
+      text-align: right;
+    }
+    header span:last-child {
+      min-width: 0;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-weight: normal;
+    }
+    h1 {
+      font-size: clamp(2.8rem, 6.4vw, 4.8rem);
+      line-height: 0.98;
+      letter-spacing: -0.052em;
+      max-width: 7em;
+    }
+    h1 {
+      text-wrap: balance;
+    }
+    h1 i {
+      font-weight: normal;
+    }
+    h2 {
+      font-size: clamp(1.85rem, 3.1vw, 2.3rem);
+      line-height: 1.15;
+      letter-spacing: -0.028em;
+      margin: 0.35rem 0 1rem;
+    }
+    .hero {
+      position: relative;
+      background: linear-gradient(180deg, #bdd6f5, #edd9e2 47%, #ffcfac);
+      display: flex;
+      align-items: center;
+      isolation: isolate;
+      min-height: 340px;
+    }
+    .art {
+      position: absolute;
+      mask-image: linear-gradient(to right, transparent, #000 14%);
+      right: 0;
+      bottom: 0;
+      width: 65%;
+      height: 100%;
+      z-index: -1;
+    }
+    .intro {
+      padding: 2.6rem clamp(1.15rem, 5vw, 3.3rem);
+      width: 56%;
+    }
+    .intro p {
+      max-width: 24em;
+      line-height: 1.45;
+      font-size: 0.98rem;
+      margin: 1.2rem 0 0;
+    }
+    .kicker {
+      font:
+        700 0.73rem/1.3 ui-monospace,
+        Consolas,
+        monospace;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--rose);
+    }
+    .intro .kicker {
+      display: block;
+      margin-bottom: 1.15rem;
+    }
+    .ticket {
+      position: relative;
+      border-top: 2px dashed #b2a297;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      padding: 1.35rem clamp(1.15rem, 5vw, 3.3rem);
+      border-bottom: 1px solid var(--line);
+    }
+    .ticket:before,
+    .ticket:after {
+      content: '';
+      position: absolute;
+      background: #e8dfd8;
+      width: 29px;
+      height: 29px;
+      top: -15px;
+      border-radius: 50%;
+    }
+    .ticket:before {
+      left: -15px;
+    }
+    .ticket:after {
+      right: -15px;
+    }
+    .ticket p {
+      font-size: 0.96rem;
+    }
+    .ticket .tag {
+      flex: none;
+      background: var(--plum);
+      color: var(--paper);
+      border-radius: 4px;
+      padding: 0.3rem 0.6rem;
+      font:
+        700 0.82rem/1.4 ui-monospace,
+        Consolas,
+        monospace;
+    }
+    section {
+      padding: 2.1rem clamp(1.15rem, 5vw, 3.3rem);
+    }
+    section + section {
+      border-top: 1px solid var(--line);
+    }
+    .hotkeys {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.05rem;
+      margin: 1.5rem 0;
+    }
+    .hotkeys > div {
+      border-left: 2px solid var(--line);
+      padding-left: 1rem;
+    }
+    .hotkeys > div:first-child {
+      border: 0;
+      padding-left: 0;
+    }
+    .hotkeys b {
+      display: block;
+      line-height: 1.3;
+      font-size: 1rem;
+    }
+    .hotkeys small {
+      display: block;
+      color: var(--muted);
+      line-height: 1.35;
+      font-size: 0.83rem;
+    }
+    .keys {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      line-height: 1;
+      margin-bottom: 0.72rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    kbd {
+      display: inline-block;
+      font:
+        700 1.05rem/1.15 ui-monospace,
+        Consolas,
+        monospace;
+      background: var(--tint);
+      border: 1px solid #9a8391;
+      border-bottom: 3px solid #9a8391;
+      padding: 0.28rem 0.55rem;
+      min-width: 2rem;
+      text-align: center;
+      color: var(--plum);
+      border-radius: 0.44rem;
+    }
+    kbd + span {
+      font-weight: 600;
+    }
+    .note {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .mode {
+      background: var(--plum);
+      color: var(--paper);
+    }
+    .mode .kicker {
+      color: var(--warm);
+    }
+    .mode p {
+      max-width: 49em;
+      color: #f3e8e6;
+    }
+    .mode code,
+    .mode strong {
+      color: var(--warm);
+    }
+    .fields {
+      margin: 1.25rem 0 0.75rem;
+      align-items: end;
+    }
+    .fields label {
+      flex: 1;
+      min-width: 0;
+      display: block;
+      font-size: 0.81rem;
+      color: #efdbed;
+      font-weight: 600;
+    }
+    select,
+    button {
+      display: block;
+      color: var(--plum);
+      border: 0;
+      min-height: 3.05rem;
+      border-radius: 0.5rem;
+      font:
+        600 1rem/1.3 system-ui,
+        sans-serif;
+      cursor: pointer;
+    }
+    select {
+      width: 100%;
+      margin-top: 0.4rem;
+      background: var(--paper);
+      padding: 0.72rem 1rem;
+    }
+    button {
+      padding: 0.72rem 1.35rem;
+      background: var(--warm);
+    }
+    button:hover {
+      background: #ffebaf;
+    }
+    :focus-visible {
+      outline: 3px solid #a3dfef;
+      outline-offset: 4px;
+    }
+    summary {
+      font-weight: 650;
+      cursor: pointer;
+      list-style-position: outside;
+      margin-left: 1rem;
+    }
+    summary::marker {
+      color: var(--rose);
+    }
+    .mode summary::marker {
+      color: var(--warm);
+    }
+    .mode details {
+      margin-top: 0.55rem;
+      font-size: 0.88rem;
+    }
+    .mode summary {
+      color: #e6d7f5;
+    }
+    #desc {
+      font-size: 0.93rem;
+      min-height: 1.55em;
+    }
+    #status {
+      color: #aee7d5;
+      font-size: 0.88rem;
+      min-height: 1.55em;
+    }
+    textarea {
+      width: 100%;
+      height: 18rem;
+      resize: vertical;
+      display: block;
+      border: 1px solid #766480;
+      border-radius: 0.5rem;
+      background: #23192d;
+      color: #f8e9d8;
+      padding: 1rem;
+      font:
+        0.84rem/1.5 ui-monospace,
+        Consolas,
+        monospace;
+      margin-top: 1rem;
+      white-space: pre;
+      overflow: auto;
+    }
+    .tip {
+      margin-top: 1.4rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid #6a536c;
+      font-size: 0.89rem;
+    }
+    .steps {
+      margin-bottom: 1.2rem;
+    }
+    .steps summary {
+      color: var(--rose);
+    }
+    ol {
+      padding-left: 1.25rem;
+    }
+    li {
+      padding: 0.25rem 0 0.25rem 0.32rem;
+      margin: 0.4rem 0;
+    }
+    li::marker {
+      font-weight: 700;
+      color: var(--rose);
+    }
+    footer {
+      border-top: 1px dashed #b2a297;
+      font-size: 0.7rem;
+      letter-spacing: 0.075em;
+      color: var(--muted);
+    }
+    footer a {
+      color: inherit;
+      text-underline-offset: 0.25em;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 750px) {
+      :root {
+        font-size: 16px;
+      }
+      .hero {
+        display: block;
+        min-height: 0;
+      }
+      .art {
+        position: relative;
+        mask-image: none;
+        width: 100%;
+        height: auto;
+        max-height: 280px;
+        display: block;
+        margin-top: -3.4rem;
+        z-index: -1;
+      }
+      .intro {
+        width: 100%;
+        padding: 1.9rem 1.3rem 0;
+      }
+      .intro p {
+        max-width: 23em;
+        font-size: 0.93rem;
+      }
+      .intro .kicker {
+        margin-bottom: 0.7rem;
+      }
+      .hotkeys {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 1.3rem;
+      }
+      .hotkeys > div:nth-child(odd) {
+        padding-left: 0;
+        border: 0;
+      }
+      header,
+      footer {
+        font-size: 0.69rem;
+        letter-spacing: 0.07em;
+      }
+      .mark {
+        flex: none;
+        width: 20px;
+        height: 20px;
+      }
+      .ticket {
+        display: block;
+      }
+      .ticket .tag {
+        display: inline-block;
+        margin-bottom: 0.6rem;
+      }
+      .fields {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.85rem;
+      }
+      button {
+        width: 100%;
+      }
+      .mode h2 {
+        margin-bottom: 1rem;
+      }
+      section {
+        padding-block: 1.65rem;
+      }
+    }
+    @media (max-width: 420px) {
+      body {
+        padding: 0;
+      }
+      main {
+        border-radius: 0;
+      }
+      .art {
+        margin-top: -1rem;
+      }
+      .hotkeys {
+        gap: 1.2rem 0.3rem;
+      }
+      .hotkeys > div {
+        padding-left: 0.6rem;
+      }
+      .hotkeys b {
+        font-size: 0.92rem;
+      }
+      .keys {
+        font-size: 0.72rem;
+        gap: 0.28rem;
+      }
+      header .brand {
+        gap: 0.45rem;
+      }
+      footer {
+        flex-wrap: wrap;
+      }
+    }
+    @media print {
+      body,
+      main {
+        background: #fff;
+        border: 0;
+        box-shadow: none;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+      header,
+      footer {
+        padding: 10px 0;
+      }
+      body {
+        font-size: 11pt;
+      }
+      section,
+      .ticket {
+        padding: 14px 0;
+      }
+      .hero {
+        min-height: 120px;
+      }
+      .intro {
+        padding: 12px 0;
+      }
+      .art {
+        width: 55%;
+        max-height: 190px;
+      }
+      h1 {
+        font-size: 32pt;
+      }
+      .intro p,
+      .intro .kicker {
+        margin: 6px 0;
+      }
+      .mode,
+      .mode p,
+      .mode strong,
+      .mode .kicker,
+      .mode code {
+        color: var(--plum);
+        background: white;
+      }
+      .mode {
+        break-inside: avoid;
+      }
+      .hotkeys {
+        margin: 0.7rem 0;
+      }
+      button,
+      #status,
+      .mode details,
+      .ticket:before,
+      .ticket:after {
+        display: none;
+      }
+      .fields {
+        margin: 0.8rem 0;
+      }
+      .fields label {
+        color: var(--plum);
+      }
+      select {
+        min-height: 2rem;
+        margin: 0;
+        padding: 0;
+      }
+      .steps:not([open]) {
+        display: none;
+      }
+      h2 {
+        font-size: 21pt;
+        margin-bottom: 0.45rem;
+      }
+      li {
+        break-inside: avoid;
+      }
+      section:last-of-type {
+        break-inside: avoid;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <span class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        Objetos Perdidos
+      </span>
+      <small>Capítulo 1 &nbsp; / &nbsp; Studio</small>
+    </header>
+    <div class="hero">
+      <div class="intro">
+        <span class="kicker">Ruta 07 &nbsp; · &nbsp; 07:00</span>
+        <h1>
+          Cinco minutos
+          <i>más</i>
+        </h1>
+        <p>
+          Suena la alarma. Cuando vuelves a abrir los ojos, hay asfalto bajo tus pies y las nubes quedan
+          debajo de la carretera.
+        </p>
+      </div>
+      <svg
+        class="art"
+        viewBox="0 0 640 350"
+        preserveAspectRatio="xMaxYMax meet"
+        aria-hidden="true"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <linearGradient id="s" x2="0" y2="1">
+            <stop stop-color="#fff3bc" />
+            <stop offset="1" stop-color="#ffb674" />
+          </linearGradient>
+          <linearGradient id="r" x2="0" y2="1">
+            <stop stop-color="#a08297" />
+            <stop offset=".55" stop-color="#614b65" />
+            <stop offset="1" stop-color="#42334b" />
+          </linearGradient>
+          <linearGradient id="c" x2="0" y2="1">
+            <stop stop-color="#fff8ed" />
+            <stop offset="1" stop-color="#edcad4" />
+          </linearGradient>
+          <g id="pole">
+            <path d="M0 0V-58l-9-6h-9" stroke="#6f5867" stroke-width="2" fill="none" />
+            <path d="M-24-64h10" stroke="#ffeaa7" stroke-width="3" stroke-linecap="round" />
+          </g>
+          <path
+            id="cloud"
+            d="M0 72Q9 45 36 49Q40 17 71 25Q83 0 112 8Q138 13 144 42Q163 37 176 50Q201 44 214 72Z"
+          />
+        </defs>
+        <circle cx="366" cy="145" r="91" fill="#ffe5b4" opacity=".28" />
+        <circle cx="366" cy="145" r="71" fill="url(#s)" />
+        <g fill="#fff4e4" opacity=".75">
+          <use href="#cloud" transform="translate(238 132) scale(.42 .5)" />
+          <use href="#cloud" transform="translate(397 110) scale(.95 .9)" />
+          <use href="#cloud" transform="translate(309 147) scale(.8 .4)" />
+        </g>
+        <path fill="#f4bfad" d="M167 204q27-22 77-8t68-12q46 8 77 1t64-3q110-22 187-4v140H166Z" />
+        <g fill="url(#c)">
+          <use href="#cloud" transform="translate(387 123) scale(1.63 1.7)" />
+          <use href="#cloud" transform="translate(135 176) scale(1.12 1.15)" />
+          <use href="#cloud" transform="translate(47 211) scale(1.46 1.22)" />
+        </g>
+        <path d="M50 290Q70 257 148 277Q174 252 227 257L310 212H640V350H0V310Q24 284 50 290" fill="#edd0da" />
+        <path d="M142 350C193 294 443 250 366 191H361C434 254 133 274 67 350Z" fill="#856e84" />
+        <path d="M80 350C165 268 430 259 360 190H373C457 221 470 281 630 350Z" fill="url(#r)" />
+        <g fill="none" stroke="#ffe9ce">
+          <path stroke-width="3" d="M104 350C190 268 437 256 361 190" />
+          <path stroke-width="4" d="M602 350C465 285 445 222 372 191" />
+        </g>
+        <path
+          d="M289 350C337 296 446 249 365 190C444 249 329 296 278 350ZM307 350C351 296 450 249 368 190C448 249 343 296 296 350Z"
+          fill="#ffda8a"
+        />
+        <g opacity=".65">
+          <use href="#pole" transform="translate(433 218) scale(.5)" />
+          <use href="#pole" transform="translate(407 204) scale(.27)" />
+          <use href="#pole" transform="translate(390 196) scale(.16)" />
+        </g>
+        <g transform="translate(545 271) rotate(3)">
+          <path d="M0 78V-101" fill="none" stroke="#60485b" stroke-width="8" />
+          <path d="M3 78V-101" fill="none" stroke="#ab7c83" stroke-width="3" />
+          <rect x="-44" y="-171" width="88" height="86" rx="12" fill="#54415a" />
+          <rect
+            x="-43"
+            y="-173"
+            width="86"
+            height="84"
+            rx="10"
+            stroke="#fff7e1"
+            stroke-width="4"
+            fill="#355760"
+          />
+          <text
+            x="0"
+            y="-148"
+            font-family="monospace"
+            font-size="14"
+            text-anchor="middle"
+            letter-spacing="3"
+            fill="#fff7e1"
+          >
+            RUTA
+          </text>
+          <path d="M-31-139H31" stroke="#fff7e1" />
+          <text
+            x="0"
+            y="-101"
+            font-family="monospace"
+            font-weight="bold"
+            font-size="43"
+            text-anchor="middle"
+            fill="#fff7e1"
+          >
+            07
+          </text>
+        </g>
+        <g transform="translate(355 239) scale(.47)">
+          <ellipse cx="17" cy="12" rx="50" ry="7" fill="#402d44" opacity=".54" />
+          <rect x="-24" y="-4" width="12" height="18" rx="4" fill="#3f3042" />
+          <rect x="41" y="-4" width="11" height="18" rx="4" fill="#3f3042" />
+          <path fill="#b64454" d="M-26 6L-26-11L-14-29Q-12-33-4-33H32Q39-33 41-28L54-10L55 7Q21 11-26 6" />
+          <path d="M-16-13L-7-28H34L45-13Z" fill="#54495d" />
+          <path d="M-12-15L-6-27H26L11-15Z" fill="#a78993" />
+          <path d="M-23-6H-9M39-6H51" stroke="#ffca8d" stroke-width="6" />
+          <rect x="6" y="-3" width="15" height="6" fill="#fff3d9" />
+        </g>
+        <g fill="url(#c)">
+          <use href="#cloud" transform="translate(-64 265) scale(1.19 1.35)" />
+          <use href="#cloud" transform="translate(508 252) scale(1.5 1.4)" />
+        </g>
+      </svg>
+    </div>
+    <div class="ticket">
+      <span class="tag">Primera partida</span>
+      <p>
+        Extrae el ZIP, abre
+        <b>game.rbxlx</b>
+        en Roblox Studio y pulsa
+        <b>Play</b>. El mapa aparece al iniciar. Deja que suene la alarma. Tras unos 17 segundos recuperas el control
+        frente al sedán.
+      </p>
+    </div>
+    <section>
+      <span class="kicker">01 &nbsp; / &nbsp; En el camino</span>
+      <h2>Fíjate en las sombras</h2>
+      <p>
+        Camina con WASD, el stick izquierdo o el control táctil. Usa el ratón, el stick derecho o desliza el
+        dedo para mirar. Si algo falta, acércate y cierra los ojos hasta que aparezca
+        <b>Soltar</b>.
+      </p>
+      <div class="hotkeys">
+        <div>
+          <div class="keys">
+            <kbd>E</kbd>
+            <span>X en mando</span>
+          </div>
+          <b>Interactuar</b>
+          <small>También para correr o levantarte.</small>
+        </div>
+        <div>
+          <div class="keys">
+            <kbd>R</kbd>
+            <span>Y en mando</span>
+          </div>
+          <b>Otra opción</b>
+          <small>Cuando veas dos acciones.</small>
+        </div>
+        <div>
+          <div class="keys">
+            <kbd>F</kbd>
+            <span>LT en mando</span>
+          </div>
+          <b>Cerrar los ojos</b>
+          <small>Mantén 1,2 s y suelta al llenarse la barra.</small>
+        </div>
+        <div>
+          <div class="keys">
+            <kbd>C</kbd>
+            <span>B en mando</span>
+          </div>
+          <b>Un toque</b>
+          <small>Completa el gesto en la zona indicada.</small>
+        </div>
+      </div>
+      <p class="note">
+        En pantalla táctil usa los botones de cada acción. Hay una escena de atropello en primera persona y
+        cambios de luz durante la persecución.
+        <b>Reducir movimiento</b>
+        en Roblox estabiliza la marcha y ralentiza el cambio de luz.
+      </p>
+    </section>
+    <section class="mode">
+      <span class="kicker">02 &nbsp; / &nbsp; Solo en Studio</span>
+      <h2>Ensaya una escena</h2>
+      <p>
+        Con
+        <b>Play detenido</b>, elige un punto, copia el comando y ejecútalo en la barra de comandos de Studio. Pulsa
+        <b>Play</b>
+        otra vez. Antes de guardar, elige
+        <strong>Dormitorio</strong>
+        y ejecuta su comando para quitar el atajo.
+      </p>
+      <div class="fields">
+        <label>
+          Punto de partida
+          <select id="scene">
+            @@OPTIONS@@
+          </select>
+        </label>
+        <button id="copy" type="button">Copiar comando</button>
+      </div>
+      <p id="desc" aria-live="polite"></p>
+      <p id="status" role="status"></p>
+      <details id="codeBox">
+        <summary>Ver el código de Studio</summary>
+        <textarea
+          id="code"
+          aria-label="Código para la barra de comandos"
+          spellcheck="false"
+          readonly
+        ></textarea>
+      </details>
+      <noscript>
+        Abre probar-final.luau con un editor de texto y elige el inicio según sus comentarios.
+      </noscript>
+      <p class="tip">
+        <strong>Para una presentación corta</strong>, deja sonar la alarma, juega la escena del carro y luego ensaya
+        <b>Carrera</b>
+        y
+        <b>Pradera</b>. Así puedes descubrir el final a pie.
+      </p>
+    </section>
+    <section>
+      <span class="kicker">03 &nbsp; / &nbsp; Por si te atoras</span>
+      <h2>Pistas del recorrido</h2>
+      <details class="steps">
+        <summary>Abrir las soluciones, incluido el final</summary>
+        <ol>
+          @@STEPS@@
+        </ol>
+      </details>
+      <p class="note">
+        El viaje de vuelta al vestíbulo necesita los dos lugares publicados. En Studio el aviso de reintento
+        es normal. La carga de mallas, texturas y sonido depende de los permisos de los recursos de Roblox.
+      </p>
+    </section>
+    <footer>
+      <span>Objetos Perdidos &nbsp; · &nbsp; 01</span>
+      <a href="https://github.com/tuysh/objetos-perdidos/blob/main/docs/ensayo-capitulo-1.md">
+        Guía en GitHub
+      </a>
+    </footer>
+  </main>
+  <script id="selector" type="application/json">
+    @@SCRIPT@@
+  </script>
+  <script>
+    const source = JSON.parse(document.getElementById('selector').textContent);
+    const scene = document.getElementById('scene');
+    const code = document.getElementById('code');
+    const box = document.getElementById('codeBox');
+    const notice = document.getElementById('status');
+    function refresh() {
+      const value = scene.value ? JSON.stringify(scene.value) : 'nil';
+      code.value = source.replace('local inicio = "pradera"', 'local inicio = ' + value);
+      document.getElementById('desc').textContent = scene.selectedOptions[0].dataset.tip;
+      notice.textContent = '';
+    }
+    scene.addEventListener('change', refresh);
+    refresh();
+    document.getElementById('copy').addEventListener('click', async () => {
+      const command = code.value;
+      try {
+        await navigator.clipboard.writeText(command);
+        if (command === code.value)
+          notice.textContent = 'Copiado. Pega el bloque en Studio con Play detenido.';
+      } catch {
+        box.open = true;
+        code.focus();
+        code.select();
+        notice.textContent = 'Seleccioné el código. Usa Ctrl+C o ⌘+C para copiarlo.';
+      }
+    });
+  </script>
+</html>

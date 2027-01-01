@@ -6,6 +6,8 @@ A las siete suena la alarma. Cuando te vuelves a dormir, el asfalto está bajo t
 
 **[Guía de primera partida y ensayo en Studio](docs/ensayo-capitulo-1.md)** · Controles, diez accesos de escena y soluciones desplegables.
 
+Para preparar la presentación con Lunarc y Python 3, ejecuta `npm run package:chapter` después de instalar las dependencias. Extrae `dist/Capitulo-1-Studio.zip` y abre **Guia.html** para copiar el comando de cualquier escena. El paquete incluye el juego compilado y funciona sin un servidor web.
+
 [Compila el proyecto](#desarrollo), abre **`game.rbxlx`** en Roblox Studio y pulsa **Play**. El capítulo se construye durante la partida. En la experiencia publicada, **Capítulo 1** aparece seleccionado al abrir el [billete de la parada 07](#vestíbulo--parada-07). Cada persona conserva su avatar de Roblox. El recorrido se juega en primera persona y la cámara se separa del personaje en la pradera y el mirador.
 
 **Para ensayar una escena en Studio**, detén Play y pega [probar-final.luau](tools/probar-final.luau) en la barra de comandos. Cambia `local inicio = "pradera"`, ejecuta el script y pulsa **Play**. La selección solo tiene efecto en Studio. Las escenas avanzadas empiezan con los tramos anteriores ya abiertos.

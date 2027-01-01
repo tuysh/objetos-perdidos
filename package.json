@@ -19,6 +19,7 @@
     "test": "npm run build && OP_TEST_BUILT=1 lunarc test --no-compile",
     "test:world": "lunarc test --filter world/",
     "test:chapter": "lunarc test --filter chapter/",
+    "package:chapter": "npm run build && npm run check && python3 tools/pack-chapter.py",
     "format": "biome format --write"
   },
   "devDependencies": {

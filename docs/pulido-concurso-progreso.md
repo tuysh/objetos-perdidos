@@ -193,6 +193,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Separar las indicaciones de primera partida y las soluciones del recorrido.
   - La [guía de ensayo](ensayo-capitulo-1.md) reúne controles, diez puntos de partida y una ruta breve. Se distingue de la guía del álbum. El selector conserva el inicio anterior al recibir un nombre incorrecto.
   - `road-start` ejecutó los diez accesos, el rechazo de un nombre, un atributo antiguo, la retirada con `nil` y el inicio publicado simulado. Pasaron cliente, compilación y ciclos. Se cotejaron las diez entradas de la guía con las del servidor y se comprobaron los cinco archivos enlazados.
+- [x] Crear un ZIP para Studio y comprobarlo después de extraerlo.
+  - `npm run package:chapter` compila, revisa los imports y empaqueta el juego, la guía ilustrada, el selector y las sumas SHA-256. La guía toma las pistas y los puntos de arranque del documento de ensayo.
+  - Las tres sumas coinciden. En Chromium sin interfaz se comprobó el HTML extraído a 320, 375, 568, 751, 960 y 1440 píxeles. Los once comandos coinciden con el selector. Se simularon permiso y rechazo del portapapeles y se detectaron dos discrepancias inducidas entre el script y la guía.
 
 ## Pendiente en Roblox
 

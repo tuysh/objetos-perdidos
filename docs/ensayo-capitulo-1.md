@@ -20,6 +20,8 @@ Al recuperar un objeto, espera a que aparezca **Soltar**. La barra tarda 1,2 seg
 
 ## Preparar una demostración
 
+Si tienes el paquete de Studio, extrae el ZIP y abre **Guia.html** en tu navegador. En **Ensaya una escena**, elige el punto y pulsa **Copiar comando**. Si el navegador bloquea el portapapeles, copia el texto seleccionado. La guía se abre sin conexión. Roblox puede necesitar internet para cargar los recursos del juego.
+
 Para conservar la sorpresa, empieza en el dormitorio. Si necesitas enseñar el juego en poco tiempo, muestra el despertar y el carro, salta a **carrera** y termina en **pradera**. La pradera permite descubrir el final a pie.
 
 1. Detén **Play**. Abre la barra de comandos de Studio.
