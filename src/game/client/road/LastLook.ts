@@ -8,6 +8,10 @@ import { pathOfVigilia } from 'game/shared/appearances/road/Palms';
 // El mismo corte cambia la profundidad de la bruma en la calle.
 export const rooftops = 8.1;
 export const panorama = 13.35;
+// Corrección de encuadre hasta los teléfonos de proporción 2:5 (no está en el anexo).
+export function portrait(ratio: number) {
+  return math.clamp((1.42 - ratio) / 0.87, 0, 1.18);
+}
 const porch = hill(0, 254, 3);
 const turn = (t: number, from: number, to: number) => smooth((t - from) / (to - from));
 const hold = (t: number, a: number, b: number, c: number, d: number) => turn(t, a, b) - turn(t, c, d);
@@ -74,6 +78,7 @@ export function fenceShot(p: Vector3, t: number, narrow: number, still: boolean,
   return shot(eye, eye.add(new Vector3(0, pitch, -1)), free, false, still ? 0 : pose.tilt * 0.17);
 }
 
+// Ajustes de óptica y posiciones en studs del montaje final (no está en el anexo).
 export function finalShot(p: Vector3, t: number, narrow: number, still: boolean) {
   // Contraplano al detenerse. La ladera queda a espaldas del personaje.
   if (t < 3.2) {
@@ -83,28 +88,32 @@ export function finalShot(p: Vector3, t: number, narrow: number, still: boolean)
   }
   if (t < rooftops) {
     const u = still ? 0.57 : turn(t, 2.67, 8.92);
-    const at = p.add(new Vector3(-4.9 - 1.1 * u, 5.6 + 2.6 * u, -2.8 - 1.3 * u + (0.94 + 0.42 * u) * narrow));
-    const target = mouth.add(new Vector3(-140 - 76 * u, 20 - 34 * u, -30 - 68 * u - 20 * narrow));
+    const at = p.add(new Vector3(-4.9 - 1.1 * u, 5.6 + 2.6 * u, -2.8 - 1.3 * u + (1.16 + 0.56 * u) * narrow));
+    const target = mouth.add(new Vector3(-140 - 76 * u, 20 - 34 * u, -30 - 68 * u - (60 - 44 * u) * narrow));
     return shot(at, target, 59 + 4 * u + narrow * 45, true);
   }
-  // A la altura de los tejados la mano más próxima carga el peso de la criatura.
-  const body = pathOfVigilia(still ? 11.9 : t).Position;
+  // La primera mano derecha pasa de z = -20 a +5 y se planta a los diez
+  // segundos. Seguir la caída sin arrastrar la cámara después del apoyo.
   if (t < 10.63) {
     const u = still ? 0.57 : turn(t, 7.42, 11.54);
-    const at = origin.add(new Vector3(13 + 10 * u, -299 + 4 * u, -24 - 13 * u));
-    const target = body.add(new Vector3(-56 + 11 * u, 27 + 22 * u, 66 - 14 * u));
+    const at = origin.add(
+      still ? new Vector3(34, -284, -31) : new Vector3(49 + 14 * u, -292 - 3 * u, -19 - 8 * u),
+    );
+    const step = still ? 0.58 : turn(t, 8.24, 10.05);
+    const target = origin.add(new Vector3(90 + 6 * step, -286 - 18 * step, -17 + 25 * step));
     const impact = still ? 0 : hold(t, 9.96, 10.06, 10.1, 10.66);
-    return shot(at, target, 62 + narrow * 43, false, 0.009 * impact * math.sin(t * 32));
+    return shot(at, target, 39 + narrow * 42, false, 0.009 * impact * math.sin(t * 32));
   }
   // Desde la calle de en medio se revela la hilera irregular de dientes.
   if (t < panorama) {
+    const body = pathOfVigilia(still ? 11.9 : t).Position;
     const u = still ? 0.54 : turn(t, 10.1, 13.96);
     const at = body.add(new Vector3(-52 + 39 * u, 25 + 25 * u, 32 - 18 * u));
     return shot(at, body.add(new Vector3(0, 136, 0)), 54 - 10 * u + narrow * 43, false);
   }
   // Abrir el plano hasta reunir la silueta completa, la marcha y el pozo.
   const u = still ? 0.73 : turn(t, 13.23, ROAD.overlook);
-  const at = p.add(new Vector3(-0.8 - 6.0 * u, 14.3 - 5.3 * u, -4.6 - 0.35 * u + 1.38 * narrow));
-  const target = origin.add(new Vector3(256 + 22 * u, -274 + 26 * u, -86 + 41 * u));
-  return shot(at, target, 57 + 4 * u + narrow * 48, true);
+  const at = p.add(new Vector3(-2.45 - 0.23 * u, 16.6 - 0.5 * u, -3 - 0.9 * u + 0.64 * narrow));
+  const target = origin.add(new Vector3(207 + 7 * u, -290 + 2 * u, -69 + 23 * u - 19 * narrow));
+  return shot(at, target, 75 + 2 * u + narrow * 35, true);
 }

@@ -160,23 +160,50 @@ walker:clear()
 assert(not map:FindFirstChild("Vigilia"))
 print("Vigilia · 42 huesos, 8 palmas, textura, pesos, apoyo, paso cíclico y alternativa nativa.")
 
--- Proyección de la cabeza y del dorso al mostrar el borde en pantalla horizontal y vertical.
+-- Cada participante conserva su lugar al borde. El apoyo de la primera mano
+-- derecha a los diez segundos y el regreso al mirador deben caber en el visor.
 local take=req(client.LastLook)
-for _,ratio in {16/9,9/16} do
-	local narrow=math.clamp((1.42-ratio)/.87,0,1)
-	for _,position in {-1.455,1.455} do
+local steps={}
+local frames=0
+for i=32,180 do steps[i]=walk.march(i/10) end
+for _,ratio in {21/9,16/9,4/3,1,9/16,375/812,2/5} do
+	local narrow=take.portrait(ratio)
+	for _,position in {-1.455,-.485,.485,1.455} do
 		local at=hills.hill(321.74,151.11+position)+r.Vector3.yAxis*3
-		for _,t in {3.2,5,8,17.9} do
-			local shot=take.finalShot(at,t,narrow,false)
-			local function visible(v)
-				local q=shot.cf:PointToObjectSpace(v)
-				local h=-q.Z*math.tan(math.rad(shot.fov/2))
-				assert(math.abs(q.Y)<h and math.abs(q.X)<h*ratio,"Fuera del plano "..t)
+		for _,still in {false,true} do
+			for i=32,180 do
+				local t=i/10
+				local shot=take.finalShot(at,t,narrow,still)
+				assert(shot.fov>0 and shot.fov<=120)
+				local function visible(v,label,margin)
+					local q=shot.cf:PointToObjectSpace(v)
+					local h=-q.Z*math.tan(math.rad(shot.fov/2))*(margin or .92)
+					assert(math.abs(q.Y)<h and math.abs(q.X)<h*ratio,
+						label.." fuera de plano en "..t.." s con proporción "..ratio)
+				end
+				local path=course.pathOfVigilia(t)
+				if t<take.rooftops or t>=take.panorama then
+					assert(shot.full)
+					visible(at+r.Vector3.yAxis*1.6,"Cabeza")
+					visible(path.Position+r.Vector3.yAxis*145,"Dorso")
+					if t>=take.panorama then
+						visible(at-r.Vector3.yAxis*3,"Pies")
+						for j=5,40,5 do visible((path*steps[i][j]).Position,"Muñeca "..j) end
+					end
+				elseif t<10.63 then
+					assert(not shot.full)
+					for j=25,27 do visible((path*steps[i][j]).Position,"Mano derecha",.8) end
+				else
+					visible(path.Position+r.Vector3.yAxis*133,"Fauces")
+				end
+				frames+=1
 			end
-			assert(shot.full)
-			visible(at+r.Vector3.yAxis*1.6)
-			visible(course.pathOfVigilia(t).Position+r.Vector3.yAxis*145)
 		end
-		assert(take.finalShot(at,11,narrow,true).cf==take.finalShot(at,13,narrow,true).cf)
+		for _,range in {{3.2,8.09},{8.1,10.62},{10.63,13.34},{13.35,18}} do
+			local a=take.finalShot(at,range[1],narrow,true)
+			local b=take.finalShot(at,range[2],narrow,true)
+			assert(a.cf==b.cf and a.fov==b.fov,"Movimiento en una toma reducida")
+		end
 	end
 end
+print("Mirador ·",frames,"encuadres, cuatro posiciones y siete proporciones.")

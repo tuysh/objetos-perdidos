@@ -103,3 +103,7 @@ Se conservan las coordenadas de Blender, los 36 m de alcance y el centímetro de
 ## Capítulo 1 · Recursos por escena
 
 Los índices de Blender guardan el módulo de origen y el nombre local de cada sección. Los datos comprimidos siguen en el mismo lugar. El importador los abre al construir el recurso. La prueba descarta dependencias dentro de las páginas y descomprime los bloques completos. Las cuatro páginas de pavimento ya estaban fuera del arranque habitual. **A confirmar** en Roblox el tiempo de entrada y el uso de memoria. La prueba mide módulos ejecutados, sin inferir una reducción de descarga.
+
+## Capítulo 1 · El apoyo de Vigilia
+
+La muñeca salía por la derecha al plantar la mano en el segundo diez. La cámara sigue el descenso hasta la calle y deja que sean los dedos los que terminen el paso. Al regresar al borde sube lo suficiente para reunir el avatar, las ocho muñecas y el pozo. En vertical se amplía el encuadre hasta una proporción de 2 a 5. Los cinco cortes y la duración se mantienen. **A confirmar** en Studio las distancias, el ángulo de campo y la lectura de los dedos con los dos niveles de detalle. Los renders locales se hicieron con cámara, mallas y huesos del juego en Cycles, con iluminación de prueba.

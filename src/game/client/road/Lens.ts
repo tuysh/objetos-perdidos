@@ -4,7 +4,7 @@ import { stopAt, type StopSample } from 'game/shared/road/Stop';
 import { GuiService, RunService, VRService, Workspace } from '@rbxts/services';
 import { ROAD } from 'game/shared/Config';
 import { smooth } from 'game/shared/road/Ascent';
-import { fenceShot, finalShot } from './LastLook';
+import { fenceShot, finalShot, portrait } from './LastLook';
 
 import { rim } from 'game/shared/road/Hills';
 import { Awakening } from './Awakening';
@@ -65,7 +65,7 @@ export class Lens {
       this.freeAngle ??= cam.FieldOfView;
       const time = math.clamp(Workspace.GetServerTimeNow() - start, 0, edge ? ROAD.overlook : ROAD.doubt);
       const ratio = cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y);
-      const narrow = math.clamp((1.42 - ratio) / 0.87, 0, 1);
+      const narrow = portrait(ratio);
       const still = GuiService.ReducedMotionEnabled;
       const shot = edge
         ? finalShot(root.Position, time, narrow, still)

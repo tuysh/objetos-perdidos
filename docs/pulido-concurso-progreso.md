@@ -119,6 +119,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `Resources` resuelve las referencias locales de cada índice cuando se lee el bloque comprimido. Conserva la marcha de Vigilia con y sin permiso para crear mallas. Los cuatro exportadores generan el mismo formato.
   - `road-pages` pasó de 304 páginas gráficas cargadas al importar `RoadClient` a cero. Verificó las 308 del catálogo, incluidos los materiales opcionales. Pasaron también el reflejo aislado, `road-art`, `road-client`, `road-vigilia`, tipos, compilación, ciclos y las comprobaciones de Blender de Vigilia y El otro lado.
 
+## Capítulo 1 · Planos del mirador
+
+- [x] Seguir la primera mano derecha hasta el apoyo y volver al borde con el avatar a la vista.
+  - `LastLook` y `Lens` encuadran la calle con la trayectoria de la mano y separan el borde de la marcha de Vigilia. La vista reducida mantiene fijos los cuatro encuadres medidos.
+  - `road-vigilia` proyectó 8 344 encuadres con cuatro posiciones, siete proporciones y dos ajustes de movimiento. Pasaron también `road-client`, `road-driver`, tipos, compilación y ciclos. En Blender se compararon seis vistas de la mano con los triángulos y las poses del juego.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
@@ -135,6 +141,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] En un lugar de prueba con acceso a datos desactivado, abrir la colección, leer el aviso de perfil temporal y revisar en móvil los textos de los fragmentos ya obtenidos.
 - [ ] Seguir las pisadas hasta la salida de la valla y volver sobre ellas con gráficos bajos. Comparar el apoyo sobre la hierba nativa y sobre el relieve de Blender.
 - [ ] Comparar en el perfilador de Studio la llegada al despertador y la primera aparición de la ciudad, con y sin permiso para usar mallas e imágenes editables.
+- [ ] Probar `mirador` en vertical con el avatar más alto disponible. En el segundo diez se deben distinguir los dedos, las fachadas y el apoyo. El plano de regreso debe incluir al personaje desde el corte.
 
 ## Cómo retomar
 
