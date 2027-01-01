@@ -182,6 +182,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - Al reunirse en el descanso se recibe la llamada. Tras contestar, el recordatorio de dos minutos lleva a la mesa 3. Con el barco recuperado indica el destino de la entrega. Los subtítulos se retiran al completar el paso.
   - `road.test` reprodujo el silencio al reunirse y comprueba la llamada individual, el recordatorio único y el regreso con el barco. Pasaron también cliente, sonido, los inicios de Studio, tipos, compilación y ciclos.
 
+## Capítulo 1 · Manos en la escalera
+
+- [x] Indicar la mano siguiente, el número de apoyos y los segundos restantes durante la rotura.
+  - Mientras ceden los peldaños se anticipa la regla. La pista nombra la mano correcta al activarse los botones y avanza al confirmar el servidor. Desaparece al soltar el apoyo.
+  - `road-client` comprueba la espera, las dos manos, el tiempo y la caída. Pasaron también servidor, poses de avatar, audio, tipos, compilación y ciclos.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.

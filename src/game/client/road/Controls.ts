@@ -17,7 +17,7 @@ import {
   type Effect,
   type Shadow,
 } from 'game/shared/road/Journey';
-import { actions, lines } from 'game/shared/story/Road';
+import { actions, gripHint, lines } from 'game/shared/story/Road';
 import { ActionBar, actionIndex } from './ActionBar';
 import { showCredits } from './Credits';
 import { Eyelids } from './Eyelids';
@@ -100,6 +100,7 @@ export class Controls {
   private input?: InputObject;
   private target?: Shadow;
   private offMark = false;
+  private gripLabel?: string;
   private hideAt = 0;
   private lastEffect = 0;
   private ended = false;
@@ -378,14 +379,23 @@ export class Controls {
     const holding = ascent?.phase === 'hang';
     const elapsed = holding ? gripTime(ascent, Workspace.GetServerTimeNow()) : 0;
     this.timer.Visible = holding && elapsed >= 0 && elapsed < ROAD.hold;
+    let cue: string | undefined;
     if (holding) {
       if (!this.timer.Visible) {
         this.bindings[0] = undefined;
         this.bindings[1] = undefined;
+        if (elapsed < 0) cue = lines.grip;
       } else {
         this.timeLeft.Size = UDim2.fromScale(1 - elapsed / ROAD.hold, 1);
-        this.say(lines.grip + '   ' + tostring(ascent.grips) + ' / ' + tostring(ROAD.grips), 0.08);
+        // La mano indicada cambia al confirmar el apoyo, también si dos
+        // pulsaciones llegan juntas o si no se distingue el color del botón.
+        cue = gripHint(gripSide(ascent.grips), ascent.grips, ROAD.grips, math.ceil(ROAD.hold - elapsed));
       }
+    }
+    if (cue !== this.gripLabel) {
+      if (cue !== undefined) this.say(cue, ROAD.slip + ROAD.hold);
+      else if (this.caption.Text === this.gripLabel) this.caption.Text = '';
+      this.gripLabel = cue;
     }
     return holding ? gripSide(ascent.grips) : undefined;
   }

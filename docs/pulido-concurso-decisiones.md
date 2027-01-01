@@ -155,3 +155,7 @@ El aviso y la zona de reparación conservan su posición. Una pulsación que com
 ## Capítulo 1 · Pistas del descanso
 
 Se conserva la primera llamada. El segundo timbre sigue disponible para quien aún puede contestar. Si ya contestó, se menciona la sombra de la mesa 3. Si ya apareció el barco, se usa el nombre del letrero de la ventanilla. El regreso por la nube también orienta al jugador. **A confirmar** la lectura de las pistas con el sonido apagado y el tiempo que se tarda en ubicar la caseta desde la carretera.
+
+## Capítulo 1 · El agarre
+
+La rotura conserva las ocho pulsaciones, los seis segundos y el orden original. El cambio de color se acompaña del nombre de la mano y de la cuenta de apoyos confirmados. El tiempo redondea hacia arriba para no mostrar cero mientras se puede actuar. **A confirmar** la lectura del indicador en pantalla pequeña mientras se usan ambos pulgares.

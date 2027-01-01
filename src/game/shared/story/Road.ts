@@ -66,3 +66,7 @@ export const actions = {
 };
 export type Action = keyof typeof actions;
 export type Line = keyof typeof lines;
+
+export function gripHint(side: 'left' | 'right', count: number, total: number, seconds: number) {
+  return `${actions[side]}   ·   ${count} / ${total}   ·   ${seconds} s`;
+}

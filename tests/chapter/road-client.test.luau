@@ -1390,6 +1390,8 @@ do
  update()
  render(.4)
  local ladder=wall.Ladder
+ assert(gui.FiveMinutes.Subtitulo.Text:find("Alterna") and not gui.FiveMinutes.Agarre.Visible)
+ assert(not gui.FiveMinutes.Primary.Visible and not gui.FiveMinutes.Secondary.Visible)
  assert(ladder["Peldaño.174"].Transparency==1 and ladder["Peldaño.175"].Transparency==0)
  assert(ladder["Larguero.006"].Transparency==1 and #ladder.Astillas:GetChildren()==52)
  assert(camera.CFrame.LookVector.Y<-.85)
@@ -1402,8 +1404,18 @@ do
   if button:IsA("TextButton") and button.Visible and button.Text=="Izquierda" then left=button end
  end
  assert(left and gui.FiveMinutes.Agarre.Visible and not gui.FiveMinutes.Visor.Visible)
+ local prompt=gui.FiveMinutes.Subtitulo
+ assert(prompt.Text:find("Izquierda") and prompt.Text:find("0 / 8") and prompt.Text:find("6 s"))
  left.InputBegan:Fire({UserInputType=r.Enum.UserInputType.Touch})
  assert(last=="left")
+ -- La pista avanza con la confirmación, incluso sin distinguir los colores.
+ frame()
+ assert(prompt.Text:find("Izquierda"))
+ a.at=game.Workspace:GetServerTimeNow()
+ a.grips=1
+ update()
+ frame()
+ assert(prompt.Text:find("Derecha") and prompt.Text:find("1 / 8"))
  inputMode="gamepad"
  press(keys.ButtonY)
  assert(last=="right")
@@ -1412,11 +1424,13 @@ do
  press(keys.R)
  assert(last=="right")
  render(1)
+ assert(prompt.Text:find("Derecha") and prompt.Text:find("5 s"))
  assert(not ladder:FindFirstChild("Astillas") and ladder["Peldaño.174"].Transparency==1)
  a.phase="drop"
  msg.self.phase="drop"
  update()
  render(.05)
+ assert(prompt.Text=="" and not gui.FiveMinutes.Agarre.Visible)
  assert(not camera:FindFirstChild("DriverLeft") and hand.LocalTransparencyModifier==0)
  a.phase="hang"
  msg.self.phase="hang"
