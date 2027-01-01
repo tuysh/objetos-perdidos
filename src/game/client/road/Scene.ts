@@ -1,6 +1,14 @@
 import { screenGui } from 'common/client/ui';
 import { Sunlight } from 'game/shared/appearances/road/Sunlight';
-import { Lighting, Players, RunService, TweenService, VRService, Workspace } from '@rbxts/services';
+import {
+  GuiService,
+  Lighting,
+  Players,
+  RunService,
+  TweenService,
+  VRService,
+  Workspace,
+} from '@rbxts/services';
 import { Sky } from 'game/shared/appearances/road/Sky';
 import { ROAD } from 'game/shared/Config';
 import { Chase } from './Chase';
@@ -121,13 +129,17 @@ export class Scene {
     if (id === 'plane') return this.sky.event(id);
     if (id === 'loop' || id === 'motor') {
       const cam = Workspace.CurrentCamera;
-      if (cam) {
+      if (cam && !VRService.VREnabled && !GuiService.ReducedMotionEnabled) {
         const eye = cam.CFrame.Position;
         const focus = id === 'loop' ? point(50, 455, 1) : point(6.5, 24, 3);
-        if (eye.sub(focus).Magnitude > 1) cam.CFrame = CFrame.lookAt(eye, focus);
+        if (eye.sub(focus).Magnitude > 1) {
+          const depth = cam.Focus.Position.sub(eye).Magnitude;
+          cam.CFrame = CFrame.lookAt(eye, focus);
+          cam.Focus = cam.CFrame.mul(new CFrame(0, 0, -depth));
+        }
       }
     }
-    if (id === 'ring') {
+    if (id === 'ring' && !GuiService.ReducedMotionEnabled && !VRService.VREnabled) {
       const number = this.world?.FindFirstChild('Número.002', true);
       if (!number?.IsA('BasePart')) return;
       const home = number.CFrame;

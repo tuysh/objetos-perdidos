@@ -769,6 +769,33 @@ render()
 render(1.2)
 assert(tones()==0)
 assert(not mask.Visible and camera.CameraType==r.Enum.CameraType.Custom and camera.FieldOfView==75)
+do
+ local hints={motor="carro",loop="parada",ring="teléfono",joint="puente",rivets="remaches"}
+ for _,mode in {"reduced","vr","standard"} do
+  test.services.GuiService.ReducedMotionEnabled=mode=="reduced"
+  test.services.VRService.VREnabled=mode=="vr"
+  for effect,word in hints do
+   camera.CFrame=r.CFrame.new(7,4,-2)
+   camera.Focus=r.CFrame.new(7,4,-3)
+   local original,focus=camera.CFrame,camera.Focus
+   update(effect)
+   assert(gui.FiveMinutes.Subtitulo.Text:find(word),effect)
+   if mode=="standard" and (effect=="motor" or effect=="loop") then
+    assert(camera.CFrame~=original)
+    assert((camera.Focus.Position-camera.CFrame.Position-camera.CFrame.LookVector).Magnitude<.001)
+   else
+    assert(camera.CFrame==original and camera.Focus==focus)
+   end
+  end
+ end
+ update("rivets")
+ msg.shared.restored.Second=true
+ update()
+ render(.05)
+ assert(gui.FiveMinutes.Subtitulo.Text=="")
+ msg.shared.restored.Second=nil
+ update()
+end
 for _,name in {"ring","joint","splash","motor","warning","caught","plane","stamp"} do
  update(name)
  render(1)

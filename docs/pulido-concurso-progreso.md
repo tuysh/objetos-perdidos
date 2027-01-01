@@ -137,6 +137,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - El último estado permite abrir los créditos aunque se haya perdido el efecto o falte el avatar. Tras el negro se desconectan las poses y se liberan las mallas, las imágenes y los modelos locales.
   - Pasaron cliente, ambiente, arte, tipos, compilación e imports. Las pruebas vuelven a solicitar los créditos sin duplicarlos, envían el regreso sin personaje y reintentan tras el fallo.
 
+## Capítulo 1 · Lectura del recorrido
+
+- [x] Dar tiempo para parar junto al segundo tramo y conservar la mirada en VR.
+  - El aviso de los remaches llega antes de la zona de cierre. El teléfono, el crujido, el desvío del carro y el regreso a la banca también se pueden seguir por texto.
+  - Pasaron `road`, `road-client`, `road-audio`, compilación e imports. Dos vueltas, anticipo del aviso, alcance, resolución compartida, mirada normal, movimiento reducido y VR cubiertos.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.

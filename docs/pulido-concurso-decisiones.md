@@ -123,3 +123,7 @@ La carga detallada empieza en la misma posición de la pradera. Si tarda más de
 ## Capítulo 1 · Créditos
 
 Al recibir el estado final se conserva el último fotograma. Solo después de que el fundido alcance negro se retiran la ciudad, Vigilia, las capas locales y el cielo. El texto, los tiempos del título y la opción de regreso conservan su secuencia. **A confirmar** en Studio que el perfilador muestre la liberación de la memoria gráfica durante los créditos.
+
+## Capítulo 1 · Pistas en la carretera
+
+En el eje de la calzada, a la velocidad normal, el segundo punto del puente queda al alcance menos de un segundo. Los ojos deben permanecer cerrados al menos 1,2 s. Se anticipa la indicación de parar junto a los remaches por dos cierres de ojos (no está en el anexo). Se mantiene la validación de posición al principio y al final. El aviso de la banca puede repetirse si se pierde la salida. **A confirmar** el texto en la segunda vuelta, la lectura del teléfono sin sonido y el margen al caminar por el carril izquierdo.

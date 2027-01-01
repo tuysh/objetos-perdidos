@@ -6,6 +6,7 @@ export const signs: Record<string, string> = {
 };
 export const lines = {
   sleep: 'Cinco minutos más.',
+  motor: '¿Y si intento arrancar el carro?',
   engine: 'Ándale… otra vez.',
   loop: 'Otra vez la misma parada. Voy a esperar sentado.',
   wait: 'Espera el autobús.',
@@ -13,12 +14,15 @@ export const lines = {
   board: 'Avanza con los ojos cerrados para subir al autobús.',
   closeEyes: 'Cerrar los ojos',
   crash: 'Se siguió de frente…',
+  ring: 'Suena el teléfono.',
   phone: 'Lo dejé donde comimos.',
   soda: 'Solo acepta monedas de 1999.',
   slip: 'Un barco de papel. Mesa 3.',
   stamp: 'Recibido. Folio 07.',
   route: 'El desvío está a la izquierda.',
   mirror: 'La franja de mantenimiento, detrás de la roca.',
+  joint: 'Cruje el puente.',
+  rivets: 'Detente junto a los remaches de la derecha.',
   warning: 'Algo viene detrás de mí.',
   run: 'Corre.',
   stumble: '¡Pulsa varias veces!',

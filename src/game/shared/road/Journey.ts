@@ -29,18 +29,7 @@ export type Phase =
   | 'done';
 export type Shadow = 'Sun' | 'Boat' | 'Mirror' | 'First' | 'Second';
 export type Intent = Action | 'ready' | 'close' | 'open' | 'cancel' | 'tap' | 'join';
-export type Effect =
-  | Line
-  | 'end'
-  | 'cloud'
-  | 'fall'
-  | 'caught'
-  | 'alarm'
-  | 'plane'
-  | 'ring'
-  | 'splash'
-  | 'motor'
-  | 'joint';
+export type Effect = Line | 'end' | 'cloud' | 'fall' | 'caught' | 'alarm' | 'plane' | 'splash';
 interface CarTake {
   phase: Phase;
   carStart: number;

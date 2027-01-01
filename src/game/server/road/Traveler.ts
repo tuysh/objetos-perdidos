@@ -9,6 +9,7 @@ import {
   pushesNeeded,
   blockedSide,
   chasing,
+  shadows,
   type Shadow,
 } from 'game/shared/road/Journey';
 import { checkpoints, distance, foot, point, road, roomOffset } from 'game/shared/road/Route';
@@ -532,8 +533,7 @@ export class Traveler {
         if (!this.group.route || p.X > ROAD.exitX) {
           this.transition('cloud', () => {
             this.place(CFrame.lookAt(point(38, 460, 3.6), point(51, 455, 3.6)));
-            if (this.group.route) this.send('route');
-            else this.once('loop');
+            this.send(this.group.route ? 'route' : 'loop');
           });
           return;
         }
@@ -565,7 +565,12 @@ export class Traveler {
       if (d > 1455) this.once('joint');
       if (this.group.restored.First && d >= 1560) this.mark(5);
     }
-    if (s.cp === 5 && this.group.restored.Second && d >= ROAD.chase) {
+    if (s.cp === 5 && !this.group.restored.Second) {
+      // A paso normal se cruza la fila de remaches antes de poder abrir
+      // los ojos. Dejar dos parpadeos de margen para detenerse (no está en el anexo).
+      const ahead = distance(shadows.Second) - d;
+      if (ahead >= -ROAD.radius && ahead <= 2 * ROAD.walk * ROAD.blink) this.once('rivets');
+    } else if (s.cp === 5 && d >= ROAD.chase) {
       this.mark(6);
       this.chase();
     }

@@ -318,6 +318,7 @@ export class Controls {
     else if (
       now >= this.hideAt ||
       this.caption.Text === lines.stumble ||
+      (message.shared.restored.Second && this.caption.Text === lines.rivets) ||
       (s.repaired && this.caption.Text === lines.mend)
     )
       this.caption.Text = '';
