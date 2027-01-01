@@ -172,6 +172,9 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Conservar el índice de los datos gráficos al calcular los pesos de los huesos.
   - El primer registro conjunto mezclaba el error de Vigilia con la salida correcta de la pradera. Al comprobar cada proceso por separado se vio que los pesos del último vértice reemplazaban las referencias del índice.
   - Con las listas separadas, `export-vigilia.py -- --check` coincide con el juego en Blender 4.3.2. Pasaron las 308 páginas de recursos, la prueba de Vigilia con 8 344 encuadres, compilación y ciclos. No se regeneraron los modelos del juego.
+- [x] Comprobar el recorrido y las ocho exportaciones con un solo comando.
+  - `npm run check:chapter-art` comprueba cada proceso antes de continuar. La carretera, el sedán, la parada y la persecución admiten `-- --check`. Los letreros pasan por el formateador del proyecto para respetar los espacios de los textos.
+  - Pasó el recorrido con 17 nubes, 41 cámaras, 521 pisadas y 12 770 viviendas. Coincidieron las ocho exportaciones. También pasaron tipos, compilación, ciclos, `road-opening`, `road-driver` y Biome para el comando.
 
 ## Pendiente en Roblox
 

@@ -3,10 +3,13 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/ex
 No guarda la escena ni requiere subir mallas. El tamaño del stud está en la guía del mapa.
 """
 import collections
+import io
 import json
 import math
 from pathlib import Path
 import re
+import subprocess
+import sys
 
 import bpy
 from mathutils import Vector
@@ -127,6 +130,21 @@ def props(rows, group, obj):
     emit(rows, group, [obj.name.replace(" ", "_"), shape, finish, color(mat), alpha, int(solid), *center, *size, *angles])
 
 
+def output(path, data):
+    if "--check" not in sys.argv:
+        path.write_text(data, encoding="utf8")
+        return
+    # Estos módulos de objetos y rótulos se formatean en el repositorio.
+    # No normalizar a mano los espacios que forman parte de cada cartel.
+    if path.name in {"Framing.ts", "Lettering.ts", "Paper.ts"}:
+        biome = ROOT / "node_modules/@biomejs/biome/bin/biome"
+        data = subprocess.run(
+            ["node", str(biome), "format", "--stdin-file-path", str(path.relative_to(ROOT))],
+            cwd=ROOT, input=data, stdout=subprocess.PIPE, encoding="utf8", check=True,
+        ).stdout
+    assert path.read_text(encoding="utf8") == data, path
+
+
 def quilt(obj):
     """Muestreo que conserva el borde caído y cada cambio de hilo del edredón."""
     mesh = obj.data
@@ -141,7 +159,7 @@ def quilt(obj):
             p = obj.matrix_world @ mesh.vertices[y*width+x].co / STUD
             row.extend(number(a) for a in (p.x,p.z,-p.y))
         rows.append(" ".join(row))
-    (TARGET/"QuiltData.ts").write_text("// Generado por tools/export-road.py.\nexport const quiltData = `"+"\n".join(rows)+"`;\n", encoding="utf8")
+    output(TARGET/"QuiltData.ts", "// Generado por tools/export-road.py.\nexport const quiltData = `"+"\n".join(rows)+"`;\n")
 
 
 def inscriptions(scene):
@@ -182,7 +200,7 @@ def inscriptions(scene):
                          f"center: {vec(center)}, right: {vec(right)}, up: {vec(up)}, "
                          f"width:{number(width)}, height:{number(height)}}},")
         lines.append("  ],")
-    (TARGET.parent / "story" / "Lettering.ts").write_text("\n".join(lines)+"\n};\n", encoding="utf8")
+    output(TARGET.parent / "story" / "Lettering.ts", "\n".join(lines)+"\n};\n")
 
 
 
@@ -222,7 +240,7 @@ def cameras(scene):
         def roblox(v):
             return f"new Vector3({v.x:.6f}, {v.z:.6f}, {-v.y:.6f})"
         lines.append(f"  {name}: {{ origin: {roblox(position)}, look: {roblox(direction)}, {axis}: {math.degrees(angle):.6f} }},")
-    (TARGET / "Framing.ts").write_text("\n".join(lines) + "\n};\n", encoding="utf8")
+    output(TARGET / "Framing.ts", "\n".join(lines) + "\n};\n")
 
 
 def boat(scene):
@@ -242,7 +260,7 @@ def boat(scene):
         for tri in mesh.loop_triangles:
             lines.append(f"    [{', '.join(map(str, tri.vertices))}],")
         lines.append("  ]},")
-    (TARGET / "Paper.ts").write_text("\n".join(lines) + "\n];\n", encoding="utf8")
+    output(TARGET / "Paper.ts", "\n".join(lines) + "\n];\n")
 
 
 
@@ -284,14 +302,15 @@ def main():
     for name in rows:
         assert len("\n".join(rows[name])) < 150000
     # La escalera tiene más de seiscientas piezas. Mantener cada ModuleScript bajo 200 kB.
-    (TARGET/"LadderData.ts").write_text("// Generado por tools/export-road.py.\nexport const ladderData = `"+"\n".join(rows.pop("Ladder"))+"`;\n", encoding="utf8")
-    with (TARGET/"Survey.ts").open("w",encoding="utf8") as out:
+    output(TARGET/"LadderData.ts", "// Generado por tools/export-road.py.\nexport const ladderData = `"+"\n".join(rows.pop("Ladder"))+"`;\n")
+    with io.StringIO() as out:
         out.write("// Generado por tools/export-road.py a partir de Cinco_minutos_mas_V2.blend.\n")
         out.write("// Posiciones y tamaños XYZ en studs, rotaciones XYZ en grados.\nimport { ladderData } from './LadderData';\nexport const Survey = {\n  Ladder: ladderData,\n")
         for name in sorted(rows):
             out.write("  "+name+": `"+"\n".join(rows[name])+"`,\n")
             print(name, len(rows[name]))
         out.write("};\n")
+        output(TARGET / "Survey.ts", out.getvalue())
 
 
 main()

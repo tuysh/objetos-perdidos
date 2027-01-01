@@ -14,6 +14,7 @@
     "serve:game": "lunarc serve game",
     "typecheck": "lunarc check",
     "check": "node tools/check-imports.mjs",
+    "check:chapter-art": "node tools/check-chapter-art.mjs",
     "verify": "lunarc verify",
     "test": "npm run build && OP_TEST_BUILT=1 lunarc test --no-compile",
     "test:world": "lunarc test --filter world/",

@@ -48,7 +48,7 @@ A media escalera, [Cinco minutos más](mapas/capitulo-1/01-cinco-minutos-mas/) d
 - [Recorrido de prueba en Studio y estado de la validación](docs/cinco-minutos-progreso.md)
 - [Configuración de la música por escenario](src/game/shared/road/Music.ts)
 
-**[Abrir el mapa 3D y ver el recorrido](mapas/capitulo-1/README.md)** · [Dirección y decisiones de diseño](docs/direccion-dreamcore-decisiones.md)
+**[Abrir el mapa 3D y ver el recorrido](mapas/capitulo-1/README.md)** · [Comprobar las animaciones con Blender](mapas/capitulo-1/README.md#comprobar-el-recorrido-y-las-animaciones) · [Dirección y decisiones de diseño](docs/direccion-dreamcore-decisiones.md)
 
 En Codex, escribe [`$direccion-dreamcore`](.agents/skills/direccion-dreamcore/SKILL.md) para empezar, [`$modelar-escenarios-blender`](.agents/skills/modelar-escenarios-blender/SKILL.md) para editar el escenario o [`$validar-mapa-blender`](.agents/skills/validar-mapa-blender/SKILL.md) para probarlo. Consulta [todas las skills](.agents/skills/) del repositorio.
 

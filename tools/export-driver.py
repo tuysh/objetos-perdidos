@@ -3,6 +3,7 @@ Muestrea la interpretación editable. Los párpados los controla el jugador en R
 """
 from pathlib import Path
 from math import degrees
+import sys
 import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,5 +29,10 @@ for frame in range(1, 553, 2):
             finger = next(o for o in obj.children if o.name.startswith("Falange"))
             row.append(-degrees(finger.rotation_euler.x) if obj.scale.x else -1)
     rows.append(" ".join(str(round(v, 4)) for v in row))
-target.write_text("// Generado por tools/export-driver.py a 12 Hz. Bisagra, mirada, manos y llaves.\n"
-                  "export const motion = `" + "\n".join(rows) + "`;\n", encoding="utf8")
+track = ("// Generado por tools/export-driver.py a 12 Hz. Bisagra, mirada, manos y llaves.\n"
+         "export const motion = `" + "\n".join(rows) + "`;\n")
+if "--check" in sys.argv:
+    assert target.read_text(encoding="utf8") == track, target
+else:
+    target.write_text(track, encoding="utf8")
+print(f"{len(rows)} muestras de la puerta, la mirada, las manos y las llaves")

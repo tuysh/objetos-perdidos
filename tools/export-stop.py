@@ -1,6 +1,7 @@
 """Desde la raíz, blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-stop.py"""
 from pathlib import Path
 from math import degrees, radians
+import sys
 from mathutils import Euler, Matrix
 import bpy
 
@@ -45,6 +46,10 @@ for frame in range(scene.frame_end + 1):
     samples.append(' '.join(f'{x:.3f}'.rstrip('0').rstrip('.') if abs(x) >= .0005 else '0' for x in row))
 
 target = root / 'src/game/shared/road/StopMotion.ts'
-target.write_text('// La_parada.blend · generado por tools/export-stop.py\nexport const stopMotion = `'
-                  + '\n'.join(samples) + '`;\n')
+track = ('// La_parada.blend · generado por tools/export-stop.py\nexport const stopMotion = `'
+         + '\n'.join(samples) + '`;\n')
+if '--check' in sys.argv:
+    assert target.read_text(encoding='utf8') == track, target
+else:
+    target.write_text(track, encoding='utf8')
 print(f'{len(samples)} fotogramas de {len(row)} canales')

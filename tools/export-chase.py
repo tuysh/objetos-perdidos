@@ -1,6 +1,7 @@
 """blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-chase.py"""
 from math import pi
 from pathlib import Path
+import sys
 
 import bpy
 from mathutils import Matrix
@@ -26,7 +27,7 @@ def sample(scene, frame):
     return ' '.join(f'{v:.5f}'.rstrip('0').rstrip('.') if abs(v) >= .000005 else '0' for v in row)
 
 
-bpy.ops.wm.open_mainfile(filepath=str(ROOT / 'assets/animation/Persecucion.blend'), load_ui=False)
+bpy.ops.wm.open_mainfile(filepath=str(ROOT / 'assets/animation/Persecucion.blend'), load_ui=False, use_scripts=False)
 scene = bpy.context.scene
 assert scene.render.fps == 30 and scene.frame_end == 195
 rows = '\n'.join(sample(scene, i) for i in range(1, 106))
@@ -48,9 +49,14 @@ for obj in sorted(scene.objects, key=lambda o: o.name):
                                 (p.co.x / STUD, p.co.z / STUD, p.radius)))
 assert len(profile) == 11
 shape = '\n'.join(profile)
-(ROOT / 'src/game/shared/appearances/road/Pursuer.ts').write_text(
-    '// Generado por tools/export-chase.py desde Persecucion.blend.\n'
-    f'export const profile = `{shape}`;\n', encoding='utf-8')
-TARGET.write_text('// Generado por tools/export-chase.py desde Persecucion.blend.\n'
-                  f'export const chaseMotion = `{rows}`;\n'
-                  f'export const glance = `{turn}`;\n', encoding='utf-8')
+header = '// Generado por tools/export-chase.py desde Persecucion.blend.\n'
+outputs = {
+    ROOT / 'src/game/shared/appearances/road/Pursuer.ts': f'export const profile = `{shape}`;\n',
+    TARGET: f'export const chaseMotion = `{rows}`;\nexport const glance = `{turn}`;\n',
+}
+for path, data in outputs.items():
+    if '--check' in sys.argv:
+        assert path.read_text(encoding='utf-8') == header + data, path
+    else:
+        path.write_text(header + data, encoding='utf-8')
+print(f'{len(rows.splitlines())} poses, {len(turn.splitlines())} miradas y {len(profile)} curvas del perfil')

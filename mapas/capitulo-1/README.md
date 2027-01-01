@@ -22,6 +22,20 @@ Si el contenido está publicado en tu remoto y falta en tu copia, ejecuta `git l
 
 Las flechas izquierda y derecha cambian de foto en la escena 01. El **0 numérico** recupera la cámara. Usa **F12** para ver los materiales, las nubes y las sombras completas. Si tu versión de Cycles carece de OpenImageDenoise, desactiva la reducción de ruido. El modo sólido aligera el trabajo en el visor.
 
+### Comprobar el recorrido y las animaciones
+
+Desde la raíz, con Blender 4.3, Node, Git LFS y `zstd` disponibles, ejecuta lo siguiente. Si Blender no está en el PATH, define la variable `BLENDER` con la ruta al ejecutable.
+
+```bash
+git lfs pull --include='mapas/capitulo-1/**,assets/animation/Persecucion.blend' --exclude=''
+npm ci
+npm run check:chapter-art
+```
+
+La prueba recorre ambos tramos y compara ocho exportaciones con los datos que usa Roblox. Incluye los letreros y las cámaras, el despertar, el intento de encender el carro, la espera en la banca, la persecución, el ascenso, la pradera y Vigilia. Mantiene desactivados los scripts incrustados y no guarda cambios en los originales ni en `src/`.
+
+Para aislar una diferencia, repite solo la comprobación que falló. Por ejemplo, para la parada usa `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/export-stop.py -- --check`. Conserva la opción `--check` mientras revisas. Sin ella, el exportador actualiza el archivo de la animación.
+
 ## 01 · Del dormitorio a la escalera
 
 En [Cinco_minutos_mas_V2.blend](01-cinco-minutos-mas/Cinco_minutos_mas_V2.blend), la primera escena empieza en el dormitorio. Los números siguientes corresponden a fotogramas de esa escena. Cada enlace abre una foto de referencia.
