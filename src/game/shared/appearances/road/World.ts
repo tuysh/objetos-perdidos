@@ -392,7 +392,8 @@ export class RoadWorld {
     old.Destroy();
   }
 
-  deliver(onContact: () => void) {
+  // Sin contacto se reconstruye la entrega ya terminada para el inicio en Studio.
+  deliver(onContact?: () => void) {
     this.pieces.Boat.PivotTo(new CFrame(point(-17.54, 889.55, 5.68)));
     const stamp = this.office.FindFirstChild('Sello') as Part;
     const grip = this.office.FindFirstChild('Mango') as Part;
@@ -401,6 +402,7 @@ export class RoadWorld {
     const offset = home.ToObjectSpace(grip.CFrame);
     // En el margen, sin tapar el dibujo del barco ni atravesar el papel.
     const mark = paper.CFrame.mul(new CFrame(0, paper.Size.Y / 2 + 0.01, 0.54));
+    if (!onContact) return this.receipt(mark, true);
     const down = mark.mul(new CFrame(0, stamp.Size.Y / 2 + 0.01, 0));
     const up = down.add(Vector3.yAxis.mul(STAMP.clearance));
     function move(cf: CFrame, seconds: number, direction: Enum.EasingDirection, done?: () => void) {
@@ -412,8 +414,7 @@ export class RoadWorld {
     }
     move(up, STAMP.carry, Enum.EasingDirection.Out, () => {
       move(down, STAMP.strike, Enum.EasingDirection.In, () => {
-        block(this.office, 'Stamp', mark, new Vector3(1, 0.02, 0.14), Colors.blood);
-        this.raiseBarrier();
+        this.receipt(mark, false);
         onContact();
         move(up, STAMP.lift, Enum.EasingDirection.Out, () => {
           move(home, STAMP.returnTime, Enum.EasingDirection.InOut);
@@ -422,13 +423,15 @@ export class RoadWorld {
     });
   }
 
-  private raiseBarrier() {
+  private receipt(mark: CFrame, instant: boolean) {
+    block(this.office, 'Stamp', mark, new Vector3(1, 0.02, 0.14), Colors.blood);
     this.closed.Destroy();
     for (const p of this.barrier.GetChildren()) {
       if (!p.IsA('BasePart')) continue;
       const pivot = new CFrame(point(-30.87, 982.22, 3.25));
       const raised = pivot.mul(CFrame.Angles(0, 0, math.rad(82))).mul(pivot.ToObjectSpace(p.CFrame));
-      TweenService.Create(p, new TweenInfo(1.5), { CFrame: raised }).Play();
+      if (instant) p.CFrame = raised;
+      else TweenService.Create(p, new TweenInfo(1.5), { CFrame: raised }).Play();
     }
   }
 }

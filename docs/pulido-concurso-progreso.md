@@ -155,6 +155,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - El servidor comprueba la intersección con la abertura real. Descarta saltos largos, alturas inválidas y tramos de otra vida del personaje.
   - Pasaron `road`, `road-start`, `road-trail`, compilación e imports. Se comprueban el paso normal, el diagonal, la valla intacta, la caída posterior y el intento de ir directo al mirador.
 
+## Capítulo 1 · Ensayo en Studio
+
+- [x] Poder arrancar en diez escenas sin saltarse las condiciones del recorrido posterior.
+  - `tools/probar-final.luau` admite seis entradas nuevas. El servidor reproduce puertas, desvío, entrega y vanos anteriores. El inicio normal vuelve a documentar el despertar automático.
+  - `road-start` comprueba diez accesos, un nombre desconocido y una copia publicada simulada. Incluye el alcance de la puerta y la banca, el timbre, la pluma, los apoyos y la salida de la carrera. Pasaron compilación, imports y servidor.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.

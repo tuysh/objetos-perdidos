@@ -143,3 +143,7 @@ Con la óptica anterior, al pulsar el despertador una esquina de su pantalla que
 ## Capítulo 1 · Paso por la valla
 
 Al salir por la abertura derecha puede faltar la muestra contigua a la valla. El servidor une dos posiciones válidas a una distancia horizontal de hasta dos segundos de marcha y comprueba dónde cruzan el plano de los postes. Nunca amplía la abertura por ese cálculo. **A confirmar** el margen de distancia con replicación lenta (no está en el anexo).
+
+## Capítulo 1 · Atajos de ensayo
+
+La selección de escena existe solo en el servidor de Studio y se lee al montar el mapa. Se conservan los cuatro inicios finales y se añaden carro, parada, mesa, espejo, puente y carrera. Cada acceso reconstruye los hitos obligatorios anteriores. El espejo es opcional y queda por recuperar. **A confirmar** en Studio el primer plano al aparecer junto a la manija o la banca. La llegada jugable desde el dormitorio no ha cambiado de lugar.

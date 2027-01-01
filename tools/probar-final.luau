@@ -1,5 +1,7 @@
 -- Pega este script en la barra de comandos de Roblox Studio con Play detenido.
--- Elige "pradera", "mirador", "escalera" o "rotura". Usa nil para volver al dormitorio.
+-- Carretera: "carro", "parada", "mesa", "espejo", "puente" o "carrera".
+-- Ascenso y final: "escalera", "rotura", "pradera" o "mirador".
+-- Usa nil para volver al dormitorio.
 local inicio = "pradera"
 
 local run = game:GetService("RunService")

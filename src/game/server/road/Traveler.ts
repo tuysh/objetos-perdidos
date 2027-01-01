@@ -90,6 +90,7 @@ export class Traveler {
       }
       // El atajo a la pradera empieza con la misma reacción que el último peldaño.
       if (this.state.cp === 10 && this.state.doubtAt === undefined) this.arrive(clock());
+      if (this.state.cp === 2 && !this.group.stamp && !this.state.answered) return this.phone(clock());
       if (this.state.cp === 6) return this.chase();
       if (this.state.phase === 'done') return this.send('end');
     }
@@ -543,6 +544,11 @@ export class Traveler {
     }
   }
 
+  private phone(now: number) {
+    this.reminder = now + ROAD.reminder;
+    this.once('ring');
+  }
+
   private walk(now: number, d: number, p: Vector3) {
     const s = this.state;
     if (s.cp === 0) {
@@ -566,8 +572,7 @@ export class Traveler {
     }
     if (s.cp === 1 && d >= 830) {
       this.mark(2);
-      this.once('ring');
-      this.reminder = now + ROAD.reminder;
+      this.phone(now);
     }
     if (s.cp === 2) {
       if (!this.group.stamp && d >= 1031) {

@@ -7,6 +7,7 @@ import { bedroom, RoadWorld } from 'game/shared/appearances/road/World';
 import { ROAD } from 'game/shared/Config';
 import { readWorld } from 'game/shared/WorldState';
 import { Remotes } from 'game/shared/Remotes';
+import { point } from 'game/shared/road/Route';
 import {
   canJoin,
   missing,
@@ -32,24 +33,54 @@ interface Visit {
 
 // Leer una sola vez en el servidor. Las reconexiones conservan el avance
 // personal y ninguna intención del cliente puede seleccionar el inicio.
-function studioStart() {
+function studioStart(map: RoadWorld, group: ReturnType<typeof newShared>) {
   if (!RunService.IsStudio()) return;
-  switch (readWorld('StudioInicio')) {
-    case 'escalera':
-      return 7;
-    case 'rotura':
-      return 8;
-    case 'pradera':
-      return 10;
-    case 'mirador':
-      return 12;
-    default:
-      return;
+  const entry = readWorld('StudioInicio');
+  if (entry === undefined) return;
+  const starts = new Map<string, number>([
+    ['carro', 0],
+    ['parada', 0],
+    ['mesa', 2],
+    ['espejo', 3],
+    ['puente', 4],
+    ['carrera', 6],
+    ['escalera', 7],
+    ['rotura', 8],
+    ['pradera', 10],
+    ['mirador', 12],
+  ]);
+  const cp = starts.get(entry);
+  if (cp === undefined) return;
+  // Reproducir solo los pasos obligatorios ya superados. Se pueden
+  // desandar los tramos anteriores sin encontrar una barrera cerrada.
+  const bench = entry === 'parada';
+  group.rally = math.min(6, cp);
+  if (bench || cp >= 2) {
+    map.restore('Sun');
+    group.engine = true;
+    group.restored.Sun = true;
   }
+  if (cp >= 2) {
+    map.openRoute();
+    group.route = true;
+  }
+  if (cp >= 3) {
+    map.restore('Boat');
+    map.deliver();
+    group.restored.Boat = true;
+    group.stamp = true;
+  }
+  if (cp >= 6) {
+    map.restore('First');
+    map.restore('Second');
+    group.restored.First = true;
+    group.restored.Second = true;
+  }
+  return { cp, bench };
 }
 
 class Session {
-  private readonly initial = studioStart();
+  private initial?: ReturnType<typeof studioStart>;
   private readonly map = new RoadWorld();
   private readonly group = newShared();
   private readonly memories = new Map<number, Personal>();
@@ -65,9 +96,11 @@ class Session {
   start() {
     if (!PhysicsService.IsCollisionGroupRegistered(GROUP)) PhysicsService.RegisterCollisionGroup(GROUP);
     PhysicsService.CollisionGroupSetCollidable(GROUP, GROUP, false);
-    this.map.build().Parent = Workspace;
+    const road = this.map.build();
+    this.initial = studioStart(this.map, this.group);
+    road.Parent = Workspace;
     // Si se omite la subida, preparar primero el suelo que sostendrá al avatar.
-    if (this.initial !== undefined && this.initial >= 10) prairie(this.map.root);
+    if (this.initial && this.initial.cp >= 10) prairie(this.map.root);
     else task.defer(() => prairie(this.map.root));
     Remotes.RoadIntent.onServer((p, op) => this.intent(p, op));
     this.home.start();
@@ -106,7 +139,10 @@ class Session {
     let state = this.memories.get(p.UserId);
     if (!state) {
       state = newPlayer(this.memories.size());
-      if (this.initial !== undefined) state.cp = this.initial;
+      if (this.initial) {
+        state.cp = this.initial.cp;
+        state.entered = this.initial.bench || this.initial.cp >= 2;
+      }
       this.memories.set(p.UserId, state);
     }
     const visit: Visit = { state, ready: false };
@@ -159,6 +195,11 @@ class Session {
       },
     );
     visit.traveler = traveler;
+    if (this.initial?.cp === 0 && visit.state.cp === 0 && visit.state.phase === 'walk') {
+      if (this.initial.bench && !this.group.route)
+        avatar.PivotTo(CFrame.lookAt(point(46, 457, 3.6), point(50, 456, 3.6)));
+      else if (!visit.state.entered) avatar.PivotTo(CFrame.lookAt(point(1, 26, 3.6), point(6.58, 25.9, 3.6)));
+    }
     if (visit.ready) traveler.start();
   }
 

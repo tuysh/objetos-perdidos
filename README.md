@@ -6,7 +6,16 @@ A las siete suena la alarma. Cuando te vuelves a dormir, el asfalto está bajo t
 
 [Compila el proyecto](#desarrollo), abre **`game.rbxlx`** en Roblox Studio y pulsa **Play**. El capítulo se construye durante la partida. En la experiencia publicada, **Capítulo 1** aparece seleccionado al abrir el [billete de la parada 07](#vestíbulo--parada-07). Cada persona conserva su avatar de Roblox. El recorrido se juega en primera persona y la cámara se separa del personaje en la pradera y el mirador.
 
-**Para probar el final en Studio**, abre el `game.rbxlx` actualizado, detén Play y pega [probar-final.luau](tools/probar-final.luau) en la barra de comandos. Ejecútalo y pulsa **Play**. El valor inicial `"pradera"` te deja arriba de la escalera. También puedes elegir `"mirador"` para la última cuesta, `"escalera"` para la subida completa o `"rotura"` para el primer descanso, donde debes pulsar **Continuar**. Vuelve a ejecutar el script con `local inicio = nil` para empezar en el dormitorio. El servidor ignora este ajuste fuera de Studio.
+**Para ensayar una escena en Studio**, detén Play y pega [probar-final.luau](tools/probar-final.luau) en la barra de comandos. Cambia `local inicio = "pradera"`, ejecuta el script y pulsa **Play**. La selección solo tiene efecto en Studio. Las escenas avanzadas empiezan con los tramos anteriores ya abiertos.
+
+| Inicio | Primer momento jugable |
+| --- | --- |
+| `nil` | El capítulo completo desde la alarma. Usa este valor sin comillas para retirar el atajo. |
+| `"carro"` o `"parada"` | Junto a la puerta del conductor o a la banca. |
+| `"mesa"` o `"espejo"` | Al entrar en el área de descanso o al salir de ella. |
+| `"puente"` o `"carrera"` | Antes de la primera junta o al oír el aviso de la persecución. |
+| `"escalera"` o `"rotura"` | Desde el pie del muro o desde el primer descanso. En el descanso pulsa **Continuar**. |
+| `"pradera"` o `"mirador"` | Al coronar el muro o al principio de la última cuesta. |
 
 La mirada acompaña las pisadas al caminar y al correr. Para mantener la cámara estable puedes activar **Reducir movimiento** en Roblox. En realidad virtual se omite el balanceo. El color y la luz cambian a lo largo del camino, desde el dormitorio cálido hasta la niebla fría de la persecución.
 
@@ -152,7 +161,7 @@ Consulta las guías de [Studio remoto](https://github.com/tuysh/lunarc/blob/v0.3
 
 ### Probar en Studio
 
-Al pulsar Play en el juego, Output muestra `[main] Servidor iniciado en modo DREAM`. La primera escena empieza a oscuras. La alarma suena cuatro segundos después de la carga. La mano la apaga automáticamente. Durante dos segundos se puede elegir **Levantarme** para explorar el dormitorio. Si no se pulsa nada, se recupera el control junto al coche a los 17 segundos. Para probar otro recorrido, detén Play y escribe una de estas órdenes en la barra de comandos de Studio, en modo edición.
+Al pulsar Play en el juego, Output muestra `[main] Servidor iniciado en modo DREAM`. La primera escena empieza a oscuras. La alarma suena cuatro segundos después de la carga. La mano la apaga automáticamente. Al cerrar los ojos cambia el escenario. A los 17 segundos recuperas el control frente al sedán. Acércate a la puerta del conductor para ver **Subirme al carro**. Para probar otro recorrido, detén Play y escribe una de estas órdenes en la barra de comandos de Studio, en modo edición.
 
 ```lua
 workspace:SetAttribute("StudioMode", "normal")

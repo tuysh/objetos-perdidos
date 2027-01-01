@@ -4,7 +4,7 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local open = require("../support/chapter-runtime")
 local scriptText = fs.readFile("tools/probar-final.luau")
-local received = {}
+local received, progress, cue = {}, {}, {}
 local attempts, failures = {}, {}
 r.implementMethod("RunService", "IsRunning", function() return false end)
 r.implementMethod("PhysicsService", "IsCollisionGroupRegistered", function() return true end)
@@ -31,7 +31,9 @@ r.implementMethod("Player", "LoadCharacterAsync", function(player)
 	player.Character = avatar
 end)
 r.implementMethod("RemoteEvent", "FireClient", function(remote, p, msg)
-	if remote.Name == "RoadUpdate" then received[p] = msg.self end
+	if remote.Name == "RoadUpdate" then
+		received[p],progress[p],cue[p] = msg.self,msg.shared,msg.effect
+	end
 end)
 local function check(mode, cp, live)
 	local rt = open("game", live)
@@ -66,11 +68,39 @@ local function check(mode, cp, live)
 	local root = p.Character.PrimaryPart
 	local world = game.Workspace.CincoMinutos
 	if cp == -1 then
-		assert(world.Room0 and s.phase == "bed" and s.introAt)
+		assert(world.Room0 and s.phase == "bed" and s.introAt and not progress[p].engine)
+		assert(not world:FindFirstChild("First") and world.Rest.Barrier.Closed)
 		return
 	end
 	assert(not world:FindFirstChild("Room0") and not s.introAt)
-	if cp == 8 then
+	local group=progress[p]
+	assert(group.rally==math.min(cp,6))
+	assert(group.engine==(mode~="carro") and s.entered==group.engine)
+	assert((group.restored.Sun==true)==group.engine)
+	assert(group.route==(cp>=2) and (world.Road:FindFirstChild("Fork")~=nil)==group.route)
+	assert(group.stamp==(cp>=3) and (world.Rest.Office:FindFirstChild("Stamp")~=nil)==group.stamp)
+	assert((world.Rest.Barrier:FindFirstChild("Closed")==nil)==group.stamp)
+	assert((group.restored.First==true)==(cp>=6) and (group.restored.Second==true)==(cp>=6))
+	if cp>=6 then assert(world.First.Asphalt.CanCollide and world.Second.Asphalt.CanCollide) end
+	if cp == 0 then
+		local op=if mode=="carro" then "engine" else "sit"
+		local actions=req(shared.road.Journey).options(root.Position,s,group)
+		assert(actions[1]==op,mode.." fuera de alcance")
+		rt.task.wait(.32)
+		intent:Fire(p,op)
+		assert(received[p].phase==(if mode=="carro" then "car" else "bench"))
+	elseif cp==6 then
+		assert(s.phase=="warning" and cue[p]=="warning" and root.Anchored)
+		rt.task.wait(req(shared.Config).ROAD.warning+.01)
+		run.Heartbeat:Fire(.1)
+		assert(received[p].phase=="run" and not root.Anchored)
+	elseif cp<=4 then
+		assert(s.phase=="walk" and not root.Anchored)
+		assert((root.Position-req(shared.road.Route).checkpoints[cp+1]).Magnitude<4)
+		if cp==2 then assert(cue[p]=="ring" and not group.restored.Boat) end
+		if cp==3 then assert(not group.restored.Mirror) end
+		if cp==4 then assert(not world:FindFirstChild("First")) end
+	elseif cp == 8 then
 		assert(s.phase == "pause" and root.Anchored)
 		-- El cliente ya recibió la primera actualización. No repetirá «ready».
 		received[p] = nil
@@ -118,6 +148,12 @@ local function check(mode, cp, live)
 		end
 	end
 end
+check("carro", 0, false)
+check("parada", 0, false)
+check("mesa", 2, false)
+check("espejo", 3, false)
+check("puente", 4, false)
+check("carrera", 6, false)
 check("pradera", 10, false)
 check("mirador", 12, false)
 check("escalera", 7, false)
