@@ -117,7 +117,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 
 - [x] Abrir las páginas de mallas e imágenes al necesitar cada recurso.
   - `Resources` resuelve las referencias locales de cada índice cuando se lee el bloque comprimido. Conserva la marcha de Vigilia con y sin permiso para crear mallas. Los cuatro exportadores generan el mismo formato.
-  - `road-pages` pasó de 304 páginas gráficas cargadas al importar `RoadClient` a cero. Verificó las 308 del catálogo, incluidos los materiales opcionales. Pasaron también el reflejo aislado, `road-art`, `road-client`, `road-vigilia`, tipos, compilación, ciclos y las comprobaciones de Blender de Vigilia y El otro lado.
+  - `road-pages` pasó de 304 páginas gráficas cargadas al importar `RoadClient` a cero. Verificó las 308 del catálogo, incluidos los materiales opcionales. Pasaron también el reflejo aislado, `road-art`, `road-client`, `road-vigilia`, tipos, compilación, ciclos y la comprobación de Blender de El otro lado. La de Vigilia necesitó la corrección del exportador documentada más abajo.
 
 ## Capítulo 1 · Planos del mirador
 
@@ -166,6 +166,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [x] Empezar a contar al llegar al tramo de asfalto si el jugador ya venía con los ojos cerrados.
   - `Controls` inicia la cuenta en el servidor y pone el indicador a cero al entrar en la zona. El tiempo anterior y los parpadeos interrumpidos quedan fuera.
   - La prueba de cliente reprodujo el fallo de la pulsación anticipada. Pasaron la cancelación con F, el gesto completo con LT y «Un toque», además de la carrera de servidor, la cámara en marcha, la compilación y los imports.
+
+## Capítulo 1 · Exportación de Vigilia
+
+- [x] Conservar el índice de los datos gráficos al calcular los pesos de los huesos.
+  - El primer registro conjunto mezclaba el error de Vigilia con la salida correcta de la pradera. Al comprobar cada proceso por separado se vio que los pesos del último vértice reemplazaban las referencias del índice.
+  - Con las listas separadas, `export-vigilia.py -- --check` coincide con el juego en Blender 4.3.2. Pasaron las 308 páginas de recursos, la prueba de Vigilia con 8 344 encuadres, compilación y ciclos. No se regeneraron los modelos del juego.
 
 ## Pendiente en Roblox
 
