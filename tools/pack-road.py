@@ -16,7 +16,7 @@ target = Path(__file__).resolve().parents[1]/'src/game/client/road/baked'
 target.mkdir(exist_ok=True, parents=True)
 header = '// Generado por tools/pack-road.py. Datos de Cinco_minutos_mas_V2.blend.\n'
 limit = 155000
-imports = []
+refs = []
 used = set()
 
 
@@ -39,14 +39,14 @@ def store(data, label):
         name = label+'Page'+str(i)
         path = target/(name+'.ts')
         write(path,"export const "+name+" = '"+block+"';\n")
-        imports.append("import { "+name+" } from './"+name+"';\n")
+        refs.append(f"const {name} = {{ source: script, name: '{name}' }};\n")
         names.append(name)
     return '['+', '.join(names)+']'
 
 
 def manifest(name, data):
-    write(target/(name+'.ts'),''.join(imports)+'\n'+data+';\n')
-    imports.clear()
+    write(target/(name+'.ts'),''.join(refs)+'\n'+data+';\n')
+    refs.clear()
 
 
 def report(prefixes=()):

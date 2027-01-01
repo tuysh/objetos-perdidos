@@ -78,7 +78,7 @@ def geometry(doc, mesh, rotation):
     return raw
 
 
-def store(name, raw, imports):
+def store(name, raw, refs):
     z = subprocess.run(['zstd', '-q', '-12', '--stream-size='+str(len(raw)), '-c'],
                        input=raw, stdout=subprocess.PIPE, check=True).stdout
     data = base64.b64encode(z).decode('ascii')
@@ -86,12 +86,12 @@ def store(name, raw, imports):
     for i in range(0, len(data), LIMIT):
         key = f"{name}{len(pages)}"
         (TARGET / f'{key}.ts').write_text(f"{HEADER}export const {key} = '{data[i:i+LIMIT]}';\n")
-        imports.append(f"import {{ {key} }} from './{key}';")
+        refs.append(f"const {key} = {{ source: script, name: '{key}' }};")
         pages.append(key)
     return '[' + ', '.join(pages) + ']'
 
 
-def prototype(doc, name, rotation, imports):
+def prototype(doc, name, rotation, refs):
     mesh = doc.parts[name]
     mat = doc.doc['materials'][mesh['material']]
     pbr = mat['pbrMetallicRoughness']
@@ -103,12 +103,12 @@ def prototype(doc, name, rotation, imports):
     if 'metallicRoughnessTexture' in pbr:
         original = doc.image(pbr['metallicRoughnessTexture'])
         channel = original.getchannel('G').resize((256, 256), Image.Resampling.BOX)
-        rough = store(name + 'Rough', channel.convert('RGBA').tobytes(), imports)
+        rough = store(name + 'Rough', channel.convert('RGBA').tobytes(), refs)
     else:
         rough = round(255 * pbr['roughnessFactor'])
-    packed = store(name + 'Mesh', geometry(doc, mesh, rotation), imports)
-    base = store(name + 'Color', color.tobytes(), imports)
-    relief = store(name + 'Normal', normal.tobytes(), imports)
+    packed = store(name + 'Mesh', geometry(doc, mesh, rotation), refs)
+    base = store(name + 'Color', color.tobytes(), refs)
+    relief = store(name + 'Normal', normal.tobytes(), refs)
     metal = round(255 * pbr.get('metallicFactor', 1))
     return (f"const {name} = {{ name: '{name}', geometry: {packed}, color: {base}, "
             f"normal: {relief}, roughness: {rough}, metalness: {metal} }};")
@@ -119,17 +119,17 @@ def main(folder):
     data = json.loads((folder / 'sources.json').read_text())
     assert set(data['rotation']) == set(doc.parts)
     TARGET.mkdir(exist_ok=True)
-    imports, content = [], []
+    refs, content = [], []
     for key, rotation in data['rotation'].items():
-        content.append(prototype(doc, key, rotation, imports))
+        content.append(prototype(doc, key, rotation, refs))
     content.append('export const finishes = [')
     for batch in data['batches']:
         lo, hi = (', '.join(map(str, batch[k])) for k in ('lo', 'hi'))
         content.append(f"  {{ path: '{batch['path']}', finish: {batch['key']}, "
                        f"lo: new Vector3({lo}), hi: new Vector3({hi}), hide: '{' '.join(batch['hide'])}' }},")
     content.append('];')
-    (TARGET / 'Catalog.ts').write_text(HEADER + '\n'.join(imports + [''] + content) + '\n', encoding='utf8')
-    print(len(doc.parts), 'moldes y', len(imports), 'páginas de mallas y materiales')
+    (TARGET / 'Catalog.ts').write_text(HEADER + '\n'.join(refs + [''] + content) + '\n', encoding='utf8')
+    print(len(doc.parts), 'moldes y', len(refs), 'páginas de mallas y materiales')
 
 
 if __name__ == '__main__':

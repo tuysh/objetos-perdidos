@@ -1,15 +1,15 @@
 // Generado por tools/pack-road.py. Datos de Cinco_minutos_mas_V2.blend.
-import { VaporPage0 } from './VaporPage0';
-import { VaporPage1 } from './VaporPage1';
-import { VaporPage2 } from './VaporPage2';
-import { VaporPage3 } from './VaporPage3';
-import { VaporPage4 } from './VaporPage4';
-import { VaporPage5 } from './VaporPage5';
-import { VaporPage6 } from './VaporPage6';
-import { VaporPage7 } from './VaporPage7';
-import { VaporPage8 } from './VaporPage8';
-import { VaporPage9 } from './VaporPage9';
-import { VaporPage10 } from './VaporPage10';
+const VaporPage0 = { source: script, name: 'VaporPage0' };
+const VaporPage1 = { source: script, name: 'VaporPage1' };
+const VaporPage2 = { source: script, name: 'VaporPage2' };
+const VaporPage3 = { source: script, name: 'VaporPage3' };
+const VaporPage4 = { source: script, name: 'VaporPage4' };
+const VaporPage5 = { source: script, name: 'VaporPage5' };
+const VaporPage6 = { source: script, name: 'VaporPage6' };
+const VaporPage7 = { source: script, name: 'VaporPage7' };
+const VaporPage8 = { source: script, name: 'VaporPage8' };
+const VaporPage9 = { source: script, name: 'VaporPage9' };
+const VaporPage10 = { source: script, name: 'VaporPage10' };
 
 export const vapor = [
   VaporPage0,

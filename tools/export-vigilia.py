@@ -60,13 +60,17 @@ def save(name, text):
     else:
         path.write_text(text)
 
-imports = []
+refs = []
 def pages(name, rows):
     result = []
     for i, text in enumerate(rows):
         label = f"{name}Page{i}"
         save(label, "export const " + label + " =\n  '" + text + "';\n")
-        imports.append("import { " + label + " } from './" + label + "';\n")
+        # La marcha nativa también se necesita cuando las mallas están desactivadas.
+        if name == "VigiliaWalk":
+            refs.append(f"import {{ {label} }} from './{label}';\n")
+        else:
+            refs.append(f"const {label} = {{ source: script, name: '{label}' }};\n")
         result.append(label)
     return "[" + ", ".join(result) + "]"
 
@@ -127,7 +131,7 @@ rgba = bytes(round(c*255) for c in tex.pixels[:])
 atlas = packed("VigiliaColor", b''.join(rgba[i:i+2048] for i in range(len(rgba)-2048,-1,-2048)))
 
 save("Vigilia", "// Generado por tools/export-vigilia.py a partir de Vigilia.blend.\n" +
-     "".join(imports) + "\nexport const skeleton = `" +
+     "".join(refs) + "\nexport const skeleton = `" +
      "\n".join(f"{n} {p} {x} {y} {z}" for n,p,(x,y,z) in zip(names,parents,rest)) + "`;\n" +
      f"export const steps = {motion};\nexport const skin = {body};\nexport const atlas = {atlas};\n")
 print(len(xyz), "vértices ·", len(mesh.polygons), "triángulos ·", len(bones), "huesos")

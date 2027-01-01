@@ -1,10 +1,10 @@
 // Generado por tools/pack-road.py. Datos de Cinco_minutos_mas_V2.blend.
-import { GrassPrintPage0 } from './GrassPrintPage0';
-import { GrassPrintPage1 } from './GrassPrintPage1';
-import { GrassPrintPage2 } from './GrassPrintPage2';
-import { GrassPrintPage3 } from './GrassPrintPage3';
-import { GrassPrintPage4 } from './GrassPrintPage4';
-import { GrassPrintPage5 } from './GrassPrintPage5';
+const GrassPrintPage0 = { source: script, name: 'GrassPrintPage0' };
+const GrassPrintPage1 = { source: script, name: 'GrassPrintPage1' };
+const GrassPrintPage2 = { source: script, name: 'GrassPrintPage2' };
+const GrassPrintPage3 = { source: script, name: 'GrassPrintPage3' };
+const GrassPrintPage4 = { source: script, name: 'GrassPrintPage4' };
+const GrassPrintPage5 = { source: script, name: 'GrassPrintPage5' };
 
 export const bankPrint = [
   GrassPrintPage0,

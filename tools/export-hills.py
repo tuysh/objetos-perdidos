@@ -74,7 +74,7 @@ def grid():
 eye = find("Mirador").location + Vector((0, 0, 1.62))
 scale = .5
 items = []
-imports = []
+refs = []
 layers = []
 
 
@@ -93,7 +93,7 @@ def write_mesh(data, prefix):
     for i in range(0, len(text), 155000):
         name = f"{prefix}Page{len(pages)}"
         save(target / (name+".ts"), "export const "+name+" =\n  '"+text[i:i+155000]+"';\n")
-        imports.append("import { "+name+" } from './"+name+"';\n")
+        refs.append(f"const {name} = {{ source: script, name: '{name}' }};\n")
         pages.append(name)
     return pages
 
@@ -125,8 +125,8 @@ def grass(xs, ys, zs):
             assert len(pages) == 1
             patches.append(pages[0])
     body="export const hills = [\n"+''.join(f"  [{name}],\n" for name in patches)+"];\n"
-    save(target / "Hills.ts", ''.join(imports)+"\n"+body)
-    imports.clear()
+    save(target / "Hills.ts", ''.join(refs)+"\n"+body)
+    refs.clear()
 
 
 def face(a, b, c, color):
@@ -243,5 +243,5 @@ def houses():
 grid()
 streets()
 houses()
-save(target / "City.ts", ''.join(imports)+"\nexport const city = [\n"+''.join(layers)+"];\n")
+save(target / "City.ts", ''.join(refs)+"\nexport const city = [\n"+''.join(layers)+"];\n")
 print("El otro lado · 521 pasos, 15 casas,", len(layers), "mallas")

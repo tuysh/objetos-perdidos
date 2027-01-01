@@ -1,14 +1,14 @@
 // Generado por tools/pack-road.py. Datos de Cinco_minutos_mas_V2.blend.
-import { FoliagePage0 } from './FoliagePage0';
-import { FoliagePage1 } from './FoliagePage1';
-import { FoliagePage2 } from './FoliagePage2';
-import { FoliagePage3 } from './FoliagePage3';
-import { FoliagePage4 } from './FoliagePage4';
-import { FoliagePage5 } from './FoliagePage5';
-import { FoliagePage6 } from './FoliagePage6';
-import { FoliagePage7 } from './FoliagePage7';
-import { FoliagePage8 } from './FoliagePage8';
-import { FoliagePage9 } from './FoliagePage9';
+const FoliagePage0 = { source: script, name: 'FoliagePage0' };
+const FoliagePage1 = { source: script, name: 'FoliagePage1' };
+const FoliagePage2 = { source: script, name: 'FoliagePage2' };
+const FoliagePage3 = { source: script, name: 'FoliagePage3' };
+const FoliagePage4 = { source: script, name: 'FoliagePage4' };
+const FoliagePage5 = { source: script, name: 'FoliagePage5' };
+const FoliagePage6 = { source: script, name: 'FoliagePage6' };
+const FoliagePage7 = { source: script, name: 'FoliagePage7' };
+const FoliagePage8 = { source: script, name: 'FoliagePage8' };
+const FoliagePage9 = { source: script, name: 'FoliagePage9' };
 
 export const undergrowth = [
   FoliagePage0,

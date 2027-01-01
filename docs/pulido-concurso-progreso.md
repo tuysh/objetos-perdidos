@@ -113,6 +113,12 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
   - `Countryside` consulta las franjas próximas, calcula el apoyo de cada pieza la primera vez y conserva la geometría al retroceder. `OtherSide` retira también las copias fuera de escena.
   - `road-trail` recorrió las 521 marcas en ambos sentidos, verificó sus 6 252 esquinas y utilizó 108 modelos en total. Pasaron también `road-art`, `road-client`, tipos, compilación y ciclos.
 
+## Capítulo 1 · Arranque
+
+- [x] Abrir las páginas de mallas e imágenes al necesitar cada recurso.
+  - `Resources` resuelve las referencias locales de cada índice cuando se lee el bloque comprimido. Conserva la marcha de Vigilia con y sin permiso para crear mallas. Los cuatro exportadores generan el mismo formato.
+  - `road-pages` pasó de 304 páginas gráficas cargadas al importar `RoadClient` a cero. Verificó las 308 del catálogo, incluidos los materiales opcionales. Pasaron también el reflejo aislado, `road-art`, `road-client`, `road-vigilia`, tipos, compilación, ciclos y las comprobaciones de Blender de Vigilia y El otro lado.
+
 ## Pendiente en Roblox
 
 - [ ] Con `tools/probar-final.luau` en `rotura`, probar una reaparición en el primer descanso y pulsar **Continuar**. Revisar el control y las manos con R6 y R15.
@@ -128,6 +134,7 @@ Las [decisiones](pulido-concurso-decisiones.md) describen los criterios. Lune ej
 - [ ] Abrir el mapa en vertical y colocar una marca cerca de A1. Girar, comprobar la casilla y desplazar la lista con el stick derecho, incluida la consola con el cursor virtual activado.
 - [ ] En un lugar de prueba con acceso a datos desactivado, abrir la colección, leer el aviso de perfil temporal y revisar en móvil los textos de los fragmentos ya obtenidos.
 - [ ] Seguir las pisadas hasta la salida de la valla y volver sobre ellas con gráficos bajos. Comparar el apoyo sobre la hierba nativa y sobre el relieve de Blender.
+- [ ] Comparar en el perfilador de Studio la llegada al despertador y la primera aparición de la ciudad, con y sin permiso para usar mallas e imágenes editables.
 
 ## Cómo retomar
 

@@ -15,15 +15,30 @@ export function freezeContent(source: Content) {
   return undefined;
 }
 
+// Los índices generados solo nombran módulos de datos de su propia carpeta.
+// Abrir cada página cuando su tramo necesita la textura o la geometría.
+export interface Page {
+  source: LuaSourceContainer;
+  name: string;
+}
+
+function loadPage({ source, name }: Page) {
+  const module = source.Parent?.FindFirstChild(name);
+  assert(module?.IsA('ModuleScript'), name);
+  const data = (require(module) as Record<string, unknown>)[name];
+  assert(typeIs(data, 'string'), name);
+  return data;
+}
+
 // Las páginas se guardan separadas para respetar el límite de cada ModuleScript.
 // Un único bloque Zstd por malla o imagen evita mantener el atlas entero descomprimido.
-export function unpackPage(pages: string[]) {
+export function unpackPage(pages: Page[]) {
   const codec = game.GetService('EncodingService');
-  const binary = codec.Base64Decode(buffer.fromstring(pages.join('')));
+  const binary = codec.Base64Decode(buffer.fromstring(pages.map(loadPage).join('')));
   return codec.DecompressBuffer(binary, Enum.CompressionAlgorithm.Zstd);
 }
 
-export function readImage(side: number, data: string[], images: EditableImage[], height = side) {
+export function readImage(side: number, data: Page[], images: EditableImage[], height = side) {
   const size = new Vector2(side, height);
   const image = AssetService.CreateEditableImage({ Size: size });
   assert(image);
@@ -36,7 +51,7 @@ export function readImage(side: number, data: string[], images: EditableImage[],
 
 // El cielo y las texturas del suelo duran muchos fotogramas. Liberar cada
 // imagen antes de abrir la siguiente deja sitio para el espejo y la cornisa.
-function staticImage(side: number, data: string[], images: EditableImage[], height = side) {
+function staticImage(side: number, data: Page[], images: EditableImage[], height = side) {
   const source = readImage(side, data, images, height);
   const fixed = freezeContent(source);
   if (!fixed) return source;
@@ -51,7 +66,7 @@ export function installDaylight() {
   sky.Name = 'La mañana suspendida';
   sky.CelestialBodiesShown = false;
   sky.StarCount = 0;
-  const read = (data: string[]) => {
+  const read = (data: Page[]) => {
     const content = staticImage(side, data, images);
     task.wait();
     return content;
@@ -87,7 +102,7 @@ export class Tile {
 
   constructor(
     private readonly side: number,
-    private readonly pages: string[],
+    private readonly pages: Page[],
     private readonly height = side,
   ) {}
 

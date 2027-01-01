@@ -84,6 +84,9 @@ return function(name)
 	return {
 		place = place,
 		load = loadModule,
+		isLoaded = function(module)
+			return loaded[module] ~= nil
+		end,
 		overrides = overrides,
 		services = services,
 		provide = function(module, replacement)

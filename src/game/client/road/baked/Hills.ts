@@ -1,13 +1,13 @@
 // Generado por tools/export-hills.py desde El_otro_lado.blend.
-import { Hill0Page0 } from './Hill0Page0';
-import { Hill1Page0 } from './Hill1Page0';
-import { Hill2Page0 } from './Hill2Page0';
-import { Hill3Page0 } from './Hill3Page0';
-import { Hill4Page0 } from './Hill4Page0';
-import { Hill5Page0 } from './Hill5Page0';
-import { Hill6Page0 } from './Hill6Page0';
-import { Hill7Page0 } from './Hill7Page0';
-import { Hill8Page0 } from './Hill8Page0';
+const Hill0Page0 = { source: script, name: 'Hill0Page0' };
+const Hill1Page0 = { source: script, name: 'Hill1Page0' };
+const Hill2Page0 = { source: script, name: 'Hill2Page0' };
+const Hill3Page0 = { source: script, name: 'Hill3Page0' };
+const Hill4Page0 = { source: script, name: 'Hill4Page0' };
+const Hill5Page0 = { source: script, name: 'Hill5Page0' };
+const Hill6Page0 = { source: script, name: 'Hill6Page0' };
+const Hill7Page0 = { source: script, name: 'Hill7Page0' };
+const Hill8Page0 = { source: script, name: 'Hill8Page0' };
 
 export const hills = [
   [Hill0Page0],

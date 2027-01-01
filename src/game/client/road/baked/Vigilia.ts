@@ -1,12 +1,12 @@
 // Generado por tools/export-vigilia.py a partir de Vigilia.blend.
 import { VigiliaWalkPage0 } from './VigiliaWalkPage0';
 import { VigiliaWalkPage1 } from './VigiliaWalkPage1';
-import { VigiliaBodyPage0 } from './VigiliaBodyPage0';
-import { VigiliaBodyPage1 } from './VigiliaBodyPage1';
-import { VigiliaBodyPage2 } from './VigiliaBodyPage2';
-import { VigiliaColorPage0 } from './VigiliaColorPage0';
-import { VigiliaColorPage1 } from './VigiliaColorPage1';
-import { VigiliaColorPage2 } from './VigiliaColorPage2';
+const VigiliaBodyPage0 = { source: script, name: 'VigiliaBodyPage0' };
+const VigiliaBodyPage1 = { source: script, name: 'VigiliaBodyPage1' };
+const VigiliaBodyPage2 = { source: script, name: 'VigiliaBodyPage2' };
+const VigiliaColorPage0 = { source: script, name: 'VigiliaColorPage0' };
+const VigiliaColorPage1 = { source: script, name: 'VigiliaColorPage1' };
+const VigiliaColorPage2 = { source: script, name: 'VigiliaColorPage2' };
 
 export const skeleton = `Root -1 0.0 0.0 0.0
 Torso 0 -16.0 99.0 0.0

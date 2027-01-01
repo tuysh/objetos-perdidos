@@ -99,3 +99,7 @@ La pestaña de récords muestra el modo difícil desde la primera noche superada
 ## Capítulo 1 · Pisadas sobre el relieve
 
 Se conservan las coordenadas de Blender, los 36 m de alcance y el centímetro de altura de referencia. Cada sección de la suela mide el terreno a ambos lados y a lo largo de la marcha. En la prueba anterior 741 esquinas superaban los 0,06 studs sobre el suelo. Las 6 252 quedan ahora entre 0,023 y 0,049. **A confirmar** en pantalla la lectura de las estrías al bajar la vaguada.
+
+## Capítulo 1 · Recursos por escena
+
+Los índices de Blender guardan el módulo de origen y el nombre local de cada sección. Los datos comprimidos siguen en el mismo lugar. El importador los abre al construir el recurso. La prueba descarta dependencias dentro de las páginas y descomprime los bloques completos. Las cuatro páginas de pavimento ya estaban fuera del arranque habitual. **A confirmar** en Roblox el tiempo de entrada y el uso de memoria. La prueba mide módulos ejecutados, sin inferir una reducción de descarga.

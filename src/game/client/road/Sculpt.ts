@@ -1,5 +1,5 @@
 import { AssetService } from '@rbxts/services';
-import { freezeContent, unpackPage } from './Resources';
+import { freezeContent, unpackPage, type Page } from './Resources';
 
 export interface Drawing {
   mesh?: EditableMesh;
@@ -96,7 +96,7 @@ function draw(
 }
 
 export function sculpt(
-  pages: string[],
+  pages: Page[],
   material: Enum.Material,
   offset: Vector3,
   results: Drawing[],
